@@ -23,7 +23,7 @@ Three floors, each with seven fight rooms and a boss. Doors close for the time o
 
 **Fog:** the hero sees only the nearest surroundings and the places lit by torches. Further away there are glowing eyes at most. Pillars, statues, shelves and rocks throw shadows, so something may hide behind them. The deeper the floor, the more dark and foggy rooms.
 
-**Music:** every floor and every boss has its own track. Between fights it is quiet and muffled; when the doors close it opens up. All of them share the bell motif of the title screen or its mood: a slow procession in the Crypts, a limping seven-eight in the Nests, a heartbeat and a choir under the Bell.
+**Music:** every floor and every boss has its own track. Between fights it is quiet and muffled; when the doors close it opens up. The bell motif of the title screen returns in the Crypts and in the fight with the Bell Ringer. The Crypts are a slow procession, the Nests a limping seven-eight, and under the Bell there is a heartbeat and a choir.
 
 ### Enemies
 
@@ -121,7 +121,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 ## Spells
 
-Some rooms offer one of two spells. Two fit at once, under Q and E.
+Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. Heroes who start with a spell get to that choice a floor earlier.
 
 Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to both spells. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted.
 

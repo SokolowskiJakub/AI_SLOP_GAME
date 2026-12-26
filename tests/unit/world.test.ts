@@ -65,7 +65,8 @@ describe('dungeon generator', () => {
       for (const r of rooms) if (r.reward) expect(Object.keys(r.doors)).toHaveLength(1);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
       expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
-      expect(rewards('spell')).toHaveLength(FLOORS[floor].spells);
+      // The first floor fills one slot, the second the other one, and further down a spell can be replaced.
+      expect(rewards('spell')).toHaveLength(1);
       expect(rooms.filter((r) => r.reward).every((r) => r.kind === 'fight')).toBe(true);
       expect(rooms[0].pickups).toEqual([]);
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);

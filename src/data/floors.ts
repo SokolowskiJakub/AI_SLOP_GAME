@@ -29,7 +29,7 @@ export interface FloorDef {
 
 export const FLOORS: FloorDef[] = [
   {
-    boss: 'ringer', artifacts: 1, spells: 2, budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
+    boss: 'ringer', artifacts: 1, spells: 1, budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
     early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: ['skeleton', 'skeleton'],
     look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'] },
   },
