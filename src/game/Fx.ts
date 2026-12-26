@@ -1,0 +1,72 @@
+import Phaser from 'phaser';
+import { FONT } from '../view';
+
+type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember';
+
+const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
+  blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },
+  bone: { tint: [0xefe6d2, 0xc2b6ab], speed: 105, life: 420, gravity: 220 },
+  ichor: { tint: [0xa6c062, 0x5f8449], speed: 100, life: 420, gravity: 200 },
+  violet: { tint: [0xc79bf0, 0x7a49ad], speed: 80, life: 420, gravity: 0 },
+  spark: { tint: [0xffffff, 0xffe9a3], speed: 150, life: 200, gravity: 0 },
+  dust: { tint: [0x7d6c84, 0x574a64], speed: 35, life: 350, gravity: -15 },
+  ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
+};
+
+/** Cząsteczki, liczby obrażeń i duchy uniku. */
+export class Fx {
+  private emitters = {} as Record<Burst, Phaser.GameObjects.Particles.ParticleEmitter>;
+  private numbers: Phaser.GameObjects.Text[] = [];
+  private nextNumber = 0;
+
+  constructor(private scene: Phaser.Scene) {
+    for (const key of Object.keys(BURSTS) as Burst[]) {
+      const b = BURSTS[key];
+      this.emitters[key] = scene.add.particles(0, 0, 'px', {
+        emitting: false,
+        tint: b.tint,
+        speed: { min: b.speed * 0.25, max: b.speed },
+        lifespan: { min: b.life * 0.5, max: b.life },
+        gravityY: b.gravity,
+        scale: { start: 1, end: 0.4 },
+        alpha: { start: 1, end: 0.2 },
+      }).setDepth(9050);
+    }
+    for (let i = 0; i < 20; i++)
+      this.numbers.push(scene.add.text(0, 0, '', {
+        fontFamily: FONT, fontSize: '10px', color: '#ffffff', stroke: '#0b0910', strokeThickness: 2, resolution: 4,
+      }).setOrigin(0.5).setDepth(9500).setVisible(false));
+  }
+
+  burst(kind: Burst, x: number, y: number, count: number): void {
+    this.emitters[kind].explode(count, x, y);
+  }
+
+  number(x: number, y: number, value: number, color = '#ffffff', big = false): void {
+    const t = this.numbers[this.nextNumber++ % this.numbers.length];
+    this.scene.tweens.killTweensOf(t);
+    t.setText(String(Math.round(value))).setColor(color).setPosition(x + Math.random() * 8 - 4, y).setVisible(true).setAlpha(1).setScale(big ? 1.7 : 1.25);
+    this.scene.tweens.add({ targets: t, scale: big ? 1.2 : 0.9, duration: 120 });
+    this.scene.tweens.add({ targets: t, y: y - 15, alpha: 0, duration: 620, ease: 'Quad.easeIn', onComplete: () => t.setVisible(false) });
+  }
+
+  ghost(src: Phaser.GameObjects.Image): void {
+    const g = this.scene.add.image(src.x, src.y, src.texture.key, src.frame.name)
+      .setOrigin(src.originX, src.originY).setFlipX(src.flipX).setDepth(src.depth - 1)
+      .setTint(0x5fe0c4).setAlpha(0.5);
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
+  }
+
+  slash(x: number, y: number, angle: number, flip: boolean, scale: number): void {
+    const s = this.scene.add.image(x, y, 'slash', 'f0').setRotation(angle).setFlipY(flip).setScale(scale).setDepth(9040).setAlpha(0.95);
+    this.scene.time.delayedCall(45, () => s.setFrame('f1'));
+    this.scene.time.delayedCall(90, () => s.setFrame('f2'));
+    this.scene.time.delayedCall(140, () => s.destroy());
+  }
+}
+
+/** Krótkie zabarwienie całego sprite'a po trafieniu lub przed ciosem. */
+export function flash(img: Phaser.GameObjects.Image, color: number | null): void {
+  if (color === null) img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+  else img.setTint(color).setTintMode(Phaser.TintModes.FILL);
+}

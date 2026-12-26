@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
+import { generateDungeon, LAYOUTS, mirrorLayout } from '../../src/world/dungeon';
+import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
+
+const dirs = Object.keys(DIRS) as Dir[];
+
+describe('generator lochu', () => {
+  it('daje poprawny, w pełni połączony loch dla 2000 ziaren', () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      const { rooms } = generateDungeon(seed);
+      expect(rooms).toHaveLength(ROOM_COUNT);
+      expect(rooms.filter((r) => r.kind === 'final')).toHaveLength(1);
+      expect(new Set(rooms.map((r) => `${r.gx},${r.gy}`)).size).toBe(ROOM_COUNT);
+      const seen = new Set([0]);
+      const queue = [0];
+      while (queue.length) {
+        const room = rooms[queue.pop()!];
+        for (const d of dirs) {
+          const to = room.doors[d];
+          if (to === undefined) continue;
+          const other = rooms[to];
+          expect(other.doors[DIRS[d].opposite]).toBe(room.id);
+          expect([other.gx - room.gx, other.gy - room.gy]).toEqual([DIRS[d].dx, DIRS[d].dy]);
+          if (!seen.has(to)) { seen.add(to); queue.push(to); }
+        }
+      }
+      expect(seen.size).toBe(ROOM_COUNT);
+      const final = rooms.find((r) => r.kind === 'final')!;
+      expect(Object.keys(final.doors)).toHaveLength(1);
+      for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
+    }
+  });
+
+  it('to samo ziarno daje ten sam loch', () => {
+    expect(generateDungeon(77)).toEqual(generateDungeon(77));
+  });
+
+  it('pierwsze komnaty nie mają ghuli', () => {
+    for (let seed = 1; seed <= 300; seed++)
+      for (const r of generateDungeon(seed).rooms)
+        if (r.kind === 'fight' && r.depth === 1) expect(r.waves.flat()).not.toContain('ghoul');
+  });
+});
+
+describe('układy komnat', () => {
+  it.each(LAYOUTS.map((l, i) => [i, l] as const))('układ %i: każdy wolny kafel i wejście są osiągalne', (_i, layout) => {
+    const grid = new Grid(mirrorLayout(layout));
+    const flow = new FlowField();
+    flow.build(grid, 240, 132);
+    for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
+      for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!grid.isSolid(c, r)) expect(flow.at(c, r)).toBeGreaterThanOrEqual(0);
+    for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+  });
+
+  it('wróg idący po mapie odległości dociera do celu z każdego kafla', () => {
+    for (const layout of LAYOUTS) {
+      const grid = new Grid(mirrorLayout(layout));
+      const flow = new FlowField();
+      flow.build(grid, 30, 40);
+      for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
+        for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
+          if (grid.isSolid(c, r)) continue;
+          let p = { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE };
+          let steps = 0;
+          for (let n = flow.next(p.x, p.y); n && steps < 100; n = flow.next(p.x, p.y), steps++) p = n;
+          expect(flow.at(Math.floor(p.x / TILE), Math.floor(p.y / TILE))).toBe(0);
+        }
+    }
+  });
+});
+
+describe('kolizje', () => {
+  it('szybki ruch nie przenika przez ściany ani zamknięte drzwi', () => {
+    const grid = new Grid([]);
+    const body = { x: 240, y: 128 };
+    grid.move(body, 5000, 0, 4, 3);
+    expect(body.x).toBeLessThanOrEqual(29 * TILE - 4);
+    grid.setDoor('e', true);
+    grid.move(body, 5000, 0, 4, 3);
+    expect(body.x).toBeGreaterThan(472);
+  });
+
+  it('ruch po skosie ślizga się po ścianie', () => {
+    const grid = new Grid([]);
+    const body = { x: 240, y: 36 };
+    expect(grid.move(body, 30, -30, 4, 3)).toBe(true);
+    expect(body.x).toBeCloseTo(270, 0);
+  });
+});
+
+it('każdy wróg ma czytelną zapowiedź ataku', () => {
+  for (const e of Object.values(ENEMIES)) expect(e.windup).toBeGreaterThanOrEqual(0.4);
+});

@@ -1,0 +1,56 @@
+# Podziemie
+
+Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie prototyp: jedno piętro, dwie bronie i trzy rodzaje wrogów.
+
+## Jak zagrać
+
+Otwórz dwuklikiem `dist/index.html`. Jeśli folderu `dist` nie ma (np. po pobraniu z Gita), zbuduj grę:
+
+```
+npm install
+npm run build
+```
+
+## Sterowanie
+
+| Klawisz | Działanie |
+|---|---|
+| WASD | ruch |
+| Mysz, lewy przycisk | celowanie i atak; łuk przytrzymaj, aby napiąć |
+| Spacja | unik, w jego trakcie nic Cię nie zrani |
+| 1 / 2 lub kółko | zmiana broni |
+| Esc lub P | pauza |
+| F / M | pełny ekran / dźwięk |
+
+## Praca nad grą
+
+| Polecenie | Co robi |
+|---|---|
+| `npm run dev` | gra z podglądem zmian na żywo |
+| `npm run build` | sprawdza typy i składa grę do jednego pliku |
+| `npm test` | testy generatora lochu, kolizji i szukania drogi |
+| `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
+| `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
+
+## Struktura folderów
+
+```
+├── docs/            opis gry, plan i budowa projektu
+├── src/
+│   ├── data/        liczby do balansu i wszystkie teksty
+│   ├── world/       loch, kolizje, szukanie drogi
+│   ├── game/        gracz, wrogowie, światło, efekty
+│   ├── scenes/      ekrany gry
+│   ├── art/         rysunki i malowanie komnat
+│   └── core/        losowość i dźwięk
+├── tests/
+│   ├── unit/        testy logiki
+│   └── browser/     testy gotowej gry w Chrome
+└── dist/            zbudowana gra (powstaje po `npm run build`, nie trafia do Gita)
+```
+
+Więcej:
+- [Opis gry i plan](docs/opis-gry.md)
+- [Budowa projektu i jak coś zmienić](docs/budowa-projektu.md)
+
+Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.

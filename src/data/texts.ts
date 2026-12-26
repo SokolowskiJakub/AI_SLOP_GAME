@@ -1,0 +1,38 @@
+/** Wszystkie teksty gry w jednym miejscu, żeby łatwo rozbudować fabułę lub dodać język. */
+export const T = {
+  title: 'Podziemie',
+  intro: [
+    'Dzwon pod miastem milczał od stu lat.',
+    'Tej nocy znów uderzył, a studnie wyschły do dna.',
+    'Ktoś musi zejść i sprawdzić, co się obudziło.',
+  ],
+  start: 'Kliknij, aby zejść w głąb',
+  controls: [
+    ['WASD', 'ruch'],
+    ['Mysz', 'celowanie'],
+    ['Lewy przycisk', 'atak, łuk: przytrzymaj'],
+    ['Spacja', 'unik'],
+    ['1 / 2 lub kółko', 'zmiana broni'],
+    ['Esc lub P', 'pauza'],
+    ['F', 'pełny ekran'],
+    ['M', 'dźwięk'],
+  ],
+  hints: {
+    move: 'WASD: ruch     Spacja: unik',
+    bow: 'Łuk',
+    doors: 'Wybierz drzwi',
+    bowPicked: 'Masz łuk. Klawisz 2 lub kółko myszy. Przytrzymaj atak, aby napiąć cięciwę.',
+  },
+  finalRoom: 'Strażnicy zejścia',
+  stairsOpen: 'Zejście stoi otworem',
+  paused: 'Pauza',
+  pausedHint: 'Esc lub P: wróć do gry',
+  dead: 'Ciemność wygrała',
+  won: 'Schody prowadzą głębiej',
+  wonNote: 'To koniec prototypu. Dalsze piętra dopiero powstaną.',
+  again: 'Enter: kolejna wyprawa',
+  stats: { time: 'Czas', kills: 'Pokonani', rooms: 'Komnaty', damage: 'Utracone serca' },
+  weapons: { sword: 'Miecz', bow: 'Łuk' },
+  soundOn: 'Dźwięk włączony',
+  soundOff: 'Dźwięk wyłączony',
+};

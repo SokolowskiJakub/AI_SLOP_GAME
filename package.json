@@ -1,0 +1,26 @@
+{
+  "name": "podziemie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node tests/unit/run.mjs",
+    "check": "tsc --noEmit",
+    "test:controls": "node tests/browser/controls.mjs",
+    "test:bot": "node tests/browser/bot.mjs",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@fontsource/jacquard-24": "^6.0.0",
+    "@fontsource/jersey-20": "^6.0.0",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

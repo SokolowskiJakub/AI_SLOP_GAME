@@ -1,0 +1,48 @@
+import Phaser from 'phaser';
+import { createTextures } from '../art/textures';
+import { unlockAudio } from '../core/sfx';
+import { T } from '../data/texts';
+import { FONT, FONT_TITLE, VIEW_W } from '../view';
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super('title');
+  }
+
+  create(): void {
+    if (!this.textures.exists('hero')) createTextures(this);
+    const cx = VIEW_W / 2;
+    this.cameras.main.setBackgroundColor('#0b0812').fadeIn(700, 7, 5, 11);
+
+    for (const x of [cx - 640, cx + 640]) {
+      const glow = this.add.image(x, 330, 'glow').setScale(9).setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3);
+      const torch = this.add.image(x, 330, 'torch', 'f0').setScale(12);
+      let f = 0;
+      this.time.addEvent({ delay: 120, loop: true, callback: () => { torch.setFrame(`f${++f % 3}`); glow.setAlpha(0.25 + Math.random() * 0.08); } });
+    }
+
+    this.add.text(cx, 220, T.title, { fontFamily: FONT_TITLE, fontSize: '230px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 10, '#7a1f2b', 0, true, true);
+    this.add.text(cx, 460, T.intro.join('\n'), { fontFamily: FONT, fontSize: '36px', color: '#a596a0', align: 'center', lineSpacing: 14 }).setOrigin(0.5);
+
+    const hero = this.add.image(cx, 660, 'hero', 'f0').setScale(9);
+    let frame = 0;
+    this.time.addEvent({ delay: 450, loop: true, callback: () => hero.setFrame(`f${++frame % 2}`) });
+
+    const start = this.add.text(cx, 800, T.start, { fontFamily: FONT, fontSize: '50px', color: '#e8a93c' }).setOrigin(0.5);
+    this.tweens.add({ targets: start, alpha: 0.45, duration: 800, yoyo: true, repeat: -1 });
+
+    T.controls.forEach(([key, what], i) => {
+      const x = cx - 780 + (i % 4) * 400, y = 910 + Math.floor(i / 4) * 80;
+      this.add.text(x, y, key, { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' });
+      this.add.text(x, y + 34, what, { fontFamily: FONT, fontSize: '26px', color: '#7d6c84' });
+    });
+
+    const begin = () => {
+      unlockAudio();
+      this.scene.start('game');
+      this.scene.launch('hud');
+    };
+    this.input.once('pointerdown', begin);
+    this.input.keyboard!.once('keydown-ENTER', begin);
+  }
+}

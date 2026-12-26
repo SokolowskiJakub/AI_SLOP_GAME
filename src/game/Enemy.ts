@@ -1,0 +1,292 @@
+import Phaser from 'phaser';
+import { sfx } from '../core/sfx';
+import { ENEMIES, type EnemyKind } from '../data/balance';
+import type { Decal } from '../world/dungeon';
+import type { GameScene } from '../scenes/GameScene';
+import { flash } from './Fx';
+
+type State = 'move' | 'windup' | 'strike' | 'recover' | 'stun';
+
+const LOOK: Record<EnemyKind, { gore: 'bone' | 'violet' | 'ichor'; decal: Decal['kind']; rate: number }> = {
+  skeleton: { gore: 'bone', decal: 'bone', rate: 7 },
+  cultist: { gore: 'violet', decal: 'scorch', rate: 5 },
+  ghoul: { gore: 'ichor', decal: 'ichor', rate: 8 },
+};
+
+export class Enemy {
+  hp: number;
+  dead = false;
+  state: State = 'move';
+  readonly radius: number;
+
+  private t = 0;
+  private cooldown: number;
+  private kx = 0; private ky = 0;
+  private dir = 0;
+  private faceLeft = false;
+  private strafe = Math.random() < 0.5 ? 1 : -1;
+  private strafeT = 0;
+  private anim = Math.random() * 4;
+  private flashT = 0;
+  private moving = false;
+  private struck = false;
+  private barT = 0;
+
+  readonly sprite: Phaser.GameObjects.Image;
+  private shadow: Phaser.GameObjects.Image;
+  private alert: Phaser.GameObjects.Image;
+
+  constructor(private g: GameScene, readonly kind: EnemyKind, public x: number, public y: number) {
+    this.hp = ENEMIES[kind].hp;
+    this.radius = ENEMIES[kind].radius;
+    this.cooldown = 0.5 + Math.random() * 0.8;
+    this.shadow = g.add.image(x, y, 'shadow').setDepth(6).setScale(kind === 'ghoul' ? 1.3 : 1, 1);
+    this.sprite = g.add.image(x, y, kind, 'f0').setOrigin(0.5, 1);
+    this.alert = g.add.image(x, y - 22, 'alert').setDepth(9100).setVisible(false);
+  }
+
+  get cy(): number { return this.y - 7; }
+  get vulnerable(): boolean { return !this.dead; }
+  get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
+
+  private enter(state: State, t: number): void {
+    this.state = state;
+    this.t = t;
+    this.alert.setVisible(state === 'windup');
+  }
+
+  update(dt: number): void {
+    const p = this.g.player;
+    const dx = p.x - this.x, dy = p.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    this.t -= dt;
+    this.cooldown -= dt;
+    this.barT -= dt;
+    this.moving = false;
+    if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && this.kind === 'ghoul')) this.faceLeft = dx < 0;
+
+    if (p.dead) {
+      if (this.state !== 'move') this.enter('move', 0);
+    } else if (this.kind === 'skeleton') this.skeleton(dt, dist);
+    else if (this.kind === 'cultist') this.cultist(dt, dist);
+    else this.ghoul(dt, dist);
+
+    this.step(this.kx * dt, this.ky * dt);
+    const decay = Math.exp(-dt * 9);
+    this.kx *= decay;
+    this.ky *= decay;
+    this.draw(dt);
+  }
+
+  private angleToPlayer(): number {
+    return Math.atan2(this.g.player.cy - this.cy, this.g.player.x - this.x);
+  }
+
+  private step(dx: number, dy: number): boolean {
+    const half = this.kind === 'ghoul' ? 6 : 4;
+    const b = { x: this.x, y: this.y - 3 };
+    const hit = this.g.grid.move(b, dx, dy, half, 3);
+    this.x = b.x;
+    this.y = b.y + 3;
+    return hit;
+  }
+
+  /** Idzie do gracza; prosto, gdy droga wolna, inaczej po mapie odległości. */
+  private chase(dt: number, speed: number): void {
+    const p = this.g.player;
+    let tx = p.x, ty = p.y - 3;
+    if (!this.g.grid.lineClear(this.x, this.y - 3, tx, ty, this.kind === 'ghoul' ? 6 : 5)) {
+      const n = this.g.flow.next(this.x, this.y - 3);
+      if (n) { tx = n.x; ty = n.y; }
+    }
+    this.walk(dt, Math.atan2(ty - (this.y - 3), tx - this.x), speed);
+  }
+
+  private walk(dt: number, angle: number, speed: number): boolean {
+    this.moving = true;
+    return this.step(Math.cos(angle) * speed * dt, Math.sin(angle) * speed * dt);
+  }
+
+  private beginWindup(t: number): boolean {
+    if (!this.g.canAttack()) return false;
+    this.dir = this.angleToPlayer();
+    this.enter('windup', t);
+    return true;
+  }
+
+  private skeleton(dt: number, dist: number): void {
+    const c = ENEMIES.skeleton, p = this.g.player;
+    switch (this.state) {
+      case 'move':
+        if (dist > c.attackRange - 4) this.chase(dt, c.speed);
+        if (dist < c.attackRange && this.cooldown <= 0 && this.beginWindup(c.windup)) sfx.warn();
+        break;
+      case 'windup':
+        // Pierwsza połowa zamachu jeszcze śledzi gracza, druga już nie.
+        if (this.t > c.windup * 0.5) this.dir = this.angleToPlayer();
+        if (this.t <= 0) {
+          this.enter('strike', 0.12);
+          this.kx += Math.cos(this.dir) * 120;
+          this.ky += Math.sin(this.dir) * 120;
+          this.g.fx.slash(this.x, this.cy, this.dir, false, 0.78);
+          sfx.swing();
+          const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
+          if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y);
+        }
+        break;
+      case 'strike':
+        if (this.t <= 0) this.enter('recover', c.recover);
+        break;
+      default:
+        if (this.t <= 0) { this.cooldown = 0.25; this.enter('move', 0); }
+    }
+  }
+
+  private cultist(dt: number, dist: number): void {
+    const c = ENEMIES.cultist, p = this.g.player;
+    switch (this.state) {
+      case 'move': {
+        const sees = this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 3);
+        const to = Math.atan2(p.y - this.y, p.x - this.x);
+        this.strafeT -= dt;
+        if (this.strafeT <= 0) { this.strafeT = 0.8 + Math.random() * 1.2; if (Math.random() < 0.5) this.strafe *= -1; }
+        if (!sees || dist > c.farDistance) this.chase(dt, c.speed);
+        else if (dist < c.nearDistance) {
+          if (this.walk(dt, to + Math.PI + this.strafe * 0.5, c.speed * 1.15)) this.strafe *= -1;
+        } else if (this.walk(dt, to + this.strafe * 1.57, c.speed * 0.6)) this.strafe *= -1;
+        if (sees && this.cooldown <= 0 && this.beginWindup(c.windup)) sfx.warn();
+        break;
+      }
+      case 'windup':
+        this.dir = this.angleToPlayer();
+        if (this.t <= 0) {
+          this.g.shoot({
+            x: this.x + Math.cos(this.dir) * 9, y: this.cy + Math.sin(this.dir) * 9,
+            vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
+            fromPlayer: false, damage: c.damage, pierce: false, knockback: 0,
+          });
+          sfx.orb();
+          this.cooldown = c.cooldown * (0.85 + Math.random() * 0.4);
+          this.enter('recover', c.recover);
+        }
+        break;
+      default:
+        if (this.t <= 0) this.enter('move', 0);
+    }
+  }
+
+  private ghoul(dt: number, dist: number): void {
+    const c = ENEMIES.ghoul, p = this.g.player;
+    switch (this.state) {
+      case 'move':
+        this.chase(dt, c.speed);
+        if (dist < c.chargeDistance && this.cooldown <= 0 && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 6) && this.beginWindup(c.windup)) sfx.growl();
+        break;
+      case 'windup':
+        if (this.t > c.windup * 0.4) { this.dir = Math.atan2(p.y - this.y, p.x - this.x); this.faceLeft = p.x < this.x; }
+        if (this.t <= 0) { this.struck = false; this.enter('strike', c.chargeTime); sfx.heavy(); }
+        break;
+      case 'strike': {
+        const wall = this.walk(dt, this.dir, c.chargeSpeed);
+        this.g.fx.burst('dust', this.x, this.y, 1);
+        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
+        if (wall) {
+          this.enter('stun', c.stun);
+          this.kx = -Math.cos(this.dir) * 90;
+          this.ky = -Math.sin(this.dir) * 90;
+          sfx.slam();
+          this.g.shake(0.004, 140);
+          this.g.fx.burst('dust', this.x, this.y - 4, 14);
+        } else if (this.t <= 0) this.enter('recover', c.recover);
+        break;
+      }
+      default:
+        if (this.state === 'stun' && Math.random() < dt * 9) this.g.fx.burst('spark', this.x + Math.random() * 14 - 7, this.y - 17, 1);
+        if (this.t <= 0) { this.cooldown = 0.9 + Math.random() * 0.8; this.enter('move', 0); }
+    }
+  }
+
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean): void {
+    if (this.dead) return;
+    const crit = this.kind === 'ghoul' && this.state === 'stun';
+    const dealt = crit ? damage * ENEMIES.ghoul.stunnedDamage : damage;
+    this.hp -= dealt;
+    this.flashT = 0.09;
+    this.barT = 2.5;
+    const weight = this.kind === 'ghoul' ? 0.35 : 1;
+    this.kx = Math.cos(angle) * knockback * weight;
+    this.ky = Math.sin(angle) * knockback * weight;
+    this.g.fx.number(this.x, this.y - 20, dealt, crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', crit || heavy);
+    this.g.fx.burst(LOOK[this.kind].gore, this.x, this.cy, heavy ? 10 : 6);
+    this.g.fx.burst('spark', this.x, this.cy, 3);
+    this.g.freeze(heavy ? 0.065 : 0.035);
+    if (heavy) this.g.shake(0.003, 90);
+    if (crit) sfx.crit(); else sfx.hit();
+    if (this.hp <= 0) return this.die(angle);
+    // Zwykły cios przerywa kultystę, ciężki także szkielet. Ghula nie zatrzyma nic poza ścianą.
+    if (this.kind === 'cultist' || (this.kind === 'skeleton' && (heavy || this.state === 'move'))) {
+      this.cooldown = Math.max(this.cooldown, 0.35);
+      this.enter('recover', heavy ? 0.5 : 0.18);
+    }
+  }
+
+  private die(angle: number): void {
+    this.dead = true;
+    this.g.stats.kills++;
+    sfx.kill();
+    this.g.fx.burst(LOOK[this.kind].gore, this.x, this.cy, 22);
+    this.g.freeze(0.06);
+    this.g.shake(0.004, 110);
+    this.g.leaveDecal({ x: this.x + Math.cos(angle) * 6, y: this.y - 1, kind: LOOK[this.kind].decal, seed: Math.floor(Math.random() * 1e9) });
+    this.destroy();
+  }
+
+  destroy(): void {
+    this.sprite.destroy();
+    this.shadow.destroy();
+    this.alert.destroy();
+  }
+
+  private draw(dt: number): void {
+    const charging = this.state === 'strike' && this.kind === 'ghoul';
+    if (this.moving) this.anim += dt * LOOK[this.kind].rate * (charging ? 2.4 : 1);
+    else this.anim += dt * 2;
+    const frame = this.moving ? 2 + (Math.floor(this.anim) % 4) : Math.floor(this.anim) % 2;
+    this.flashT -= dt;
+    const pulse = this.state === 'windup' && this.t < 0.16;
+    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0;
+    this.sprite.setPosition(this.x + shake, this.y + 1).setFrame(`f${frame}`).setFlipX(this.faceLeft).setDepth(this.y)
+      .setAngle(this.state === 'stun' ? Math.sin(this.t * 14) * 7 : 0);
+    this.shadow.setPosition(this.x, this.y);
+    this.alert.setPosition(this.x, this.y - 23);
+  }
+
+  /** Zapowiedź ataku na podłodze i pasek życia po trafieniu. */
+  drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
+    if (this.state === 'windup' && this.kind !== 'cultist') {
+      const c = ENEMIES[this.kind];
+      const q = 1 - Math.max(0, this.t) / c.windup;
+      gfx.fillStyle(0xff4a3a, 0.12 + q * 0.2);
+      if (this.kind === 'skeleton') {
+        const s = ENEMIES.skeleton;
+        gfx.slice(this.x, this.cy + 2, s.strikeRange, this.dir - s.halfArc, this.dir + s.halfArc, false);
+        gfx.fillPath();
+      } else {
+        const len = ENEMIES.ghoul.chargeSpeed * ENEMIES.ghoul.chargeTime;
+        const nx = -Math.sin(this.dir) * 7, ny = Math.cos(this.dir) * 7;
+        const ex = this.x + Math.cos(this.dir) * len * q, ey = this.y - 3 + Math.sin(this.dir) * len * q;
+        gfx.fillPoints([
+          new Phaser.Math.Vector2(this.x + nx, this.y - 3 + ny), new Phaser.Math.Vector2(ex + nx, ey + ny),
+          new Phaser.Math.Vector2(ex - nx, ey - ny), new Phaser.Math.Vector2(this.x - nx, this.y - 3 - ny),
+        ], true);
+      }
+    }
+    if (this.barT > 0) {
+      const w = this.kind === 'ghoul' ? 20 : 14;
+      const x = Math.round(this.x - w / 2), y = Math.round(this.y - 21);
+      gfx.fillStyle(0x0b0910, 0.9).fillRect(x - 1, y - 1, w + 2, 4);
+      gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, Math.max(1, (w * this.hp) / ENEMIES[this.kind].hp), 2);
+    }
+  }
+}

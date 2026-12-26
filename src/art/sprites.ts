@@ -1,0 +1,194 @@
+/**
+ * Rysunki postaci i przedmiotów. Spacja = przezroczystość, znaki z palety = kolor.
+ * Czarny kontur dorysowuje kod, więc każdy rysunek zostawia 1 piksel marginesu.
+ * Wszystkie postacie patrzą w prawo.
+ */
+export interface CharacterArt {
+  w: number;
+  body: string[];
+  /** Kolejne klatki nóg: stanie, krok A, krok B. */
+  legs: string[][];
+}
+
+export const HERO: CharacterArt = {
+  w: 16,
+  body: [
+    '',
+    '     cccc',
+    '    ceeeec',
+    '   ceecccec',
+    '   ceccaaaa',
+    '   cecaYaaY',
+    '   cbcaYaaY',
+    '    cbcaaaa',
+    '   rRRRRRRR',
+    '  rRrcecRRc',
+    '  R bceceec',
+    '  r bcceecs',
+    '    nyyyynn',
+    '    bcbbcb',
+  ],
+  legs: [
+    ['    nn  nn', ''],
+    ['   nn    nn', ''],
+    ['     nnnn', ''],
+  ],
+};
+
+export const SKELETON: CharacterArt = {
+  w: 16,
+  body: [
+    '',
+    '     wwwww',
+    '    wwwwwww',
+    '    gwkkwkk',
+    '    gwkRwkR',
+    '    ggwwkww',
+    '      gwgwg',
+    '       kk',
+    '   gwwwwwwg',
+    '   w kgwgk w',
+    '   g gwwwg g',
+    '   w kgwgk w',
+    '      ggw',
+    '     gwkwg',
+  ],
+  legs: [
+    ['     w   w', ''],
+    ['    w     w', ''],
+    ['      w w', ''],
+  ],
+};
+
+export const CULTIST: CharacterArt = {
+  w: 16,
+  body: [
+    '      VV',
+    '     VVVV',
+    '    VVVVVV',
+    '    VVaaaaV',
+    '    VaaTaaT',
+    '    VaaTaaT',
+    '    vVaaaaV',
+    '    yvVVVVy',
+    '   VVyvvvyVV',
+    '   VvVyyyVvV',
+    '  VVvVVyVVvVV',
+    '  sTvVVyVVvTs',
+    '    vVVyVVv',
+    '    vVVyVVv',
+  ],
+  legs: [
+    ['   vvVvvvVvv', ''],
+    ['  vvVvvvVvv', ''],
+    ['    vvVvvvVvv', ''],
+  ],
+};
+
+export const GHOUL: CharacterArt = {
+  w: 22,
+  body: [
+    '',
+    '',
+    '      L LL L',
+    '     MMMMMMMM',
+    '   MMMmMMmMMMMLLLL',
+    '  MMmMMmMMmMMLLLLLL',
+    ' MMmMMmMMmMMMLkRLkRL',
+    ' MmMMMMMMMMMMLLLLLLL',
+    ' MmMMMMMMMMMMmkwkwkw',
+    ' MmmMMmmmMMMMmkkkkk',
+    ' mm mMMmmmMMMmwkwkw',
+    ' m  MMm   mMMMmmmm',
+  ],
+  legs: [
+    ['    MMm    MMm MM', '    mMM    mMM mM', '    www    www ww', ''],
+    ['   MMm      MMm MM', '  mMM        mMM mM', '  www        www ww', ''],
+    ['     MMm  MMm  MM', '      mMM mMM mM', '      www www ww', ''],
+  ],
+};
+
+export const ITEMS: Record<string, string[]> = {
+  sword: [
+    '',
+    '    y',
+    '    yIIIIIIIII',
+    ' nNnyJJJJJJJJJJ',
+    '    yIIIIIIIII',
+    '    y',
+    '',
+  ],
+  bow: [
+    '',
+    ' gNN',
+    ' g NN',
+    ' g  NN',
+    ' g   N',
+    ' g   NN',
+    ' g   nn',
+    ' g   nn',
+    ' g   nn',
+    ' g   NN',
+    ' g   N',
+    ' g  NN',
+    ' g NN',
+    ' gNN',
+    '',
+  ],
+  arrow: [
+    '',
+    ' RR       I',
+    ' gNNNNNNNNJJ',
+    ' RR       I',
+    '',
+  ],
+  heart: [
+    '',
+    '  RR RR',
+    ' RoRRRRR',
+    ' RRRRRRR',
+    ' rRRRRRr',
+    '  rRRRr',
+    '   rRr',
+    '    r',
+    '',
+  ],
+  heartHalf: [
+    '',
+    '  RR bb',
+    ' RoRRbbb',
+    ' RRRRbbb',
+    ' rRRRbbb',
+    '  rRRbb',
+    '   rRb',
+    '    r',
+    '',
+  ],
+  heartEmpty: [
+    '',
+    '  bb bb',
+    ' bbbbbbb',
+    ' bbbbbbb',
+    ' bbbbbbb',
+    '  bbbbb',
+    '   bbb',
+    '    b',
+    '',
+  ],
+  alert: [
+    '',
+    ' YY',
+    ' YY',
+    ' yy',
+    ' yy',
+    '',
+    ' YY',
+    '',
+  ],
+};
+
+export const TORCH: string[][] = [
+  ['', '    y', '   yY', '   yYy', '  oYYy', '  oYYo', '   oo', '   nN', '   nN', '    n', ''],
+  ['', '   y', '   yy', '  yYy', '  oYYo', '  oYYo', '   oo', '   nN', '   nN', '    n', ''],
+  ['', '', '    yy', '   yYy', '   YYo', '  oYYo', '   oo', '   nN', '   nN', '    n', ''],
+];
