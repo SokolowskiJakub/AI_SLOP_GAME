@@ -9,7 +9,7 @@ import { xpToNext } from '../data/upgrades';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
-import { StatsView } from '../ui/StatsView';
+import { recolour, StatsView } from '../ui/StatsView';
 import { VolumeWindow, volumeButton } from '../ui/VolumeWindow';
 import { choiceWindow, endWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
@@ -229,7 +229,7 @@ export class HudScene extends Phaser.Scene {
     this.drawSlots();
     this.drawMeter(DODGE.x, DODGE.y, DODGE.w, DODGE.h, p.dodgeReady, p.dodgeReady >= 1 ? [0x8ff0dc, 0x5fe0c4, 0x2f8f86] : [0x2f8f86, 0x1f6f6b, 0x174f4d]);
     // Experience in the groove on the bottom edge of the bar
-    this.level.setText(`${T.level} ${p.level}`).setColor(p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
+    recolour(this.level.setText(`${T.level} ${p.level}`), p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
     const xp = Math.round((MAP.x * Math.min(1, p.xp / xpToNext(p.level))) / 2) * 2;
     this.gfx.fillStyle(0x2f8f86, 1).fillRect(0, XP_Y, xp, XP_H).fillStyle(0x5fe0c4, 1).fillRect(0, XP_Y, xp, XP_H / 2);
     this.coins.setText(String(p.coins)).setAlpha(p.coins ? 1 : 0.45);

@@ -44,8 +44,11 @@ export class StatsView {
       }
       row.t -= dt;
       const change = stat.now - row.before, verdict = row.t > 0 ? judge(stat, change) : 0, color = verdict > 0 ? BETTER : verdict < 0 ? WORSE : '#efe6d2';
-      row.value.setText(showStat(stat)).setColor(color);
-      row.change.setText(verdict ? showChange(stat, change) : '').setColor(color).setX(row.value.x + row.value.width + 6).setAlpha(Math.min(1, row.t / FADE));
+      recolour(row.value.setText(showStat(stat)), color);
+      recolour(row.change.setText(verdict ? showChange(stat, change) : ''), color).setX(row.value.x + row.value.width + 6).setAlpha(Math.min(1, row.t / FADE));
     });
   }
 }
+
+/** Phaser draws the whole text again on every setColor, even with the same colour, and that is slow when done every frame. */
+export const recolour = (text: Phaser.GameObjects.Text, color: string): Phaser.GameObjects.Text => (text.style.color === color ? text : text.setColor(color));
