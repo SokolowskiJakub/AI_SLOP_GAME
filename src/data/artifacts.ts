@@ -4,8 +4,7 @@ export const ARTIFACT_IDS = [
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
-/** Ile komnat na piętrze daje artefakt (kolejny czeka w okutej skrzyni) i ile sztuk jest do wyboru. */
-export const ARTIFACT_ROOMS = 1;
+/** Ile sztuk jest do wyboru. Liczba komnat z artefaktem jest w floors.ts. */
 export const ARTIFACT_CHOICES = 2;
 
 /** Liczby stojące za efektami. Opisy w texts.ts korzystają z tych samych wartości. */

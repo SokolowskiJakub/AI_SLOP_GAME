@@ -10,6 +10,7 @@ const TRIMS = {
   stone: ['#857a90', '#574a64', '#372d45'],
   gold: ['#ffe9a3', '#e8a93c', '#8a5a22'],
   violet: ['#c79bf0', '#7a49ad', '#43295f'],
+  blood: ['#e8655a', '#a02c34', '#5e1a25'],
 } as const;
 export type Trim = keyof typeof TRIMS;
 

@@ -1,6 +1,8 @@
 import { Rng } from '../core/rng';
-import { ENEMIES, FINAL_WAVES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
-import { ARTIFACT_ROOMS, type ArtifactId } from '../data/artifacts';
+import { ENEMIES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
+import type { ArtifactId } from '../data/artifacts';
+import type { BossId } from '../data/bosses';
+import { FLOORS } from '../data/floors';
 import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
@@ -39,6 +41,8 @@ export interface Room {
   depth: number;
   seed: number;
   doors: Partial<Record<Dir, number>>;
+  /** Te drzwi prowadzą na arenę bossa. */
+  bossDoor?: Dir;
   theme: ThemeId;
   /** Nazwa planu z rooms.ts. */
   plan: string;
@@ -57,10 +61,14 @@ export interface Room {
 
 export interface Dungeon {
   seed: number;
+  /** Piętro liczone od zera. */
+  floor: number;
   rooms: Room[];
 }
 
-export const SPELL_ROOMS = 2;
+/** Czy przejście z tej strony komnaty ma wygląd bramy bossa. */
+export const isBossDoor = (room: Room, dir: Dir): boolean => room.kind === 'final' || room.bossDoor === dir;
+
 const WEAPON_ROOM_CHANCE = 0.6;
 /** Szansa na drewnianą skrzynię w komnacie bez głównej nagrody. */
 const CHEST_CHANCE = 0.45;
@@ -109,21 +117,29 @@ function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>
   return (all.find(([, w]) => (roll -= w) < 0) ?? all[0])[0];
 }
 
-/** Plany na piętro: bez powtórek i najwyżej dwa z tego samego motywu. */
-function pickPlans(rng: Rng, floor: number, count: number): RoomPlan[] {
+/** Co stoi na arenie bossa; każda jest symetryczna. */
+const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
+  ringer: [['pillar', [[7, 5]]], ['brazier', [[2, 3], [11, 3]]], ['candles', [[4, 6]]]],
+  // Kamienie zatrzymują szarżę Matki ghuli, ale tylko raz.
+  matron: [['rock', [[6, 5], [10, 4]]], ['brazier', [[2, 3]]], ['jar', [[3, 6], [2, 6]]], ['bones', [[8, 7], [12, 3]]]],
+  sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
+};
+
+/** Plany na piętro: bez powtórek w całej wyprawie i najwyżej dwa z tego samego motywu. */
+function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly string[]): RoomPlan[] {
   const used = new Map<ThemeId, number>(), out: RoomPlan[] = [];
   for (const plan of rng.shuffle([...FLOOR_PLANS[Math.min(floor, FLOOR_PLANS.length - 1)]])) {
     const n = used.get(plan.theme) ?? 0;
-    if (out.length === count || n >= 2) continue;
+    if (out.length === count || n >= 2 || avoid.includes(plan.name)) continue;
     used.set(plan.theme, n + 1);
     out.push(plan);
   }
   return out;
 }
 
-function makeWaves(rng: Rng, depth: number): EnemyKind[][] {
-  let budget = waveBudget(depth);
-  const pool: EnemyKind[] = depth <= 1 ? ['skeleton', 'skeleton', 'cultist'] : ['skeleton', 'skeleton', 'cultist', 'ghoul'];
+function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
+  const def = FLOORS[floor], pool = depth <= 1 ? def.early : def.late;
+  let budget = waveBudget(depth) + def.budget;
   const all: EnemyKind[] = [];
   while (budget >= 2) {
     const kind = rng.pick(pool.filter((k) => ENEMIES[k].cost <= budget));
@@ -135,7 +151,8 @@ function makeWaves(rng: Rng, depth: number): EnemyKind[][] {
   return [all.slice(0, half), all.slice(half)];
 }
 
-function tryGenerate(rng: Rng, seed: number): Dungeon | null {
+function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly string[]): Dungeon | null {
+  const def = FLOORS[floor];
   const rooms: Room[] = [];
   const at = (gx: number, gy: number) => rooms.find((r) => r.gx === gx && r.gy === gy);
   const add = (gx: number, gy: number, depth: number): Room => {
@@ -166,29 +183,30 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
 
   rooms[0].kind = 'start';
   rooms[0].cleared = true;
-  rng.shuffle(WEAPON_IDS.filter((id) => id !== 'sword')).slice(0, START_WEAPONS)
+  if (floor === 0) rng.shuffle(WEAPON_IDS.filter((id) => id !== 'sword')).slice(0, START_WEAPONS)
     .forEach((id, i) => rooms[0].pickups.push({ kind: 'weapon', id, offer: true, x: 100 + i * 140, y: 104 }));
   last.kind = 'final';
-  last.waves = FINAL_WAVES.map((w) => [...w]);
   last.theme = 'shrine';
-  last.props = mirrorLayout([[7, 5]]).map(([c, r]) => ({ kind: 'pillar', c, r }));
-  for (const [c, r] of [[2, 3], [27, 3], [2, 12], [27, 12]]) last.props.push({ kind: 'brazier', c, r });
+  last.mood = 'arena';
+  last.props = ARENAS[def.boss].flatMap(([kind, spots]) => mirrorLayout(spots).map(([c, r]) => ({ kind, c, r })));
+  const [entry, before] = Object.entries(last.doors)[0] as [Dir, number];
+  rooms[before].bossDoor = DIRS[entry].opposite;
 
   // Nagrody główne. Skarb leży najchętniej w ślepym zaułku, żeby opłacało się zbaczać z drogi.
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   fights.sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
-  for (const room of fights.splice(0, ARTIFACT_ROOMS)) room.reward = 'artifact';
+  for (const room of fights.splice(0, def.artifacts)) room.reward = 'artifact';
   const strongbox = fights.shift()!;
   // Zaklęcia są blisko startu, żeby długo się nimi cieszyć.
   fights.sort((a, b) => a.depth - b.depth);
-  for (const room of fights.splice(0, SPELL_ROOMS)) room.reward = 'spell';
+  for (const room of fights.splice(0, def.spells)) room.reward = 'spell';
   if (rng.chance(WEAPON_ROOM_CHANCE)) fights.pop()!.reward = 'weapon';
   // Jedna z komnat bez głównej nagrody na pewno daje klucz do okutej skrzyni.
   fights[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
-  const plans = pickPlans(rng, 0, rooms.length);
+  const plans = pickPlans(rng, floor, rooms.length, avoid);
   for (const room of rooms) {
     if (room.kind !== 'fight') continue;
     const plan = plans.pop()!;
@@ -198,15 +216,16 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
     const { props, pickups } = furnish(rng, plan, chests.get(room) ?? null);
     room.props = props;
     room.pickups = pickups;
-    room.waves = makeWaves(rng, room.depth);
+    room.waves = makeWaves(rng, room.depth, floor);
   }
-  return { seed, rooms };
+  return { seed, floor, rooms };
 }
 
-export function generateDungeon(seed: number): Dungeon {
+/** avoid: nazwy planów, które były już na wyższych piętrach. */
+export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = []): Dungeon {
   const rng = new Rng(seed);
   for (;;) {
-    const d = tryGenerate(rng, seed);
+    const d = tryGenerate(rng, seed, floor, avoid);
     if (d) return d;
   }
 }

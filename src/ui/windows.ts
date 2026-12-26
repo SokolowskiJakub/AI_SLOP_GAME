@@ -52,6 +52,7 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
 /** Okno pauzy: statystyki, ulepszenia, broń, mapa i artefakty, a na dole sterowanie. */
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
+  write(scene, root, 1880, 78, T.floorName(g.floor), 40, SOFT).setOrigin(1, 0.5);
 
   section(scene, root, 40, top, 600, 416, T.statsTitle);
   heroStats(p).forEach(({ label, value, better }, i) => {
@@ -61,13 +62,13 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   });
 
   section(scene, root, 40, top + 430, 600, 330, T.upgradesTitle);
-  const taken = [...p.upgrades];
+  const taken = [...p.upgrades], row = Math.min(39, 230 / Math.ceil(taken.length / 2));
   if (!taken.length) write(scene, root, 340, top + 620, T.noUpgrades, 28, FAINT).setOrigin(0.5);
   taken.forEach(([id, count], i) => {
-    const x = 68 + (i % 2) * 280, y = top + 528 + Math.floor(i / 2) * 39;
+    const x = 68 + (i % 2) * 280, y = top + 528 + Math.floor(i / 2) * row;
     root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34));
-    write(scene, root, x + 44, y, T.upgrades[id][0], 26, WHITE).setOrigin(0, 0.5);
-    write(scene, root, x + 264, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
+    write(scene, root, x + 44, y, T.upgrades[id][0], 26, UPGRADES[id].boss ? '#e8655a' : WHITE).setOrigin(0, 0.5);
+    if (!UPGRADES[id].boss) write(scene, root, x + 264, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
   });
 
   section(scene, root, 660, top, 600, 456, T.gearTitle);
@@ -125,14 +126,15 @@ export class MapWindow {
   }
 }
 
-/** Karty ulepszeń po awansie. */
-export function choiceWindow(scene: Phaser.Scene, options: UpgradeId[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
-  const root = backdrop(scene, T.levelUp, GOLD, 250, 170);
-  write(scene, root, VIEW_W / 2, 380, T.levelUpHint, 34, DIM).setOrigin(0.5);
+/** Karty ulepszeń po awansie albo mocy po bossie. */
+export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: UpgradeId[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
+  const boss = kind === 'boss';
+  const root = backdrop(scene, boss ? T.boon : T.levelUp, boss ? '#e8655a' : GOLD, 250, boss ? 140 : 170);
+  write(scene, root, VIEW_W / 2, 380, boss ? T.boonHint : T.levelUpHint, 34, DIM).setOrigin(0.5);
   const w = 440, h = 480, gap = 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   options.forEach((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
-    const card = panel(scene, left, top, w, h, 'stone', '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
+    const card = panel(scene, left, top, w, h, boss ? 'blood' : 'stone', boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
     const box = slot(scene, x, top + 140, 160, 'stone');
     const hit = scene.add.zone(x, top + h / 2, w, h).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
@@ -144,7 +146,7 @@ export function choiceWindow(scene: Phaser.Scene, options: UpgradeId[], taken: M
     write(scene, root, x, top + 262, name, 44, WHITE).setOrigin(0.5);
     write(scene, root, x, top + 296, about, 29, SOFT, { align: 'center', wordWrap: { width: w - 70 } }).setOrigin(0.5, 0);
     // Kropki pokazują, ile razy ulepszenie już wzięto i ile razy jeszcze można
-    for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
+    if (!boss) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
   });
   return root;
 }
@@ -159,17 +161,18 @@ export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
   const time = `${Math.floor(stats.time / 60)}:${String(Math.floor(stats.time % 60)).padStart(2, '0')}`;
   const rows: [string, string][] = [
     [T.stats.time, time],
-    [T.stats.rooms, `${stats.rooms} / ${g.dungeon.rooms.length}`],
+    [T.floor, T.floorName(g.floor)],
+    [T.stats.rooms, String(stats.rooms)],
     [T.stats.kills, String(stats.kills)],
     [T.level, String(player.level)],
     [T.stats.damage, String(stats.damage / 2).replace('.', ',')],
   ];
   rows.forEach(([name, value], i) => {
-    write(scene, root, x + 90, y + 44 + i * 54, name, 38, SOFT);
-    write(scene, root, x + w - 90, y + 44 + i * 54, value, 38, WHITE).setOrigin(1, 0);
+    write(scene, root, x + 90, y + 38 + i * 50, name, 38, SOFT);
+    write(scene, root, x + w - 90, y + 38 + i * 50, value, 38, WHITE).setOrigin(1, 0);
   });
   const items = [...player.weapons, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
-  items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 88, 'px'), id, step < 66 ? 40 : 64)));
+  items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 74, 'px'), id, step < 66 ? 40 : 64)));
   write(scene, root, VIEW_W / 2, 960, T.again, 46, GOLD).setOrigin(0.5);
   return root;
 }

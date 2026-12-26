@@ -1,4 +1,5 @@
 import { ART, type ArtifactId } from './artifacts';
+import type { BossId } from './bosses';
 import { SPELLS, type SpellId } from './spells';
 import { UP, type UpgradeId } from './upgrades';
 import { WEAPONS, type WeaponId } from './weapons';
@@ -39,18 +40,29 @@ export const T = {
     bomb: 'R: podłóż bombę i odejdź. Wybuch kruszy kamienie i rani każdego',
     noBombs: 'Nie masz bomb',
   },
-  finalRoom: 'Strażnicy zejścia',
   stairsOpen: 'Zejście stoi otworem',
+  floors: ['Krypty', 'Gniazda', 'Pod dzwonem'],
+  floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${T.floors[floor]}`,
+  floor: 'Piętro',
+  bosses: {
+    ringer: ['Dzwonnik', 'Umarł sto lat temu i wciąż bije w dzwon'],
+    matron: ['Matka ghuli', 'Kamień zatrzyma jej szarżę, ale tylko raz'],
+    sleeper: ['Śpiący', 'To dla niego bił dzwon'],
+  } as Record<BossId, [string, string]>,
+  descend: 'F: zejdź niżej',
+  leave: 'F: wyjdź na powierzchnię',
   paused: 'Pauza',
   pausedHint: 'Esc lub P: wróć do gry',
   dead: 'Ciemność wygrała',
-  won: 'Schody prowadzą głębiej',
-  wonNote: 'To koniec prototypu. Dalsze piętra dopiero powstaną.',
+  won: 'Dzwon zamilkł',
+  wonNote: 'Studnie znów się napełniają. Na jak długo?',
   again: 'Enter: kolejna wyprawa',
   stats: { time: 'Czas', kills: 'Pokonani', rooms: 'Komnaty', damage: 'Utracone serca' },
   level: 'Poziom',
   levelUp: 'Awans',
   levelUpHint: 'Wybierz ulepszenie: klawisz 1, 2, 3 lub mysz',
+  boon: 'Moc pokonanego',
+  boonHint: 'Boss oddaje część siły. Wybierz jedną: klawisz 1, 2, 3 lub mysz',
   chooseOne: 'Możesz wziąć tylko jedno',
   take: 'F: weź',
   chest: {
@@ -69,7 +81,7 @@ export const T = {
   swapWeapon: (name: string) => `F: zamień, zostawisz: ${name}`,
   swapSpell: 'Q lub E: zamień to zaklęcie',
   mapTitle: 'Mapa',
-  legend: { start: 'wejście', final: 'strażnicy', artifact: 'artefakt', spell: 'zaklęcie', weapon: 'broń', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
+  legend: { start: 'wejście', final: 'boss', artifact: 'artefakt', spell: 'zaklęcie', weapon: 'broń', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
   controlsTitle: 'Sterowanie',
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',
@@ -93,6 +105,14 @@ export const T = {
     clover: ['Łut szczęścia', `Szansa na łup po walce większa o ${pct(UP.clover)}`],
     focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków`],
     power: ['Potęga', `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń`],
+    bellHeart: ['Serce dzwonu', `${UP.bellHearts / 2} serca więcej i pełne zdrowie`],
+    wrath: ['Gniew pokonanych', `Każda broń zadaje o ${pct(UP.wrath)} więcej obrażeń`],
+    frenzy: ['Szał bitewny', `Każda broń atakuje o ${pct(UP.frenzy)} szybciej`],
+    gale: ['Wicher z głębin', `Bieg szybszy o ${pct(UP.galeRun)}, przerwa między unikami krótsza o ${pct(UP.galeDodge)}`],
+    archmage: ['Arcymag', `Zaklęcia zadają o ${pct(UP.archmage)} więcej obrażeń`],
+    wellspring: ['Źródło mocy', `Dodatkowe ${pct(UP.wellspring)} szans, że zaklęcie nie zużyje ładunków`],
+    plunder: ['Łupieżca', `Szansa na łup po walce większa o ${pct(UP.plunder)}, od razu ${UP.plunderItems} klucze i ${UP.plunderItems} bomby`],
+    bulwark: ['Zbroja strażnika', `Od razu ${UP.bulwark / 2} kawałki zbroi, a na każdym kolejnym piętrze ${UP.bulwarkFloor / 2}`],
   } as Record<UpgradeId, [string, string]>,
   artifacts: {
     fang: ['Kieł ghula', `Co ${ART.fangKills} pokonanych wrogów leczy pół serca`],

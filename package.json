@@ -11,6 +11,7 @@
     "test:relics": "node tests/browser/relics.mjs",
     "test:gear": "node tests/browser/gear.mjs",
     "test:rooms": "node tests/browser/rooms.mjs",
+    "test:bosses": "node tests/browser/bosses.mjs",
     "test:balance": "node tests/browser/balance.mjs",
     "test:bot": "node tests/browser/bot.mjs",
     "build": "tsc --noEmit && vite build"

@@ -52,9 +52,3 @@ export const ROOM_COUNT = 9;
 
 /** Budżet na wrogów w zwykłej komnacie, zależnie od odległości od startu. */
 export const waveBudget = (depth: number): number => 8 + depth * 2;
-
-export const FINAL_WAVES: EnemyKind[][] = [
-  ['skeleton', 'skeleton', 'skeleton', 'cultist'],
-  ['ghoul', 'skeleton', 'cultist', 'cultist'],
-  ['ghoul', 'ghoul', 'skeleton', 'cultist', 'cultist'],
-];

@@ -1,0 +1,274 @@
+import Phaser from 'phaser';
+import { scaleOf } from '../art/images';
+import { sfx } from '../core/sfx';
+import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
+import type { GameScene } from '../scenes/GameScene';
+import { flash } from './Fx';
+import { Foe, type FoeBody } from './Foe';
+
+const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
+  ringer: { gore: 'bone', decal: 'scorch' },
+  matron: { gore: 'ichor', decal: 'ichor' },
+  sleeper: { gore: 'violet', decal: 'scorch' },
+};
+/** Kolor pęknięć i kałuż. */
+const BILE = 0xa6c062, RIFT = 0xc79bf0;
+
+/** Boss piętra. Każdy ma własny zestaw ataków, a poniżej połowy życia wpada w szał. */
+export class Boss extends Foe {
+  /** Życie na pasku, które z opóźnieniem dogania prawdziwe. */
+  barHp: number;
+  private attack: BossAttack | 'call' = 'swing';
+  private calls = [...BOSS_CALLS];
+  private anim = 0;
+  private struck = false;
+  /** Ile szarż zostało w serii. */
+  private chain = 0;
+  /** Zegar kolejnych kul i pęknięć w trakcie ataku. */
+  private beat = 0; private shots = 0; private spin = 0;
+  private strafe = 1;
+
+  constructor(g: GameScene, readonly kind: BossId, x: number, y: number) {
+    const { hp, radius, xp, tall } = BOSSES[kind];
+    super(g, kind, x, y, { hp, radius, xp, tall, half: 7, weight: 0.05, ...FLESH[kind] });
+    this.barHp = hp;
+    this.shadow.setScale(2.4, 1.9).setAlpha(0);
+    this.sprite.setScale(scaleOf(kind)).setAlpha(0);
+    this.enter('intro', BOSS_INTRO);
+    this.cooldown = 0.5;
+  }
+
+  get vulnerable(): boolean { return !this.dead && this.state !== 'intro'; }
+  get raging(): boolean { return this.hp < this.maxHp * BOSS_RAGE; }
+  protected get weakness(): number { return this.state === 'stun' ? ATTACKS.charge.stunnedDamage : 1; }
+
+  /** Lód trzyma bossa krócej niż zwykłych wrogów. */
+  freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * 0.4); }
+
+  protected think(dt: number, dist: number): void {
+    const p = this.g.player;
+    if (this.state !== 'strike' && this.state !== 'stun' && this.state !== 'intro') this.faceLeft = p.x < this.x;
+    switch (this.state) {
+      case 'intro':
+        if (this.t <= 0) { this.enter('move', 0); sfx.roar(); this.g.shake(0.006, 300); }
+        break;
+      case 'move':
+        this.roam(dt, dist);
+        if (this.cooldown <= 0) this.choose(dist);
+        break;
+      case 'windup':
+        this.track();
+        if (this.t <= 0) this.release();
+        break;
+      case 'strike':
+        this.strike(dt);
+        break;
+      default:
+        if (this.state === 'stun' && Math.random() < dt * 14) this.g.fx.burst('spark', this.x + Math.random() * 24 - 12, this.cy - 14, 1);
+        if (this.t <= 0) { this.cooldown = (this.raging ? 0.45 : 0.8) + Math.random() * 0.4; this.enter('move', 0); }
+    }
+  }
+
+  /** Chodzenie między atakami. */
+  private roam(dt: number, dist: number): void {
+    const p = this.g.player, { speed } = BOSSES[this.kind], fast = speed * (this.raging ? 1.2 : 1);
+    if (this.kind !== 'sleeper') { if (dist > 26) this.chase(dt, fast); return; }
+    // Śpiący krąży w bezpiecznej odległości.
+    const to = Math.atan2(p.y - this.y, p.x - this.x), turn = dist < 80 ? Math.PI - this.strafe * 0.6 : dist > 130 ? 0 : this.strafe * 1.5;
+    if (this.walk(dt, to + turn, fast)) this.strafe *= -1;
+  }
+
+  private choose(dist: number): void {
+    const left = this.hp / this.maxHp;
+    if (this.calls.length && left < this.calls[0]) {
+      this.calls.shift();
+      return this.begin('call', 0.8);
+    }
+    const options: BossAttack[] = this.kind === 'ringer' ? (dist < 56 ? ['swing', 'swing', 'toll'] : ['toll', 'fan', 'fan'])
+      : this.kind === 'matron' ? (dist < 44 ? ['swing', 'charge'] : ['charge', 'charge', 'spit'])
+      : ['spiral', 'rift', 'rift', 'toll'];
+    const fresh = options.filter((a) => a !== this.attack);
+    const attack = Phaser.Utils.Array.GetRandom(fresh.length ? fresh : options);
+    this.chain = attack === 'charge' && this.raging ? 1 : 0;
+    this.begin(attack, ATTACKS[attack].windup * (this.raging ? 0.85 : 1));
+  }
+
+  private begin(attack: BossAttack | 'call', windup: number): void {
+    this.attack = attack;
+    this.dir = this.angleToPlayer();
+    this.enter('windup', windup);
+    if (attack === 'charge' || attack === 'call') sfx.roar(); else sfx.warn();
+  }
+
+  /** Początek zapowiedzi jeszcze śledzi bohatera, koniec już nie, żeby dało się uciec. */
+  private track(): void {
+    const windup = this.attack === 'call' ? 0.8 : ATTACKS[this.attack].windup;
+    if (this.attack === 'fan' || this.t > windup * 0.45) this.dir = this.angleToPlayer();
+  }
+
+  private release(): void {
+    const p = this.g.player, rage = this.raging;
+    this.struck = false;
+    this.beat = this.shots = 0;
+    switch (this.attack) {
+      case 'call':
+        this.g.callHelpers();
+        this.enter('recover', 0.6);
+        break;
+      case 'swing': {
+        const c = ATTACKS.swing;
+        this.kx += Math.cos(this.dir) * 150;
+        this.ky += Math.sin(this.dir) * 150;
+        this.g.fx.slash(this.x, this.cy, this.dir, false, c.range / 33, 'slash-wide');
+        sfx.heavy();
+        const off = Math.abs(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir)), d = Math.hypot(p.x - this.x, p.cy - this.cy);
+        if (d < c.range && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y);
+        this.enter('recover', c.recover);
+        break;
+      }
+      case 'toll': {
+        const c = ATTACKS.toll;
+        for (let i = 0; i < (rage ? 2 : 1); i++) this.g.hazards.ring(this.x, this.y - 3, c, i * c.gap + 0.001);
+        this.enter('recover', c.recover);
+        break;
+      }
+      case 'fan': {
+        const c = ATTACKS.fan, n = rage ? c.rageOrbs : c.orbs;
+        for (let i = 0; i < n; i++) this.orb(this.dir + (i / (n - 1) - 0.5) * c.spread, c.speed, c.damage);
+        sfx.orb();
+        this.enter('recover', c.recover);
+        break;
+      }
+      case 'spit': {
+        const c = ATTACKS.spit, n = rage ? c.rageGlobs : c.globs;
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * 6.28, d = i ? 30 + Math.random() * 40 : 0;
+          this.g.hazards.zone(p.x + Math.cos(a) * d, p.y - 3 + Math.sin(a) * d * 0.8, c, BILE);
+        }
+        this.g.fx.burst('ichor', this.x + (this.faceLeft ? -16 : 16), this.cy, 18);
+        sfx.orb();
+        this.enter('recover', c.recover);
+        break;
+      }
+      case 'charge': this.enter('strike', ATTACKS.charge.time); sfx.heavy(); break;
+      case 'spiral': this.spin = this.dir; this.enter('strike', ATTACKS.spiral.time); break;
+      case 'rift': this.enter('strike', 9); break;
+    }
+  }
+
+  private strike(dt: number): void {
+    const p = this.g.player, rage = this.raging;
+    this.beat -= dt;
+    if (this.attack === 'charge') {
+      const c = ATTACKS.charge, wall = this.walk(dt, this.dir, c.speed);
+      this.g.fx.burst('dust', this.x, this.y, 2);
+      const ahead = { x: this.x + Math.cos(this.dir) * 14, y: this.y - 3 + Math.sin(this.dir) * 12 };
+      // Beczki i dzbany pękają po drodze, kamień kruszy się, ale zatrzymuje szarżę.
+      if (wall && this.g.props.smashAt(ahead.x, ahead.y, 8)) return;
+      if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
+      if (wall) this.crash(ahead);
+      else if (this.t <= 0) this.enter('recover', c.recover);
+      return;
+    }
+    if (this.attack === 'spiral') {
+      const c = ATTACKS.spiral, arms = rage ? c.rageArms : c.arms;
+      if (this.beat <= 0) {
+        this.beat = c.every;
+        this.spin += c.turn;
+        for (let i = 0; i < arms; i++) this.orb(this.spin + (i * Math.PI * 2) / arms, c.speed, c.damage);
+        if (this.shots++ % 3 === 0) sfx.orb();
+      }
+      if (this.t <= 0) this.finishSpell(c.recover);
+      return;
+    }
+    const c = ATTACKS.rift;
+    if (this.beat <= 0) {
+      this.beat = c.every;
+      this.g.hazards.zone(p.x, p.y - 3, c, RIFT);
+      sfx.warn();
+      if (++this.shots >= (rage ? c.rageCount : c.count)) this.finishSpell(c.recover);
+    }
+  }
+
+  private crash(at: { x: number; y: number }): void {
+    this.kx = -Math.cos(this.dir) * 900;
+    this.ky = -Math.sin(this.dir) * 900;
+    this.kx *= this.body.weight; this.ky *= this.body.weight;
+    this.g.props.blast(at.x, at.y, 14, true);
+    this.g.fx.burst('stone', at.x, at.y, 20);
+    this.g.shake(0.008, 260);
+    sfx.slam();
+    if (this.chain-- > 0) return this.begin('charge', 0.5);
+    this.enter('stun', ATTACKS.charge.stun);
+  }
+
+  /** Po zaklęciu Śpiący zwykle znika i pojawia się gdzie indziej. */
+  private finishSpell(recover: number): void {
+    this.enter('recover', recover);
+    if (this.kind !== 'sleeper' || Math.random() < 0.3) return;
+    const p = this.g.player;
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * 6.28, d = 85 + Math.random() * 60, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+      if (this.g.grid.boxHits(x, y - 3, 12, 8) || !this.g.reachable(x, y)) continue;
+      this.g.fx.burst('violet', this.x, this.cy, 26);
+      this.x = x;
+      this.y = y;
+      this.g.fx.burst('violet', x, y - this.body.tall, 26);
+      this.g.fx.nova(x, y - this.body.tall, 40, 0x7a49ad);
+      sfx.blink();
+      return;
+    }
+  }
+
+  private orb(angle: number, speed: number, damage: number): void {
+    this.g.shoot({
+      x: this.x + Math.cos(angle) * 12, y: this.cy + Math.sin(angle) * 12, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      fromPlayer: false, damage, pierce: false, knockback: 0,
+    });
+  }
+
+  protected die(angle: number): void {
+    const { x, cy } = this;
+    super.die(angle);
+    for (const kind of [this.body.gore, 'ember', 'soul', 'spark'] as const) this.g.fx.burst(kind, x, cy, 40);
+    this.g.fx.nova(x, cy, 150, 0xffe9a3);
+    this.g.freeze(0.28);
+    this.g.shake(0.012, 700);
+    sfx.bossdown();
+    this.g.onBossDead();
+  }
+
+  protected draw(dt: number): void {
+    const { x, y } = this, still = this.state === 'windup' || this.state === 'intro';
+    this.anim += dt * (this.state === 'strike' && this.attack === 'charge' ? 20 : this.moving ? 7 : 2.4);
+    if (this.barHp > this.hp) this.barHp = Math.max(this.hp, this.barHp - dt * this.maxHp * 0.22);
+    const size = scaleOf(this.kind), floats = this.kind === 'sleeper';
+    // Oddech i krok to lekkie rozciąganie; przed ciosem postać się kuli.
+    const crouch = still && this.state === 'windup' ? 0.07 : 0, squash = Math.sin(this.anim) * (this.moving ? 0.045 : 0.02) - crouch;
+    const hop = floats ? 5 + Math.sin(this.anim * 0.8) * 2.5 : this.moving ? Math.abs(Math.sin(this.anim)) * 1.6 : 0;
+    const shake = this.state === 'windup' ? Math.sin(this.t * 60) * 1.1 : 0;
+    this.sprite.setPosition(x + shake, y + 2 - hop).setDepth(y).setFlipX(this.faceLeft).setScale(size * (1 - squash), size * (1 + squash))
+      .setAngle(this.state === 'stun' ? Math.sin(this.t * 13) * 5 : this.moving && !floats ? Math.sin(this.anim) * 1.6 : 0);
+    this.shadow.setPosition(x, y);
+    const pulse = this.state === 'windup' && this.t < 0.16;
+    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    if (this.flashT <= 0 && !pulse) {
+      if (this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
+      else if (this.raging) this.sprite.setTint(Math.sin(this.g.time.now / 130) > 0 ? 0xffc0b0 : 0xffffff);
+    }
+    const shown = this.state === 'intro' ? Phaser.Math.Clamp(1.3 - this.t / BOSS_INTRO, 0, 1) : 1;
+    this.sprite.setAlpha(shown);
+    this.shadow.setAlpha(shown);
+  }
+
+  drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
+    if (this.state !== 'windup') return;
+    if (this.attack === 'swing') this.cone(gfx, ATTACKS.swing.range, ATTACKS.swing.halfArc, 1 - Math.max(0, this.t) / ATTACKS.swing.windup);
+    else if (this.attack === 'charge') this.lane(gfx, 190, 12, 1 - Math.max(0, this.t) / ATTACKS.charge.windup);
+    else {
+      // Zbieranie mocy: krąg zaciskający się na bossie.
+      const q = Math.max(0, this.t) / 0.8;
+      gfx.lineStyle(2, this.kind === 'matron' ? BILE : this.kind === 'sleeper' ? RIFT : 0xffe9a3, 0.8 * (1 - q * 0.6)).strokeCircle(this.x, this.cy, 14 + q * 34);
+    }
+  }
+}

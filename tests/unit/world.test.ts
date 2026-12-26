@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ARTIFACT_ROOMS } from '../../src/data/artifacts';
 import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
+import { ATTACKS } from '../../src/data/bosses';
+import { FLOORS } from '../../src/data/floors';
 import { PROPS } from '../../src/data/props';
 import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
-import { generateDungeon, SPELL_ROOMS } from '../../src/world/dungeon';
+import { generateDungeon } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
@@ -36,7 +37,7 @@ const tileOf = (x: number, y: number): number => Math.floor(y / TILE) * COLS + M
 describe('generator lochu', () => {
   it('daje poprawny, w pełni połączony loch dla 1000 ziaren', () => {
     for (let seed = 1; seed <= 1000; seed++) {
-      const { rooms } = generateDungeon(seed);
+      const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       expect(rooms).toHaveLength(ROOM_COUNT);
       expect(rooms.filter((r) => r.kind === 'final')).toHaveLength(1);
       expect(new Set(rooms.map((r) => `${r.gx},${r.gy}`)).size).toBe(ROOM_COUNT);
@@ -56,13 +57,17 @@ describe('generator lochu', () => {
       expect(seen.size).toBe(ROOM_COUNT);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
+      // Brama bossa jest po obu stronach przejścia i nigdzie indziej
+      const gates = rooms.filter((r) => r.bossDoor);
+      expect(gates).toHaveLength(1);
+      expect(gates[0].doors[gates[0].bossDoor!]).toBe(final.id);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
-      expect(rewards('artifact')).toHaveLength(ARTIFACT_ROOMS);
-      expect(rewards('spell')).toHaveLength(SPELL_ROOMS);
+      expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
+      expect(rewards('spell')).toHaveLength(FLOORS[floor].spells);
       expect(rewards('weapon').length).toBeLessThanOrEqual(1);
       expect(rooms.filter((r) => r.reward).every((r) => r.kind === 'fight')).toBe(true);
       const start = rooms[0].pickups.map((p) => (p.kind === 'weapon' ? p.id : ''));
-      expect(new Set(start).size).toBe(START_WEAPONS);
+      expect(new Set(start).size).toBe(floor ? 0 : START_WEAPONS);
       expect(start).not.toContain('sword');
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
@@ -71,7 +76,7 @@ describe('generator lochu', () => {
   it('wyposażenie nie blokuje drogi, drzwi ani siebie nawzajem, a odcięte są tylko schowki z łupem', () => {
     let boxes = 0, kinds = new Set<string>();
     for (let seed = 1; seed <= 400; seed++) {
-      const { rooms } = generateDungeon(seed);
+      const { rooms } = generateDungeon(seed, seed % FLOORS.length);
       const locked = rooms.flatMap((r) => r.props).filter((p) => p.kind === 'strongbox');
       expect(locked).toHaveLength(1);
       expect(rooms.some((r) => r.hasKey)).toBe(true);
@@ -100,9 +105,11 @@ describe('generator lochu', () => {
     expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
-  it('w jednym lochu komnaty się nie powtarzają', () => {
+  it('w jednej wyprawie komnaty się nie powtarzają', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const plans = generateDungeon(seed).rooms.filter((r) => r.kind === 'fight').map((r) => r.plan);
+      const plans: string[] = [];
+      FLOORS.forEach((_, floor) => plans.push(...generateDungeon(seed + floor, floor, plans).rooms.filter((r) => r.kind === 'fight').map((r) => r.plan)));
+      expect(plans).toHaveLength(FLOORS.length * (ROOM_COUNT - 2));
       expect(new Set(plans).size).toBe(plans.length);
     }
   });
@@ -111,7 +118,7 @@ describe('generator lochu', () => {
     expect(generateDungeon(77)).toEqual(generateDungeon(77));
   });
 
-  it('pierwsze komnaty nie mają ghuli', () => {
+  it('pierwsze komnaty na pierwszym piętrze nie mają ghuli', () => {
     for (let seed = 1; seed <= 300; seed++)
       for (const r of generateDungeon(seed).rooms)
         if (r.kind === 'fight' && r.depth === 1) expect(r.waves.flat()).not.toContain('ghoul');
@@ -211,7 +218,7 @@ describe('kolizje', () => {
 });
 
 it('każdy wróg ma czytelną zapowiedź ataku', () => {
-  for (const e of Object.values(ENEMIES)) expect(e.windup).toBeGreaterThanOrEqual(0.4);
+  for (const e of [...Object.values(ENEMIES), ...Object.values(ATTACKS)]) expect(e.windup).toBeGreaterThanOrEqual(0.4);
 });
 
 it('każda broń biała ma obrażenia na sekundę w rozsądnych widełkach', () => {

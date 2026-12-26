@@ -2,21 +2,25 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
-import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
+import { DESCEND_HEAL, FLOORS } from '../data/floors';
 import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../data/texts';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
 import { isMelee, WEAPON_CHOICES, WEAPON_IDS, WEAPON_SLOTS, type WeaponId } from '../data/weapons';
+import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
+import type { Foe } from '../game/Foe';
 import { Fx } from '../game/Fx';
+import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, isItem, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { generateDungeon, isBossDoor, isItem, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 /** Środki krat w drzwiach. */
@@ -40,7 +44,7 @@ export interface Shot {
 interface Projectile extends Shot {
   dead: boolean;
   life: number;
-  hits: Set<Enemy>;
+  hits: Set<Foe>;
   image: Phaser.GameObjects.Image;
 }
 
@@ -69,13 +73,23 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   fx!: Fx;
   props!: Props;
-  enemies: Enemy[] = [];
+  enemies: Foe[] = [];
+  boss: Boss | null = null;
+  hazards!: Hazards;
+  /** Piętro liczone od zera. */
+  floor = 0;
   projectiles: Projectile[] = [];
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
   finished: 'dead' | 'won' | null = null;
   /** Ulepszenia czekające na wybór; dopóki są, świat stoi. */
   choice: UpgradeId[] | null = null;
+  choiceKind: 'level' | 'boss' = 'level';
 
+  private seed = 0;
+  /** Plany komnat z poprzednich pięter, żeby się nie powtórzyły. */
+  private seenPlans: string[] = [];
+  /** Moc pokonanego bossa czeka na wybór. */
+  private boonReady = false;
   private lighting!: Lighting;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
@@ -124,6 +138,10 @@ export class GameScene extends Phaser.Scene {
     this.blasts = [];
     this.bombs = [];
     this.choice = null;
+    this.boss = null;
+    this.boonReady = false;
+    this.floor = 0;
+    this.seenPlans = [];
     this.levelDelay = 0;
     this.vision = 0;
     this.stairs = null;
@@ -134,7 +152,7 @@ export class GameScene extends Phaser.Scene {
     this.attackPressed = false;
     this.armed = false;
 
-    this.dungeon = generateDungeon(data.seed ?? Math.floor(Math.random() * 1e9));
+    this.seed = data.seed ?? Math.floor(Math.random() * 1e9);
     this.flow = new FlowField();
 
     const cam = this.cameras.main;
@@ -152,6 +170,7 @@ export class GameScene extends Phaser.Scene {
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
     this.props = new Props(this);
+    this.hazards = new Hazards(this);
     this.player = new Player(this);
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
@@ -165,8 +184,58 @@ export class GameScene extends Phaser.Scene {
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => this.events.off('resume', onResume));
 
-    this.enterRoom(this.dungeon.rooms[0], null);
+    this.startFloor();
     cam.fadeIn(500, 7, 5, 11);
+  }
+
+  // --- Piętra --------------------------------------------------------------
+
+  private startFloor(): void {
+    this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans);
+    this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
+    this.enterRoom(this.dungeon.rooms[0], null);
+    const p = this.player;
+    if (this.floor > 0) p.heal(DESCEND_HEAL);
+    if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
+    this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
+  }
+
+  /** Schody z areny: niższe piętro albo koniec wyprawy. */
+  private takeStairs(): void {
+    if (this.floor === FLOORS.length - 1) return this.win();
+    this.transitioning = true;
+    sfx.gate();
+    this.cameras.main.fadeOut(450, 7, 5, 11);
+    this.time.delayedCall(480, () => {
+      this.floor++;
+      this.startFloor();
+      this.cameras.main.fadeIn(500, 7, 5, 11);
+      this.transitioning = false;
+    });
+  }
+
+  private showStairs(animated: boolean): void {
+    this.stairs = this.own(this.add.image(240, 128, 'stairs').setDepth(5));
+    if (animated) this.tweens.add({ targets: this.stairs.setAlpha(0), alpha: 1, duration: 700 });
+    this.stairsDelay = animated ? 0.8 : 0;
+  }
+
+  private get onStairs(): boolean {
+    return !!this.stairs && this.stairsDelay <= 0 && !this.boonReady && Math.hypot(this.player.x - 240, (this.player.y - 130) * 1.2) < 26;
+  }
+
+  /** Boss woła zwykłych wrogów na pomoc. */
+  callHelpers(): void {
+    this.summon(FLOORS[this.floor].helpers);
+  }
+
+  /** Bez bossa jego słudzy rozsypują się w proch. */
+  onBossDead(): void {
+    this.boss = null;
+    this.hazards.clear();
+    this.pending.forEach((p) => p.rune.destroy());
+    this.pending = [];
+    for (const e of this.enemies) if (!e.dead) { e.hp = 0; e.hurt(1, Math.random() * 6.28, 0, false); }
   }
 
   // --- Komnaty -------------------------------------------------------------
@@ -191,18 +260,20 @@ export class GameScene extends Phaser.Scene {
     this.gates = [];
     this.torches = [];
     this.stairs = null;
+    this.boss = null;
+    this.hazards.clear();
 
     this.room = room;
     if (!room.visited) { room.visited = true; this.stats.rooms++; }
     this.grid = new Grid([]);
     this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
-    paintRoom(this.roomTex.context, room);
+    paintRoom(this.roomTex.context, room, this.floor);
     this.roomTex.refresh();
 
     this.props.build(room.props);
     // W ciemnej komnacie pochodnie zgasły, w zamglonej pali się co druga.
     const mood = MOODS[room.mood];
-    (room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
+    (room.kind === 'final' ? [104, 184, 296, 376] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
     this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.24, 0.18][i] * mood.fog)));
     for (const p of room.pickups) this.showPickup(p);
 
@@ -211,14 +282,25 @@ export class GameScene extends Phaser.Scene {
     this.player.shield = this.player.has('guard');
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
 
-    if (room.cleared) this.openDoors(false);
-    else {
+    if (room.cleared) {
+      this.openDoors(false);
+      if (room.kind === 'final') this.showStairs(false);
+    } else {
       this.closeDoors();
       this.waves = room.waves.map((w) => [...w]);
-      this.spawnWave();
-      if (room.kind === 'final') this.events.emit('banner', T.finalRoom);
+      if (room.kind === 'final') this.wakeBoss(entry);
+      else this.spawnWave();
     }
     if (room.kind === 'start') this.startHints();
+  }
+
+  /** Boss czeka na środku areny, a gdy bohater wchodzi od góry lub dołu, trochę dalej od wejścia. */
+  private wakeBoss(entry: { x: number; y: number }): void {
+    const id = FLOORS[this.floor].boss;
+    this.boss = new Boss(this, id, 240, entry.x === 240 ? (entry.y < 134 ? 178 : 92) : 134);
+    this.enemies.push(this.boss);
+    this.events.emit('banner', T.bosses[id][0]);
+    this.events.emit('hint', T.bosses[id][1]);
   }
 
   private own<O extends Phaser.GameObjects.GameObject>(o: O): O {
@@ -243,7 +325,7 @@ export class GameScene extends Phaser.Scene {
   private closeDoors(): void {
     for (const dir of Object.keys(this.room.doors) as Dir[]) {
       this.grid.setDoor(dir, false);
-      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${dir}`).setDepth(9));
+      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${isBossDoor(this.room, dir) ? 'boss-' : ''}${dir}`).setDepth(9));
       gate.setAlpha(0);
       this.tweens.add({ targets: gate, alpha: 1, duration: 140, delay: 80 });
       this.gates.push(gate);
@@ -263,7 +345,11 @@ export class GameScene extends Phaser.Scene {
 
   private spawnWave(): void {
     const wave = this.waves.shift();
-    if (!wave) return;
+    if (wave) this.summon(wave);
+  }
+
+  /** Kręgi przywołania w wolnych miejscach z dala od bohatera; po chwili wychodzą z nich wrogowie. */
+  private summon(wave: EnemyKind[]): void {
     const taken: { x: number; y: number }[] = [];
     for (const kind of wave) {
       let best = { x: 240, y: 134 }, bestScore = -1;
@@ -307,12 +393,11 @@ export class GameScene extends Phaser.Scene {
     this.openDoors(true);
     this.levelDelay = 0.7;
     if (this.room.kind === 'final') {
-      const spot = { x: 240, y: 128 };
-      this.stairs = this.own(this.add.image(spot.x, spot.y, 'stairs').setDepth(5).setAlpha(0));
-      this.tweens.add({ targets: this.stairs, alpha: 1, duration: 700 });
-      this.stairsDelay = 0.8;
-      this.shake(0.004, 600);
-      sfx.slam();
+      this.showStairs(true);
+      this.levelDelay = 1.6;
+      this.boonReady = this.floor < FLOORS.length - 1;
+      this.dropLoose('heart', 200, 134);
+      this.dropLoose('armor', 280, 134);
       this.events.emit('banner', T.stairsOpen);
       return;
     }
@@ -386,6 +471,7 @@ export class GameScene extends Phaser.Scene {
     const pool: ItemId[] = kind === 'artifact' ? ARTIFACT_IDS.filter((id) => !p.has(id) && (id !== 'split' || p.weapons.some((w) => !isMelee(w))))
       : kind === 'weapon' ? WEAPON_IDS.filter((id) => !p.weapons.includes(id))
       : SPELL_IDS.filter((id) => !p.spells.includes(id));
+    if (!pool.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
     const count = { artifact: ARTIFACT_CHOICES, weapon: WEAPON_CHOICES, spell: SPELL_CHOICES }[kind];
     Phaser.Utils.Array.Shuffle(pool).slice(0, count).forEach((id, i) => {
       const spot = { kind, id, offer: true, ...this.freeSpot(160 + i * 160, 134) };
@@ -439,8 +525,8 @@ export class GameScene extends Phaser.Scene {
 
   // --- Awanse i artefakty --------------------------------------------------
 
-  onEnemyKilled(e: Enemy): void {
-    this.spawnSouls(e.x, e.cy, ENEMIES[e.kind].xp);
+  onEnemyKilled(e: Foe): void {
+    this.spawnSouls(e.x, e.cy, e.body.xp);
     const p = this.player;
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
@@ -487,8 +573,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Żywi wrogowie w promieniu, od najbliższego. */
-  enemiesNear(x: number, y: number, radius: number): Enemy[] {
-    const d = (e: Enemy) => Math.hypot(e.x - x, e.cy - y);
+  enemiesNear(x: number, y: number, radius: number): Foe[] {
+    const d = (e: Foe) => Math.hypot(e.x - x, e.cy - y);
     return this.enemies.filter((e) => !e.dead && d(e) < radius + e.radius).sort((a, b) => d(a) - d(b));
   }
 
@@ -568,7 +654,7 @@ export class GameScene extends Phaser.Scene {
     this.player.strike(e, storm.damage, Math.PI / 2, 30, true);
   }
 
-  chainSpark(from: Enemy): void {
+  chainSpark(from: Foe): void {
     const targets = this.enemies
       .filter((e) => !e.dead && e !== from && Math.hypot(e.x - from.x, e.cy - from.cy) < ART.sparkRange)
       .sort((a, b) => Math.hypot(a.x - from.x, a.cy - from.cy) - Math.hypot(b.x - from.x, b.cy - from.cy))
@@ -596,11 +682,14 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private offerUpgrades(): void {
+  /** Karty do wyboru: zwykłe ulepszenia po awansie albo moce bossa. */
+  private offerUpgrades(kind: 'level' | 'boss'): void {
     const p = this.player;
     const pool = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
-      (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
-    p.pendingLevels--;
+      !!UPGRADES[id].boss === (kind === 'boss') && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
+    if (kind === 'boss') this.boonReady = false; else p.pendingLevels--;
+    if (!pool.length) return;
+    this.choiceKind = kind;
     this.choice = Phaser.Utils.Array.Shuffle(pool).slice(0, 3);
   }
 
@@ -733,16 +822,19 @@ export class GameScene extends Phaser.Scene {
     this.updateProjectiles(dt);
     this.updateBlasts(dt);
     this.updateBombs(dt);
+    this.hazards.update(dt);
     this.props.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
     this.updatePickups();
     if (!this.finished) {
       this.levelDelay -= dt;
-      if (this.room.cleared && this.player.pendingLevels > 0 && this.levelDelay <= 0 && !this.souls.length) return this.offerUpgrades();
+      if (this.room.cleared && this.levelDelay <= 0 && !this.souls.length) {
+        if (this.boonReady) return this.offerUpgrades('boss');
+        if (this.player.pendingLevels > 0) return this.offerUpgrades('level');
+      }
       this.checkDoors();
       this.stairsDelay -= dt;
-      if (this.stairs && this.stairsDelay <= 0 && Math.hypot(this.player.x - 240, (this.player.y - 130) * 1.4) < 15) this.win();
     }
   }
 
@@ -755,8 +847,9 @@ export class GameScene extends Phaser.Scene {
         const push = (a.radius + b.radius - d) / 2;
         if (push <= 0) continue;
         const ax = (dx / d) * push * 0.35, ay = (dy / d) * push * 0.35;
-        a.step(-ax, -ay);
-        b.step(ax, ay);
+        // Bossa nikt nie przesunie.
+        if (a !== this.boss) a.step(-ax, -ay);
+        if (b !== this.boss) b.step(ax, ay);
       }
   }
 
@@ -837,13 +930,13 @@ export class GameScene extends Phaser.Scene {
       const heal = HEALS[p.spot.kind], armor = ARMORS[p.spot.kind];
       if ((heal && me.hp >= me.maxHp) || (armor && me.armor >= me.maxHp)) continue;
       if (heal) { me.heal(heal); sfx.pickup(); }
-      else if (armor) { me.armor = Math.min(me.maxHp, me.armor + armor); sfx.armorUp(); }
+      else if (armor) { me.addArmor(armor); sfx.armorUp(); }
       else if (p.spot.kind === 'bomb') { me.bombs++; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
       else { me.keys++; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
       this.removePickup(p, 'spark');
     }
     const near = this.nearestItem(), chest = near ? null : this.nearestChest();
-    this.prompt.setVisible(!!near || !!chest);
+    this.prompt.setVisible(!!near || !!chest || this.onStairs);
     if (near) {
       const { kind, x, y } = near.spot;
       this.prompt.setPosition(x, y + 6).setText(
@@ -852,6 +945,7 @@ export class GameScene extends Phaser.Scene {
     } else if (chest)
       this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4)
         .setText(chest.kind === 'chest' ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
+    else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
   /** Klawisz F: bierze najbliższy przedmiot albo otwiera skrzynię. */
@@ -860,6 +954,7 @@ export class GameScene extends Phaser.Scene {
     if (!p) {
       const chest = this.nearestChest();
       if (chest) this.openChest(chest);
+      else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }
     const free = this.player.spells.indexOf(null);
@@ -918,7 +1013,9 @@ export class GameScene extends Phaser.Scene {
     // Wróg w mroku zdradza się dopiero wtedy, gdy szykuje cios albo skuje go lód.
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
     // Otwarte przejścia lekko świecą, żeby dało się je znaleźć po ciemku.
-    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], 'small', 0.8);
+    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], isBossDoor(this.room, d) ? 'torch' : 'small', 0.8);
+    if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
+    this.hazards.light(L);
     for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
     L.end();
@@ -934,6 +1031,7 @@ export class GameScene extends Phaser.Scene {
     } else if (this.player.shield && !this.player.dead) {
       this.overlay.lineStyle(1, 0x5fe0c4, 0.5 + Math.sin(t * 5) * 0.2).strokeEllipse(this.player.x, this.player.cy, 24, 26);
     }
+    this.hazards.draw(this.overlay, t);
     for (const e of this.enemies) if (!e.dead) e.drawOverlay(this.overlay);
   }
 }

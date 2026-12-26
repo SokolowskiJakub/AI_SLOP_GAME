@@ -7,7 +7,7 @@ import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
 import { T } from '../data/texts';
 import { WEAPONS, WEAPON_SLOTS, type BowWeapon, type MeleeWeapon, type StaffWeapon, type Swing, type WeaponId } from '../data/weapons';
-import type { Enemy } from './Enemy';
+import type { Foe } from './Foe';
 import { castSpell } from './spells';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
@@ -53,7 +53,9 @@ export class Player {
   dodgeCooldown = 0;
   dead = false;
   /** Mnożniki z przedmiotów i ulepszeń; 1 = wartość bazowa. */
-  readonly mods = { meleeDamage: 1, meleeSpeed: 1, rangedDamage: 1, rangedSpeed: 1, spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0 };
+  readonly mods = { meleeDamage: 1, meleeSpeed: 1, rangedDamage: 1, rangedSpeed: 1, spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0,
+    /** Tyle połówek zbroi dostaje na początku każdego piętra. */
+    floorArmor: 0 };
 
   private vx = 0; private vy = 0;
   private kx = 0; private ky = 0;
@@ -103,6 +105,8 @@ export class Player {
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
 
   heal(halves: number): void { this.hp = Math.min(this.maxHp, this.hp + halves); }
+  /** Zbroi nie może być więcej niż serc. */
+  addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
 
   gainXp(amount: number): void {
     this.xp += amount;
@@ -137,7 +141,7 @@ export class Player {
   }
 
   /** Każde trafienie bohatera przechodzi tędy, więc tu działają artefakty. */
-  strike(e: Enemy, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy): void {
+  strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy): void {
     let power = 1;
     if (this.vengeanceT > 0) power += ART.vengeanceBonus;
     if (this.has('eye') && Math.hypot(e.x - this.x, e.cy - this.cy) > this.visionRadius) power += ART.eyeBonus;

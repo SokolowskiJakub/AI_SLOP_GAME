@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { toggleMute, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
+import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../data/texts';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
@@ -26,7 +27,9 @@ const RELICS_X = 1090, RELICS_BIG = 7;
 const MAP = { x: 1610, y: 4, w: 300, h: 160 };
 
 /** Najwięcej serc, jakie może mieć bohater po wszystkich ulepszeniach. */
-const MAX_HEARTS = 8;
+const MAX_HEARTS = 10;
+/** Pasek życia bossa u góry komnaty. */
+const BOSS_BAR = { x: 510, y: HUD_H + 34, w: 900, h: 20 };
 
 /** Pasek z sercami, bronią, zaklęciami i mapą, a także okna: pauza, awans, duża mapa i koniec wyprawy. */
 export class HudScene extends Phaser.Scene {
@@ -50,6 +53,8 @@ export class HudScene extends Phaser.Scene {
   private keyIcon!: Phaser.GameObjects.Image;
   private bombs!: Phaser.GameObjects.Text;
   private bombIcon!: Phaser.GameObjects.Image;
+  private bossName!: Phaser.GameObjects.Text;
+  private bossGfx!: Phaser.GameObjects.Graphics;
   private map!: MapView;
   private bigMap!: MapWindow;
   private mapKey!: Phaser.Input.Keyboard.Key;
@@ -86,6 +91,8 @@ export class HudScene extends Phaser.Scene {
     panel(this, MAP.x, MAP.y, MAP.w, MAP.h);
     this.map = new MapView(this, MAP.x + MAP.w / 2, MAP.y + MAP.h / 2, MINI);
 
+    this.bossGfx = this.add.graphics();
+    this.bossName = this.add.text(VIEW_W / 2, BOSS_BAR.y - 6, '', { fontFamily: FONT_TITLE, fontSize: '44px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 8 }).setOrigin(0.5, 1);
     this.banner = this.add.text(VIEW_W / 2, 330, '', { fontFamily: FONT_TITLE, fontSize: '120px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 12 }).setOrigin(0.5).setAlpha(0);
     this.hint = this.add.text(VIEW_W / 2, VIEW_H - 110, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 8 }).setOrigin(0.5).setAlpha(0);
     this.vignette = this.add.rectangle(0, HUD_H, VIEW_W, VIEW_H - HUD_H, 0xc23a3a).setOrigin(0).setAlpha(0);
@@ -143,7 +150,7 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const c = choiceWindow(this, this.g.choice!, this.g.player.upgrades, (i) => this.choose(i));
+    const c = choiceWindow(this, this.g.choiceKind, this.g.choice!, this.g.player.upgrades, (i) => this.choose(i));
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 200 });
     this.choicePanel = c;
@@ -179,8 +186,10 @@ export class HudScene extends Phaser.Scene {
     if (!p || !this.g.room) return;
     if (this.g.choice && !this.choicePanel) this.showChoice();
     else if (!this.g.choice && this.choicePanel) { this.choicePanel.destroy(); this.choicePanel = null; }
+    const gap = Math.min(50, 400 / (p.maxHp / 2 - 1));
     this.hearts.forEach((h, i) => {
-      h.setVisible(i < p.maxHp / 2);
+      h.setVisible(i < p.maxHp / 2).setX(HEART_X + i * gap);
+      this.rims[i].setX(h.x);
       const left = p.hp - i * 2;
       const armor = p.armor - i * 2;
       this.rims[i].setVisible(armor > 0).setTexture(armor >= 2 ? 'armorRim' : 'armorRimHalf').setScale(h.scale);
@@ -200,6 +209,7 @@ export class HudScene extends Phaser.Scene {
     this.bombs.setText(String(p.bombs)).setAlpha(p.bombs ? 1 : 0.45);
     this.bombIcon.setAlpha(p.bombs ? 1 : 0.3);
     this.drawRelics();
+    this.drawBoss();
     this.map.update(this.g.dungeon.rooms, this.g.room);
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
   }
@@ -209,6 +219,20 @@ export class HudScene extends Phaser.Scene {
     this.gfx.fillStyle(0x07050b, 1).fillRect(x - 4, y - 4, w + 8, h + 8).fillStyle(0x4b5a6b, 1).fillRect(x - 2, y - 2, w + 4, h + 4).fillStyle(0x0e0b14, 1).fillRect(x, y, w, h);
     const len = Math.round((w * q) / 2) * 2;
     this.gfx.fillStyle(mid, 1).fillRect(x, y, len, h).fillStyle(hi, 1).fillRect(x, y, len, 4).fillStyle(lo, 1).fillRect(x, y + h - 4, len, 4);
+  }
+
+  private drawBoss(): void {
+    const { boss } = this.g, { x, y, w, h } = BOSS_BAR, gfx = this.bossGfx.clear();
+    this.bossName.setVisible(!!boss);
+    if (!boss) return;
+    this.bossName.setText(T.bosses[boss.kind][0]);
+    const len = (hp: number) => Math.round((w * Math.max(0, hp)) / boss.maxHp / 2) * 2;
+    gfx.fillStyle(0x07050b, 1).fillRect(x - 8, y - 8, w + 16, h + 16).fillStyle(0xa8702c, 1).fillRect(x - 6, y - 6, w + 12, h + 12).fillStyle(0xffe9a3, 1).fillRect(x - 6, y - 6, w + 12, 2)
+      .fillStyle(0x07050b, 1).fillRect(x - 2, y - 2, w + 4, h + 4).fillStyle(0x1d1220, 1).fillRect(x, y, w, h);
+    gfx.fillStyle(0xffe9a3, 1).fillRect(x, y, len(boss.barHp), h);
+    gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(boss.hp), h).fillStyle(0xe8655a, 1).fillRect(x, y, len(boss.hp), 4).fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 6, len(boss.hp), 6);
+    // Kreska w miejscu, w którym zaczyna się szał
+    gfx.fillStyle(0x07050b, 0.8).fillRect(x + w * BOSS_RAGE - 2, y, 4, h);
   }
 
   private drawRelics(): void {

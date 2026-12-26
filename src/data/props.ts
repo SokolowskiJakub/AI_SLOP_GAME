@@ -70,5 +70,7 @@ export const MOODS = {
   lit: { torches: 1, vision: 1, fog: 1 },
   dark: { torches: 0, vision: 0.86, fog: 0.7 },
   misty: { torches: 0.5, vision: 0.94, fog: 2.1 },
+  /** Tylko arena bossa: widać więcej, żeby walka była uczciwa. */
+  arena: { torches: 1, vision: 1.35, fog: 0.5 },
 };
 export type Mood = keyof typeof MOODS;

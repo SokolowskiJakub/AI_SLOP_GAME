@@ -27,7 +27,7 @@ export class MapView {
 
   update(rooms: Room[], here: Room): void {
     const cells = mapCells(rooms, here);
-    const state = cells.map((c) => `${c.room.id}${c.here}${c.room.visited}${c.mark}${c.left.map((l) => l.icon)}`).join();
+    const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.mark}${c.left.map((l) => l.icon)}`).join();
     if (state === this.drawn) return;
     this.drawn = state;
     this.root.removeAll(true);

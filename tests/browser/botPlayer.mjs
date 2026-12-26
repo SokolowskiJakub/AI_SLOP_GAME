@@ -3,7 +3,7 @@
 /**
  * skill: szansa na zauważenie ciosu i unik (0-1); first: pierwsze ziarno; budget: sekundy pracy; count: najwyżej tyle wypraw;
  * weapon: broń w dłoni; spells: zaklęcia znane od początku;
- * measure: bohater nie ginie i nie dostaje nagród, więc każda wyprawa jest pełna i porównywalna.
+ * measure: bohater nie ginie i nie dostaje nagród, a wyprawa kończy się na pierwszym piętrze, więc wyniki da się porównać.
  */
 export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], measure = false }) => {
   const game = window.podziemie;
@@ -25,7 +25,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     const seen = new WeakMap();
     let spaceWas = false, stuck = 0, fight = 0, casts = 0;
     const hero = s.player, melee = weapon !== 'bow' && weapon !== 'staff';
-    const reach = { sword: 26, axe: 28, daggers: 17, spear: 44 }[weapon];
+    const extra = () => (s.boss ? 8 : 0), reach = { sword: 26, axe: 28, daggers: 17, spear: 44 }[weapon];
     if (weapon !== 'sword') hero.equip(weapon);
     spells.forEach((id, i) => hero.learn(id, i));
     if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
@@ -89,6 +89,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
         if (item && item === items[0] && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
         if (!t) { const d = nextDoor(); if (d) t = TARGET[d]; }
+        if (!item && s.stairs && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
       }
@@ -116,12 +117,27 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const l = Math.hypot(o.vx, o.vy);
         away = [-o.vy / l, o.vx / l];
       }
+      // Bossowie: zamach, szarża, kręgi i koła na podłodze.
+      const boss = s.boss;
+      if (boss) {
+        const d = Math.hypot(boss.x - p.x, boss.cy - p.cy);
+        if (((boss.state === 'windup' && boss.attack === 'swing' && boss.t < 0.12 && d < 56) || (boss.state === 'strike' && boss.attack === 'charge' && d < 60)) && notice(boss, `${boss.attack}${Math.round(boss.hp)}`)) {
+          const a = Math.atan2(p.cy - boss.cy, p.x - boss.x) + (boss.attack === 'charge' ? 1.5 : 0.3);
+          away = [Math.cos(a), Math.sin(a)];
+        }
+      }
+      let flee = null;
+      for (const h of s.hazards.active) {
+        const dx = p.x - h.x, dy = p.y - 3 - h.y, d = Math.hypot(dx, dy) || 1;
+        if (h.radius) { if (d < h.radius + 5 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d]; }
+        else if (h.wait <= 0 && !h.hit && d > h.r && d - h.r < 14 && notice(h, 'a')) away = [-dx / d, -dy / d];
+      }
       if (target) {
         input.aimX = target.x; input.aimY = target.cy;
         const d = Math.hypot(target.x - p.x, target.cy - p.cy);
         if (melee) {
-          if (d > reach) [input.mx, input.my] = goTo(target.x, target.y - 3);
-          input.attackHeld = d < reach + 10;
+          if (d > reach + extra()) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          input.attackHeld = d < reach + 10 + extra();
         } else {
           if (d < 75) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
           else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);
@@ -130,13 +146,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       } else [input.mx, input.my] = goTo(240, 131);
       const cast = spellToCast(p);
       if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; casts++; }
+      if (flee) [input.mx, input.my] = flee;
       if (away && !spaceWas) { [input.mx, input.my] = away; input.dodgePressed = true; }
       spaceWas = !!away;
       return input;
     };
 
     let steps = 0;
-    while (!s.finished && steps < 60 * 900 && performance.now() < until + 15000) {
+    while (!s.finished && !(measure && s.floor) && steps < 60 * 2400 && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
       for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp; }
       steps += 60;
@@ -145,7 +162,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : 'zawieszenie'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
     for (let i = 0; i < 80; i++) step();
   }
   return results;

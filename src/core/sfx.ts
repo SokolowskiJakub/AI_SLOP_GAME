@@ -61,6 +61,9 @@ const SOUNDS = {
   fuse: { volume: 0.5, fallback: 'warn' },
   armor: { volume: 0.6, vary: 0.05, fallback: 'block' },
   armorUp: { volume: 0.55, fallback: 'block' },
+  toll: { volume: 0.85, vary: 0.03, fallback: 'slam' },
+  roar: { volume: 0.85, vary: 0.05, fallback: 'growl' },
+  bossdown: { volume: 0.9, fallback: 'slam' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

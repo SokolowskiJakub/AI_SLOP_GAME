@@ -3,6 +3,7 @@ import { Rng } from '../core/rng';
 import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
 import { addImages } from './images';
+import { BOSS_ART } from './bosses';
 import { createPropTextures } from './props';
 import { CULTIST, GHOUL, HERO, ITEMS, MAP_GLYPHS, SKELETON, TORCH, type CharacterArt } from './sprites';
 
@@ -108,6 +109,24 @@ function props(scene: Phaser.Scene): void {
   make(scene, 'gate-s', 32, 14, (ctx) => bars(ctx, 32, 14));
   make(scene, 'gate-e', 10, 32, (ctx) => bars(ctx, 10, 32));
   make(scene, 'gate-w', 10, 32, (ctx) => bars(ctx, 10, 32));
+  // Brama bossa: czerwone, kolczaste pręty i złote rygle
+  const spiked = (ctx: Ctx, w: number, h: number) => {
+    for (let x = 1; x < w; x += 5) {
+      ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, 0, 5, h);
+      ctx.fillStyle = '#7a1f2b'; ctx.fillRect(x, 0, 3, h);
+      ctx.fillStyle = '#c23a3a'; ctx.fillRect(x, 0, 1, h);
+      for (let y = 1; y < h; y += 6) { ctx.fillStyle = '#c23a3a'; ctx.fillRect(x - 1, y, 5, 1); ctx.fillStyle = '#e8a93c'; ctx.fillRect(x + 1, y, 1, 1); }
+    }
+    for (let y = 3; y < h; y += 12) {
+      ctx.fillStyle = OUTLINE; ctx.fillRect(0, y - 1, w, 5);
+      ctx.fillStyle = '#a8702c'; ctx.fillRect(0, y, w, 3);
+      ctx.fillStyle = '#ffe9a3'; ctx.fillRect(0, y, w, 1);
+    }
+  };
+  make(scene, 'gate-boss-n', 32, 26, (ctx) => spiked(ctx, 32, 26));
+  make(scene, 'gate-boss-s', 32, 14, (ctx) => spiked(ctx, 32, 14));
+  make(scene, 'gate-boss-e', 11, 32, (ctx) => spiked(ctx, 11, 32));
+  make(scene, 'gate-boss-w', 11, 32, (ctx) => spiked(ctx, 11, 32));
 
   // Schody w dół
   make(scene, 'stairs', 40, 30, (ctx) => {
@@ -205,7 +224,7 @@ export function createTextures(scene: Phaser.Scene): void {
   character(scene, 'skeleton', SKELETON);
   character(scene, 'cultist', CULTIST);
   character(scene, 'ghoul', GHOUL);
-  for (const [key, rows] of Object.entries(ITEMS)) if (!scene.textures.exists(key)) item(scene, key, rows);
+  for (const [key, rows] of Object.entries({ ...ITEMS, ...BOSS_ART })) if (!scene.textures.exists(key)) item(scene, key, rows);
   for (const [key, rows] of Object.entries(MAP_GLYPHS)) item(scene, `map-${key}`, rows);
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene, 'slash', 1.15);
