@@ -118,6 +118,17 @@ export const ITEMS: Record<string, string[]> = {
     '    y',
     '',
   ],
+  axe: ['', '        JJJJJ', '        IIIII', '         iii', ' nNNNNNNNNyNN', '         iii', '        IIIII', '        JJJJJ', ''],
+  daggers: ['', '   y', ' nNyJJJJJJ', '   yIIIII', '   y', ''],
+  spear: ['', '                II', ' nNNNNNNNNNNNNNRIJJJJ', '                II', ''],
+  staff: ['', '            NN', '           N TT', ' nNNNNNNNNNN TwT', '           N TT', '            NN', ''],
+  // Zaklęcia
+  fireball: ['', '    rRR', '   RooRR', '  RoyyoR', '  RoYYyoR', '  RoYYyoR', '   RoyoR', '    RRR', ''],
+  frost: ['', '     J', '  J  J  J', '   J J J', '    JJJ', ' JJJJwJJJJ', '    JJJ', '   J J J', '  J  J  J', '     J', ''],
+  storm: ['', '    VVV', '  VVWWWVV', ' VWWWWWWWV', ' VVVVVVVVV', '     YY', '    YY', '   YYYY', '     y', '    y', ''],
+  ward: ['', ' TTTTTTTT', ' TttttttT', ' TtTTTTtT', ' TtTttTtT', ' TtTTTTtT', '  TttttT', '   TttT', '    TT', ''],
+  blink: ['', '  v   VV', ' v   VWWV', '  v  VWWV', ' v  VVVVVV', '  v VVVVVV', ' v   VVVV', '  v  V  V', ' v   V  V', ''],
+  spirits: ['', '    TTT', '   TwwwT', '  TwkwkwT', '  TwwwwwT', '  TwwkwwT', '  TwwwwwT', '  TwTwTwT', '  T T T T', ''],
   bow: [
     '',
     ' gNN',

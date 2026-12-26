@@ -90,15 +90,15 @@ function disc(ctx: Ctx, cx: number, cy: number, r: number, color: string): void 
       if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) ctx.fillRect(x, y, 1, 1);
 }
 
-/** Sierp cięcia mieczem; trzy klatki, coraz cieńszy. */
-function slash(scene: Phaser.Scene): void {
+/** Sierp cięcia; trzy klatki, coraz cieńszy. halfArc to połowa kąta w radianach. */
+function slash(scene: Phaser.Scene, key: string, halfArc: number): void {
   const S = 80, c = S / 2;
-  sheet(scene, 'slash', S, S, 3, (ctx, f) => {
+  sheet(scene, key, S, S, 3, (ctx, f) => {
     const outer = 33;
     for (let y = 0; y < S; y++)
       for (let x = 0; x < S; x++) {
         const dx = x + 0.5 - c, dy = y + 0.5 - c;
-        const d = Math.hypot(dx, dy), t = Math.abs(Math.atan2(dy, dx)) / 1.15;
+        const d = Math.hypot(dx, dy), t = Math.abs(Math.atan2(dy, dx)) / halfArc;
         if (t >= 1 || d > outer) continue;
         const thick = (1 - t * t) * [13, 9, 4][f];
         const depth = outer - d;
@@ -168,6 +168,22 @@ function props(scene: Phaser.Scene): void {
     disc(ctx, 5.5, 5.5, 4, '#a65fe0');
     disc(ctx, 5.5, 5.5, 2.4, '#ffd9ff');
   });
+  const ball = (key: string, r: number, colors: [string, string, string]) => make(scene, key, r * 2 + 1, r * 2 + 1, (ctx) => {
+    disc(ctx, r + 0.5, r + 0.5, r, colors[0]);
+    disc(ctx, r + 0.5, r + 0.5, r * 0.75, colors[1]);
+    disc(ctx, r + 0.5, r + 0.5, r * 0.42, colors[2]);
+  });
+  ball('shot-bolt', 4, ['#1f6f6b', '#5fe0c4', '#ffffff']);
+  ball('shot-fireball', 7, ['#7a1f2b', '#e8752f', '#ffe9a3']);
+  ball('shot-spirit', 5, ['#1f6f6b', '#8ff0dc', '#efe6d2']);
+  // Smuga pchnięcia włócznią
+  sheet(scene, 'thrust', 56, 9, 3, (ctx, f) => {
+    for (let x = 0; x < 56; x++) {
+      const t = x / 56, h = Math.round([4, 2.6, 1.2][f] * Math.sin(Math.PI * Math.pow(t, 1.8)));
+      ctx.fillStyle = '#8799a6'; ctx.fillRect(x, 4 - h, 1, h * 2 + 1);
+      if (h > 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, 5 - h, 1, h * 2 - 1); }
+    }
+  });
   make(scene, 'shadow', 16, 6, (ctx) => {
     for (let y = 0; y < 6; y++)
       for (let x = 0; x < 16; x++)
@@ -222,7 +238,9 @@ export function createTextures(scene: Phaser.Scene): void {
   character(scene, 'ghoul', GHOUL);
   for (const [key, rows] of Object.entries(ITEMS)) item(scene, key, rows);
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
-  slash(scene);
+  slash(scene, 'slash', 1.15);
+  slash(scene, 'slash-wide', 1.85);
+  slash(scene, 'slash-small', 0.95);
   props(scene);
   fog(scene);
 }

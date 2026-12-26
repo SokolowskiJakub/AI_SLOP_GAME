@@ -1,12 +1,19 @@
 import { Rng } from '../core/rng';
 import { ENEMIES, FINAL_WAVES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
 import { ARTIFACT_ROOMS, type ArtifactId } from '../data/artifacts';
+import type { SpellId } from '../data/spells';
+import { START_WEAPONS, WEAPON_IDS, type WeaponId } from '../data/weapons';
 import { COLS, DIRS, ROWS, type Dir } from './grid';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
-export type PickupKind = 'heart' | 'bow' | 'artifact';
-export interface PickupSpot { kind: PickupKind; x: number; y: number; artifact?: ArtifactId }
+/** Rodzaj nagrody za oczyszczenie komnaty; za każdym razem do wyboru jest kilka sztuk. */
+export type Reward = 'artifact' | 'weapon' | 'spell';
+export type ItemId = ArtifactId | WeaponId | SpellId;
+export type PickupSpot =
+  | { kind: 'heart'; x: number; y: number }
+  /** offer: wzięcie jednego przedmiotu usuwa pozostałe z tej samej oferty. */
+  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Ładunki porzuconego zaklęcia. */ charge?: number };
 
 export interface Room {
   id: number;
@@ -23,14 +30,16 @@ export interface Room {
   /** Ślady walki i leżące przedmioty zostają po wyjściu z komnaty. */
   decals: Decal[];
   pickups: PickupSpot[];
-  /** Po walce do wyboru jest artefakt. */
-  treasure: boolean;
+  reward: Reward | null;
 }
 
 export interface Dungeon {
   seed: number;
   rooms: Room[];
 }
+
+export const SPELL_ROOMS = 2;
+const WEAPON_ROOM_CHANCE = 0.6;
 
 /** Lewa górna ćwiartka układu; reszta powstaje przez odbicie. Kolumny do 13, rzędy do 6. */
 const LAYOUTS: [number, number][][] = [
@@ -70,7 +79,7 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, obstacles: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], treasure: false,
+      doors: {}, obstacles: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null,
     };
     rooms.push(room);
     return room;
@@ -95,7 +104,8 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
 
   rooms[0].kind = 'start';
   rooms[0].cleared = true;
-  rooms[0].pickups.push({ kind: 'bow', x: 330, y: 134 });
+  rng.shuffle(WEAPON_IDS.filter((id) => id !== 'sword')).slice(0, START_WEAPONS)
+    .forEach((id, i) => rooms[0].pickups.push({ kind: 'weapon', id, offer: true, x: 100 + i * 140, y: 104 }));
   last.kind = 'final';
   last.waves = FINAL_WAVES.map((w) => [...w]);
   last.obstacles = mirrorLayout([[7, 5]]);
@@ -109,7 +119,10 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   // Skarby najchętniej leżą w ślepych zaułkach, żeby opłacało się zbaczać z drogi.
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   fights.sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
-  for (const room of fights.slice(0, ARTIFACT_ROOMS)) room.treasure = true;
+  for (const room of fights.splice(0, ARTIFACT_ROOMS)) room.reward = 'artifact';
+  // Zaklęcia są blisko startu, żeby długo się nimi cieszyć; ostatnia komnata nie zawsze coś daje.
+  fights.sort((a, b) => a.depth - b.depth);
+  fights.forEach((room, i) => { room.reward = i < SPELL_ROOMS ? 'spell' : rng.chance(WEAPON_ROOM_CHANCE) ? 'weapon' : null; });
   return { seed, rooms };
 }
 

@@ -9,6 +9,8 @@
     "check": "tsc --noEmit",
     "test:controls": "node tests/browser/controls.mjs",
     "test:relics": "node tests/browser/relics.mjs",
+    "test:gear": "node tests/browser/gear.mjs",
+    "test:balance": "node tests/browser/balance.mjs",
     "test:bot": "node tests/browser/bot.mjs",
     "build": "tsc --noEmit && vite build"
   },

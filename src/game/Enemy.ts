@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
 import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
+import { SPELLS } from '../data/spells';
 import type { Decal } from '../world/dungeon';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -42,6 +43,7 @@ export class Enemy {
   private frame = 0;
   private struck = false;
   private barT = 0;
+  private frozenT = 0;
   private burnT = 0; private poisonT = 0; private statusT: number = ART.statusTick;
 
   readonly sprite: Phaser.GameObjects.Image;
@@ -68,6 +70,14 @@ export class Enemy {
   }
 
   get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
+  /** Odsłonięty na cios sztyletów: szykuje atak, jest ogłuszony albo zamrożony. */
+  get exposed(): boolean { return this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
+  get frozen(): boolean { return this.frozenT > 0; }
+  freeze(time: number): void {
+    if (this.dead) return;
+    this.frozenT = time;
+    if (this.attacking) this.enter('recover', 0.2);
+  }
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
 
@@ -91,6 +101,19 @@ export class Enemy {
   update(dt: number): void {
     this.updateStatus(dt);
     if (this.dead) return;
+    if (this.frozenT > 0) {
+      this.frozenT -= dt;
+      this.moving = false;
+      this.barT -= dt;
+      this.step(this.kx * dt, this.ky * dt);
+      const slow = Math.exp(-dt * 9);
+      this.kx *= slow;
+      this.ky *= slow;
+      this.draw(0);
+      this.flashT -= dt;
+      if (this.flashT <= 0) this.sprite.setTint(0x7fc4ff);
+      return;
+    }
     const p = this.g.player;
     const dx = p.x - this.x, dy = p.y - this.y;
     const dist = Math.hypot(dx, dy);
@@ -244,7 +267,7 @@ export class Enemy {
   hurt(damage: number, angle: number, knockback: number, heavy: boolean): void {
     if (this.dead) return;
     const crit = this.kind === 'ghoul' && this.state === 'stun';
-    const dealt = crit ? damage * ENEMIES.ghoul.stunnedDamage : damage;
+    const dealt = damage * (crit ? ENEMIES.ghoul.stunnedDamage : 1) * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1);
     this.hp -= dealt;
     this.flashT = 0.09;
     this.barT = 2.5;

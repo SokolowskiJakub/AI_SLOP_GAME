@@ -1,0 +1,55 @@
+// Wspólna arena testów: steruje czasem gry i ustawia czystą sytuację z manekinami. Działa w przeglądarce jako window.arena.
+export const installArena = (page) => page.evaluate(() => {
+  const game = window.podziemie, s = game.scene.getScene('game');
+  game.loop.stop();
+  let now = performance.now();
+  const idle = { mx: 0, my: 0, aimX: 400, aimY: 127, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
+  const input = { ...idle };
+  s.readInput = () => { const i = { ...input }; input.dodgePressed = false; input.spellPressed = null; return i; };
+  const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
+  let Enemy;
+
+  /** Pusta komnata, bohater po lewej (100, 134), nieruchome manekiny [x, y, życie = 1000]. */
+  const setup = ({ relics = [], dummies = [], weapon = 'sword', spells = [] } = {}) => {
+    Object.assign(input, idle);
+    game.scene.stop('game');
+    game.scene.start('game', { seed: 5 });
+    step(0.1);
+    const p = s.player, room = s.dungeon.rooms.find((r) => r.kind === 'fight' && r.depth === 1);
+    room.obstacles = []; room.waves = [['skeleton']]; room.reward = null;
+    s.enterRoom(room, null);
+    step(1.3);
+    Enemy = s.enemies[0].constructor;
+    s.enemies.forEach((e) => e.destroy());
+    s.enemies = [];
+    p.placeAt(100, 134);
+    if (weapon !== 'sword') p.equip(weapon);
+    spells.forEach((id, i) => p.learn(id, i));
+    relics.forEach((r) => p.takeArtifact(r));
+    for (const [x, y, hp = 1000] of dummies) {
+      const e = new Enemy(s, 'skeleton', x, y);
+      e.hp = hp;
+      e.skeleton = () => {};
+      s.enemies.push(e);
+    }
+    return p;
+  };
+  const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
+  const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
+  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, near: (a, b) => Math.abs(a - b) < 0.6 };
+});
+
+/** Oddaje sterowanie prawdziwej klawiaturze i zegarowi. */
+export const releaseArena = (page) => page.evaluate(() => {
+  const { game, s } = window.arena;
+  delete s.readInput;
+  game.loop.start(game.loop.callback);
+});
+
+export function report(title, results, errors) {
+  const bad = results.filter(([, ok]) => !ok);
+  for (const [name, , info] of bad) console.log('ŹLE:', name, JSON.stringify(info));
+  if (errors.length) console.log('błędy:', errors.slice(0, 3));
+  console.log(`${title}: ${results.length - bad.length} / ${results.length}`);
+  return bad.length || errors.length ? 1 : 0;
+}

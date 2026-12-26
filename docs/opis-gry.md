@@ -19,8 +19,6 @@
 
 - Jedno piętro: start, pięć komnat z walką i komnata strażników ze schodami w dół.
 - Drzwi zamykają się na czas walki. Po niej czasem wypada serce.
-- **Miecz:** kombinacja trzech ciosów. Trzeci jest ciężki i ogłusza. Cięcie niszczy pociski wrogów.
-- **Łuk:** im dłużej napięty, tym mocniejszy. W pełni napięty przebija wrogów na wylot. Zakładanie kolejnej strzały trwa; przedmioty z etapu 2 mają je przyspieszać.
 - **Unik:** w jego trakcie nic nie rani bohatera. Kolejny dopiero po ponad sekundzie, więc trzeba go oszczędzać.
 
 | Wróg | Jak walczy | Jak go pokonać |
@@ -31,21 +29,51 @@
 
 Każdy atak wroga jest zapowiedziany wykrzyknikiem. Komnatę zasłania mgła: bohater widzi tylko najbliższe otoczenie i miejsca przy pochodniach, a dalej co najwyżej świecące oczy.
 
+## Bronie
+
+Bohater zaczyna z mieczem i w pierwszej komnacie wybiera drugą broń z trzech wylosowanych. Nosi najwyżej dwie: trzecia zastępuje tę trzymaną, która zostaje na podłodze. Kolejna broń bywa nagrodą za komnatę.
+
+| Broń | Styl gry |
+|---|---|
+| Miecz | seria trzech ciosów, trzeci ogłusza |
+| Topór | powolny, bardzo szeroki zamach; każdy cios ogłusza |
+| Sztylety | szybkie i krótkie; podwójne obrażenia, gdy wróg szykuje cios, jest ogłuszony lub zamrożony |
+| Włócznia | daleki sztych, który przebija wszystkich w linii |
+| Łuk | im dłużej napięty, tym mocniejszy; pełny naciąg przebija wrogów |
+| Kostur | pociski skręcają do celu, a zaklęcia rzucone z kosturem w dłoni są mocniejsze |
+
+Cięcia i pchnięcia niszczą pociski wrogów.
+
+## Zaklęcia
+
+Dwie komnaty na piętrze pozwalają wybrać jedno z dwóch zaklęć. Mieszczą się dwa naraz, pod Q i E.
+
+Zaklęcia nie odnawiają się z czasem. Rzut zużywa wszystkie ładunki, a każda oczyszczona komnata oddaje po jednym obu zaklęciom. Mocniejsze zaklęcie potrzebuje więcej komnat. Nowe zaklęcie jest od razu naładowane, a poza walką nie da się go rzucić, żeby nie zmarnować ładunków.
+
+| Zaklęcie | Komnaty | Działanie |
+|---|---|---|
+| Krok cienia | 1 | skok do kursora; cień, który zostaje, wybucha |
+| Zew umarłych | 1 | duchy same szukają wrogów, także przez ściany |
+| Kula ognia | 2 | wielki wybuch, który podpala wszystkich wokół |
+| Tarcza dusz | 2 | przez kilka sekund zatrzymuje każdy cios i odrzuca wrogów |
+| Oddech zimy | 3 | mróz trzyma wszystkich wrogów, także tych z kolejnej fali; zamrożeni dostają podwójne obrażenia |
+| Gniew burzy | 3 | burza przez kilka sekund sama razi wrogów w całej komnacie |
+
 ## Awanse
 
-Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, gdy komnata jest już czysta, gracz wybiera jedno z trzech ulepszeń: więcej serc, mocniejszy lub szybszy miecz albo łuk, szybszy bieg, krótsza przerwa między unikami, dalszy wzrok lub większa szansa na serce.
+Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, gdy komnata jest już czysta, gracz wybiera jedno z trzech ulepszeń: więcej serc, mocniejsza lub szybsza broń, szybszy bieg, krótsza przerwa między unikami, dalszy wzrok, większa szansa na serce, mocniejsze zaklęcia albo szansa na rzut bez zużycia ładunków. Gra proponuje tylko to, z czego bohater ma pożytek.
 
 ## Artefakty
 
-Dwie komnaty na piętrze, oznaczone na mapie turkusowym znakiem, mają skarb. Po walce wybiera się tam jeden z dwóch artefaktów.
+Dwie komnaty na piętrze mają skarb. Po walce wybiera się tam jeden z dwóch artefaktów. Na mapie turkusowy znak to artefakt, fioletowy zaklęcie, a pomarańczowy broń.
 
 | Artefakt | Efekt |
 |---|---|
 | Kieł ghula | co 10 pokonanych wrogów leczy pół serca |
-| Popiół z lampy | ciężki cios i w pełni napięta strzała podpalają |
+| Popiół z lampy | ciężkie ciosy, w pełni napięte strzały i zaklęcia podpalają |
 | Iskra dzwonu | co 5. trafienie razi piorunem pobliskich wrogów |
 | Cierniowy płaszcz | unik rani wrogów po drodze |
-| Potrójna cięciwa | dwie dodatkowe, słabsze strzały |
+| Potrójna cięciwa | łuk i kostur wypuszczają dwa dodatkowe, słabsze pociski |
 | Czaszka strażnika | pierwszy cios w komnacie nie rani |
 | Oko kultysty | widać oczy wrogów z daleka, a ukryci we mgle dostają więcej obrażeń |
 | Fiolka żółci | każde trafienie zatruwa |
@@ -61,7 +89,25 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
 - [x] **Etap 1, prototyp:** ruch, unik, 2 bronie, 3 rodzaje wrogów, połączone komnaty
 - [ ] **Etap 2, pełna wyprawa**
   - [x] awanse z wyborem 1 z 3 ulepszeń i 12 artefaktów
-  - [ ] nowe bronie i zaklęcia
-  - [ ] 3 piętra z bossami, nowi wrogowie, sklep, kolejne artefakty
+  - [x] 6 broni i 6 zaklęć ładowanych za oczyszczone komnaty
+  - [ ] **interfejs**
+    - ładniejszy pasek podczas gry, okno pauzy i paski zdrowia wrogów
+    - ładniejsza mapa: typy komnat specjalnych, zostawione przedmioty, komnata bossa
+  - [ ] **komnaty**
+    - więcej układów komnat i losowe rzeczy w środku
+    - skrzynie otwierane kluczem i bez klucza
+    - nagroda za oczyszczenie komnaty, ale nie zawsze
+    - gęstsza mgła i mrok, które mocniej utrudniają widzenie
+  - [ ] **3 piętra z bossami**
+    - arena bossa z własnym wyglądem i inną bramą
+    - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni
+    - przemiany broni mają zaletę i wadę, np. strzały same skręcają do celu, ale łuk napina się dłużej; do tego większy zamach, cięcie dookoła i podobne (15-20 sztuk)
+    - nowi wrogowie, sklep, kolejne artefakty
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
-- [ ] **Etap 4, szlif:** balans, efekty, menu, dźwięki nowych wrogów i broni
+- [ ] **Etap 4, wydanie**
+  - dopracowana grafika: nowy wygląd bohatera i pełne animacje (bieg, atak, unik, trafienie, śmierć)
+  - menu główne, ikona i lepsza nazwa gry
+  - gra po angielsku, z polskim do wyboru
+  - balans, efekty, dźwięki nowych wrogów
+
+Pomysły do rozważenia: przedmioty, które doładowują zaklęcia bez czyszczenia komnaty.

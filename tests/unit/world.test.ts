@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARTIFACT_ROOMS } from '../../src/data/artifacts';
 import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
-import { generateDungeon, LAYOUTS, mirrorLayout } from '../../src/world/dungeon';
+import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
+import { generateDungeon, LAYOUTS, mirrorLayout, SPELL_ROOMS } from '../../src/world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
@@ -29,8 +30,14 @@ describe('generator lochu', () => {
       expect(seen.size).toBe(ROOM_COUNT);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
-      expect(rooms.filter((r) => r.treasure && r.kind === 'fight')).toHaveLength(ARTIFACT_ROOMS);
-      expect(rooms.filter((r) => r.treasure)).toHaveLength(ARTIFACT_ROOMS);
+      const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
+      expect(rewards('artifact')).toHaveLength(ARTIFACT_ROOMS);
+      expect(rewards('spell')).toHaveLength(SPELL_ROOMS);
+      expect(rewards('weapon').length).toBeLessThanOrEqual(1);
+      expect(rooms.filter((r) => r.reward).every((r) => r.kind === 'fight')).toBe(true);
+      const start = rooms[0].pickups.map((p) => (p.kind === 'weapon' ? p.id : ''));
+      expect(new Set(start).size).toBe(START_WEAPONS);
+      expect(start).not.toContain('sword');
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
   });
@@ -94,4 +101,13 @@ describe('kolizje', () => {
 
 it('każdy wróg ma czytelną zapowiedź ataku', () => {
   for (const e of Object.values(ENEMIES)) expect(e.windup).toBeGreaterThanOrEqual(0.4);
+});
+
+it('każda broń biała ma obrażenia na sekundę w rozsądnych widełkach', () => {
+  for (const w of Object.values(WEAPONS)) {
+    if (w.kind !== 'melee') continue;
+    const dps = w.combo.reduce((a, c) => a + c.damage, 0) / w.combo.reduce((a, c) => a + c.cooldown, 0);
+    expect(dps).toBeGreaterThan(18);
+    expect(dps).toBeLessThan(28);
+  }
 });

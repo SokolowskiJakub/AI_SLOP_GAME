@@ -1,6 +1,6 @@
 # Podziemie
 
-Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie jedno piętro, dwie bronie, trzy rodzaje wrogów, awanse i 12 artefaktów.
+Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie jedno piętro, 6 broni, 6 zaklęć, 12 artefaktów, awanse i trzy rodzaje wrogów.
 
 ## Jak zagrać
 
@@ -18,9 +18,11 @@ npm run build
 | WASD | ruch |
 | Mysz, lewy przycisk | celowanie i atak; łuk przytrzymaj, aby napiąć |
 | Spacja | unik, w jego trakcie nic Cię nie zrani |
+| Q / E | zaklęcia; ładują się po oczyszczeniu komnat |
+| F | weź przedmiot z podłogi |
 | 1 / 2 lub kółko | zmiana broni |
 | Esc lub P | pauza |
-| F / M | pełny ekran / dźwięk |
+| O / M | pełny ekran / dźwięk |
 
 ## Praca nad grą
 
@@ -31,6 +33,8 @@ npm run build
 | `npm test` | testy generatora lochu, kolizji i szukania drogi |
 | `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
 | `npm run test:relics` | sprawdza każdy artefakt i ulepszenie (po `build`) |
+| `npm run test:gear` | sprawdza każdą broń i zaklęcie (po `build`) |
+| `npm run test:balance` | porównuje siłę zaklęć albo broni (po `build`) |
 | `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
 
 ## Struktura folderów

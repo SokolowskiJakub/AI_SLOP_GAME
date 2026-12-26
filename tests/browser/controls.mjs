@@ -8,7 +8,7 @@ const state = () => page.evaluate(() => {
   const s = window.podziemie.scene.getScene('game'), p = s.player;
   return {
     x: p.x, y: p.y, hp: p.hp, weapon: p.weapon, weapons: [...p.weapons], dodging: p.dodging, room: s.room.id, seed: s.dungeon.seed,
-    enemies: s.enemies.length, kills: s.stats.kills, shots: s.projectiles.length, finished: s.finished,
+    enemies: s.enemies.length, kills: s.stats.kills, shots: s.projectiles.length, finished: s.finished, items: s.pickups.length,
     paused: window.podziemie.scene.isPaused('game'),
   };
 });
@@ -37,9 +37,14 @@ try {
   await page.keyboard.up('a'); await wait(300);
 
   a = await state();
-  for (let i = 0; i < 40 && !(await state()).weapons.includes('bow'); i++) await hold('d', 80);
+  // Broń ze startu leży losowo, więc podmieniamy środkową na łuk.
+  await page.evaluate(() => { const s = window.podziemie.scene.getScene('game'); s.pickups[1].spot.id = 'bow'; s.player.placeAt(240, 112); });
+  await wait(150);
+  assert.deepEqual((await state()).weapons, ['sword'], 'samo wejście na broń jej nie bierze');
+  await page.keyboard.press('f', { delay: 60 }); await wait(100);
   b = await state();
-  assert.deepEqual(b.weapons, ['sword', 'bow'], 'wejście na łuk go podnosi');
+  assert.deepEqual(b.weapons, ['sword', 'bow'], 'F bierze broń');
+  assert.equal(b.items, 0, 'pozostałe bronie znikają');
   await wait(300);
   await shot('bow');
 
@@ -88,7 +93,7 @@ try {
   await hold('a', 200);
   assert((await state()).x < 235, 'po restarcie sterowanie działa');
   const audio = await page.evaluate(() => window.audioLog);
-  assert.equal(audio.decoded, 27, 'wszystkie pliki dźwiękowe się wczytują');
+  assert.equal(audio.decoded, 40, 'wszystkie pliki dźwiękowe się wczytują');
   for (const [name, length] of [['unik', 0.25], ['strzał', 0.3], ['krata', 0.8], ['cios', 0.2], ['śmierć', 3]])
     assert(audio.played.includes(length), `słychać dźwięk: ${name}`);
   assert.deepEqual(errors, []);

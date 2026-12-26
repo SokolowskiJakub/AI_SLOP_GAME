@@ -1,4 +1,5 @@
 // Sprawdza działanie każdego artefaktu i ulepszenia z osobna. Opcjonalny argument: folder na zrzuty ekranu.
+import { installArena, releaseArena, report } from './arena.mjs';
 import { finish, openGame } from './open.mjs';
 
 const shots = process.argv[2];
@@ -6,45 +7,12 @@ const { browser, page, errors } = await openGame();
 await page.mouse.click(960, 800);
 await page.waitForFunction(() => window.podziemie.scene.getScene('game').stats?.time > 0.3);
 
+await installArena(page);
 const results = await page.evaluate(() => {
-  const game = window.podziemie, s = game.scene.getScene('game');
-  game.loop.stop();
-  let now = performance.now();
-  const input = { mx: 0, my: 0, aimX: 400, aimY: 125, attackPressed: false, attackHeld: false, dodgePressed: false };
-  s.readInput = () => { const i = { ...input }; input.dodgePressed = false; return i; };
-  const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
+  const { s, input, step, attack, lost, near } = window.arena;
+  const setup = (relics, dummies, weapon) => window.arena.setup({ relics, dummies, weapon });
   const out = [];
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
-  let Enemy;
-
-  /** Czysta sytuacja: komnata z drugim progiem walki, bohater po lewej, manekiny o dużym życiu. */
-  const setup = (relics, dummies, weapon = 'sword') => {
-    Object.assign(input, { mx: 0, my: 0, aimX: 400, aimY: 127, attackHeld: false, dodgePressed: false });
-    game.scene.stop('game');
-    game.scene.start('game', { seed: 5 });
-    step(0.1);
-    const p = s.player, room = s.dungeon.rooms.find((r) => r.kind === 'fight' && r.depth === 1);
-    room.obstacles = []; room.waves = [['skeleton']]; room.treasure = false;
-    s.enterRoom(room, null);
-    step(1.3);
-    Enemy = s.enemies[0].constructor;
-    s.enemies.forEach((e) => e.destroy());
-    s.enemies = [];
-    p.placeAt(100, 134);
-    p.give('bow');
-    p.select(weapon);
-    relics.forEach((r) => p.takeArtifact(r));
-    for (const [x, y, hp = 1000] of dummies) {
-      const e = new Enemy(s, 'skeleton', x, y);
-      e.hp = hp;
-      e.skeleton = () => {};
-      s.enemies.push(e);
-    }
-    return p;
-  };
-  const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
-  const lost = (e) => 1000 - e.hp;
-  const near = (a, b) => Math.abs(a - b) < 0.6;
 
   let p = setup([], [[120, 134]]);
   attack(0.2);
@@ -136,7 +104,7 @@ const results = await page.evaluate(() => {
 
   // Pełna droga: zabicie, dusze, awans po oczyszczeniu komnaty, artefakt ze skarbu
   p = setup([], [[130, 134, 1]]);
-  s.room.treasure = true; p.xp = 9;
+  s.room.reward = 'artifact'; p.xp = 11;
   p.strike(s.enemies[0], 5, 0, 0, false);
   step(3);
   check('awans czeka na wybór i zatrzymuje świat', p.level === 2 && s.choice?.length === 3, [p.level, s.choice]);
@@ -144,7 +112,7 @@ const results = await page.evaluate(() => {
   check('świat stoi podczas wyboru', s.stats.time === t0);
   return out;
 });
-await page.evaluate(() => { const g = window.podziemie; g.loop.start(g.loop.callback); });
+await releaseArena(page);
 await page.waitForTimeout(700);
 if (shots) await page.screenshot({ path: `${shots}/levelup.png` });
 await page.keyboard.press('2', { delay: 60 });
@@ -153,15 +121,21 @@ results.push(...await page.evaluate(() => {
   const s = window.podziemie.scene.getScene('game'), p = s.player;
   return [
     ['klawisz 2 wybiera kartę i nie zmienia broni', p.upgrades.size === 1 && !s.choice && p.weapon === 'sword', p.weapon],
-    ['skarb: dwa artefakty do wyboru', s.pickups.filter((k) => k.kind === 'artifact').length === 2, ''],
+    ['skarb: dwa artefakty do wyboru', s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, ''],
   ];
 }));
 if (shots) await page.screenshot({ path: `${shots}/treasure.png` });
 results.push(...await page.evaluate(async () => {
-  const s = window.podziemie.scene.getScene('game'), p = s.player, k = s.pickups.find((q) => q.kind === 'artifact');
-  p.placeAt(k.x, k.y + 5);
+  const s = window.podziemie.scene.getScene('game'), p = s.player, k = s.pickups.find((q) => q.spot.kind === 'artifact');
+  p.placeAt(k.spot.x, k.spot.y + 5);
   await new Promise((r) => setTimeout(r, 300));
-  return [['wzięcie jednego usuwa drugi', p.artifacts.size === 1 && !s.pickups.some((q) => q.kind === 'artifact') && !s.room.pickups.some((q) => q.kind === 'artifact'), p.artifacts.size]];
+  return [['artefakt sam się nie podnosi', p.artifacts.size === 0, p.artifacts.size]];
+}));
+await page.keyboard.press('f', { delay: 60 });
+await page.waitForTimeout(200);
+results.push(...await page.evaluate(() => {
+  const s = window.podziemie.scene.getScene('game'), p = s.player;
+  return [['F bierze jeden, a drugi znika', p.artifacts.size === 1 && !s.pickups.some((q) => q.spot.kind === 'artifact') && !s.room.pickups.some((q) => q.kind === 'artifact'), p.artifacts.size]];
 }));
 await page.evaluate(() => { const p = window.podziemie.scene.getScene('game').player; ['fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath'].forEach((a) => p.takeArtifact(a)); });
 if (shots) await page.screenshot({ path: `${shots}/relics.png` });
@@ -169,8 +143,4 @@ await page.keyboard.press('p');
 await page.waitForTimeout(200);
 if (shots) await page.screenshot({ path: `${shots}/pause2.png` });
 
-const bad = results.filter(([, ok]) => !ok);
-for (const [name, , info] of bad) console.log('ŹLE:', name, JSON.stringify(info));
-if (errors.length) console.log('błędy:', errors.slice(0, 3));
-console.log(`Artefakty i ulepszenia: ${results.length - bad.length} / ${results.length}`);
-await finish(browser, bad.length || errors.length ? 1 : 0);
+await finish(browser, report('Artefakty i ulepszenia', results, errors));

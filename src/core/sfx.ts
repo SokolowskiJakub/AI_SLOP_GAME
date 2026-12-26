@@ -39,6 +39,19 @@ const SOUNDS = {
   zap: { volume: 0.55, vary: 0.1, fallback: 'parry' },
   blast: { volume: 0.65, vary: 0.08, fallback: 'slam' },
   block: { volume: 0.7, fallback: 'parry' },
+  axe: { volume: 0.7, vary: 0.06, fallback: 'heavy' },
+  dagger: { volume: 0.45, vary: 0.12, fallback: 'swing' },
+  spear: { volume: 0.55, vary: 0.08, fallback: 'swing' },
+  staff: { volume: 0.45, vary: 0.08, fallback: 'orb' },
+  equip: { volume: 0.6, fallback: 'pickup' },
+  fireball: { volume: 0.6, vary: 0.05, fallback: 'heavy' },
+  explosion: { volume: 0.75, vary: 0.06, fallback: 'blast' },
+  frost: { volume: 0.7, fallback: 'spawn' },
+  storm: { volume: 0.75, fallback: 'zap' },
+  ward: { volume: 0.6, fallback: 'charged' },
+  blink: { volume: 0.6, vary: 0.05, fallback: 'dodge' },
+  spirits: { volume: 0.55, fallback: 'orb' },
+  ready: { volume: 0.25, fallback: 'soul' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

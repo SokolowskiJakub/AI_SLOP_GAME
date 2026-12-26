@@ -2,13 +2,25 @@ import Phaser from 'phaser';
 import { toggleMute, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { T } from '../data/texts';
+import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext } from '../data/upgrades';
+import { WEAPON_SLOTS } from '../data/weapons';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
+import type { Reward } from '../world/dungeon';
 import { DIRS, type Dir } from '../world/grid';
-import type { WeaponId } from '../game/Player';
 import type { GameScene } from './GameScene';
 
-const SLOTS: WeaponId[] = ['sword', 'bow'];
+/** Cztery ramki na pasku: dwie bronie i dwa zaklęcia. */
+const FRAMES = [
+  ...Array.from({ length: WEAPON_SLOTS }, (_, i) => ({ x: 548 + i * 104, key: String(i + 1) })),
+  ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 788 + i * 116, key: 'QE'[i] })),
+];
+const FRAME = 88, FRAME_Y = 56;
+/** Kolory nagród na mapie. */
+const REWARD_COLORS: Record<Reward, number> = { artifact: 0x5fe0c4, spell: 0xc79bf0, weapon: 0xe8a93c };
+
+interface ListItem { icon: string; name: string; about: string }
+
 /** Najwięcej serc, jakie może mieć bohater po wszystkich ulepszeniach. */
 const MAX_HEARTS = 8;
 
@@ -16,7 +28,9 @@ const MAX_HEARTS = 8;
 export class HudScene extends Phaser.Scene {
   private g!: GameScene;
   private hearts: Phaser.GameObjects.Image[] = [];
-  private slots: { icon: Phaser.GameObjects.Image; key: Phaser.GameObjects.Text; name: Phaser.GameObjects.Text }[] = [];
+  private slots: { icon: Phaser.GameObjects.Image; key: Phaser.GameObjects.Text }[] = [];
+  /** Zasłona i ramki rysowane nad ikonami. */
+  private shade!: Phaser.GameObjects.Graphics;
   private gfx!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
@@ -41,20 +55,13 @@ export class HudScene extends Phaser.Scene {
     this.gfx = this.add.graphics();
 
     this.hearts = [];
-    for (let i = 0; i < MAX_HEARTS; i++) this.hearts.push(this.add.image(66 + i * 54, 52, 'heart').setScale(5));
-    this.level = this.add.text(620, 52, '', { fontFamily: FONT, fontSize: '30px', color: '#c2b6ab' }).setOrigin(0.5);
-    this.relics = ARTIFACT_IDS.map((_, i) => this.add.image(1220 + (i % 6) * 56, 32 + Math.floor(i / 6) * 50, 'fang').setScale(4).setVisible(false));
+    for (let i = 0; i < MAX_HEARTS; i++) this.hearts.push(this.add.image(66 + i * 54, 44, 'heart').setScale(5));
+    this.level = this.add.text(330, 88, '', { fontFamily: FONT, fontSize: '28px', color: '#c2b6ab' }).setOrigin(0, 0.5);
+    this.relics = ARTIFACT_IDS.map((_, i) => this.add.image(1010 + (i % 10) * 50, 34 + Math.floor(i / 10) * 48, 'fang').setScale(3).setVisible(false));
 
-    this.slots = SLOTS.map((id, i) => {
-      const x = 760 + i * 230;
-      const icon = this.add.image(x, 58, id).setScale(5);
-      if (id === 'sword') icon.setAngle(-45);
-      return {
-        icon,
-        key: this.add.text(x + 52, 24, String(i + 1), { fontFamily: FONT, fontSize: '26px', color: '#7d6c84' }),
-        name: this.add.text(x + 52, 54, T.weapons[id], { fontFamily: FONT, fontSize: '32px', color: '#efe6d2' }),
-      };
-    });
+    this.slots = FRAMES.map(({ x, key }) => ({ icon: this.add.image(x, FRAME_Y, 'sword').setScale(4), key: this.add.text(x - FRAME / 2 + 7, FRAME_Y - FRAME / 2 + 1, key, { fontFamily: FONT, fontSize: '24px', color: '#a596a0', stroke: '#0b0812', strokeThickness: 5 }) }));
+    this.shade = this.add.graphics();
+    this.slots.forEach(({ key }) => this.children.bringToTop(key));
 
     this.banner = this.add.text(VIEW_W / 2, 330, '', { fontFamily: FONT_TITLE, fontSize: '120px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 12 }).setOrigin(0.5).setAlpha(0);
     this.hint = this.add.text(VIEW_W / 2, VIEW_H - 110, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 8 }).setOrigin(0.5).setAlpha(0);
@@ -76,7 +83,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.togglePause());
     kb.on('keydown-P', () => this.togglePause());
     kb.on('keydown-M', () => this.show(this.hint, toggleMute() ? T.soundOff : T.soundOn, 900));
-    kb.on('keydown-F', () => this.scale.toggleFullscreen());
+    kb.on('keydown-O', () => this.scale.toggleFullscreen());
     kb.on('keydown-ENTER', () => this.restart());
     ['ONE', 'TWO', 'THREE'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
@@ -107,21 +114,35 @@ export class HudScene extends Phaser.Scene {
     this.hideMessages();
     this.panel = this.makePanel(T.paused, '#efe6d2', []);
     const col = T.controls.map(([k]) => k).join('\n'), col2 = T.controls.map(([, w]) => w).join('\n');
+    const heading = (x: number, text: string) => this.add.text(x, 400, text, { fontFamily: FONT, fontSize: '40px', color: '#e8a93c' });
     this.panel.add([
-      this.add.text(560, 640, col, { fontFamily: FONT, fontSize: '32px', color: '#efe6d2', align: 'right', lineSpacing: 10 }).setOrigin(1, 0.5),
-      this.add.text(610, 640, col2, { fontFamily: FONT, fontSize: '32px', color: '#a596a0', lineSpacing: 10 }).setOrigin(0, 0.5),
-      this.add.text(585, 880, T.pausedHint, { fontFamily: FONT, fontSize: '40px', color: '#e8a93c' }).setOrigin(0.5),
-      this.add.text(1040, 400, T.artifactsTitle, { fontFamily: FONT, fontSize: '40px', color: '#e8a93c' }),
+      this.add.text(330, 465, col, { fontFamily: FONT, fontSize: '30px', color: '#efe6d2', align: 'right', lineSpacing: 10 }).setOrigin(1, 0),
+      this.add.text(360, 465, col2, { fontFamily: FONT, fontSize: '30px', color: '#a596a0', lineSpacing: 10 }),
+      this.add.text(VIEW_W / 2, 1010, T.pausedHint, { fontFamily: FONT, fontSize: '40px', color: '#e8a93c' }).setOrigin(0.5),
+      heading(100, T.controlsTitle),
+      heading(640, T.gearTitle),
+      heading(1190, T.artifactsTitle),
     ]);
-    const owned = [...this.g.player.artifacts];
-    if (!owned.length) this.panel.add(this.add.text(1040, 470, T.noArtifacts, { fontFamily: FONT, fontSize: '30px', color: '#7d6c84' }));
-    owned.forEach((id, i) => {
-      const row = Math.min(78, 600 / owned.length), small = row < 70;
+    const p = this.g.player;
+    const gear = [
+      ...p.weapons.map((id): ListItem => ({ icon: id, name: T.weapons[id][0], about: T.weapons[id][1] })),
+      ...p.spells.filter((id) => id !== null).map((id): ListItem => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
+    ];
+    this.addList(640, 540, gear, 100);
+    const owned = [...p.artifacts].map((id): ListItem => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] }));
+    if (owned.length) this.addList(1190, 700, owned, Math.min(78, 520 / owned.length));
+    else this.panel.add(this.add.text(1190, 470, T.noArtifacts, { fontFamily: FONT, fontSize: '30px', color: '#7d6c84' }));
+  }
+
+  /** Lista przedmiotów na ekranie pauzy: rysunek, nazwa i opis. */
+  private addList(x: number, width: number, items: ListItem[], row: number): void {
+    const small = row < 70;
+    items.forEach(({ icon, name, about }, i) => {
       const y = 465 + i * row;
       this.panel!.add([
-        this.add.image(1070, y + row / 2 - 6, id).setScale(small ? 4 : 5),
-        this.add.text(1120, y, T.artifacts[id][0], { fontFamily: FONT, fontSize: small ? '24px' : '30px', color: '#efe6d2' }),
-        this.add.text(1120, y + (small ? 24 : 34), T.artifacts[id][1], { fontFamily: FONT, fontSize: small ? '20px' : '24px', color: '#a596a0' }),
+        this.add.image(x + 30, y + 32, icon).setScale(small ? 3 : 4),
+        this.add.text(x + 80, y, name, { fontFamily: FONT, fontSize: small ? '24px' : '30px', color: '#efe6d2' }),
+        this.add.text(x + 80, y + (small ? 22 : 34), about, { fontFamily: FONT, fontSize: small ? '19px' : '24px', color: '#a596a0', wordWrap: { width: width - 80 } }),
       ]);
     });
   }
@@ -211,22 +232,12 @@ export class HudScene extends Phaser.Scene {
       h.setScale(p.hp <= 3 && left > 0 ? 5 + Math.sin(this.time.now / 110) * 0.5 : 5);
     });
     this.gfx.clear();
-    this.slots.forEach((s, i) => {
-      const owned = p.weapons.includes(SLOTS[i]), active = p.weapon === SLOTS[i];
-      [s.icon, s.key, s.name].forEach((o) => o.setVisible(owned));
-      s.icon.setAlpha(active ? 1 : 0.4);
-      s.name.setAlpha(active ? 1 : 0.4);
-      if (active) {
-        // Pod łukiem pasek wypełnia się, gdy bohater zakłada kolejną strzałę
-        const ready = SLOTS[i] === 'bow' ? Phaser.Math.Clamp(p.bowReady, 0, 1) : 1;
-        this.gfx.fillStyle(0x2a2234, 1).fillRect(s.name.x, 96, s.name.width, 4);
-        this.gfx.fillStyle(ready >= 1 ? 0xe8a93c : 0x7b4f36, 1).fillRect(s.name.x, 96, s.name.width * ready, 4);
-      }
-    });
+    this.shade.clear();
+    this.drawSlots();
     // Gotowość uniku
     const q = p.dodgeReady;
-    this.gfx.fillStyle(0x2a2234, 1).fillRect(46, 90, 256, 8);
-    this.gfx.fillStyle(q >= 1 ? 0x5fe0c4 : 0x1f6f6b, 1).fillRect(46, 90, 256 * q, 8);
+    this.gfx.fillStyle(0x2a2234, 1).fillRect(46, 84, 256, 8);
+    this.gfx.fillStyle(q >= 1 ? 0x5fe0c4 : 0x1f6f6b, 1).fillRect(46, 84, 256 * q, 8);
     // Doświadczenie na dolnej krawędzi paska
     this.level.setText(`${T.level} ${p.level}`).setColor(p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
     this.gfx.fillStyle(0x1f6f6b, 1).fillRect(0, HUD_H - 6, VIEW_W, 6);
@@ -234,6 +245,38 @@ export class HudScene extends Phaser.Scene {
     const owned = [...p.artifacts];
     this.relics.forEach((r, i) => { if (owned[i]) r.setTexture(owned[i]); r.setVisible(i < owned.length); });
     this.drawMap();
+  }
+
+  private drawSlots(): void {
+    const p = this.g.player, left = FRAME / 2;
+    this.slots.forEach(({ icon }, i) => {
+      const weapon = p.weapons[i], slot = i - WEAPON_SLOTS, isSpell = slot >= 0;
+      const id = isSpell ? p.spells[slot] : weapon;
+      const active = !isSpell && weapon !== undefined && weapon === p.weapon;
+      const { x } = FRAMES[i], y = FRAME_Y;
+      this.gfx.fillStyle(id ? 0x1d1826 : 0x110d18, 1).fillRect(x - left, y - left, FRAME, FRAME);
+      icon.setVisible(!!id);
+      let border = 0x2a2234;
+      if (id) {
+        icon.setTexture(id).setAlpha(isSpell || active ? 1 : 0.45).setAngle(isSpell ? 0 : -45);
+        const ready = isSpell ? p.spellReady(slot) : !active || p.attackReady >= 1;
+        if (isSpell) {
+          this.drawCharge(x, id as SpellId, p.spellCharge[slot]);
+          if (!ready) icon.setAlpha(0.35);
+        } else if (!ready) this.shade.fillStyle(0x07050b, 0.5).fillRect(x - left, y - left, FRAME, FRAME * (1 - p.attackReady));
+        border = active ? 0xe8a93c : isSpell && ready ? 0x9a63cf : 0x574a64;
+      }
+      this.shade.lineStyle(4, border, 1).strokeRect(x - left, y - left, FRAME, FRAME);
+    });
+  }
+
+  /** Segmenty po prawej stronie ramki: po jednym na komnatę potrzebną do naładowania. */
+  private drawCharge(x: number, id: SpellId, charge: number): void {
+    const { rooms } = SPELLS[id], gap = 5, h = (FRAME - gap * (rooms - 1)) / rooms;
+    for (let n = 0; n < rooms; n++) {
+      const color = n >= charge ? 0x2a2234 : charge >= rooms ? 0xc79bf0 : 0x7a49ad;
+      this.gfx.fillStyle(color, 1).fillRect(x + FRAME / 2 + 6, FRAME_Y + FRAME / 2 - h - n * (h + gap), 9, h);
+    }
   }
 
   private drawMap(): void {
@@ -254,8 +297,8 @@ export class HudScene extends Phaser.Scene {
         }
       const color = r === here ? 0xe8a93c : r.kind === 'final' ? 0xc23a3a : r.visited ? 0x7d6c84 : 0x2a2234;
       this.gfx.fillStyle(color, 1).fillRect(x, y, w, h);
-      // Turkusowy znak: komnata ze skarbem, którego jeszcze nie wzięto
-      if (r.treasure && (!r.cleared || r.pickups.some((s) => s.kind === 'artifact'))) this.gfx.fillStyle(0x5fe0c4, 1).fillRect(x + w / 2 - 5, y + h / 2 - 4, 10, 8);
+      // Znak nagrody, której jeszcze nie wzięto
+      if (r.reward && (!r.cleared || r.pickups.some((s) => s.kind !== 'heart' && s.offer))) this.gfx.fillStyle(REWARD_COLORS[r.reward], 1).fillRect(x + w / 2 - 5, y + h / 2 - 4, 10, 8);
     }
   }
 }

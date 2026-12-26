@@ -6,9 +6,9 @@ Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jedneg
 
 | Folder | Zawartość |
 |---|---|
-| `src/data/` | liczby (`balance.ts`) i teksty (`texts.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`). Tu zmienia się grę bez programowania |
+| `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`). Tu zmienia się grę bez programowania |
 | `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`). Bez grafiki, więc łatwo to testować |
-| `src/game/` | gracz, wrogowie, światło, cząsteczki |
+| `src/game/` | gracz, zaklęcia, wrogowie, światło, cząsteczki |
 | `src/scenes/` | ekrany: tytułowy, gra, interfejs z mapą i pauzą |
 | `src/art/` | paleta, rysunki postaci, malowanie komnat |
 | `src/core/` | generator losowy z ziarnem i odtwarzanie dźwięków |
@@ -49,10 +49,15 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 **Nowe ulepszenie:** wpis w `UPGRADES` (`upgrades.ts`) oraz nazwa i opis w `texts.ts`.
 
 **Nowa broń:**
-1. nazwa w `WeaponId` i zachowanie w `Player.ts`
-2. liczby w `balance.ts`, nazwa w `texts.ts`, rysunek w `ITEMS` (`sprites.ts`)
-3. miejsce na pasku w `SLOTS` (`HudScene.ts`) i klawisz w `readInput` (`GameScene.ts`)
-4. sposób zdobycia, np. jako `PickupKind` (`dungeon.ts`)
+1. identyfikator w `WeaponId` i liczby w `weapons.ts`; broń biała to tylko dane, bo zamach i pchnięcie już działają
+2. nazwa i opis w `texts.ts`, rysunek o tym samym kluczu w `ITEMS` (`sprites.ts`), dźwięk w `Player.releaseSwing`
+3. zupełnie nowy sposób ataku: kolejna metoda `update...` w `Player.ts`
+4. sprawdzenie w `tests/browser/gear.mjs`
+
+**Nowe zaklęcie:**
+1. liczby w `spells.ts`, w tym `rooms`, czyli ile komnat trwa ładowanie; nazwa i opis w `texts.ts`, rysunek w `ITEMS`
+2. działanie w `castSpell` (`src/game/spells.ts`)
+3. sprawdzenie w `gear.mjs` i porównanie siły w `balance.mjs`
 
 ## Bot
 
@@ -61,4 +66,13 @@ npm run build
 npm run test:bot -- 0.4 1 20 sword
 ```
 
-Kolejne wartości to: skuteczność uników (0-1), pierwsze ziarno lochu, czas pracy w sekundach i broń (`sword` lub `bow`). Bot celuje idealnie, więc człowiekowi będzie trudniej niż jemu.
+Kolejne wartości to: skuteczność uników (0-1), pierwsze ziarno lochu, czas pracy w sekundach i broń (nazwa z `weapons.ts`). Bot celuje idealnie, więc człowiekowi będzie trudniej niż jemu.
+
+## Balans zaklęć i broni
+
+```
+npm run test:balance -- spells 100
+npm run test:balance -- weapons 60
+```
+
+Ten sam bot przechodzi te same lochy z każdym zaklęciem albo bronią z osobna. Wynik to połówki serc i sekundy walki zaoszczędzone na jednym piętrze względem samego miecza. Zaklęcia powinny dawać podobny zysk; jeśli któreś odstaje, popraw jego liczby albo `rooms` w `spells.ts`. Przy broniach pamiętaj, że bot celuje idealnie i nie zna sztuczek, np. nie czeka ze sztyletami na odsłoniętego wroga.

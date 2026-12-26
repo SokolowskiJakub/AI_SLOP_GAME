@@ -1,0 +1,148 @@
+// Bot, który sam przechodzi wyprawy w przyspieszonym czasie. Używają go bot.mjs i balance.mjs.
+
+/**
+ * skill: szansa na zauważenie ciosu i unik (0-1); first: pierwsze ziarno; budget: sekundy pracy; count: najwyżej tyle wypraw;
+ * weapon: broń w dłoni; spells: zaklęcia znane od początku;
+ * measure: bohater nie ginie i nie dostaje nagród, więc każda wyprawa jest pełna i porównywalna.
+ */
+export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], measure = false }) => {
+  const game = window.podziemie;
+  game.loop.stop();
+  const s = game.scene.getScene('game');
+  let now = performance.now();
+  const DT = 1000 / 60;
+  const step = () => { now += DT; game.headlessStep(now, DT); };
+  const until = performance.now() + budget * 1000;
+  const results = [];
+  const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3 };
+  const TARGET = { n: [240, 12], s: [240, 238], w: [4, 131], e: [476, 131] };
+
+  for (let seed = first; performance.now() < until && seed < first + count; seed++) {
+    game.scene.stop('game');
+    game.scene.start('game', { seed });
+    for (let i = 0; i < 5; i++) step();
+    const field = new s.flow.constructor();
+    const seen = new WeakMap();
+    let spaceWas = false, stuck = 0, fight = 0, casts = 0;
+    const hero = s.player, melee = weapon !== 'bow' && weapon !== 'staff';
+    const reach = { sword: 26, axe: 28, daggers: 17, spear: 44 }[weapon];
+    if (weapon !== 'sword') hero.equip(weapon);
+    spells.forEach((id, i) => hero.learn(id, i));
+    if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
+
+    /**
+     * Rzuca na większą grupę albo na ostatnią falę, a poza finałem tylko wtedy, gdy zdąży naładować zaklęcie na finał.
+     * Zwraca numer miejsca i cel.
+     */
+    const spellToCast = (p) => {
+      const n = s.enemies.length;
+      if (s.pending.length || n < (s.waves.length ? 3 : 2)) return null;
+      const close = (r) => s.enemiesNear(p.x, p.cy, r).length;
+      for (const [slot, id] of p.spells.entries()) {
+        if (!p.spellReady(slot)) continue;
+        const toFinal = s.dungeon.rooms.filter((r) => r.kind === 'fight' && !r.cleared).length;
+        if (s.room.kind !== 'final' && toFinal < ROOMS[id]) continue;
+        if (id === 'fireball') {
+          const seen = s.enemies.filter((e) => Math.hypot(e.x - p.x, e.cy - p.cy) < 170 && s.grid.lineClear(p.x, p.y - 3, e.x, e.y - 3, 4));
+          const best = seen.map((e) => [s.enemiesNear(e.x, e.cy, 50).length, e]).sort((a, b) => b[0] - a[0])[0];
+          if (best && best[0] >= 2) return [slot, best[1].x, best[1].cy];
+        } else if (id === 'blink') {
+          if (close(38) >= 2) { const e = s.enemiesNear(p.x, p.cy, 38)[0]; return [slot, 2 * p.x - e.x, 2 * p.cy - e.cy].map((v, i) => (i ? v + (v - (i === 1 ? p.x : p.cy)) * 20 : v)); }
+        } else if (id === 'ward') {
+          if (close(70) >= 2) return [slot, p.x + 10, p.cy];
+        } else return [slot, p.x + 10, p.cy];
+      }
+      return null;
+    };
+
+    // Droga do najbliższej nieodwiedzonej komnaty; finał na końcu.
+    const nextDoor = () => {
+      const rooms = s.dungeon.rooms, from = { [s.room.id]: null }, q = [s.room.id], open = [];
+      while (q.length) {
+        const id = q.shift();
+        if (!rooms[id].cleared) { open.push(id); continue; }
+        for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from)) { from[to] = [id, d]; q.push(to); }
+      }
+      let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0];
+      if (id === undefined) return null;
+      while (from[id][0] !== s.room.id) id = from[id][0];
+      return from[id][1];
+    };
+    const goTo = (x, y) => {
+      const p = s.player;
+      field.build(s.grid, x, y);
+      const n = s.grid.lineClear(p.x, p.y - 3, x, y, 5) ? { x, y } : field.next(p.x, p.y - 3) ?? { x, y };
+      const dx = n.x - p.x, dy = n.y - (p.y - 3), d = Math.hypot(dx, dy);
+      return d < 2 ? [0, 0] : [dx / d, dy / d];
+    };
+    s.readInput = () => {
+      const p = s.player;
+      const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
+      if (s.room.cleared) {
+        const items = s.pickups.filter((k) => k.spot.kind !== 'heart' && k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)) && k.spot.kind !== 'weapon');
+        const heart = p.hp < p.maxHp && s.pickups.find((k) => k.spot.kind === 'heart');
+        const item = heart || (!measure && items[0]);
+        let t = item ? [item.spot.x, item.spot.y - 3] : s.stairs ? [240, 127] : null;
+        if (item && !heart && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
+        if (!t) { const d = nextDoor(); if (d) t = TARGET[d]; }
+        if (t) [input.mx, input.my] = goTo(...t);
+        return input;
+      }
+      p.select(weapon);
+      let target = null, best = 1e9;
+      for (const e of s.enemies) {
+        const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0);
+        if (d < best) { best = d; target = e; }
+      }
+      // Zagrożenia: każde ocenia raz i zauważa z prawdopodobieństwem równym skuteczności.
+      const notice = (o, key) => { if (seen.get(o)?.key !== key) seen.set(o, { key, ok: Math.random() < skill }); return seen.get(o).ok; };
+      let away = null;
+      for (const e of s.enemies) {
+        const d = Math.hypot(e.x - p.x, e.cy - p.cy);
+        const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48);
+        if (e.state === 'move') seen.delete(e);
+        if (danger && notice(e, 'a')) {
+          const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);
+          away = [Math.cos(a), Math.sin(a)];
+        }
+      }
+      for (const o of s.projectiles) {
+        const dx = p.x - o.x, dy = p.cy - o.y;
+        if (o.fromPlayer || Math.hypot(dx, dy) > 24 || dx * o.vx + dy * o.vy < 0 || !notice(o, 'a')) continue;
+        const l = Math.hypot(o.vx, o.vy);
+        away = [-o.vy / l, o.vx / l];
+      }
+      if (target) {
+        input.aimX = target.x; input.aimY = target.cy;
+        const d = Math.hypot(target.x - p.x, target.cy - p.cy);
+        if (melee) {
+          if (d > reach) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          input.attackHeld = d < reach + 10;
+        } else {
+          if (d < 75) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
+          else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          input.attackHeld = p.charge < 0.95;
+        }
+      } else [input.mx, input.my] = goTo(240, 131);
+      const cast = spellToCast(p);
+      if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; casts++; }
+      if (away && !spaceWas) { [input.mx, input.my] = away; input.dodgePressed = true; }
+      spaceWas = !!away;
+      return input;
+    };
+
+    let steps = 0;
+    while (!s.finished && steps < 60 * 900 && performance.now() < until + 15000) {
+      const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
+      for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp; }
+      steps += 60;
+      const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
+      stuck = still ? stuck + 1 : 0;
+      if (stuck > 8) break;
+      if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
+    }
+    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    for (let i = 0; i < 80; i++) step();
+  }
+  return results;
+}, options);

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../view';
 
-type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember';
+type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul';
 
 const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
   blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },
@@ -10,6 +10,7 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   violet: { tint: [0xc79bf0, 0x7a49ad], speed: 80, life: 420, gravity: 0 },
   spark: { tint: [0xffffff, 0xffe9a3], speed: 150, life: 200, gravity: 0 },
   dust: { tint: [0x7d6c84, 0x574a64], speed: 35, life: 350, gravity: -15 },
+  soul: { tint: [0x8ff0dc, 0x1f6f6b], speed: 30, life: 380, gravity: -20 },
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };
 
@@ -81,8 +82,29 @@ export class Fx {
     this.burst('spark', x, y, 10);
   }
 
-  slash(x: number, y: number, angle: number, flip: boolean, scale: number): void {
-    const s = this.scene.add.image(x, y, 'slash', 'f0').setRotation(angle).setFlipY(flip).setScale(scale).setDepth(9040).setAlpha(0.95);
+  /** Rozchodzący się krąg o podanym promieniu. */
+  nova(x: number, y: number, radius: number, color: number): void {
+    const g = this.scene.add.graphics().setDepth(9045);
+    const state = { q: 0 };
+    this.scene.tweens.add({
+      targets: state, q: 1, duration: 320, ease: 'Quad.easeOut',
+      onUpdate: () => {
+        g.clear().fillStyle(color, 0.28 * (1 - state.q)).fillCircle(x, y, radius * state.q);
+        g.lineStyle(3 * (1 - state.q) + 1, color, 1 - state.q * 0.8).strokeCircle(x, y, radius * state.q);
+      },
+      onComplete: () => g.destroy(),
+    });
+  }
+
+  thrust(x: number, y: number, angle: number, length: number, width: number): void {
+    const s = this.scene.add.image(x, y, 'thrust', 'f0').setOrigin(0, 0.5).setRotation(angle).setScale(length, width).setDepth(9040);
+    this.scene.time.delayedCall(50, () => s.setFrame('f1'));
+    this.scene.time.delayedCall(95, () => s.setFrame('f2'));
+    this.scene.time.delayedCall(140, () => s.destroy());
+  }
+
+  slash(x: number, y: number, angle: number, flip: boolean, scale: number, look = 'slash'): void {
+    const s = this.scene.add.image(x, y, look, 'f0').setRotation(angle).setFlipY(flip).setScale(scale).setDepth(9040).setAlpha(0.95);
     this.scene.time.delayedCall(45, () => s.setFrame('f1'));
     this.scene.time.delayedCall(90, () => s.setFrame('f2'));
     this.scene.time.delayedCall(140, () => s.destroy());

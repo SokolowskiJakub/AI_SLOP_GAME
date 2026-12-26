@@ -1,5 +1,6 @@
 /**
- * Wszystkie liczby wpływające na trudność i tempo gry.
+ * Liczby wpływające na trudność i tempo gry. Bronie są w weapons.ts, zaklęcia w spells.ts,
+ * ulepszenia w upgrades.ts, a artefakty w artifacts.ts.
  * Odległości w pikselach świata (kafel = 16), czasy w sekundach.
  * Życie gracza liczone w połówkach serc: 10 = pięć serc.
  */
@@ -18,30 +19,6 @@ export const VISION = {
   radius: 88,
   /** Z tej odległości widać już same oczy wrogów, a przed nią stopniowo gasną. */
   eyes: 150,
-};
-
-export const SWORD = {
-  range: 30,
-  halfArc: 1.1,
-  activeTime: 0.13,
-  /** Kolejne ciosy kombinacji; trzeci jest ciężki i ogłusza. */
-  combo: [
-    { damage: 10, cooldown: 0.44, knockback: 130, lunge: 70, heavy: false },
-    { damage: 10, cooldown: 0.44, knockback: 130, lunge: 70, heavy: false },
-    { damage: 18, cooldown: 0.78, knockback: 260, lunge: 130, heavy: true },
-  ],
-  comboReset: 0.65,
-};
-
-export const BOW = {
-  chargeTime: 0.85,
-  /** Zakładanie kolejnej strzały. Przedmioty skrócą je mnożnikiem bowSpeed gracza. */
-  cooldown: 0.85,
-  minDamage: 5,
-  maxDamage: 24,
-  minSpeed: 230,
-  maxSpeed: 400,
-  slowWhileCharging: 0.45,
 };
 
 export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul';
@@ -73,13 +50,13 @@ export const HEART_CHANCE = 0.25;
 /** Przy tylu połówkach serc lub mniej serce po walce jest pewne. */
 export const HEART_PITY_HP = 3;
 
-/** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse i artefakty. */
-export const HP_PER_DEPTH = 0.07;
+/** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse, artefakty i zaklęcia. */
+export const HP_PER_DEPTH = 0.12;
 
 export const ROOM_COUNT = 7;
 
 /** Budżet na wrogów w zwykłej komnacie, zależnie od odległości od startu. */
-export const waveBudget = (depth: number): number => 7 + depth * 2;
+export const waveBudget = (depth: number): number => 8 + depth * 2;
 
 export const FINAL_WAVES: EnemyKind[][] = [
   ['skeleton', 'skeleton', 'skeleton', 'cultist'],
