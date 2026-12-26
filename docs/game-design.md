@@ -183,6 +183,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] furnishings facing different directions, not always the same way
   - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
   - [ ] **music:** its own track for every floor and every boss fight
+  - [ ] **volume settings** in the menu: separate levels for music, enemies, skills and the other groups of sounds
+  - [ ] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
   - [ ] 17 weapon transformations after bosses (table below)
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in
