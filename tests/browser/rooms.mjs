@@ -185,6 +185,17 @@ const results = await page.evaluate(() => {
   s.room.mood = 'dark'; s.enterRoom(s.room, null); step(0.05);
   const dark = p.visionRadius; s.room.mood = 'lit';
   check('the hero sees less in a dark room', dark < p.visionRadius * 0.9, [dark, p.visionRadius]);
+
+  // How dark a spot is: 0 lit, 255 black. The fog drifts, so a few pixels are averaged.
+  const shade = (x, y) => { const d = s.textures.get('darkness').context.getImageData(x - 2, y - 2, 5, 5).data; let sum = 0; for (let i = 3; i < d.length; i += 4) sum += d[i]; return sum / 25; };
+  p = furnish([{ kind: 'pillar', c: 8, r: 7 }, { kind: 'barrel', c: 8, r: 9 }]);
+  p.placeAt(100, 123); s.drawWorld();
+  const [behind, pillar, open, far] = [shade(150, 120), shade(136, 118), shade(50, 120), shade(300, 120)];
+  check('a pillar throws a shadow and stays lit itself', behind > open + 40 && pillar < behind - 40, [behind, pillar, open]);
+  check('darkness is thick outside the lamp', far > 240 && open < far - 40, [far, open]);
+  p = furnish([{ kind: 'altar', c: 5, r: 5 }, { kind: 'altar', c: 23, r: 5 }, ...[4, 5, 6, 7, 8, 9, 10, 11].map((c) => ({ kind: 'crate', c, r: 10 }))]);
+  const turns = s.props.list.map((q) => q.image.flipX);
+  check('altars on both sides face each other, crates lie either way', turns[0] !== turns[1] && new Set(turns.slice(2)).size === 2, turns);
   return out;
 });
 await finish(browser, report('Rooms', results, errors));

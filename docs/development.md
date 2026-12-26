@@ -16,6 +16,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:foes` | shield of the knight, bile of the spitter, poses and glowing eyes |
+| `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:balance` | compares the strength of spells or weapons |
 | `npm run test:bot` | a bot plays full runs and measures difficulty |
@@ -31,8 +32,9 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/scenes/` | screens: title, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
-| `src/core/` | seeded random numbers and sound playback |
+| `src/core/` | seeded random numbers, sounds (`sfx.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
+| `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, the other folders hold drawings cut out of them; the file name is the texture key |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow) |
 | `tests/unit/` | fast tests of the dungeon logic |
@@ -62,6 +64,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
+
+**Music:** the tracks are written as text in `src/data/scores.ts`, and the game turns them into sound on its own. To use a recording instead, put `<track>.mp3` (or `.ogg`, `.wav`) into `assets/music/` and build the game; the tracks are `menu`, `floor1`, `floor2`, `floor3`, `ringer`, `matron` and `sleeper`. The end of a recording fades into its beginning, and its loudness is evened out.
 
 **New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
 

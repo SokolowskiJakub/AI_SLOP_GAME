@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../core/music';
 import { sfx, unlockAudio } from '../core/sfx';
 import { PLAYER } from '../data/balance';
 import { HEROES } from '../data/heroes';
@@ -24,6 +25,7 @@ export class HeroScene extends Phaser.Scene {
   }
 
   create(): void {
+    playMusic('menu');
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(300, 7, 5, 11);
     this.card = null;
     this.tiles.clear();

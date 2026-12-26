@@ -129,7 +129,7 @@ function props(scene: Phaser.Scene): void {
   });
 }
 
-/** Tiling fog: a sum of noises whose period equals the texture size, in a few steps. */
+/** Tiling fog: bent noise whose period equals the texture size, in a few steps. */
 function fog(scene: Phaser.Scene): void {
   const S = 256;
   const rng = new Rng(4242);
@@ -144,13 +144,15 @@ function fog(scene: Phaser.Scene): void {
       return top * (1 - ty) + bottom * ty;
     };
   };
-  const a = layer(4), b = layer(8), c = layer(18);
+  const a = layer(4), b = layer(8), c = layer(18), bend = layer(3), sway = layer(5), wrap = (v: number) => ((v % S) + S) % S;
   make(scene, 'fog', S, S, (ctx) => {
     const img = ctx.createImageData(S, S);
     for (let y = 0; y < S; y++)
       for (let x = 0; x < S; x++) {
-        const n = a(x, y) * 0.5 + b(x, y) * 0.33 + c(x, y) * 0.17;
-        const d = Math.max(0, Math.min(1, (n - 0.36) * 2.6));
+        // Bending the noise with another noise turns round blobs into torn wisps.
+        const u = wrap(x + (bend(x, y) - 0.5) * 110), v = wrap(y * 2 + (sway(x, y) - 0.5) * 90);
+        const n = a(u, v) * 0.45 + b(u, v) * 0.35 + c(u, v) * 0.2;
+        const d = Math.max(0, Math.min(1, (n - 0.38) * 2.9));
         const q = Math.min(1, Math.floor(d * 6 + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 6);
         const i = (y * S + x) * 4;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;

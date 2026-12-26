@@ -212,7 +212,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
     const plan = plans.pop()!;
     room.theme = plan.theme;
     room.plan = plan.name;
-    room.mood = rng.pick(['lit', 'lit', 'dark', 'dark', 'misty']);
+    room.mood = rng.pick(def.moods);
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null));
     room.waves = makeWaves(rng, room.depth, floor);
   }

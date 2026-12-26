@@ -196,7 +196,6 @@ export const pl: Texts = {
     blink: ['Krok cienia', `Skok w miejsce kursora. Cień, który zostaje, wybucha.\n${cost('blink')}`],
     spirits: ['Zew umarłych', `${SPELLS.spirits.count} duchy same szukają wrogów, przez ściany. Jeden ma sześć palców.\n${cost('spirits')}`],
   } as Record<SpellId, [string, string]>,
-  soundOn: 'Dźwięk włączony',
-  soundOff: 'Dźwięk wyłączony',
+  sounds: ['Dźwięk i muzyka włączone', 'Muzyka wyłączona', 'Dźwięk wyłączony'],
   number: dec,
 };

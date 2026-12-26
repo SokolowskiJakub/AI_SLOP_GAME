@@ -18,24 +18,26 @@ export interface PropDef {
   breaks?: boolean;
   /** Broken only by a powder keg or a bomb. */
   mined?: boolean;
+  /** Throws a shadow in the light of the hero's lamp. */
+  tall?: boolean;
   /** Glows in the dark. */
   light?: 'torch' | 'small';
 }
 
 export const PROPS: Record<PropKind, PropDef> = {
-  pillar: { w: 1, solid: true },
+  pillar: { w: 1, solid: true, tall: true },
   broken: { w: 1, solid: true },
-  statue: { w: 1, solid: true },
+  statue: { w: 1, solid: true, tall: true },
   sarcophagus: { w: 2, solid: true },
-  shelf: { w: 2, solid: true },
+  shelf: { w: 2, solid: true, tall: true },
   altar: { w: 2, solid: true, light: 'small' },
   brazier: { w: 1, solid: true, light: 'torch' },
   barrel: { w: 1, solid: true, breaks: true },
   crate: { w: 1, solid: true, breaks: true },
   jar: { w: 1, solid: true, breaks: true },
   keg: { w: 1, solid: true, breaks: true },
-  rock: { w: 1, solid: true, mined: true },
-  ore: { w: 1, solid: true, mined: true },
+  rock: { w: 1, solid: true, tall: true, mined: true },
+  ore: { w: 1, solid: true, tall: true, mined: true },
   bones: { w: 1, solid: false },
   candles: { w: 1, solid: false, light: 'small' },
   rubble: { w: 1, solid: true },
@@ -67,10 +69,10 @@ export type ThemeId = keyof typeof THEMES;
 
 /** Room light: how many torches burn, how far the hero sees and how dense the fog is. */
 export const MOODS = {
-  lit: { torches: 1, vision: 1, fog: 1 },
-  dark: { torches: 0, vision: 0.86, fog: 0.7 },
-  misty: { torches: 0.5, vision: 0.94, fog: 2.1 },
+  lit: { torches: 1, vision: 1, fog: 0.9 },
+  dark: { torches: 0, vision: 0.84, fog: 0.6 },
+  misty: { torches: 0.5, vision: 0.94, fog: 2.4 },
   /** Boss arenas only: more visibility keeps the fight fair. */
-  arena: { torches: 1, vision: 1.35, fog: 0.5 },
+  arena: { torches: 1, vision: 1.6, fog: 0.5 },
 };
 export type Mood = keyof typeof MOODS;

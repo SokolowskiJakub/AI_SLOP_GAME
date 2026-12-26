@@ -21,7 +21,9 @@ Three floors, each with seven fight rooms and a boss. Doors close for the time o
 
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
-**Fog:** the hero sees only the nearest surroundings and the places lit by torches. Further away there are glowing eyes at most.
+**Fog:** the hero sees only the nearest surroundings and the places lit by torches. Further away there are glowing eyes at most. Pillars, statues, shelves and rocks throw shadows, so something may hide behind them. The deeper the floor, the more dark and foggy rooms.
+
+**Music:** every floor and every boss has its own track. Between fights it is quiet and muffled; when the doors close it opens up. All of them share the bell motif of the title screen or its mood: a slow procession in the Crypts, a limping seven-eight in the Nests, a heartbeat and a choir under the Bell.
 
 ### Enemies
 
@@ -178,11 +180,12 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] pits in rooms: nobody falls in, they only block the way, and shots fly over them
   - [ ] items that let the hero cross pits
   - [ ] own drawings for the other nine heroes, the new weapons and upgrade icons (stand-ins for now)
-  - [ ] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
+  - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
-  - [ ] furnishings facing different directions, not always the same way
+  - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
+  - [ ] drawings of furnishings seen from other sides
   - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
-  - [ ] **music:** its own track for every floor and every boss fight
+  - [x] **music:** its own track for every floor and every boss fight
   - [ ] **volume settings** in the menu: separate levels for music, enemies, skills and the other groups of sounds
   - [ ] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
   - [ ] 17 weapon transformations after bosses (table below)

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createTextures } from '../art/textures';
+import { playMusic } from '../core/music';
 import { unlockAudio } from '../core/sfx';
 import { LANGUAGES, language, setLanguage, T, type Language } from '../i18n';
 import { FONT, FONT_TITLE, VIEW_W } from '../view';
@@ -10,6 +11,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    playMusic('menu');
     if (!this.textures.exists('fog')) createTextures(this);
     const cx = VIEW_W / 2;
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(700, 7, 5, 11);

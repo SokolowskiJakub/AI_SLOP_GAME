@@ -98,6 +98,15 @@ function decode(audio: AudioContext, name: SoundName): void {
   );
 }
 
+const waiting: (() => void)[] = [];
+/** Runs once, as soon as the browser lets the game play sounds. */
+export function onUnlock(run: () => void): void {
+  waiting.push(run);
+}
+
+/** Where the music goes; null before the first click. */
+export const audioOut = () => (ctx && master ? { ctx, out: master } : null);
+
 /** Browsers allow sound only after a click or a key press. */
 export function unlockAudio(): void {
   if (!ctx) {
@@ -112,14 +121,14 @@ export function unlockAudio(): void {
     limiter.release.value = 0.12;
     master.connect(limiter).connect(ctx.destination);
     for (const name of Object.keys(SOUNDS) as SoundName[]) decode(ctx, name);
+    for (const run of waiting.splice(0)) run();
   }
   if (ctx.state === 'suspended') void ctx.resume();
 }
 
-export function toggleMute(): boolean {
-  muted = !muted;
+export function mute(value: boolean): void {
+  muted = value;
   if (master) master.gain.value = muted ? 0 : MASTER;
-  return muted;
 }
 
 function play(name: SoundName): void {

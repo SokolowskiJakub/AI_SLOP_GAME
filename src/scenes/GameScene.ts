@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
 import { paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
+import { playMusic, prepareMusic } from '../core/music';
 import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { DESCEND_HEAL, FLOORS } from '../data/floors';
 import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_COINS, CLEAR_LOOT, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
+import type { TrackId } from '../data/scores';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -104,6 +106,8 @@ export class GameScene extends Phaser.Scene {
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
   private fog: Phaser.GameObjects.TileSprite[] = [];
+  /** Warm light of the hero's lamp. */
+  private lampGlow!: Phaser.GameObjects.Image;
   /** Objects that belong to the current room, removed when leaving it. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   private gates: Phaser.GameObjects.Image[] = [];
@@ -178,6 +182,7 @@ export class GameScene extends Phaser.Scene {
     // Two fog layers drift in different directions; they lie under the darkness, so they show only in the light.
     this.fog = [0.2, 0.15].map((alpha) =>
       this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));
+    this.lampGlow = this.add.image(0, 0, 'glow').setTint(0xe08a45).setBlendMode(Phaser.BlendModes.ADD).setDepth(8995);
     this.lighting = new Lighting(this);
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
@@ -209,6 +214,8 @@ export class GameScene extends Phaser.Scene {
     if (this.floor > 0) p.heal(DESCEND_HEAL);
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
     this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
+    // The boss track must be ready the moment its gate closes.
+    this.time.delayedCall(4000, () => prepareMusic(FLOORS[this.floor].boss));
   }
 
   /** Stairs in the arena: a lower floor or the end of the run. */
@@ -286,7 +293,7 @@ export class GameScene extends Phaser.Scene {
     // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
     (room.kind === 'final' ? [104, 184, 296, 376] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
-    this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.24, 0.18][i] * mood.fog)));
+    this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.1, 0.07][i] * mood.fog)));
     for (const p of room.pickups) this.showPickup(p);
 
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
@@ -808,12 +815,19 @@ export class GameScene extends Phaser.Scene {
     return slot;
   }
 
+  /** Music that fits the moment; nothing after the end of a run. */
+  get track(): TrackId | null {
+    if (this.finished) return null;
+    return this.boss ? FLOORS[this.floor].boss : (['floor1', 'floor2', 'floor3'] as const)[this.floor];
+  }
+
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.clock += dt;
     if (this.choice) { /* the world waits for an upgrade choice */ }
     else if (this.frozen > 0) this.frozen -= dt;
     else if (!this.transitioning) this.simulate(dt);
+    playMusic(this.track, !this.room.cleared);
     this.drawWorld();
   }
 
@@ -1025,7 +1039,9 @@ export class GameScene extends Phaser.Scene {
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
     L.begin(t, MOODS[this.room.mood].fog);
     // The hero's lamp trembles slightly.
-    L.add(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, 'big', 0.95 + Math.sin(t * 13) * 0.03);
+    const flare = 0.95 + Math.sin(t * 13) * 0.03;
+    L.lamp(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, this.player.y - 3, flare, this.props.blockers);
+    this.lampGlow.setPosition(this.player.x, this.player.cy).setAlpha(0.13 * flare).setScale(this.vision / 52);
     this.props.light(L, t);
     for (const torch of this.torches) {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;

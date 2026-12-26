@@ -4,6 +4,8 @@ import '@fontsource/jacquard-24/latin-400.css';
 import '@fontsource/jacquard-24/latin-ext-400.css';
 import Phaser from 'phaser';
 import { loadImages } from './art/images';
+import { render } from './core/synth';
+import { SCORES } from './data/scores';
 import { GameScene } from './scenes/GameScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HudScene } from './scenes/HudScene';
@@ -12,7 +14,8 @@ import { loadLanguage } from './i18n';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from './view';
 
 declare global {
-  interface Window { __game?: Phaser.Game }
+  /** For the tests only. */
+  interface Window { __game?: Phaser.Game; __music?: { render: typeof render; SCORES: typeof SCORES } }
 }
 
 async function boot(): Promise<void> {
@@ -20,6 +23,7 @@ async function boot(): Promise<void> {
   // Canvas text does not wait for the font, so it is loaded before the start (with Polish letters), together with images.
   const sample = 'Aaąćęłńóśźż';
   await Promise.allSettled([document.fonts.load(`32px ${FONT}`, sample), document.fonts.load(`32px ${FONT_TITLE}`, sample), loadImages()]);
+  window.__music = { render, SCORES };
   window.__game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

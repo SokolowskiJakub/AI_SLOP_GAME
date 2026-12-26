@@ -27,7 +27,7 @@ export const HEROES: Record<WeaponId, Hero> = {
   axe: { hp: 12, moveSpeed: 0.94 },
   daggers: { hp: 8, moveSpeed: 1.1, dodgeWait: 0.75 },
   spear: { hp: 10, armor: 4 },
-  bow: { hp: 10, vision: 1.25 },
+  bow: { hp: 10, vision: 1.3 },
   crossbow: { hp: 10, bombs: 3 },
   chakram: { hp: 8, dodgeWait: 0.6 },
   staff: { hp: 8, spell: 'spirits' },

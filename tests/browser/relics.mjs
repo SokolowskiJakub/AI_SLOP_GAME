@@ -99,7 +99,7 @@ const results = await page.evaluate(() => {
   const wait = (prep) => { p = setup([], []); prep?.(p); input.dodgePressed = true; step(0.02); return p.dodgeCooldown; };
   check('shorter cloak', wait((q) => q.takeUpgrade('cape')) < wait() - 0.15);
   p = setup([], []); p.takeUpgrade('lantern'); step(0.05);
-  check('brighter lamp', near(p.visionRadius, 82 * 1.18), p.visionRadius);
+  check('brighter lamp', near(p.visionRadius, 70 * 1.25), p.visionRadius);
 
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);

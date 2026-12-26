@@ -16,9 +16,9 @@ export const PLAYER = {
 
 /** How far the hero can see. Beyond this radius there is only fog. */
 export const VISION = {
-  radius: 82,
+  radius: 70,
   /** From this distance only the eyes of enemies are visible; they fade out gradually before it. */
-  eyes: 150,
+  eyes: 135,
 };
 
 export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight';

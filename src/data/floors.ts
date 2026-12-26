@@ -1,5 +1,6 @@
 import type { EnemyKind } from './balance';
 import type { BossId } from './bosses';
+import type { Mood } from './props';
 
 /** Colours of a dungeon floor; the floor and wall textures are in assets/gfx/dungeon. */
 export interface FloorLook {
@@ -18,6 +19,8 @@ export interface FloorDef {
   /** Enemies in the first rooms and further in; repeating a name raises its chance. */
   early: EnemyKind[];
   late: EnemyKind[];
+  /** Light in the rooms; repeating a name raises its chance. The deeper, the darker. */
+  moods: Mood[];
   /** Extra enemy budget in every room. */
   budget: number;
   /** Helpers called by the boss. */
@@ -26,17 +29,17 @@ export interface FloorDef {
 
 export const FLOORS: FloorDef[] = [
   {
-    boss: 'ringer', artifacts: 1, spells: 2, budget: 0,
+    boss: 'ringer', artifacts: 1, spells: 2, budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
     early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: ['skeleton', 'skeleton'],
     look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'] },
   },
   {
-    boss: 'matron', artifacts: 1, spells: 1, budget: 4,
+    boss: 'matron', artifacts: 1, spells: 1, budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
     early: ['skeleton', 'cultist', 'ghoul'], late: ['skeleton', 'cultist', 'ghoul', 'ghoul', 'spitter', 'spitter'], helpers: ['ghoul', 'skeleton'],
     look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'] },
   },
   {
-    boss: 'sleeper', artifacts: 1, spells: 1, budget: 7,
+    boss: 'sleeper', artifacts: 1, spells: 1, budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
     early: ['skeleton', 'cultist', 'ghoul', 'knight'], late: ['skeleton', 'cultist', 'cultist', 'ghoul', 'spitter', 'knight', 'knight'], helpers: ['cultist', 'cultist'],
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'] },
   },

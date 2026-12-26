@@ -32,7 +32,7 @@ export const UP = {
   will: 0.18, chant: 0.15, circle: 0.15,
   boots: 0.08,
   cape: 0.18,
-  lantern: 0.18,
+  lantern: 0.25,
   clover: 0.2,
   focus: 0.25,
   power: 0.25,

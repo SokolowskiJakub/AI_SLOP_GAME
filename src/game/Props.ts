@@ -5,8 +5,8 @@ import { BREAK_LOOT, type Loot } from '../data/loot';
 import { KEG, PROPS, SPIKES } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
-import { TILE } from '../world/grid';
-import type { Lighting } from './Lighting';
+import { COLS, TILE } from '../world/grid';
+import type { Blocker, Lighting } from './Lighting';
 
 interface Prop {
   spot: PropSpot;
@@ -25,6 +25,12 @@ interface Prop {
 /** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
+/** Large things face the middle of the room, small ones lie either way. */
+function turned({ kind, c, r }: PropSpot): boolean {
+  const { w, breaks, solid } = PROPS[kind];
+  return breaks || !solid || kind === 'rock' || kind === 'rubble' ? (c * 5 + r * 11 + c * r) % 7 < 3 : c + w / 2 > COLS / 2;
+}
+
 /** Furnishings of the current room: breaking, keg explosions, spikes, chests and brazier light. */
 export class Props {
   private list: Prop[] = [];
@@ -39,12 +45,17 @@ export class Props {
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid;
       const key = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
-      const image = this.g.add.image(x, y, key).setOrigin(0.5, 1).setScale(scaleOf(key)).setDepth(flat ? 5 : y - 1);
+      const image = this.g.add.image(x, y, key).setOrigin(0.5, 1).setScale(scaleOf(key)).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light) p.glow = this.g.add.image(x, y - 10, 'glow').setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
+  }
+
+  /** Everything tall enough to stop the light of the lamp. */
+  get blockers(): Blocker[] {
+    return this.list.filter((p) => PROPS[p.spot.kind].tall).map((p) => ({ x: p.x, y: p.y, hw: (PROPS[p.spot.kind].w * TILE) / 2 - 2, hh: TILE / 2 - 2 }));
   }
 
   clear(): void {

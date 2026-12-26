@@ -124,15 +124,22 @@ try {
   assert.deepEqual(b.spells, [], 'a new run starts from scratch');
   await hold('a', 200);
   assert((await state()).x < 235, 'controls work after a restart');
+  // M turns off the music, then everything, then brings it all back
+  const hint = () => page.evaluate(() => window.__game.scene.getScene('hud').hint.text);
+  const heard = [];
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('m'); await wait(60); heard.push(await hint()); }
+  assert.deepEqual(heard, ['Music off', 'Sound off', 'Sound and music on'], 'M goes through the sound settings');
+  await page.waitForFunction((n) => window.audioLog.loops.length > n, 1, { timeout: 15000 });
   await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.invulnerable = 0; s.player.hp = 1; s.player.hurt(1, 0, 0); });
   await wait(2000);
   await page.keyboard.press('h');
   await page.waitForFunction(() => window.__game.scene.isActive('heroes') && !window.__game.scene.isActive('game'), null, { timeout: 5000 });
   assert.equal(await chosen(), 'bow', 'H goes back to the choice and the last hero is highlighted');
   const audio = await page.evaluate(() => window.audioLog);
-  assert.equal(audio.decoded, readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ volume:/g).length, 'all sound files load');
+  assert(audio.decoded >= readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ volume:/g).length, 'all sound files load');
   for (const [name, length] of [['dodge', 0.25], ['bow', 0.3], ['gate', 0.8], ['swing', 0.2], ['death', 3]])
     assert(audio.played.includes(length), `sound plays: ${name}`);
+  assert(audio.loops.length >= 3, 'the menu, the floor and the menu again have their music');
   assert.deepEqual(errors, []);
   console.log('Controls: OK');
 } catch (e) {

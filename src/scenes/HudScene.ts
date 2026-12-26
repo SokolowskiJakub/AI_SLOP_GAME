@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { toggleMute, unlockAudio } from '../core/sfx';
+import { playMusic, switchSound } from '../core/music';
+import { unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
@@ -117,7 +118,7 @@ export class HudScene extends Phaser.Scene {
     this.mapKey = kb.addKey('TAB', true);
     kb.on('keydown-ESC', () => this.togglePause());
     kb.on('keydown-P', () => this.togglePause());
-    kb.on('keydown-M', () => this.show(this.hint, toggleMute() ? T.soundOff : T.soundOn, 900));
+    kb.on('keydown-M', () => this.show(this.hint, T.sounds[switchSound()], 900));
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     kb.on('keydown-ENTER', () => this.restart());
     kb.on('keydown-H', () => this.changeHero());
@@ -147,6 +148,7 @@ export class HudScene extends Phaser.Scene {
       return;
     }
     this.scene.pause('game');
+    playMusic(this.g.track, false);
     this.hideMessages();
     this.panel = pauseWindow(this, this.g);
   }

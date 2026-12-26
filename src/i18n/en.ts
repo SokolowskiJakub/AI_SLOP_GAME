@@ -196,8 +196,7 @@ export const en = {
     blink: ['Shadow Step', `Jump to the cursor. The shadow you leave behind explodes.\n${cost('blink')}`],
     spirits: ['Call of the Dead', `${SPELLS.spirits.count} spirits seek enemies on their own, through walls. One has six fingers.\n${cost('spirits')}`],
   } as Record<SpellId, [string, string]>,
-  soundOn: 'Sound on',
-  soundOff: 'Sound off',
+  sounds: ['Sound and music on', 'Music off', 'Sound off'],
   number: (v: number): string => String(v),
 };
 
