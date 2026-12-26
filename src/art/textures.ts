@@ -4,7 +4,7 @@ import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
 import { addImages } from './images';
 import { createPropTextures } from './props';
-import { CULTIST, GHOUL, HERO, ITEMS, SKELETON, TORCH, type CharacterArt } from './sprites';
+import { CULTIST, GHOUL, HERO, ITEMS, MAP_GLYPHS, SKELETON, TORCH, type CharacterArt } from './sprites';
 
 /** Rysuje jedną klatkę z konturem do kontekstu. */
 function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true): void {
@@ -206,9 +206,7 @@ export function createTextures(scene: Phaser.Scene): void {
   character(scene, 'cultist', CULTIST);
   character(scene, 'ghoul', GHOUL);
   for (const [key, rows] of Object.entries(ITEMS)) if (!scene.textures.exists(key)) item(scene, key, rows);
-  // Okucie nakładane na serce: cały brzeg albo lewa połowa
-  item(scene, 'armorRim', ['', '  JJ JJ', ' J  J  J', ' J     I', ' I     I', '  I   i', '   I i', '    i', ''], false);
-  item(scene, 'armorRimHalf', ['', '  JJ', ' J  J', ' J', ' I', '  I', '   I', '    i', ''], false);
+  for (const [key, rows] of Object.entries(MAP_GLYPHS)) item(scene, `map-${key}`, rows);
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene, 'slash', 1.15);
   slash(scene, 'slash-wide', 1.85);

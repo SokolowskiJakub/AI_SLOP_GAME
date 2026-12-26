@@ -82,7 +82,7 @@ const DRAW: Record<string, [w: number, h: number, draw: Draw]> = {
     block(r, 0, 1, 16, 18, WOOD); r(WOOD.light, 1, 2, 14, 4); r(WOOD.dark, 1, 6, 14, 1); r(WOOD.dark, 5, 2, 1, 4); r(WOOD.dark, 10, 2, 1, 4);
     r(WOOD.dark, 3, 7, 10, 9); r(WOOD.base, 4, 8, 8, 7); for (let i = 0; i < 8; i++) r(WOOD.light, 4 + i, 8 + Math.floor(i * 0.9), 2, 1);
   }],
-  urn: [16, 16, (r) => {
+  jar: [16, 16, (r) => {
     r(OUTLINE, 5, 0, 6, 4); r(OUTLINE, 3, 4, 10, 11); r(OUTLINE, 2, 6, 12, 7); r(OUTLINE, 4, 14, 8, 2);
     r('#a8643f', 4, 5, 8, 9); r('#a8643f', 3, 7, 10, 5); r('#c98a5c', 6, 1, 4, 1); r('#6b3a28', 6, 2, 4, 2); r('#c98a5c', 4, 6, 2, 5); r('#6b3a28', 10, 6, 2, 8); r('#e0b083', 4, 9, 8, 1);
   }],

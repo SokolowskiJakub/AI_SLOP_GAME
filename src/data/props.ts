@@ -4,7 +4,7 @@
  */
 export type PropKind =
   | 'pillar' | 'broken' | 'statue' | 'sarcophagus' | 'shelf' | 'altar' | 'brazier'
-  | 'barrel' | 'crate' | 'urn' | 'keg'
+  | 'barrel' | 'crate' | 'jar' | 'keg'
   | 'bones' | 'candles' | 'rubble' | 'spikes'
   | 'chest' | 'strongbox';
 
@@ -29,7 +29,7 @@ export const PROPS: Record<PropKind, PropDef> = {
   brazier: { w: 1, solid: true, light: 'torch' },
   barrel: { w: 1, solid: true, breaks: true },
   crate: { w: 1, solid: true, breaks: true },
-  urn: { w: 1, solid: true, breaks: true },
+  jar: { w: 1, solid: true, breaks: true },
   keg: { w: 1, solid: true, breaks: true },
   bones: { w: 1, solid: false },
   candles: { w: 1, solid: false, light: 'small' },
@@ -63,12 +63,12 @@ export interface Theme {
 }
 
 export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin', Theme> = {
-  hall: { blocks: ['pillar'], wall: [], big: [], breakable: ['barrel', 'urn'], groups: [1, 3], floor: ['bones', 'rubble'], spikes: 0.25, kegs: 0.25 },
+  hall: { blocks: ['pillar'], wall: [], big: [], breakable: ['barrel', 'jar'], groups: [1, 3], floor: ['bones', 'rubble'], spikes: 0.25, kegs: 0.25 },
   store: { blocks: ['crate', 'barrel'], wall: ['shelf'], big: [], breakable: ['barrel', 'crate', 'crate'], groups: [3, 5], floor: ['rubble'], spikes: 0, kegs: 0.8 },
-  library: { blocks: ['pillar'], wall: ['shelf', 'shelf', 'shelf'], big: [], breakable: ['urn', 'crate'], groups: [1, 2], floor: ['candles', 'candles', 'rubble'], spikes: 0, kegs: 0 },
-  crypt: { blocks: ['pillar', 'statue'], wall: [], big: ['sarcophagus', 'sarcophagus', 'sarcophagus'], breakable: ['urn'], groups: [2, 3], floor: ['bones', 'bones', 'candles'], spikes: 0.3, kegs: 0 },
-  shrine: { blocks: ['statue'], wall: ['altar'], big: ['brazier', 'brazier'], breakable: ['urn'], groups: [1, 2], floor: ['candles', 'candles'], spikes: 0.4, kegs: 0 },
-  ruin: { blocks: ['broken', 'broken', 'rubble'], wall: [], big: [], breakable: ['urn', 'barrel'], groups: [1, 2], floor: ['rubble', 'rubble', 'bones'], spikes: 0.6, kegs: 0.3 },
+  library: { blocks: ['pillar'], wall: ['shelf', 'shelf', 'shelf'], big: [], breakable: ['jar', 'crate'], groups: [1, 2], floor: ['candles', 'candles', 'rubble'], spikes: 0, kegs: 0 },
+  crypt: { blocks: ['pillar', 'statue'], wall: [], big: ['sarcophagus', 'sarcophagus', 'sarcophagus'], breakable: ['jar'], groups: [2, 3], floor: ['bones', 'bones', 'candles'], spikes: 0.3, kegs: 0 },
+  shrine: { blocks: ['statue'], wall: ['altar'], big: ['brazier', 'brazier'], breakable: ['jar'], groups: [1, 2], floor: ['candles', 'candles'], spikes: 0.4, kegs: 0 },
+  ruin: { blocks: ['broken', 'broken', 'rubble'], wall: [], big: [], breakable: ['jar', 'barrel'], groups: [1, 2], floor: ['rubble', 'rubble', 'bones'], spikes: 0.6, kegs: 0.3 },
 };
 export type ThemeId = keyof typeof THEMES;
 

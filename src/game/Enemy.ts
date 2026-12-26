@@ -43,6 +43,8 @@ export class Enemy {
   private frame = 0;
   private struck = false;
   private barT = 0;
+  /** Życie sprzed ostatnich ciosów; pasek dogania je z opóźnieniem i pokazuje siłę ciosu. */
+  private barHp = 0;
   private frozenT = 0;
   private burnT = 0; private poisonT = 0; private statusT: number = ART.statusTick;
 
@@ -51,7 +53,7 @@ export class Enemy {
   private alert: Phaser.GameObjects.Image;
 
   constructor(private g: GameScene, readonly kind: EnemyKind, public x: number, public y: number) {
-    this.maxHp = this.hp = ENEMIES[kind].hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1));
+    this.maxHp = this.hp = this.barHp = ENEMIES[kind].hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1));
     this.radius = ENEMIES[kind].radius;
     this.cooldown = 0.5 + Math.random() * 0.8;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6).setScale(kind === 'ghoul' ? 1.3 : 1, 1);
@@ -352,11 +354,25 @@ export class Enemy {
         ], true);
       }
     }
-    if (this.barT > 0) {
-      const w = this.kind === 'ghoul' ? 20 : 14;
-      const x = Math.round(this.x - w / 2), y = Math.round(this.y - 21);
-      gfx.fillStyle(0x0b0910, 0.9).fillRect(x - 1, y - 1, w + 2, 4);
-      gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, Math.max(1, (w * this.hp) / this.maxHp), 2);
-    }
+    this.drawBar(gfx, away);
+  }
+
+  /** Pasek życia: po trafieniu zawsze, a potem dopóki ranny wróg jest w zasięgu wzroku. */
+  private drawBar(gfx: Phaser.GameObjects.Graphics, away: number): void {
+    if (this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
+    if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
+    const w = Math.round(Phaser.Math.Clamp(8 + this.maxHp * 0.24, 14, 34)), h = 2.5;
+    const x = Math.round(this.x - w / 2), y = Math.round(this.y - 23);
+    const len = (hp: number) => Phaser.Math.Clamp(Math.round((w * hp * 2) / this.maxHp) / 2, 0.5, w);
+    gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1, y - 1, w + 2, h + 2);
+    gfx.fillStyle(0x4b5a6b, 1).fillRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    gfx.fillStyle(0x1d1826, 1).fillRect(x, y, w, h);
+    if (this.barHp > this.hp) gfx.fillStyle(0xffe9a3, 1).fillRect(x, y, len(this.barHp), h);
+    gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(this.hp), h);
+    gfx.fillStyle(0xe8655a, 1).fillRect(x, y, len(this.hp), 0.5);
+    gfx.fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 0.5, len(this.hp), 0.5);
+    // Kolorowe punkty pod paskiem: ogień, trucizna, lód
+    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
+    marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }
 }

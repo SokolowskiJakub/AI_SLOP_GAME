@@ -22,6 +22,7 @@ npm run build
 | F | weź przedmiot, otwórz skrzynię |
 | 1 / 2 lub kółko | zmiana broni |
 | Esc lub P | pauza |
+| Tab | mapa (przytrzymaj) |
 | O / M | pełny ekran / dźwięk |
 
 ## Praca nad grą
@@ -30,11 +31,11 @@ npm run build
 |---|---|
 | `npm run dev` | gra z podglądem zmian na żywo |
 | `npm run build` | sprawdza typy i składa grę do jednego pliku |
-| `npm test` | testy generatora lochu, kolizji i szukania drogi |
+| `npm test` | testy generatora lochu, mapy, kolizji i szukania drogi |
 | `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
 | `npm run test:relics` | sprawdza każdy artefakt i ulepszenie (po `build`) |
 | `npm run test:gear` | sprawdza każdą broń i zaklęcie (po `build`) |
-| `npm run test:rooms` | sprawdza beczki, kolce, skrzynie i klucze (po `build`) |
+| `npm run test:rooms` | sprawdza beczki, kolce, skrzynie, klucze, łupy i zbroję (po `build`) |
 | `npm run test:balance` | porównuje siłę zaklęć albo broni (po `build`) |
 | `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
 
@@ -43,19 +44,20 @@ npm run build
 ```
 ├── assets/
 │   ├── sfx/         dźwięki w plikach WAV
-│   └── gfx/         rysunki: props/ to gotowe, zrodla/ to arkusze z Gemini
+│   └── gfx/         rysunki: props/ i items/ to gotowe, zrodla/ to arkusze z Gemini
 ├── docs/            opis gry, plan i budowa projektu
 ├── src/
 │   ├── data/        liczby do balansu i wszystkie teksty
 │   ├── world/       loch, kolizje, szukanie drogi
 │   ├── game/        gracz, wrogowie, światło, efekty
 │   ├── scenes/      ekrany gry
+│   ├── ui/          ramki, mapa i okna interfejsu
 │   ├── art/         rysunki i malowanie komnat
 │   └── core/        losowość i odtwarzanie dźwięków
 ├── tests/
 │   ├── unit/        testy logiki
 │   └── browser/     testy gotowej gry w Chrome
-├── tools/           skrypt wycinający rysunki z arkuszy
+├── tools/           skrypty wycinające rysunki z arkuszy
 └── dist/            zbudowana gra (powstaje po `npm run build`, nie trafia do Gita)
 ```
 
@@ -63,4 +65,4 @@ Więcej:
 - [Opis gry i plan](docs/opis-gry.md)
 - [Budowa projektu i jak coś zmienić](docs/budowa-projektu.md)
 
-Dźwięki i wyposażenie komnat powstały z pomocą Gemini. Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.
+Dźwięki, wyposażenie komnat i ikony powstały z pomocą Gemini. Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.

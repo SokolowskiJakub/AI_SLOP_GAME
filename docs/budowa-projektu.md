@@ -1,20 +1,21 @@
 # Budowa projektu
 
-Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Postacie, przedmioty i mury rysuje kod przy starcie, a wyposażenie komnat pochodzi z plików PNG. Obrazy i dźwięki z `assets/` są wbudowane w plik gry.
+Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Postacie, mury i ramki interfejsu rysuje kod przy starcie, a wyposażenie komnat i ikony przedmiotów pochodzą z plików PNG. Obrazy i dźwięki z `assets/` są wbudowane w plik gry.
 
 ## Co gdzie jest
 
 | Folder | Zawartość |
 |---|---|
-| `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`), wyposażenie i motywy komnat (`props.ts`). Tu zmienia się grę bez programowania |
-| `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`). Bez grafiki, więc łatwo to testować |
+| `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`), łupy (`loot.ts`), wyposażenie i motywy komnat (`props.ts`). Tu zmienia się grę bez programowania |
+| `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`), stan mapy (`map.ts`). Bez grafiki, więc łatwo to testować |
 | `src/game/` | gracz, zaklęcia, wrogowie, wyposażenie komnat, światło, cząsteczki |
-| `src/scenes/` | ekrany: tytułowy, gra, interfejs z mapą i pauzą |
+| `src/scenes/` | ekrany: tytułowy, gra i pasek interfejsu (`HudScene.ts`) |
+| `src/ui/` | ramki (`frames.ts`), dopasowanie ikon (`icons.ts`), mapa (`MapView.ts`) i okna: pauza, awans, duża mapa, koniec wyprawy (`windows.ts`) |
 | `src/art/` | paleta, rysunki postaci, malowanie komnat |
 | `src/core/` | generator losowy z ziarnem i odtwarzanie dźwięków |
 | `assets/sfx/` | dźwięki WAV; nazwa pliku to nazwa dźwięku w kodzie |
-| `assets/gfx/` | `zrodla/` to arkusze z Gemini, `props/` to wycięte z nich rysunki; nazwa pliku to klucz tekstury |
-| `tools/` | `wytnij-komnaty.py` robi `props/` z arkusza (Python z biblioteką Pillow) |
+| `assets/gfx/` | `zrodla/` to arkusze z Gemini, `props/` (wyposażenie) i `items/` (przedmioty, serca, ulepszenia) to wycięte z nich rysunki; nazwa pliku to klucz tekstury |
+| `tools/` | `wytnij-komnaty.py` robi `props/`, a `wytnij-ikony.py` robi `items/`; wspólne funkcje są w `arkusz.py` (Python z biblioteką Pillow) |
 | `tests/unit/` | szybkie testy logiki lochu |
 | `tests/browser/` | testy gotowej gry w Chrome i bot mierzący trudność |
 
@@ -33,7 +34,9 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 
 **Rysunek postaci:** zmień znaki w `src/art/sprites.ts`. Każdy znak to kolor z `palette.ts`, spacja to przezroczystość. Czarny kontur dorysowuje się sam.
 
-**Rysunek z pliku:** wrzuć PNG do `assets/gfx/props/`. Zastąpi rysunek z kodu o tej samej nazwie. Pliki mają podwójną gęstość: 2 piksele rysunku na 1 piksel świata, czyli kafel to 32x32. Całe wyposażenie wycina się od nowa poleceniem `python tools/wytnij-komnaty.py`; rozmiary są w tabeli `SHEET` w tym skrypcie.
+**Rysunek z pliku:** wrzuć PNG do `assets/gfx/props/` albo `items/`. Zastąpi rysunek z kodu o tej samej nazwie. Pliki mają podwójną gęstość: 2 piksele rysunku na 1 piksel świata, czyli kafel to 32x32. Całe arkusze wycina się od nowa poleceniami `python tools/wytnij-komnaty.py` i `python tools/wytnij-ikony.py`; rozmiary są w tabelach `SHEET` w tych skryptach.
+
+**Znak na mapie:** narysuj go w `MAP_GLYPHS` w `src/art/sprites.ts`, a warunek pokazania dopisz w `src/world/map.ts`.
 
 **Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`. Dźwięki z polem `fallback` czekają na własny plik i do tego czasu używają zastępczego.
 

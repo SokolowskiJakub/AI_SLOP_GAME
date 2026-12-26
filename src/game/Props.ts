@@ -69,7 +69,7 @@ export class Props {
     if (p.spot.kind === 'keg') { p.fuse ??= KEG.fuse; return; }
     this.remove(p);
     sfx.smash();
-    this.g.fx.burst(p.spot.kind === 'urn' ? 'clay' : 'wood', p.x, p.y - 2, 16);
+    this.g.fx.burst(p.spot.kind === 'jar' ? 'clay' : 'wood', p.x, p.y - 2, 16);
     let roll = Math.random();
     for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loose | 'souls', p.x, p.y + 4, 1);
   }

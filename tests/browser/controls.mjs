@@ -57,6 +57,13 @@ try {
   await page.mouse.wheel(0, 100); await wait(60);
   assert.equal((await state()).weapon, 'bow', 'kółko zmienia broń');
 
+  const mapShown = () => page.evaluate(() => window.podziemie.scene.getScene('hud').bigMap.root.visible);
+  await page.keyboard.down('Tab'); await wait(120);
+  assert(await mapShown(), 'przytrzymany Tab pokazuje mapę');
+  await shot('map');
+  await page.keyboard.up('Tab'); await wait(120);
+  assert(!(await mapShown()), 'puszczony Tab chowa mapę');
+
   await page.keyboard.press('Escape'); await wait(150);
   a = await state();
   assert(a.paused, 'Esc zatrzymuje grę');

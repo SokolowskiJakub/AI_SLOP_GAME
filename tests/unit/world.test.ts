@@ -4,6 +4,7 @@ import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
 import { PROPS } from '../../src/data/props';
 import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
 import { generateDungeon, LAYOUTS, mirrorLayout, SPELL_ROOMS } from '../../src/world/dungeon';
+import { mapCells } from '../../src/world/map';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
@@ -141,4 +142,38 @@ it('każda broń biała ma obrażenia na sekundę w rozsądnych widełkach', () 
     expect(dps).toBeGreaterThan(18);
     expect(dps).toBeLessThan(28);
   }
+});
+
+describe('mapa', () => {
+  const { rooms } = generateDungeon(7);
+  const start = rooms[0];
+  const cell = (id: number) => mapCells(rooms, start).find((c) => c.room.id === id);
+
+  it('pokazuje tylko odwiedzone komnaty i te za ich drzwiami', () => {
+    start.visited = true;
+    const near = Object.values(start.doors);
+    expect(mapCells(rooms, start).map((c) => c.room.id).sort()).toEqual([start.id, ...near].sort());
+    expect(cell(start.id)).toMatchObject({ here: true, mark: 'start' });
+  });
+
+  it('zdradza rodzaj nagrody, a po oczyszczeniu to, co zostało', () => {
+    const room = rooms.find((r) => r.reward === 'artifact')!;
+    room.visited = true;
+    room.props = [{ kind: 'chest', c: 3, r: 3 }];
+    expect(cell(room.id)!.mark).toBe('artifact');
+    room.cleared = true;
+    room.pickups = [{ kind: 'halfHeart', x: 0, y: 0 }, { kind: 'weapon', id: 'spear', offer: false, x: 0, y: 0 }];
+    expect(cell(room.id)).toMatchObject({ mark: null, left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'weapon', icon: 'spear' }] });
+    room.props[0].open = true;
+    room.pickups = [];
+    expect(cell(room.id)!.left).toEqual([]);
+  });
+
+  it('komnata strażników zmienia się w zejście', () => {
+    const last = rooms.find((r) => r.kind === 'final')!;
+    last.visited = true;
+    expect(cell(last.id)!.mark).toBe('final');
+    last.cleared = true;
+    expect(cell(last.id)!.mark).toBe('stairs');
+  });
 });

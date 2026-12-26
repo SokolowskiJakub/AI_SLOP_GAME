@@ -32,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: start, alpha: 0.45, duration: 800, yoyo: true, repeat: -1 });
 
     T.controls.forEach(([key, what], i) => {
-      const x = cx - 780 + (i % 5) * 340, y = 910 + Math.floor(i / 5) * 80;
+      const x = cx - 860 + (i % 6) * 300, y = 910 + Math.floor(i / 6) * 80;
       this.add.text(x, y, key, { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' });
       this.add.text(x, y + 34, what, { fontFamily: FONT, fontSize: '26px', color: '#7d6c84' });
     });

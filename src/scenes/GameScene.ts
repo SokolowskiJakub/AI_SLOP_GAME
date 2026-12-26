@@ -4,7 +4,7 @@ import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
-import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, PITY_HP, type Loose } from '../data/loot';
+import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, PITY_HP, type Loose } from '../data/loot';
 import { KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../data/texts';
@@ -49,9 +49,6 @@ interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Ph
 /** Z tej odległości można wziąć przedmiot. */
 const REACH = 24;
 const CHEST_REACH = 30;
-
-/** Drobne przedmioty, których rysunek ma inną nazwę. */
-const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', halfArmor: 'armorHalf' };
 
 const weighted = <K extends string>(weights: Record<K, number>, allowed: (k: K) => boolean = () => true): K => {
   const keys = (Object.keys(weights) as K[]).filter(allowed);
@@ -397,12 +394,12 @@ export class GameScene extends Phaser.Scene {
     const color = { artifact: '#5fe0c4', weapon: '#e8a93c', spell: '#c79bf0' }[kind];
     const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap: { width: 126 } }).setOrigin(0.5, 1);
     const title = this.add.text(0, -desc.height - 1, name, { ...style, fontSize: '11px', color }).setOrigin(0.5, 1);
-    return this.add.container(x, y - 22, [desc, title]).setDepth(9020);
+    return this.add.container(x, y - 25, [desc, title]).setDepth(9020);
   }
 
   private showPickup(spot: PickupSpot): void {
     const shadow = this.add.image(spot.x, spot.y, 'shadow').setDepth(6).setScale(0.7);
-    const image = this.add.image(spot.x, spot.y - 8, isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
+    const image = this.add.image(spot.x, spot.y - 10, isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
     if (spot.kind === 'weapon') image.setAngle(-45);
     const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
@@ -795,7 +792,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished) { this.prompt.setVisible(false); return; }
     const me = this.player;
     for (const p of [...this.pickups]) {
-      p.image.y = p.spot.y - 8 + Math.sin(this.clock * 3.5) * 2;
+      p.image.y = p.spot.y - 10 + Math.sin(this.clock * 3.5) * 2;
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
       if (isItem(p.spot) || this.distanceTo(p) > 13) continue;
       const heal = HEALS[p.spot.kind], armor = ARMORS[p.spot.kind];

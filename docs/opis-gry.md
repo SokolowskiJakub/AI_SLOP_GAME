@@ -65,6 +65,10 @@ Po oczyszczeniu komnaty w około 60% przypadków wypada jedna rzecz. Ulepszenie 
 | Klucz | do okutej skrzyni |
 | Dusze | doświadczenie |
 
+## Mapa
+
+Mała mapa wisi w prawym górnym rogu, a przytrzymany Tab pokazuje dużą z legendą. Widać na niej odwiedzone komnaty i te za ich drzwiami: wejście, strażników, komnaty z artefaktem, zaklęciem lub bronią. W odwiedzonych komnatach widać też zamknięte skrzynie i rzeczy zostawione na podłodze.
+
 ## Bronie
 
 Bohater zaczyna z mieczem i w pierwszej komnacie wybiera drugą broń z trzech wylosowanych. Nosi najwyżej dwie: trzecia zastępuje tę trzymaną, która zostaje na podłodze. Kolejna broń bywa nagrodą za komnatę.
@@ -101,7 +105,7 @@ Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, g
 
 ## Artefakty
 
-Po walce w komnacie ze skarbem wybiera się jeden z dwóch artefaktów. Drugi taki wybór czeka w okutej skrzyni. Na mapie turkusowy znak to artefakt, fioletowy zaklęcie, pomarańczowy broń, a jasnożółty okuta skrzynia.
+Po walce w komnacie ze skarbem wybiera się jeden z dwóch artefaktów. Drugi taki wybór czeka w okutej skrzyni. Znak na mapie zdradza, jaka nagroda czeka za drzwiami.
 
 | Artefakt | Efekt |
 |---|---|
@@ -128,9 +132,7 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
   - [x] 6 broni i 6 zaklęć ładowanych za oczyszczone komnaty
   - [x] komnaty: 16 układów, 6 motywów, 3 rodzaje światła, skrzynie, klucze, beczki prochu i kolce
   - [x] łupy po walce: połówki serc i zbroja nakładana na serca
-  - [ ] **interfejs**
-    - ładniejszy pasek podczas gry, okno pauzy i paski zdrowia wrogów
-    - ładniejsza mapa: typy komnat specjalnych, zostawione przedmioty, komnata bossa
+  - [x] interfejs: pasek, okno pauzy, paski zdrowia wrogów, mapa z rodzajami komnat i zostawionymi rzeczami
   - [ ] **3 piętra z bossami**
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni

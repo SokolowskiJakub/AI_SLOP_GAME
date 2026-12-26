@@ -2,6 +2,8 @@
 
 /** Rzeczy, które podnosi się samym wejściem na nie. */
 export type Loose = 'halfHeart' | 'heart' | 'halfArmor' | 'armor' | 'key';
+/** Rysunki, które nazywają się inaczej niż rzecz. */
+export const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', halfArmor: 'armorHalf' };
 export const HEALS: Partial<Record<Loose, number>> = { halfHeart: 1, heart: 2 };
 /** Zbroja nakłada się na serca i pierwsza przyjmuje ciosy. Nie leczy i nie da się jej mieć więcej niż serc. */
 export const ARMORS: Partial<Record<Loose, number>> = { halfArmor: 1, armor: 2 };

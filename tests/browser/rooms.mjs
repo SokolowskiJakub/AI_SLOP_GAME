@@ -31,7 +31,7 @@ const results = await page.evaluate(() => {
   attack(1.1); step(1);
   check('pełny naciąg przebija skrzynkę i trafia dalej', props[0].gone && lost(s.enemies[0]) > 0, [props[0].gone, lost(s.enemies[0])]);
 
-  props = [{ kind: 'keg', c: 8, r: 7 }, { kind: 'keg', c: 10, r: 7 }, { kind: 'urn', c: 11, r: 8 }];
+  props = [{ kind: 'keg', c: 8, r: 7 }, { kind: 'keg', c: 10, r: 7 }, { kind: 'jar', c: 11, r: 8 }];
   p = furnish(props, { dummies: [[155, 134], [400, 134]] });
   p.aim = 0; s.props.smashAt(136, 120); step(0.3);
   const early = props[0].gone;

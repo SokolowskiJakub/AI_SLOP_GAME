@@ -9,6 +9,7 @@ import { T } from '../data/texts';
 import { WEAPONS, WEAPON_SLOTS, type BowWeapon, type MeleeWeapon, type StaffWeapon, type Swing, type WeaponId } from '../data/weapons';
 import type { Enemy } from './Enemy';
 import { castSpell } from './spells';
+import { scaleOf } from '../art/images';
 import { flash } from './Fx';
 import type { GameScene, Shot } from '../scenes/GameScene';
 
@@ -501,7 +502,7 @@ export class Player {
     const show = this.dodgeT <= 0;
     const behind = Math.sin(this.aim) < -0.35;
     if (this.featherT > 0) this.held.setTint(0xc79bf0); else if (this.vengeanceT > 0) this.held.setTint(0xff7a6a); else this.held.clearTint();
-    this.held.setVisible(show).setTexture(this.weapon).setDepth(this.y + (behind ? -0.5 : 0.5));
+    this.held.setVisible(show).setTexture(this.weapon).setScale(scaleOf(this.weapon)).setDepth(this.y + (behind ? -0.5 : 0.5));
     const w: MeleeWeapon | BowWeapon | StaffWeapon = WEAPONS[this.weapon];
     const cos = Math.cos(this.aim), sin = Math.sin(this.aim);
     if (w.kind === 'melee' && w.thrust) {

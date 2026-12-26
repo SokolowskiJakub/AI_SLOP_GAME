@@ -1,0 +1,168 @@
+import type Phaser from 'phaser';
+import { T } from '../data/texts';
+import { UPGRADES, type UpgradeId } from '../data/upgrades';
+import type { GameScene } from '../scenes/GameScene';
+import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
+import { panel, setTrim, slot } from './frames';
+import { fitIcon } from './icons';
+import { LARGE, MapView, MEDIUM } from './MapView';
+import type { MapMark } from '../world/map';
+
+const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84';
+
+type Root = Phaser.GameObjects.Container;
+
+function write(scene: Phaser.Scene, root: Root, x: number, y: number, text: string, size: number, color: string, extra: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
+  const t = scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, ...extra });
+  root.add(t);
+  return t;
+}
+
+/** Przyciemnione tło i tytuł. */
+function backdrop(scene: Phaser.Scene, title: string, color: string, y: number, size: number, dim = 0.86): Root {
+  const root = scene.add.container(0, 0);
+  root.add(scene.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x07050b, dim).setOrigin(0));
+  root.add(scene.add.text(VIEW_W / 2, y, title, { fontFamily: FONT_TITLE, fontSize: `${size}px`, color }).setOrigin(0.5).setShadow(0, 6, '#07050b', 0, true, true));
+  return root;
+}
+
+/** Ramka z nagłówkiem; zwraca lewy górny róg treści. */
+function section(scene: Phaser.Scene, root: Root, x: number, y: number, w: number, h: number, title: string): void {
+  root.add(panel(scene, x, y, w, h));
+  write(scene, root, x + w / 2, y + 40, title, 38, GOLD).setOrigin(0.5);
+  root.add(scene.add.rectangle(x + w / 2, y + 66, w - 80, 2, 0x4b5a6b));
+}
+
+interface ListItem { icon: string; name: string; about: string }
+
+function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: number, items: ListItem[], row: number): void {
+  const big = row >= 84, box = big ? 76 : 48;
+  items.forEach(({ icon, name, about }, i) => {
+    const cy = y + i * row + row / 2;
+    root.add([slot(scene, x + box / 2, cy, box, 'stone'), fitIcon(scene.add.image(x + box / 2, cy, 'px'), icon, box - 10)]);
+    const title = write(scene, root, x + box + 18, 0, name, big ? 30 : 25, WHITE);
+    const desc = write(scene, root, x + box + 18, 0, about, big ? 22 : 19, DIM, { wordWrap: { width: width - box - 18 }, lineSpacing: -2 });
+    const gap = big ? 0 : -3, top = cy - (title.height + gap + desc.height) / 2;
+    title.setY(top);
+    desc.setY(top + title.height + gap);
+  });
+}
+
+/** Okno pauzy: mapa, sterowanie, broń, ulepszenia i artefakty. */
+export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
+  const root = backdrop(scene, T.paused, WHITE, 78, 110, 0.9), p = g.player;
+  write(scene, root, VIEW_W / 2, 1044, T.pausedHint, 34, GOLD).setOrigin(0.5);
+
+  section(scene, root, 40, 150, 600, 410, T.mapTitle);
+  const map = new MapView(scene, 340, 386, MEDIUM);
+  map.update(g.dungeon.rooms, g.room);
+  root.add(map.root);
+
+  section(scene, root, 40, 576, 600, 424, T.controlsTitle);
+  T.controls.forEach(([key, what], i) => {
+    const y = 652 + i * 30;
+    write(scene, root, 300, y, key, 26, WHITE).setOrigin(1, 0);
+    write(scene, root, 324, y, what, 26, DIM);
+  });
+
+  section(scene, root, 660, 150, 600, 490, T.gearTitle);
+  list(scene, root, 690, 226, 540, [
+    ...p.weapons.map((id) => ({ icon: id, name: T.weapons[id][0], about: T.weapons[id][1] })),
+    ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
+  ], 99);
+
+  section(scene, root, 660, 656, 600, 344, T.upgradesTitle);
+  const taken = [...p.upgrades];
+  if (!taken.length) write(scene, root, 960, 830, T.noUpgrades, 28, FAINT).setOrigin(0.5);
+  taken.forEach(([id, count], i) => {
+    const x = 690 + (i % 2) * 280, y = 754 + Math.floor(i / 2) * 41;
+    root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34));
+    write(scene, root, x + 44, y, T.upgrades[id][0], 26, WHITE).setOrigin(0, 0.5);
+    write(scene, root, x + 262, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
+  });
+
+  section(scene, root, 1280, 150, 600, 850, T.artifactsTitle);
+  const owned = [...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] }));
+  if (owned.length) list(scene, root, 1310, 226, 540, owned, Math.min(99, 756 / owned.length));
+  else write(scene, root, 1580, 580, T.noArtifacts, 28, FAINT).setOrigin(0.5);
+  return root;
+}
+
+/** Duża mapa z legendą, widoczna przy przytrzymanym klawiszu. */
+export class MapWindow {
+  private root: Root;
+  private map: MapView;
+
+  constructor(scene: Phaser.Scene) {
+    const w = 1260, h = 800, x = (VIEW_W - w) / 2, y = 180;
+    this.root = scene.add.container(0, 0).setVisible(false);
+    this.root.add(panel(scene, x, y, w, h).setAlpha(0.96));
+    this.root.add(scene.add.text(VIEW_W / 2, y + 60, T.mapTitle, { fontFamily: FONT_TITLE, fontSize: '72px', color: WHITE }).setOrigin(0.5));
+    this.map = new MapView(scene, VIEW_W / 2, y + 390, LARGE);
+    this.root.add(this.map.root);
+    const legend = Object.entries(T.legend) as [MapMark, string][];
+    let lx = 0;
+    const row = scene.add.container(0, y + h - 46);
+    for (const [mark, text] of legend) {
+      row.add(scene.add.image(lx + 14, 0, `map-${mark}`).setScale(3));
+      const label = write(scene, row, lx + 36, 0, text, 24, SOFT).setOrigin(0, 0.5);
+      lx += 36 + label.width + 26;
+    }
+    row.setX((VIEW_W - lx + 26) / 2);
+    this.root.add(row);
+  }
+
+  show(on: boolean, g: GameScene): void {
+    this.root.setVisible(on);
+    if (on) this.map.update(g.dungeon.rooms, g.room);
+  }
+}
+
+/** Karty ulepszeń po awansie. */
+export function choiceWindow(scene: Phaser.Scene, options: UpgradeId[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
+  const root = backdrop(scene, T.levelUp, GOLD, 250, 170);
+  write(scene, root, VIEW_W / 2, 380, T.levelUpHint, 34, DIM).setOrigin(0.5);
+  const w = 440, h = 480, gap = 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
+  options.forEach((id, i) => {
+    const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
+    const card = panel(scene, left, top, w, h, 'stone', '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
+    const box = slot(scene, x, top + 140, 160, 'stone');
+    const hit = scene.add.zone(x, top + h / 2, w, h).setInteractive({ useHandCursor: true });
+    hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
+    hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
+    hit.on('pointerdown', () => choose(i));
+    const [name, about] = T.upgrades[id], { icon, max } = UPGRADES[id], have = taken.get(id) ?? 0;
+    root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
+    write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
+    write(scene, root, x, top + 262, name, 44, WHITE).setOrigin(0.5);
+    write(scene, root, x, top + 296, about, 29, SOFT, { align: 'center', wordWrap: { width: w - 70 } }).setOrigin(0.5, 0);
+    // Kropki pokazują, ile razy ulepszenie już wzięto i ile razy jeszcze można
+    for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
+  });
+  return root;
+}
+
+/** Podsumowanie wyprawy. */
+export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
+  const { stats, player } = g, won = g.finished === 'won';
+  const root = backdrop(scene, won ? T.won : T.dead, won ? '#5fe0c4' : '#c23a3a', 230, 170);
+  if (won) write(scene, root, VIEW_W / 2, 350, T.wonNote, 34, DIM).setOrigin(0.5);
+  const w = 820, h = 480, x = (VIEW_W - w) / 2, y = 410;
+  root.add(panel(scene, x, y, w, h));
+  const time = `${Math.floor(stats.time / 60)}:${String(Math.floor(stats.time % 60)).padStart(2, '0')}`;
+  const rows: [string, string][] = [
+    [T.stats.time, time],
+    [T.stats.rooms, `${stats.rooms} / ${g.dungeon.rooms.length}`],
+    [T.stats.kills, String(stats.kills)],
+    [T.level, String(player.level)],
+    [T.stats.damage, String(stats.damage / 2).replace('.', ',')],
+  ];
+  rows.forEach(([name, value], i) => {
+    write(scene, root, x + 90, y + 44 + i * 54, name, 38, SOFT);
+    write(scene, root, x + w - 90, y + 44 + i * 54, value, 38, WHITE).setOrigin(1, 0);
+  });
+  const items = [...player.weapons, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
+  items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 88, 'px'), id, step < 66 ? 40 : 64)));
+  write(scene, root, VIEW_W / 2, 960, T.again, 46, GOLD).setOrigin(0.5);
+  return root;
+}
