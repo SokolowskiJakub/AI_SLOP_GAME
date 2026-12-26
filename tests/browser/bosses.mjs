@@ -72,7 +72,7 @@ const results = await page.evaluate(() => {
   check('the stairs also wait after coming back', !!s.stairs);
   const before = s.seenPlans.length; p.hp = 2; p.placeAt(240, 134); step(0.1);
   s.interact(); step(1.3);
-  check('the stairs lead to a lower floor and heal', s.floor === 1 && s.room.kind === 'start' && p.hp === 6, [s.floor, p.hp]);
+  check('the stairs lead to a lower floor and do not heal', s.floor === 1 && s.room.kind === 'start' && p.hp === 2, [s.floor, p.hp]);
   check('rooms from higher floors do not come back', new Set(s.seenPlans).size === s.seenPlans.length && s.seenPlans.length > before, s.seenPlans.length);
   delete p.hurt;
 

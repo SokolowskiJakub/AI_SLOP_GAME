@@ -57,7 +57,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New language:** copy `en.ts`, translate it and add it to `LANGUAGES` in `src/i18n/index.ts`. The fonts cover Latin letters only.
 
-**Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there.
+**Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there. Things drawn at an angle on the sheet are straightened to face the player (`FRONTS` in `cut_props.py`). Arches and bars of the doors come from `cut_dungeon.py`, with five frames of bars from raised to closed.
 
 **Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. `tools/cut_characters.py` makes all of them from the sheets.
 

@@ -6,6 +6,8 @@ const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,ch
 export const DENSITY = 2;
 /** Strips of animation frames, named f0, f1 and so on. The order of poses is in tools/cut_characters.py. */
 const FRAMES: Record<string, number> = { characters: 6, bosses: 4, 'torch.png': 3 };
+/** Frames of the bars in a door, from raised to closed. */
+export const GATE_FRAMES = 5;
 const images = new Map<string, { img: HTMLImageElement; frames: number }>();
 
 /** Decodes the images before the game starts, so textures can be created synchronously later. */
@@ -15,7 +17,7 @@ export async function loadImages(): Promise<void> {
     img.src = src;
     await img.decode();
     const [folder, file] = path.split('/').slice(-2);
-    images.set(file.replace('.png', ''), { img, frames: FRAMES[file] ?? FRAMES[folder] ?? 1 });
+    images.set(file.replace('.png', ''), { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : FRAMES[folder] ?? 1) });
   }));
 }
 

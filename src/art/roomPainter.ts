@@ -52,52 +52,22 @@ function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
   grad.addColorStop(1, 'rgba(10,7,15,0.95)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
-  if (dir === 'n') return stamp(ctx, boss ? 'arch-boss' : 'arch', x + 16, y + 33);
-  if (boss) return bossPosts(ctx, dir, x, y);
-  // Stone posts on both sides of the passage
-  const post = (bx: number, by: number, bw: number, bh: number) => {
-    rect(ctx, '#0b0910', bx - 1, by - 1, bw + 2, bh + 2);
-    rect(ctx, '#6d6278', bx, by, bw, bh);
-    rect(ctx, '#968ba1', bx, by, bw, 1);
-    rect(ctx, '#4b4257', bx, by + bh - 2, bw, 2);
-    if (bh > 8) rect(ctx, '#3a3146', bx, by + Math.floor(bh / 2), bw, 1);
-  };
-  if (dir === 's') { post(x - 7, y - 1, 6, 16); post(x + 33, y - 1, 6, 16); } else { post(x + 1, y - 8, 14, 7); post(x + 1, y + 33, 14, 7); }
+  if (boss) rect(ctx, 'rgba(194,58,58,0.22)', x, y, w, h);
+  const key = doorKey('arch', dir, boss), img = imageOf(key), at = doorSpot(dir, key);
+  ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
 }
 
-const SKULL = ['.wwwww.', 'wwwwwww', 'wRRwRRw', 'wRRwRRw', 'wwwkwww', '.wwwww.', '.wkwkw.'];
+/** Pictures of a door: its arch and the bars that slide inside. */
+export const doorKey = (part: 'arch' | 'gate', dir: Dir, boss: boolean): string => `${part}${boss ? '-boss' : ''}-${dir}`;
 
-function skull(ctx: Ctx, x: number, y: number): void {
-  rect(ctx, '#0b0910', x - 1, y - 1, 9, 9);
-  SKULL.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') rect(ctx, ch === 'w' ? '#efe6d2' : ch === 'R' ? '#c23a3a' : '#0b0910', x + c, y + r, 1, 1); }));
-}
-
-/** Sides of a boss gate in the other walls: black stone with gold trim, skulls and a red glow in the passage. */
-function bossPosts(ctx: Ctx, dir: Dir, x: number, y: number): void {
-  const w = dir === 's' ? 32 : 16, h = dir === 's' ? 16 : 32;
-  ctx.fillStyle = 'rgba(194,58,58,0.22)';
-  ctx.fillRect(x, y, w, h);
-  const black = '#15101b', gold = '#a8702c', shine = '#ffe9a3', blood = '#7a1f2b';
-  const block = (bx: number, by: number, bw: number, bh: number) => {
-    rect(ctx, '#0b0910', bx - 1, by - 1, bw + 2, bh + 2);
-    rect(ctx, black, bx, by, bw, bh);
-    rect(ctx, blood, bx + 1, by + 1, bw - 2, bh - 2);
-    rect(ctx, black, bx + 2, by + 2, bw - 4, bh - 4);
-    rect(ctx, gold, bx, by, bw, 1);
-    rect(ctx, shine, bx, by, 2, 1);
-    rect(ctx, shine, bx + bw - 2, by, 2, 1);
-  };
-  if (dir === 's') {
-    block(x - 9, y - 1, 8, 16);
-    block(x + 33, y - 1, 8, 16);
-    skull(ctx, x - 9, y + 3);
-    skull(ctx, x + 34, y + 3);
-  } else {
-    const inner = dir === 'w' ? x : x + 2;
-    block(inner, y - 10, 14, 9);
-    block(inner, y + 33, 14, 9);
-    skull(ctx, inner + 3, y - 9);
-    skull(ctx, inner + 3, y + 34);
+/** Upper left corner of a door picture; frames: how many of them lie side by side in it. */
+export function doorSpot(dir: Dir, key: string, frames = 1): { x: number; y: number } {
+  const img = imageOf(key), w = img.width / DENSITY / frames, h = img.height / DENSITY;
+  switch (dir) {
+    case 'n': return { x: ROOM_W / 2 - w / 2, y: 2 * TILE + 1 - h };
+    case 's': return { x: ROOM_W / 2 - w / 2, y: ROOM_H - TILE - 1 };
+    case 'w': return { x: TILE + 1 - w, y: 8 * TILE - h / 2 };
+    case 'e': return { x: ROOM_W - TILE - 1, y: 8 * TILE - h / 2 };
   }
 }
 

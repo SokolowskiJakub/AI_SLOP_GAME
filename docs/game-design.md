@@ -27,7 +27,7 @@ Three floors, each with a boss at the end. The deeper, the longer: the number of
 
 The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them.
 
-Doors close for the time of a fight, and sometimes something drops after it (see "Loot after a fight"). Killing a boss opens the stairs; F takes you down and heals two hearts.
+Doors close for the time of a fight, and sometimes something drops after it (see "Loot after a fight"). Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
@@ -195,8 +195,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
   - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
-  - [ ] **furnishings seen straight from the front**, above all shelves, crates and chests, instead of at an angle
-  - [ ] better looking doors and bars
+  - [x] **furnishings seen straight from the front**, above all shelves, crates and chests, instead of at an angle
+  - [x] better looking doors: arches on all four walls and bars that slide down and up; the boss door is black and gold, with red bars and a padlock
   - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
   - [x] **music:** its own track for every floor and every boss fight
   - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon

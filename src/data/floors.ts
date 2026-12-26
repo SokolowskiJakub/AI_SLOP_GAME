@@ -56,7 +56,5 @@ export const FLOORS: FloorDef[] = [
   },
 ];
 
-/** Going down a floor heals this many half hearts. */
-export const DESCEND_HEAL = 4;
 /** How much more health regular enemies have on every next floor. */
 export const HP_PER_FLOOR = 0.65;

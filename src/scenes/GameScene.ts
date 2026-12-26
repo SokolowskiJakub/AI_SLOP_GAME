@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { DENSITY, scaleOf } from '../art/images';
+import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
 import { torchSpots } from '../art/decay';
-import { paintDecal, paintPits, paintRoom } from '../art/roomPainter';
+import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
 import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
-import { DESCEND_HEAL, FLOORS } from '../data/floors';
+import { FLOORS } from '../data/floors';
 import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
@@ -113,7 +113,8 @@ export class GameScene extends Phaser.Scene {
   private lampGlow!: Phaser.GameObjects.Image;
   /** Objects that belong to the current room, removed when leaving it. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
-  private gates: Phaser.GameObjects.Image[] = [];
+  /** Bars in the doors of this room; raised ones still show their spikes. */
+  private gates: { bars: Phaser.GameObjects.Image; dir: Dir }[] = [];
   private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
@@ -216,7 +217,6 @@ export class GameScene extends Phaser.Scene {
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.enterRoom(this.dungeon.rooms[0], null);
     const p = this.player;
-    if (this.floor > 0) p.heal(DESCEND_HEAL);
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
     this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
     // The boss track must be ready the moment its gate closes.
@@ -306,6 +306,7 @@ export class GameScene extends Phaser.Scene {
     this.player.shield = this.player.has('guard');
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
 
+    this.hangGates();
     if (room.cleared) {
       this.openDoors(false);
       if (room.kind === 'final') this.showStairs(false);
@@ -346,25 +347,34 @@ export class GameScene extends Phaser.Scene {
     this.torches.push({ sprite, glow, phase: Math.random() * 10 });
   }
 
-  private closeDoors(): void {
-    for (const dir of Object.keys(this.room.doors) as Dir[]) {
-      this.grid.setDoor(dir, false);
-      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${isBossDoor(this.room, dir) ? 'boss-' : ''}${dir}`).setScale(1 / DENSITY).setDepth(9));
-      gate.setAlpha(0);
-      this.tweens.add({ targets: gate, alpha: 1, duration: 140, delay: 80 });
-      this.gates.push(gate);
+  private hangGates(): void {
+    this.gates = (Object.keys(this.room.doors) as Dir[]).map((dir) => {
+      const key = doorKey('gate', dir, isBossDoor(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
+      return { dir, bars: this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9)) };
+    });
+  }
+
+  /** Slides the bars in all doors; closing they fall fast, opening they go up slowly. */
+  private slideGates(closing: boolean): void {
+    for (const { bars, dir } of this.gates) {
+      const at = { q: closing ? 0 : 1 };
+      this.tweens.add({
+        targets: at, q: closing ? 1 : 0, delay: closing ? 90 : 0, duration: closing ? 170 : 420, ease: closing ? 'Quad.easeIn' : 'Sine.easeInOut',
+        onUpdate: () => bars.active && bars.setFrame(`f${Math.round(at.q * (GATE_FRAMES - 1))}`),
+        onComplete: () => { if (closing && bars.active) this.fx.burst('dust', ...GATE_AT[dir], 8); },
+      });
     }
     sfx.gate();
   }
 
+  private closeDoors(): void {
+    for (const { dir } of this.gates) this.grid.setDoor(dir, false);
+    this.slideGates(true);
+  }
+
   private openDoors(animated: boolean): void {
-    for (const dir of Object.keys(this.room.doors) as Dir[]) this.grid.setDoor(dir, true);
-    for (const gate of this.gates) {
-      this.tweens.add({ targets: gate, scaleY: 0, alpha: 0, duration: 260, ease: 'Quad.easeIn', onComplete: () => gate.setVisible(false) });
-      this.fx.burst('dust', gate.x, gate.y, 12);
-    }
-    this.gates = [];
-    if (animated) sfx.gate();
+    for (const { dir } of this.gates) this.grid.setDoor(dir, true);
+    if (animated) this.slideGates(false);
   }
 
   private spawnWave(): void {
