@@ -51,7 +51,8 @@ const runs = await page.evaluate(async ({ skill, first, budget, weapon }) => {
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false };
       if (s.room.cleared) {
         const heart = s.pickups.find((k) => k.kind === (p.hp < 10 ? 'heart' : weapon === 'bow' ? 'bow' : ''));
-        let t = heart ? [heart.x, heart.y - 3] : s.stairs ? [240, 127] : null;
+        const relic = s.pickups.find((k) => k.kind === 'artifact');
+        let t = heart ? [heart.x, heart.y - 3] : relic ? [relic.x, relic.y - 3] : s.stairs ? [240, 127] : null;
         if (!t) { const d = nextDoor(); if (d) t = TARGET[d]; }
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
@@ -100,14 +101,14 @@ const runs = await page.evaluate(async ({ skill, first, budget, weapon }) => {
     let steps = 0;
     while (!s.finished && steps < 60 * 900 && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
-      for (let i = 0; i < 60; i++) step();
+      for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); step(); }
       steps += 60;
       const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
       stuck = still ? stuck + 1 : 0;
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, level: s.player.level, relics: [...s.player.artifacts], at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
     for (let i = 0; i < 80; i++) step();
   }
   return results;
@@ -115,7 +116,7 @@ const runs = await page.evaluate(async ({ skill, first, budget, weapon }) => {
 
 const won = runs.filter((r) => r.end === 'won'), stuck = runs.filter((r) => r.end === 'zawieszenie');
 const avg = (l, k) => (l.length ? (l.reduce((a, r) => a + r[k], 0) / l.length).toFixed(1) : '-');
-console.log(`${weapon}, uniki ${skill}: wypraw ${runs.length}, wygrane ${won.length}, zawieszone ${stuck.length} | czas wygranej ${avg(won, 'time')} s | komnaty ${avg(runs, 'rooms')} | stracone połówki ${avg(runs, 'lost')}`);
+console.log(`${weapon}, uniki ${skill}: wypraw ${runs.length}, wygrane ${won.length}, zawieszone ${stuck.length} | czas wygranej ${avg(won, 'time')} s | komnaty ${avg(runs, 'rooms')} | stracone połówki ${avg(runs, 'lost')} | poziom ${avg(runs, 'level')}`);
 if (stuck.length) console.log(JSON.stringify(stuck.slice(0, 4)));
 if (errors.length) console.log('błędy:', errors.slice(0, 3));
 await finish(browser, stuck.length || errors.length ? 1 : 0);

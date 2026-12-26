@@ -88,7 +88,7 @@ try {
   await hold('a', 200);
   assert((await state()).x < 235, 'po restarcie sterowanie działa');
   const audio = await page.evaluate(() => window.audioLog);
-  assert.equal(audio.decoded, 20, 'wszystkie pliki dźwiękowe się wczytują');
+  assert.equal(audio.decoded, 27, 'wszystkie pliki dźwiękowe się wczytują');
   for (const [name, length] of [['unik', 0.25], ['strzał', 0.3], ['krata', 0.8], ['cios', 0.2], ['śmierć', 3]])
     assert(audio.played.includes(length), `słychać dźwięk: ${name}`);
   assert.deepEqual(errors, []);

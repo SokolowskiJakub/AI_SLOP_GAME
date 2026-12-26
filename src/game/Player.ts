@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
-import { BOW, PLAYER, SWORD } from '../data/balance';
+import { ART, type ArtifactId } from '../data/artifacts';
+import { BOW, PLAYER, SWORD, VISION } from '../data/balance';
+import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
+import type { Enemy } from './Enemy';
 import { flash } from './Fx';
 import type { GameScene } from '../scenes/GameScene';
 
@@ -17,7 +20,16 @@ export interface PlayerInput {
 export class Player {
   x = 240;
   y = 132;
+  maxHp = PLAYER.maxHp;
   hp = PLAYER.maxHp;
+  level = 1;
+  xp = 0;
+  /** Awanse czekające na wybór ulepszenia. */
+  pendingLevels = 0;
+  readonly upgrades = new Map<UpgradeId, number>();
+  readonly artifacts = new Set<ArtifactId>();
+  /** Czaszka strażnika: osłona na jeden cios. */
+  shield = false;
   weapons: WeaponId[] = ['sword'];
   weapon: WeaponId = 'sword';
   aim = 0;
@@ -26,7 +38,7 @@ export class Player {
   dodgeCooldown = 0;
   dead = false;
   /** Mnożniki z przedmiotów i ulepszeń; 1 = wartość bazowa. */
-  readonly mods = { bowSpeed: 1 };
+  readonly mods = { swordDamage: 1, swordSpeed: 1, bowDamage: 1, bowSpeed: 1, moveSpeed: 1, dodgeWait: 1, vision: 1, heartChance: 0 };
 
   private vx = 0; private vy = 0;
   private kx = 0; private ky = 0;
@@ -37,6 +49,11 @@ export class Player {
   private combo = 0; private comboTimer = 0;
   private swingT = 0; private swingSide = 1; private swingHits = new Set<object>();
   private swing: (typeof SWORD.combo)[number] = SWORD.combo[0];
+  private swingPower = 1;
+  private hitCount = 0;
+  private vengeanceT = 0; private featherT = 0;
+  private thornsHits = new Set<object>();
+  private cooldownFull = 1; private dodgeFull = 1;
   private anim = 0; private ghostT = 0; private flashT = 0; private stepT = 0;
 
   readonly sprite: Phaser.GameObjects.Image;
@@ -53,8 +70,57 @@ export class Player {
 
   get cy(): number { return this.y - 7; }
   /** Gotowość kolejnej strzały: 0 tuż po strzale, 1 gdy można znów napinać. */
-  get bowReady(): number { return this.weapon === 'bow' ? Math.min(1, 1 - (this.attackCooldown * this.mods.bowSpeed) / BOW.cooldown) : 1; }
+  get bowReady(): number { return this.weapon === 'bow' ? Phaser.Math.Clamp(1 - this.attackCooldown / this.cooldownFull, 0, 1) : 1; }
+  get dodgeReady(): number { return Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
+  get visionRadius(): number { return VISION.radius * this.mods.vision; }
   get dodging(): boolean { return this.dodgeT > 0; }
+
+  has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
+
+  heal(halves: number): void { this.hp = Math.min(this.maxHp, this.hp + halves); }
+
+  gainXp(amount: number): void {
+    this.xp += amount;
+    while (this.xp >= xpToNext(this.level)) {
+      this.xp -= xpToNext(this.level);
+      this.level++;
+      this.pendingLevels++;
+      sfx.levelup();
+      this.g.fx.burst('ember', this.x, this.cy, 26);
+      this.g.fx.ring(this.x, this.cy);
+    }
+  }
+
+  takeUpgrade(id: UpgradeId): void {
+    this.upgrades.set(id, (this.upgrades.get(id) ?? 0) + 1);
+    UPGRADES[id].apply(this);
+  }
+
+  takeArtifact(id: ArtifactId): void {
+    this.artifacts.add(id);
+    if (id === 'guard') this.shield = true;
+  }
+
+  private get haste(): number { return this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1; }
+
+  /** Pióro kruka wzmacnia jeden atak: cały zamach albo cały strzał. */
+  private spendFeather(): number {
+    if (this.featherT <= 0) return 1;
+    this.featherT = 0;
+    this.g.fx.burst('violet', this.x, this.cy, 10);
+    return 2;
+  }
+
+  /** Każde trafienie bohatera przechodzi tędy, więc tu działają artefakty. */
+  strike(e: Enemy, damage: number, angle: number, knockback: number, heavy: boolean): void {
+    let power = 1;
+    if (this.vengeanceT > 0) power += ART.vengeanceBonus;
+    if (this.has('eye') && Math.hypot(e.x - this.x, e.cy - this.cy) > this.visionRadius) power += ART.eyeBonus;
+    if (this.has('bile')) e.poison();
+    if (this.has('ember') && heavy) e.ignite();
+    e.hurt(damage * power, angle, knockback, heavy);
+    if (this.has('spark') && ++this.hitCount % ART.sparkEvery === 0) this.g.chainSpark(e);
+  }
 
   give(weapon: WeaponId): void {
     if (!this.weapons.includes(weapon)) this.weapons.push(weapon);
@@ -72,6 +138,8 @@ export class Player {
   update(dt: number, input: PlayerInput): void {
     this.invulnerable -= dt;
     this.dodgeCooldown -= dt;
+    this.vengeanceT -= dt;
+    this.featherT -= dt;
     this.attackCooldown -= dt;
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
     this.dodgeBuffer = input.dodgePressed ? 0.15 : this.dodgeBuffer - dt;
@@ -86,10 +154,20 @@ export class Player {
       this.step(this.dodgeX * PLAYER.dodgeSpeed * dt, this.dodgeY * PLAYER.dodgeSpeed * dt);
       this.ghostT -= dt;
       if (this.ghostT <= 0) { this.ghostT = 0.035; this.g.fx.ghost(this.sprite); }
-      if (this.dodgeT <= 0) { this.vx = this.dodgeX * PLAYER.speed; this.vy = this.dodgeY * PLAYER.speed; }
+      if (this.has('thorns'))
+        for (const e of this.g.enemies) {
+          if (e.dead || this.thornsHits.has(e) || Math.hypot(e.x - this.x, e.cy - this.cy) > e.radius + 9) continue;
+          this.thornsHits.add(e);
+          this.strike(e, ART.thornsDamage, Math.atan2(this.dodgeY, this.dodgeX), 90, false);
+        }
+      if (this.dodgeT <= 0) {
+        this.vx = this.dodgeX * PLAYER.speed;
+        this.vy = this.dodgeY * PLAYER.speed;
+        if (this.has('feather')) this.featherT = ART.featherTime;
+      }
     } else {
       const len = Math.hypot(input.mx, input.my) || 1;
-      let speed = PLAYER.speed;
+      let speed = PLAYER.speed * this.mods.moveSpeed;
       if (this.charging) speed *= BOW.slowWhileCharging;
       if (this.swingT > 0) speed *= 0.6;
       const k = Math.min(1, dt * 18);
@@ -127,7 +205,8 @@ export class Player {
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
     this.dodgeT = PLAYER.dodgeTime;
-    this.dodgeCooldown = PLAYER.dodgeTime + PLAYER.dodgeCooldown;
+    this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.mods.dodgeWait;
+    this.thornsHits.clear();
     this.dodgeBuffer = 0;
     this.swingT = 0;
     this.charging = false;
@@ -143,7 +222,8 @@ export class Player {
     this.swing = SWORD.combo[this.combo];
     this.combo = (this.combo + 1) % SWORD.combo.length;
     this.comboTimer = this.swing.cooldown + SWORD.comboReset;
-    this.attackCooldown = this.swing.cooldown;
+    this.attackCooldown = this.cooldownFull = this.swing.cooldown / (this.mods.swordSpeed * this.haste);
+    this.swingPower = this.mods.swordDamage * this.spendFeather();
     this.attackBuffer = 0;
     this.swingT = SWORD.activeTime;
     this.swingSide = -this.swingSide;
@@ -165,7 +245,7 @@ export class Player {
     for (const e of this.g.enemies) {
       if (this.swingHits.has(e) || !e.vulnerable || !this.inSwing(e.x, e.cy, e.radius)) continue;
       this.swingHits.add(e);
-      e.hurt(this.swing.damage, Math.atan2(e.cy - this.cy, e.x - this.x), this.swing.knockback, this.swing.heavy);
+      this.strike(e, this.swing.damage * this.swingPower, Math.atan2(e.cy - this.cy, e.x - this.x), this.swing.knockback, this.swing.heavy);
     }
     for (const p of this.g.projectiles) {
       if (p.fromPlayer || p.dead || !this.inSwing(p.x, p.y, 5)) continue;
@@ -187,7 +267,7 @@ export class Player {
     }
     if (input.attackHeld) {
       const before = this.charge;
-      this.charge = Math.min(1, this.charge + (dt * this.mods.bowSpeed) / BOW.chargeTime);
+      this.charge = Math.min(1, this.charge + (dt * this.mods.bowSpeed * this.haste) / BOW.chargeTime);
       if (this.charge === 1 && before < 1) {
         sfx.charged();
         this.g.fx.burst('spark', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 5);
@@ -196,22 +276,34 @@ export class Player {
     }
     const q = this.charge, cos = Math.cos(this.aim), sin = Math.sin(this.aim);
     const speed = BOW.minSpeed + (BOW.maxSpeed - BOW.minSpeed) * q;
-    this.g.shoot({
-      x: this.x + cos * 7, y: this.cy + sin * 7, vx: cos * speed, vy: sin * speed, fromPlayer: true,
-      damage: BOW.minDamage + (BOW.maxDamage - BOW.minDamage) * q, pierce: q >= 1, knockback: 60 + q * 130,
+    const damage = (BOW.minDamage + (BOW.maxDamage - BOW.minDamage) * q) * this.mods.bowDamage * this.spendFeather();
+    for (const side of this.has('split') ? [0, -1, 1] : [0]) this.g.shoot({
+      x: this.x + cos * 7, y: this.cy + sin * 7, fromPlayer: true,
+      vx: Math.cos(this.aim + side * ART.splitAngle) * speed, vy: Math.sin(this.aim + side * ART.splitAngle) * speed,
+      damage: side ? damage * ART.splitDamage : damage, pierce: q >= 1, knockback: 60 + q * 130,
     });
     this.kx -= cos * 40 * q;
     this.ky -= sin * 40 * q;
     this.charging = false;
     this.charge = 0;
-    this.attackCooldown = BOW.cooldown / this.mods.bowSpeed;
+    this.attackCooldown = this.cooldownFull = BOW.cooldown / (this.mods.bowSpeed * this.haste);
     sfx.bow();
   }
 
   /** Zwraca false, gdy cios nie wszedł (unik lub chwilowa nietykalność). */
   hurt(damage: number, fromX: number, fromY: number): boolean {
     if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
+    if (this.shield) {
+      this.shield = false;
+      this.invulnerable = 0.6;
+      sfx.block();
+      this.g.fx.burst('spark', this.x, this.cy, 16);
+      this.g.fx.ring(this.x, this.cy);
+      this.g.freeze(0.06);
+      return true;
+    }
     this.hp = Math.max(0, this.hp - damage);
+    if (this.has('vengeance')) this.vengeanceT = ART.vengeanceTime;
     this.g.stats.damage += damage;
     this.invulnerable = PLAYER.hurtInvulnerable;
     this.flashT = 0.12;
@@ -266,6 +358,7 @@ export class Player {
 
     const show = this.dodgeT <= 0;
     const behind = Math.sin(this.aim) < -0.35;
+    if (this.featherT > 0) this.held.setTint(0xc79bf0); else if (this.vengeanceT > 0) this.held.setTint(0xff7a6a); else this.held.clearTint();
     this.held.setVisible(show).setTexture(this.weapon).setDepth(this.y + (behind ? -0.5 : 0.5));
     if (this.weapon === 'sword') {
       const since = 1 - Math.max(0, this.swingT) / SWORD.activeTime;

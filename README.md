@@ -1,6 +1,6 @@
 # Podziemie
 
-Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie prototyp: jedno piętro, dwie bronie i trzy rodzaje wrogów.
+Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie jedno piętro, dwie bronie, trzy rodzaje wrogów, awanse i 12 artefaktów.
 
 ## Jak zagrać
 
@@ -30,6 +30,7 @@ npm run build
 | `npm run build` | sprawdza typy i składa grę do jednego pliku |
 | `npm test` | testy generatora lochu, kolizji i szukania drogi |
 | `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
+| `npm run test:relics` | sprawdza każdy artefakt i ulepszenie (po `build`) |
 | `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
 
 ## Struktura folderów

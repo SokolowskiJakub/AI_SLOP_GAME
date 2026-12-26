@@ -22,6 +22,11 @@ export class Lighting {
     this.image = scene.add.image(0, 0, 'darkness').setOrigin(0).setDepth(9000);
   }
 
+  /** Zmienia promień, w którym bohater widzi komnatę. */
+  setVision(radius: number): void {
+    this.lights.big = lightCanvas(Math.round(radius));
+  }
+
   begin(time: number): void {
     const c = this.tex.context;
     c.globalCompositeOperation = 'source-over';
@@ -43,7 +48,7 @@ export class Lighting {
   }
 
   add(x: number, y: number, size: LightSize, strength = 1): void {
-    const r = RADII[size];
+    const r = this.lights[size].width / 2;
     this.tex.context.globalAlpha = Math.max(0, Math.min(1, strength));
     this.tex.context.drawImage(this.lights[size], Math.round(x - r), Math.round(y - r));
   }

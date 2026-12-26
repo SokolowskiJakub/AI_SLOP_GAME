@@ -7,6 +7,8 @@ interface Sound {
   volume: number;
   /** Losowa zmiana wysokości, żeby częste dźwięki nie brzmiały identycznie. */
   vary?: number;
+  /** Dźwięk zastępczy, dopóki w assets/sfx nie ma własnego pliku. */
+  fallback?: string;
 }
 
 const SOUNDS = {
@@ -30,6 +32,13 @@ const SOUNDS = {
   pickup: { volume: 0.6 },
   win: { volume: 0.8 },
   dead: { volume: 0.9 },
+  levelup: { volume: 0.7, fallback: 'win' },
+  choose: { volume: 0.6, fallback: 'pickup' },
+  artifact: { volume: 0.75, fallback: 'pickup' },
+  soul: { volume: 0.25, vary: 0.15, fallback: 'charged' },
+  zap: { volume: 0.55, vary: 0.1, fallback: 'parry' },
+  blast: { volume: 0.65, vary: 0.08, fallback: 'slam' },
+  block: { volume: 0.7, fallback: 'parry' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;
@@ -47,7 +56,8 @@ const buffers: Partial<Record<SoundName, AudioBuffer>> = {};
 const lastPlayed: Partial<Record<SoundName, number>> = {};
 
 function decode(audio: AudioContext, name: SoundName): void {
-  const uri = files[`../../assets/sfx/${name}.wav`];
+  const { fallback }: Sound = SOUNDS[name];
+  const uri = files[`../../assets/sfx/${name}.wav`] ?? files[`../../assets/sfx/${fallback}.wav`];
   if (!uri) return console.error(`Brak dźwięku assets/sfx/${name}.wav`);
   const bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   audio.decodeAudioData(bytes.buffer).then(

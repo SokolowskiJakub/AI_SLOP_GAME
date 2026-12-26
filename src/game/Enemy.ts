@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
-import { ENEMIES, VISION, type EnemyKind } from '../data/balance';
+import { ART } from '../data/artifacts';
+import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
 import type { Decal } from '../world/dungeon';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -23,6 +24,7 @@ const LOOK: Record<EnemyKind, Look> = {
 
 export class Enemy {
   hp: number;
+  readonly maxHp: number;
   dead = false;
   state: State = 'move';
   readonly radius: number;
@@ -40,13 +42,14 @@ export class Enemy {
   private frame = 0;
   private struck = false;
   private barT = 0;
+  private burnT = 0; private poisonT = 0; private statusT: number = ART.statusTick;
 
   readonly sprite: Phaser.GameObjects.Image;
   private shadow: Phaser.GameObjects.Image;
   private alert: Phaser.GameObjects.Image;
 
   constructor(private g: GameScene, readonly kind: EnemyKind, public x: number, public y: number) {
-    this.hp = ENEMIES[kind].hp;
+    this.maxHp = this.hp = ENEMIES[kind].hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1));
     this.radius = ENEMIES[kind].radius;
     this.cooldown = 0.5 + Math.random() * 0.8;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6).setScale(kind === 'ghoul' ? 1.3 : 1, 1);
@@ -64,7 +67,30 @@ export class Enemy {
     this.alert.setVisible(state === 'windup');
   }
 
+  get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
+  ignite(): void { this.burnT = ART.emberTime; }
+  poison(): void { this.poisonT = ART.bileTime; }
+
+  /** Ogień i trucizna: co pół sekundy, bez przerywania ruchu wroga. */
+  private updateStatus(dt: number): void {
+    if (!this.afflicted) { this.statusT = ART.statusTick; return; }
+    this.statusT -= dt;
+    if (this.statusT <= 0) {
+      this.statusT += ART.statusTick;
+      const burn = this.burnT > 0 ? ART.emberDamage : 0, poison = this.poisonT > 0 ? ART.bileDamage : 0;
+      this.hp -= burn + poison;
+      this.barT = 2.5;
+      this.g.fx.number(this.x, this.y - 18, burn + poison, burn ? '#ff9a4a' : '#a6c062');
+      this.g.fx.burst(burn ? 'ember' : 'ichor', this.x, this.cy, 4);
+      if (this.hp <= 0) return this.die(Math.random() * 6.28);
+    }
+    this.burnT -= dt;
+    this.poisonT -= dt;
+  }
+
   update(dt: number): void {
+    this.updateStatus(dt);
+    if (this.dead) return;
     const p = this.g.player;
     const dx = p.x - this.x, dy = p.y - this.y;
     const dist = Math.hypot(dx, dy);
@@ -242,6 +268,7 @@ export class Enemy {
   private die(angle: number): void {
     this.dead = true;
     this.g.stats.kills++;
+    this.g.onEnemyKilled(this);
     sfx.kill();
     this.g.fx.burst(LOOK[this.kind].gore, this.x, this.cy, 22);
     this.g.freeze(0.06);
@@ -264,6 +291,7 @@ export class Enemy {
     this.flashT -= dt;
     const pulse = this.state === 'windup' && this.t < 0.16;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0;
     this.sprite.setPosition(this.x + shake, this.y + 1).setFrame(`f${frame}`).setFlipX(this.faceLeft).setDepth(this.y)
       .setAngle(this.state === 'stun' ? Math.sin(this.t * 14) * 7 : 0);
@@ -274,7 +302,7 @@ export class Enemy {
   /** To, co widać mimo ciemności: oczy, zapowiedź ataku na podłodze i pasek życia po trafieniu. */
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
     const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
-    const glow = this.attacking ? 1 : Phaser.Math.Clamp((VISION.eyes - away) / 40, 0, 1);
+    const glow = this.attacking ? 1 : this.g.player.has('eye') ? 1 : Phaser.Math.Clamp((VISION.eyes * this.g.player.mods.vision - away) / 40, 0, 1);
     if (this.state !== 'stun' && glow > 0) {
       const { w, cols, up, h, color } = LOOK[this.kind].eyes;
       const bob = this.frame === 1 ? 1 : this.frame === 3 || this.frame === 5 ? -1 : 0;
@@ -303,7 +331,7 @@ export class Enemy {
       const w = this.kind === 'ghoul' ? 20 : 14;
       const x = Math.round(this.x - w / 2), y = Math.round(this.y - 21);
       gfx.fillStyle(0x0b0910, 0.9).fillRect(x - 1, y - 1, w + 2, 4);
-      gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, Math.max(1, (w * this.hp) / ENEMIES[this.kind].hp), 2);
+      gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, Math.max(1, (w * this.hp) / this.maxHp), 2);
     }
   }
 }

@@ -50,17 +50,17 @@ export const ENEMIES = {
   skeleton: {
     hp: 34, speed: 52, radius: 6, damage: 1,
     attackRange: 22, strikeRange: 27, halfArc: 0.95,
-    windup: 0.45, recover: 0.55, cost: 2,
+    windup: 0.45, recover: 0.55, cost: 2, xp: 2,
   },
   cultist: {
     hp: 20, speed: 36, radius: 6, damage: 1,
     nearDistance: 85, farDistance: 140, orbSpeed: 118,
-    windup: 0.55, recover: 0.4, cooldown: 1.6, cost: 2,
+    windup: 0.55, recover: 0.4, cooldown: 1.6, cost: 2, xp: 2,
   },
   ghoul: {
     hp: 46, speed: 54, radius: 8, damage: 2,
     chargeDistance: 120, chargeSpeed: 235, chargeTime: 0.6,
-    windup: 0.52, recover: 0.5, stun: 1.2, stunnedDamage: 1.5, cost: 3,
+    windup: 0.52, recover: 0.5, stun: 1.2, stunnedDamage: 1.5, cost: 3, xp: 3,
   },
 } as const;
 
@@ -72,6 +72,9 @@ export const HEART_HEAL = 2;
 export const HEART_CHANCE = 0.25;
 /** Przy tylu połówkach serc lub mniej serce po walce jest pewne. */
 export const HEART_PITY_HP = 3;
+
+/** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse i artefakty. */
+export const HP_PER_DEPTH = 0.07;
 
 export const ROOM_COUNT = 7;
 

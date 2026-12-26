@@ -8,6 +8,7 @@
     "test": "node tests/unit/run.mjs",
     "check": "tsc --noEmit",
     "test:controls": "node tests/browser/controls.mjs",
+    "test:relics": "node tests/browser/relics.mjs",
     "test:bot": "node tests/browser/bot.mjs",
     "build": "tsc --noEmit && vite build"
   },

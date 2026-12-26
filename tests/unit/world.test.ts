@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ARTIFACT_ROOMS } from '../../src/data/artifacts';
 import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
 import { generateDungeon, LAYOUTS, mirrorLayout } from '../../src/world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
@@ -28,6 +29,8 @@ describe('generator lochu', () => {
       expect(seen.size).toBe(ROOM_COUNT);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
+      expect(rooms.filter((r) => r.treasure && r.kind === 'fight')).toHaveLength(ARTIFACT_ROOMS);
+      expect(rooms.filter((r) => r.treasure)).toHaveLength(ARTIFACT_ROOMS);
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
   });

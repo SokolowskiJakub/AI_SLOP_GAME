@@ -1,10 +1,12 @@
 import { Rng } from '../core/rng';
 import { ENEMIES, FINAL_WAVES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
+import { ARTIFACT_ROOMS, type ArtifactId } from '../data/artifacts';
 import { COLS, DIRS, ROWS, type Dir } from './grid';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
-export type PickupKind = 'heart' | 'bow';
+export type PickupKind = 'heart' | 'bow' | 'artifact';
+export interface PickupSpot { kind: PickupKind; x: number; y: number; artifact?: ArtifactId }
 
 export interface Room {
   id: number;
@@ -20,7 +22,9 @@ export interface Room {
   cleared: boolean;
   /** Ślady walki i leżące przedmioty zostają po wyjściu z komnaty. */
   decals: Decal[];
-  pickups: { kind: PickupKind; x: number; y: number }[];
+  pickups: PickupSpot[];
+  /** Po walce do wyboru jest artefakt. */
+  treasure: boolean;
 }
 
 export interface Dungeon {
@@ -66,7 +70,7 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, obstacles: [], waves: [], visited: false, cleared: false, decals: [], pickups: [],
+      doors: {}, obstacles: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], treasure: false,
     };
     rooms.push(room);
     return room;
@@ -102,6 +106,10 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
     room.obstacles = mirrorLayout(LAYOUTS[layouts[room.id % layouts.length]]);
     room.waves = makeWaves(rng, room.depth);
   }
+  // Skarby najchętniej leżą w ślepych zaułkach, żeby opłacało się zbaczać z drogi.
+  const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
+  fights.sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
+  for (const room of fights.slice(0, ARTIFACT_ROOMS)) room.treasure = true;
   return { seed, rooms };
 }
 

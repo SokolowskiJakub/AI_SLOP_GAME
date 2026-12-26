@@ -1,3 +1,9 @@
+import { ART, type ArtifactId } from './artifacts';
+import { UP, type UpgradeId } from './upgrades';
+
+const pct = (v: number): string => `${Math.round(v * 100)}%`;
+const dec = (v: number): string => String(v).replace('.', ',');
+
 /** Wszystkie teksty gry w jednym miejscu, żeby łatwo rozbudować fabułę lub dodać język. */
 export const T = {
   title: 'Podziemie',
@@ -32,6 +38,37 @@ export const T = {
   wonNote: 'To koniec prototypu. Dalsze piętra dopiero powstaną.',
   again: 'Enter: kolejna wyprawa',
   stats: { time: 'Czas', kills: 'Pokonani', rooms: 'Komnaty', damage: 'Utracone serca' },
+  level: 'Poziom',
+  levelUp: 'Awans',
+  levelUpHint: 'Wybierz ulepszenie: klawisz 1, 2, 3 lub mysz',
+  artifactChoice: 'Podejdź, aby wziąć jeden',
+  artifactsTitle: 'Artefakty',
+  noArtifacts: 'Jeszcze żadnych',
+  upgrades: {
+    vigor: ['Krzepa', 'Jedno serce więcej, od razu pełne'],
+    blade: ['Ostrzejsza stal', `Miecz zadaje o ${pct(UP.blade)} więcej obrażeń`],
+    swift: ['Lekkie ostrze', `Miecz uderza o ${pct(UP.swift)} szybciej`],
+    grip: ['Pewna ręka', `Łuk napina się i ładuje o ${pct(UP.grip)} szybciej`],
+    tip: ['Stalowe groty', `Strzały zadają o ${pct(UP.tip)} więcej obrażeń`],
+    boots: ['Miękkie buty', `Bieg szybszy o ${pct(UP.boots)}`],
+    cape: ['Krótszy płaszcz', `Przerwa między unikami krótsza o ${pct(UP.cape)}`],
+    lantern: ['Jaśniejsza lampa', `Mgła odsuwa się o ${pct(UP.lantern)} dalej`],
+    clover: ['Łut szczęścia', `Szansa na serce po walce większa o ${pct(UP.clover)}`],
+  } as Record<UpgradeId, [string, string]>,
+  artifacts: {
+    fang: ['Kieł ghula', `Co ${ART.fangKills} pokonanych wrogów leczy pół serca`],
+    ember: ['Popiół z lampy', 'Trzeci cios mieczem i w pełni napięta strzała podpalają'],
+    spark: ['Iskra dzwonu', `Co ${ART.sparkEvery}. trafienie razi piorunem pobliskich wrogów`],
+    thorns: ['Cierniowy płaszcz', 'Unik rani wrogów, przez których przelatujesz'],
+    split: ['Potrójna cięciwa', 'Łuk wypuszcza dwie dodatkowe, słabsze strzały'],
+    guard: ['Czaszka strażnika', 'Pierwszy cios w każdej komnacie nie robi ci krzywdy'],
+    eye: ['Oko kultysty', `Widzisz oczy wrogów z daleka. Ukryci we mgle dostają o ${pct(ART.eyeBonus)} więcej obrażeń`],
+    bile: ['Fiolka żółci', 'Każde trafienie zatruwa'],
+    urn: ['Trupi dzban', 'Wróg, który ginie zatruty lub w ogniu, wybucha'],
+    vengeance: ['Kamień zemsty', `Po otrzymaniu ciosu przez ${ART.vengeanceTime} s zadajesz o ${pct(ART.vengeanceBonus)} więcej obrażeń`],
+    feather: ['Pióro kruka', `Pierwszy atak do ${dec(ART.featherTime)} s po uniku zadaje podwójne obrażenia`],
+    breath: ['Ostatni oddech', `Z jednym sercem lub mniej atakujesz o ${pct(ART.breathSpeed)} szybciej`],
+  } as Record<ArtifactId, [string, string]>,
   weapons: { sword: 'Miecz', bow: 'Łuk' },
   soundOn: 'Dźwięk włączony',
   soundOff: 'Dźwięk wyłączony',

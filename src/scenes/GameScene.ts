@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
-import { HEART_CHANCE, HEART_HEAL, HEART_PITY_HP, MAX_ATTACKERS, PLAYER, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { HEART_CHANCE, HEART_HEAL, HEART_PITY_HP, ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { T } from '../data/texts';
+import { NEEDS_BOW, UPGRADES, type UpgradeId } from '../data/upgrades';
 import { Enemy } from '../game/Enemy';
 import { Fx } from '../game/Fx';
 import { Lighting } from '../game/Lighting';
@@ -26,7 +28,9 @@ interface Projectile extends Shot {
   image: Phaser.GameObjects.Image;
 }
 
-interface Pickup { kind: PickupKind; x: number; y: number; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; source: Room['pickups'][number] }
+interface Pickup { kind: PickupKind; x: number; y: number; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; source: Room['pickups'][number]; label?: Phaser.GameObjects.Container; armed: boolean; age: number }
+
+interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; image: Phaser.GameObjects.Image }
 
 export class GameScene extends Phaser.Scene {
   dungeon!: Dungeon;
@@ -39,6 +43,8 @@ export class GameScene extends Phaser.Scene {
   projectiles: Projectile[] = [];
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
   finished: 'dead' | 'won' | null = null;
+  /** Ulepszenia czekające na wybór; dopóki są, świat stoi. */
+  choice: UpgradeId[] | null = null;
 
   private lighting!: Lighting;
   private roomTex!: Phaser.Textures.CanvasTexture;
@@ -51,6 +57,10 @@ export class GameScene extends Phaser.Scene {
   private pickups: Pickup[] = [];
   private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image }[] = [];
   private waves: EnemyKind[][] = [];
+  private souls: Soul[] = [];
+  private blasts: { x: number; y: number; t: number }[] = [];
+  private levelDelay = 0;
+  private vision = 0;
   private stairs: Phaser.GameObjects.Image | null = null;
   private stairsDelay = 0;
   private frozen = 0;
@@ -59,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
+  private dropKeys = false;
   private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'ONE' | 'TWO', Phaser.Input.Keyboard.Key>;
 
   constructor() {
@@ -74,6 +85,11 @@ export class GameScene extends Phaser.Scene {
     this.gates = [];
     this.torches = [];
     this.waves = [];
+    this.souls = [];
+    this.blasts = [];
+    this.choice = null;
+    this.levelDelay = 0;
+    this.vision = 0;
     this.stairs = null;
     this.stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
     this.finished = null;
@@ -107,7 +123,7 @@ export class GameScene extends Phaser.Scene {
       if (p.leftButtonDown()) { this.armed = true; this.attackPressed = true; }
     });
     this.input.on('wheel', () => this.cycleWeapon());
-    const onResume = () => { this.input.keyboard!.resetKeys(); this.attackPressed = false; this.armed = false; };
+    const onResume = () => this.releaseInput();
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => this.events.off('resume', onResume));
 
@@ -118,10 +134,12 @@ export class GameScene extends Phaser.Scene {
   // --- Komnaty -------------------------------------------------------------
 
   private enterRoom(room: Room, from: Dir | null): void {
+    this.collectSouls();
+    this.blasts = [];
     this.roomObjects.forEach((o) => o.destroy());
     this.enemies.forEach((e) => e.destroy());
     this.projectiles.forEach((p) => p.image.destroy());
-    this.pickups.forEach((p) => { p.image.destroy(); p.shadow.destroy(); });
+    this.pickups.forEach((p) => { this.dropPickup(p); });
     this.pending.forEach((p) => p.rune.destroy());
     this.roomObjects = [];
     this.enemies = [];
@@ -146,6 +164,7 @@ export class GameScene extends Phaser.Scene {
 
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
     this.player.placeAt(entry.x, entry.y);
+    this.player.shield = this.player.has('guard');
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
 
     if (room.cleared) this.openDoors(false);
@@ -238,6 +257,7 @@ export class GameScene extends Phaser.Scene {
     this.room.cleared = true;
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
+    this.levelDelay = 0.7;
     if (this.room.kind === 'final') {
       const spot = { x: 240, y: 128 };
       this.stairs = this.own(this.add.image(spot.x, spot.y, 'stairs').setDepth(5).setAlpha(0));
@@ -248,7 +268,8 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('banner', T.stairsOpen);
       return;
     }
-    if (this.player.hp <= HEART_PITY_HP || (this.player.hp < PLAYER.maxHp && Math.random() < HEART_CHANCE)) {
+    if (this.room.treasure) this.offerArtifacts();
+    if (this.player.hp <= HEART_PITY_HP || (this.player.hp < this.player.maxHp && Math.random() < HEART_CHANCE + this.player.mods.heartChance)) {
       const p = { kind: 'heart' as const, x: 240, y: 134 };
       this.room.pickups.push(p);
       this.showPickup(p);
@@ -256,10 +277,39 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private offerArtifacts(): void {
+    const left = Phaser.Utils.Array.Shuffle(ARTIFACT_IDS.filter((id) => !this.player.has(id) && (id !== 'split' || this.player.weapons.includes('bow'))));
+    left.slice(0, ARTIFACT_CHOICES).forEach((artifact, i) => {
+      const spot = { kind: 'artifact' as const, x: 160 + i * 160, y: 134, artifact };
+      this.room.pickups.push(spot);
+      this.showPickup(spot);
+      this.fx.burst('spark', spot.x, spot.y - 6, 14);
+    });
+    sfx.artifact();
+    this.events.emit('hint', T.artifactChoice);
+  }
+
+  private dropPickup(p: Pickup): void {
+    p.image.destroy();
+    p.shadow.destroy();
+    p.label?.destroy();
+  }
+
+  private artifactLabel(id: ArtifactId, x: number, y: number): Phaser.GameObjects.Container {
+    const [name, about] = T.artifacts[id];
+    const style = { fontFamily: FONT, resolution: 4, stroke: '#0b0910', strokeThickness: 2 };
+    const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap: { width: 130 } }).setOrigin(0.5, 1);
+    const title = this.add.text(0, -desc.height - 1, name, { ...style, fontSize: '11px', color: '#e8a93c' }).setOrigin(0.5, 1);
+    return this.add.container(x, y - 22, [desc, title]).setDepth(9020);
+  }
+
   private showPickup(source: Room['pickups'][number]): void {
     const shadow = this.add.image(source.x, source.y, 'shadow').setDepth(6).setScale(0.7);
-    const image = this.add.image(source.x, source.y - 8, source.kind).setDepth(source.y);
-    this.pickups.push({ kind: source.kind, x: source.x, y: source.y, image, shadow, source });
+    const image = this.add.image(source.x, source.y - 8, source.artifact ?? source.kind).setDepth(source.y);
+    const label = source.artifact && this.artifactLabel(source.artifact, source.x, source.y);
+    // Artefakt, który pojawił się pod stopami, czeka chwilę, żeby nie wziąć go przypadkiem.
+    const armed = !source.artifact || Math.hypot(source.x - this.player.x, source.y - this.player.y) > 20;
+    this.pickups.push({ kind: source.kind, x: source.x, y: source.y, image, shadow, source, label, armed, age: 0 });
   }
 
   private checkDoors(): void {
@@ -276,6 +326,105 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.fadeIn(180, 7, 5, 11);
       this.transitioning = false;
     });
+  }
+
+  // --- Awanse i artefakty --------------------------------------------------
+
+  onEnemyKilled(e: Enemy): void {
+    const xp = ENEMIES[e.kind].xp;
+    for (let i = 0; i < xp; i++) {
+      const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 70;
+      const image = this.add.image(e.x, e.cy, 'star').setTint(0x5fe0c4).setDepth(9030);
+      this.souls.push({ x: e.x, y: e.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, xp: 1, image });
+    }
+    const p = this.player;
+    if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
+      p.heal(1);
+      sfx.pickup();
+      this.fx.burst('blood', p.x, p.cy, 12);
+    }
+    if (p.has('urn') && e.afflicted) this.blasts.push({ x: e.x, y: e.cy, t: 0.12 });
+  }
+
+  /** Dusze najpierw rozpryskują się na boki, potem przyspieszają do bohatera. */
+  private updateSouls(dt: number): void {
+    const p = this.player;
+    this.souls = this.souls.filter((s) => {
+      s.age += dt;
+      const dx = p.x - s.x, dy = p.cy - s.y, d = Math.hypot(dx, dy) || 1;
+      if (s.age > 0.3) {
+        const speed = Math.min(420, 60 + (s.age - 0.3) * 480);
+        s.vx = (dx / d) * speed;
+        s.vy = (dy / d) * speed;
+        if (d < 9) {
+          s.image.destroy();
+          if (!this.finished) { sfx.soul(); p.gainXp(s.xp); }
+          return false;
+        }
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.image.setPosition(s.x, s.y).setAngle(s.age * 300);
+      return true;
+    });
+  }
+
+  private collectSouls(): void {
+    for (const s of this.souls) { s.image.destroy(); this.player.gainXp(s.xp); }
+    this.souls = [];
+  }
+
+  chainSpark(from: Enemy): void {
+    const targets = this.enemies
+      .filter((e) => !e.dead && e !== from && Math.hypot(e.x - from.x, e.cy - from.cy) < ART.sparkRange)
+      .sort((a, b) => Math.hypot(a.x - from.x, a.cy - from.cy) - Math.hypot(b.x - from.x, b.cy - from.cy))
+      .slice(0, ART.sparkTargets);
+    if (!targets.length && !from.dead) targets.push(from);
+    if (!targets.length) return;
+    sfx.zap();
+    for (const e of targets) {
+      if (e === from) this.fx.zap(e.x, e.cy - 60, e.x, e.cy); else this.fx.zap(from.x, from.cy, e.x, e.cy);
+      e.hurt(ART.sparkDamage, Math.atan2(e.cy - from.cy, e.x - from.x), 60, false);
+    }
+  }
+
+  /** Wybuchy Trupiego dzbana; opóźnienie sprawia, że łańcuch reakcji widać. */
+  private updateBlasts(dt: number): void {
+    const ready = this.blasts.filter((b) => (b.t -= dt) <= 0);
+    this.blasts = this.blasts.filter((b) => b.t > 0);
+    for (const b of ready) {
+      sfx.blast();
+      this.fx.blast(b.x, b.y, ART.urnRadius);
+      this.shake(0.004, 120);
+      for (const e of this.enemies)
+        if (!e.dead && Math.hypot(e.x - b.x, e.cy - b.y) < ART.urnRadius + e.radius) e.hurt(ART.urnDamage, Math.atan2(e.cy - b.y, e.x - b.x), 150, false);
+    }
+  }
+
+  private offerUpgrades(): void {
+    const p = this.player;
+    const pool = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
+      (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && (p.weapons.includes('bow') || !NEEDS_BOW.includes(id)));
+    p.pendingLevels--;
+    this.choice = Phaser.Utils.Array.Shuffle(pool).slice(0, 3);
+  }
+
+  /** Wybór z ekranu awansu. */
+  pick(index: number): void {
+    const id = this.choice?.[index];
+    if (!id) return;
+    this.choice = null;
+    this.levelDelay = 0.35;
+    this.player.takeUpgrade(id);
+    sfx.choose();
+    this.releaseInput();
+  }
+
+  private releaseInput(): void {
+    this.input.keyboard!.resetKeys();
+    this.dropKeys = true;
+    this.attackPressed = false;
+    this.armed = false;
   }
 
   // --- Usługi dla postaci --------------------------------------------------
@@ -327,6 +476,11 @@ export class GameScene extends Phaser.Scene {
 
   private readInput(): PlayerInput {
     const k = this.keys, ptr = this.input.activePointer;
+    if (this.dropKeys) {
+      // Klawisz wciśnięty w menu nie może zadziałać w grze.
+      this.dropKeys = false;
+      [k.ONE, k.TWO, k.SPACE].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
+    }
     const at = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
     const down = (...keys: Phaser.Input.Keyboard.Key[]) => (keys.some((key) => key.isDown) ? 1 : 0);
     const input = {
@@ -346,7 +500,8 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.clock += dt;
-    if (this.frozen > 0) this.frozen -= dt;
+    if (this.choice) { /* świat czeka na wybór ulepszenia */ }
+    else if (this.frozen > 0) this.frozen -= dt;
     else if (!this.transitioning) this.simulate(dt);
     this.drawWorld();
   }
@@ -366,8 +521,12 @@ export class GameScene extends Phaser.Scene {
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateProjectiles(dt);
-    this.updatePickups();
+    this.updateBlasts(dt);
+    this.updateSouls(dt);
+    this.updatePickups(dt);
     if (!this.finished) {
+      this.levelDelay -= dt;
+      if (this.room.cleared && this.player.pendingLevels > 0 && this.levelDelay <= 0 && !this.souls.length) return this.offerUpgrades();
       this.checkDoors();
       this.stairsDelay -= dt;
       if (this.stairs && this.stairsDelay <= 0 && Math.hypot(this.player.x - 240, (this.player.y - 130) * 1.4) < 15) this.win();
@@ -407,7 +566,7 @@ export class GameScene extends Phaser.Scene {
           for (const e of this.enemies) {
             if (e.dead || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + 3) continue;
             p.hits.add(e);
-            e.hurt(p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.pierce);
+            this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.pierce);
             if (!p.pierce) { p.dead = true; break; }
           }
         } else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y)) {
@@ -425,30 +584,52 @@ export class GameScene extends Phaser.Scene {
     this.projectiles = this.projectiles.filter((p) => !p.dead);
   }
 
-  private updatePickups(): void {
+  private updatePickups(dt: number): void {
     if (this.finished) return;
     this.pickups = this.pickups.filter((p) => {
       p.image.y = p.y - 8 + Math.sin(this.clock * 3.5) * 2;
-      if (Math.hypot(p.x - this.player.x, p.y - this.player.y) > 13) return true;
+      const d = Math.hypot(p.x - this.player.x, p.y - this.player.y);
+      p.age += dt;
+      if (d > 20 || p.age > 1.5) p.armed = true;
+      p.label?.setAlpha(d < 45 ? 1 : 0.75);
+      if (d > 13 || !p.armed) return true;
       if (p.kind === 'heart') {
-        if (this.player.hp >= PLAYER.maxHp) return true;
-        this.player.hp = Math.min(PLAYER.maxHp, this.player.hp + HEART_HEAL);
+        if (this.player.hp >= this.player.maxHp) return true;
+        this.player.heal(HEART_HEAL);
+      } else if (p.source.artifact) {
+        this.takeArtifact(p.source.artifact);
+        return false;
       } else {
-        this.player.give(p.kind);
+        this.player.give('bow');
         this.events.emit('hint', T.hints.bowPicked);
         (this.children.getByName('bow-label') as Phaser.GameObjects.Text | null)?.setVisible(false);
       }
       sfx.pickup();
       this.fx.burst('spark', p.x, p.y - 8, 14);
       this.room.pickups = this.room.pickups.filter((s) => s !== p.source);
-      p.image.destroy();
-      p.shadow.destroy();
+      this.dropPickup(p);
       return false;
-    });
+    }).filter((p) => p.image.active);
+  }
+
+  /** Bierze jeden artefakt, a pozostałe z komnaty znikają. */
+  private takeArtifact(id: ArtifactId): void {
+    this.player.takeArtifact(id);
+    sfx.artifact();
+    this.fx.ring(this.player.x, this.player.cy);
+    this.events.emit('banner', T.artifacts[id][0]);
+    this.events.emit('hint', T.artifacts[id][1]);
+    for (const p of this.pickups) {
+      if (p.kind !== 'artifact') continue;
+      this.fx.burst(p.source.artifact === id ? 'spark' : 'dust', p.x, p.y - 8, 14);
+      this.dropPickup(p);
+    }
+    this.room.pickups = this.room.pickups.filter((s) => s.kind !== 'artifact');
   }
 
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
+    if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
     L.begin(t);
     L.add(this.player.x, this.player.cy, 'big', 0.96);
     for (const torch of this.torches) {
@@ -464,6 +645,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) if (e.state === 'windup') L.add(e.x, e.cy, 'small', 0.6);
     // Otwarte przejścia lekko świecą, żeby dało się je znaleźć po ciemku.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], 'small', 0.8);
+    for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
     L.end();
 
@@ -471,6 +653,9 @@ export class GameScene extends Phaser.Scene {
     this.fog[1].setTilePosition(100 - t * 11, 60 + t * 3);
 
     this.overlay.clear();
+    if (this.player.shield && !this.player.dead) {
+      this.overlay.lineStyle(1, 0x5fe0c4, 0.5 + Math.sin(t * 5) * 0.2).strokeEllipse(this.player.x, this.player.cy, 24, 26);
+    }
     for (const e of this.enemies) if (!e.dead) e.drawOverlay(this.overlay);
   }
 }

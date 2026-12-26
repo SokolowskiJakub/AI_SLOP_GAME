@@ -6,7 +6,7 @@ Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jedneg
 
 | Folder | Zawartość |
 |---|---|
-| `src/data/` | liczby (`balance.ts`) i teksty (`texts.ts`). Tu zmienia się grę bez programowania |
+| `src/data/` | liczby (`balance.ts`) i teksty (`texts.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`). Tu zmienia się grę bez programowania |
 | `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`). Bez grafiki, więc łatwo to testować |
 | `src/game/` | gracz, wrogowie, światło, cząsteczki |
 | `src/scenes/` | ekrany: tytułowy, gra, interfejs z mapą i pauzą |
@@ -31,7 +31,7 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 
 **Rysunek postaci:** zmień znaki w `src/art/sprites.ts`. Każdy znak to kolor z `palette.ts`, spacja to przezroczystość. Czarny kontur dorysowuje się sam.
 
-**Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`.
+**Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`. Dźwięki z polem `fallback` czekają na własny plik i do tego czasu używają zastępczego.
 
 **Układ komnaty:** dopisz pozycję do `LAYOUTS` w `src/world/dungeon.ts`. Podajesz lewą górną ćwiartkę, reszta powstaje przez odbicie. Testy sprawdzą, czy da się wszędzie dojść.
 
@@ -40,6 +40,13 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 2. rysunek w `sprites.ts` i jego rejestracja w `createTextures` (`textures.ts`)
 3. zachowanie i wpis w `LOOK` (`Enemy.ts`)
 4. dodanie do puli w `makeWaves` (`dungeon.ts`)
+
+**Nowy artefakt:**
+1. identyfikator i liczby w `artifacts.ts`, nazwa i opis w `texts.ts`, rysunek o tym samym kluczu w `ITEMS` (`sprites.ts`)
+2. działanie: efekty trafień w `Player.strike`, efekty śmierci wroga w `GameScene.onEnemyKilled`
+3. sprawdzenie w `tests/browser/relics.mjs`
+
+**Nowe ulepszenie:** wpis w `UPGRADES` (`upgrades.ts`) oraz nazwa i opis w `texts.ts`.
 
 **Nowa broń:**
 1. nazwa w `WeaponId` i zachowanie w `Player.ts`

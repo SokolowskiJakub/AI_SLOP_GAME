@@ -57,6 +57,30 @@ export class Fx {
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
   }
 
+  /** Poszarpana błyskawica między dwoma punktami. */
+  zap(x0: number, y0: number, x1: number, y1: number): void {
+    const g = this.scene.add.graphics().setDepth(9060);
+    const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
+    for (const [width, color] of [[3, 0x7a49ad], [1, 0xffffff]] as const) {
+      g.lineStyle(width, color, 1).beginPath().moveTo(x0, y0);
+      for (let i = 1; i < n; i++) g.lineTo(x0 + ((x1 - x0) * i) / n + Math.random() * 8 - 4, y0 + ((y1 - y0) * i) / n + Math.random() * 8 - 4);
+      g.lineTo(x1, y1).strokePath();
+    }
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
+  }
+
+  ring(x: number, y: number): void {
+    const r = this.scene.add.image(x, y, 'rune').setTint(0xffe9a3).setDepth(9045).setScale(0.6);
+    this.scene.tweens.add({ targets: r, scale: 3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => r.destroy() });
+  }
+
+  blast(x: number, y: number, radius: number): void {
+    const c = this.scene.add.image(x, y, 'glow').setTint(0xe8a93c).setBlendMode(Phaser.BlendModes.ADD).setDepth(9045).setScale(0.2);
+    this.scene.tweens.add({ targets: c, scale: (radius * 2.6) / 96, alpha: 0, duration: 300, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
+    this.burst('ember', x, y, 24);
+    this.burst('spark', x, y, 10);
+  }
+
   slash(x: number, y: number, angle: number, flip: boolean, scale: number): void {
     const s = this.scene.add.image(x, y, 'slash', 'f0').setRotation(angle).setFlipY(flip).setScale(scale).setDepth(9040).setAlpha(0.95);
     this.scene.time.delayedCall(45, () => s.setFrame('f1'));
