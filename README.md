@@ -1,23 +1,49 @@
 <p align="center">
-  <img src="docs/images/cover.jpg" alt="Slop &amp; Sorcery" width="720">
+  <a href="../../releases/latest"><img src="docs/images/banner.jpg" alt="Slop &amp; Sorcery" width="100%"></a>
 </p>
 
-# Slop & Sorcery
+<p align="center">
+  <b>A dark fantasy roguelike in pixel art that runs in your browser.</b><br>
+  <i>Code, art and sound: AI. The human only had the idea.</i>
+</p>
 
-> Code, art and sound: AI. The human only had the idea.
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.1.0-7a1f2b?labelColor=1b1622" alt="Release v0.1.0"></a>
+  <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/AI_SLOP_GAME/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
+  <img src="https://img.shields.io/badge/languages-English%20%7C%20Polish-8a6a2f?labelColor=1b1622" alt="Languages: English and Polish">
+</p>
 
-A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath the city rang again after a hundred years, the wells ran dry, and someone has to go down and see what woke up.
+<p align="center">
+  <a href="#download-and-play"><b>Download</b></a> ·
+  <a href="#controls"><b>Controls</b></a> ·
+  <a href="#heroes"><b>Heroes</b></a> ·
+  <a href="#roadmap"><b>Roadmap</b></a> ·
+  <a href="docs/development.md"><b>Development</b></a>
+</p>
 
-- three floors, each with its own boss
-- ten heroes, each with a weapon that plays differently, and six spells
-- 32 artifacts, level-ups and boss boons that combine
-- an armory on every floor, plus barrels, powder kegs, bombs, stashes and chests in dozens of hand-made rooms
-- English and Polish
+<p align="center">
+  <img src="docs/images/gameplay.webp" alt="Gameplay: all three bosses, then a fight in the Crypts" width="800">
+</p>
 
-| | |
-|---|---|
-| ![The Bell Ringer, boss of the first floor](docs/images/boss.jpg) | ![A fight in the Nests, among glowing mushrooms](docs/images/nests.jpg) |
-| ![The armory with items on pedestals](docs/images/armory.jpg) | ![Under the Bell: a prism fires its beam](docs/images/depths.jpg) |
+## About
+
+<img src="docs/images/cover.jpg" alt="Cover art" width="340" align="right">
+
+The bell beneath the city rang again after a hundred years. The wells ran dry. Someone has to go down and see what woke up.
+
+Pick a hero, fight room by room through the dark, and build a run out of whatever you find. Every attack is announced, a well-timed dodge gets you out of most trouble, and death means starting over.
+
+- **Three floors**, each with its own look, music, enemies and boss
+- **Ten heroes**, each with a weapon that plays differently
+- **Six spells** that recharge as you clear rooms
+- **32 artifacts**, level-ups and boss boons that combine
+- **An armory on every floor**, where you may take only one thing
+- **Darkness that matters**: fog, torches, and eyes that look back
+- **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
+
+<br clear="right">
 
 ## Download and play
 
@@ -25,41 +51,85 @@ A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath
 2. Under **Assets**, download `slop-and-sorcery-….html`.
 3. Double-click it. The game opens in your browser.
 
-That one file is the whole game. There is nothing to install and it works offline. It needs a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
+That one file is the whole game: nothing to install, and it works offline. You need a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
 
-The game is in active development, so expect changes in every version. Runs are not saved: death, or closing the tab, means a new start.
+> [!NOTE]
+> The game is in active development. Runs are not saved yet: death, or closing the tab, means a new start.
+
+## Screenshots
+
+| | |
+|:---:|:---:|
+| ![The Bell Ringer](docs/images/ringer.jpg) | ![The Ghoul Mother](docs/images/matron.jpg) |
+| **The Bell Ringer.** Dead for a hundred years and still ringing | **The Ghoul Mother.** A rock will stop her charge, but only once |
+| ![The Sleeper](docs/images/sleeper.jpg) | ![The armory](docs/images/armory.jpg) |
+| **The Sleeper.** The bell was ringing for him | **The armory.** Somebody left in a hurry |
+| ![The Nests](docs/images/nests.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
+| **The Nests.** Glowing mushrooms, spiders and worse | **Ten heroes.** One weapon each, for the whole run |
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| WASD | move |
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | move |
 | Mouse, left button | aim and attack; hold to draw the bow |
-| Space | dodge; nothing hurts you during it |
-| Q / E | spells; they recharge as you clear rooms |
-| F | take an item, open a chest, use the stairs |
-| R | bomb |
-| Tab | map (hold) |
-| Esc or P | pause |
-| O / M / V | full screen / sound on, off / volume |
-| L | language, on the title screen |
+| <kbd>Space</kbd> | dodge; nothing hurts you during it |
+| <kbd>Q</kbd> <kbd>E</kbd> | spells; they recharge as you clear rooms |
+| <kbd>F</kbd> | take an item, open a chest, use the stairs |
+| <kbd>R</kbd> | bomb |
+| <kbd>Tab</kbd> | map (hold) |
+| <kbd>Esc</kbd> or <kbd>P</kbd> | pause |
+| <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> | full screen, sound on and off, volume |
+
+The language can be changed in the main menu.
+
+## Heroes
+
+| | Hero | Weapon | How it plays |
+|:---:|---|---|---|
+| <img src="docs/images/heroes/sword.png" alt="" width="56"> | The Wanderer | Sword | three quick cuts, and the third one stuns |
+| <img src="docs/images/heroes/axe.png" alt="" width="56"> | The Executioner | Axe | slow, very wide swings that stun everyone they hit |
+| <img src="docs/images/heroes/daggers.png" alt="" width="56"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
+| <img src="docs/images/heroes/spear.png" alt="" width="56"> | The Warden | Spear | long thrusts that pierce everyone in line |
+| <img src="docs/images/heroes/bow.png" alt="" width="56"> | The Hunter | Bow | hold to draw; a full draw pierces enemies |
+| <img src="docs/images/heroes/crossbow.png" alt="" width="56"> | The Sapper | Crossbow | one great bolt, then a long reload |
+| <img src="docs/images/heroes/chakram.png" alt="" width="56"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
+| <img src="docs/images/heroes/staff.png" alt="" width="56"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
+| <img src="docs/images/heroes/tome.png" alt="" width="56"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
+| <img src="docs/images/heroes/orbs.png" alt="" width="56"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
+
+## Roadmap
+
+- [x] Three floors, three bosses, ten heroes, 32 artifacts
+- [x] First release
+- [ ] A better hero selection screen, and own drawings for every hero
+- [ ] Weapon transformations as boss rewards
+- [ ] Hidden rooms, a shop, a witch and a cleric
+- [ ] About ten floors, with alternative paths
+- [ ] A camp with permanent upgrades, saves and more story
+
+The full plan with all the numbers is in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).
 
 ## Building from source
 
 You need [Node.js](https://nodejs.org/) 22 or newer.
 
-```
+```sh
 npm install
-npm run build
+npm run dev      # the game with live reload
+npm run build    # the finished single file in dist/index.html
+npm test         # fast tests of the dungeon logic
 ```
 
-Then open `dist/index.html` in a browser. It is the same single file as in the releases.
-
-More:
-- [Game design and plan](docs/game-design.md)
-- [Development: project structure, tests, how to change things](docs/development.md)
-- [Handoff: where the work stands and what comes next](docs/handoff.md)
+| Document | What is in it |
+|---|---|
+| [Game design](docs/game-design.md) | rules, enemies, items, balance and the plan |
+| [Development](docs/development.md) | project structure, tests, how to add things |
+| [Handoff](docs/handoff.md) | where the work stands and what comes next |
+| [Contributing](CONTRIBUTING.md) | how to report a bug or suggest an idea |
 
 ## Credits
 
-The game was made mostly by AI: Claude wrote the code, the texts and the rooms, and Gemini made the drawings and sounds. A human came up with the idea, made the choices and played it. The Jersey 20 and Jacquard 24 fonts are under the SIL Open Font License. The engine is [Phaser](https://phaser.io/).
+The game was made mostly by AI. [Claude](https://claude.com/) wrote the code, the texts, the music and the rooms, and [Gemini](https://gemini.google.com/) made the drawings and sounds. A human came up with the idea, made the choices and played it.
+
+Built with [Phaser](https://phaser.io/) and [Vite](https://vite.dev/). The fonts Jersey 20 and Jacquard 24 are under the SIL Open Font License.

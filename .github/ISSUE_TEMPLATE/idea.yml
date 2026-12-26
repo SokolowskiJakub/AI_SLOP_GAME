@@ -1,0 +1,15 @@
+name: Idea
+description: Something that would make the game better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is the idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it make better?
+      description: For example a boring moment, an unfair fight or a hero nobody picks.

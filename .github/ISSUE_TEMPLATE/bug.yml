@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in the game is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead? You can drop a screenshot here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Start as the Sapper
+        2. Drop a bomb next to an iron chest
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It is in the bottom right corner of the main menu.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: run
+    attributes:
+      label: Hero and floor
+      placeholder: The Scribe, floor 2
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome on Windows 11

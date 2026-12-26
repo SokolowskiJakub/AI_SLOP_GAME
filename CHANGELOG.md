@@ -1,0 +1,20 @@
+# Changelog
+
+The newest version is at the top. Finished builds are on the [releases page](../../releases).
+
+## Unreleased
+
+- Fixed: the ball of web shown for a moment with a wrong picture just before it opened
+
+## v0.1.0: Baby's First Slop (26 December 2026)
+
+The first playable version.
+
+- Three floors with their own look, music, enemies and bosses
+- Ten heroes with one weapon each
+- Six spells that recharge as rooms are cleared
+- 32 artifacts from three separate pools, level-ups and boss boons
+- An armory on every floor, chests, stashes, bombs and powder kegs
+- Main menu, volume settings, English and Polish
+
+The full description is in [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md).

@@ -91,7 +91,7 @@ The browser tests use the built file, so build first. After that they are indepe
 ## Making a release
 
 1. Set the version in `package.json` and `package-lock.json` (`npm version 0.2.0 --no-git-tag-version`).
-2. Write `docs/releases/v0.2.0.md`. Its first line becomes the title, and every release has a funny name about AI slop.
+2. Write `docs/releases/v0.2.0.md`. Its first line becomes the title, and every release has a funny name about AI slop. Move "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) under the new version, and change the version badge at the top of the README.
 3. Commit, push, then `git tag v0.2.0` and `git push origin v0.2.0`.
 4. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
 
@@ -99,4 +99,5 @@ The browser tests use the built file, so build first. After that they are indepe
 
 - **A bot run once hung** (sword, dungeon seed 304). 74 later runs did not repeat it, and the cause is unknown. The bot now reports where it stands (`stuck`), so if a run is marked as hung, start there.
 - **Closing Chrome from the tests hangs**, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits. It is not a fault of the game.
+- **The tests in the cloud** (`.github/workflows/ci.yml`) run the unit tests and the build after every push. The browser tests run only on the computer of whoever makes the change.
 - **There is no licence yet.** The owner has to choose one before the repository goes public.

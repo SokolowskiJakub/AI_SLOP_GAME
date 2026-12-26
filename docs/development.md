@@ -37,6 +37,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, the other folders hold drawings cut out of them; the file name is the texture key |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow) |
+| `docs/images/` | pictures for the README; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
 | `tests/unit/` | fast tests of the dungeon logic |
 | `tests/browser/` | tests of the built game in Chrome and the bot |

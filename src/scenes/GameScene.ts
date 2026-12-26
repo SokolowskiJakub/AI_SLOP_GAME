@@ -981,7 +981,7 @@ export class GameScene extends Phaser.Scene {
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
       p.image.setPosition(p.x, p.y);
       if (p.look === 'web-ball') {
-        p.image.setFrame(`f${Math.floor(p.life * 14) % WEB_FRAMES}`);
+        p.image.setFrame(`f${Math.floor(Math.max(0, p.life) * 14) % WEB_FRAMES}`);
         if (p.dead) this.hazards.web(p.x, p.y + 6);
       } else if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
