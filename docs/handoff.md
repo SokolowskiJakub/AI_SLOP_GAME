@@ -4,7 +4,7 @@ For whoever continues the work, human or AI. Read this first, then the plan in [
 
 ## Where things stand (26 December 2026)
 
-**v0.1.0 "Baby's First Slop"** is the first release. A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
+**v0.1.0 "Baby's First Slop"** was the first release, and **v0.1.1 "Now With Paperwork"** added the license and a small fix. A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
 
 Done last: six enemies for floors 2 and 3, the main menu with logo and icon, rarer artifacts in iron chests, the Grimoire, weaker orbs, the armory with 20 artifacts and three item pools.
 

@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.1.1: Now With Paperwork (26 December 2026)
 
 - Added a license: the game is free for noncommercial use
 - The game file now includes the licenses of Phaser and the fonts
