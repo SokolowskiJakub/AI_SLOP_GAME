@@ -24,7 +24,7 @@ The game is in active development, so expect changes in every version.
 | R | bomb |
 | Tab | map (hold) |
 | Esc or P | pause |
-| O / M | full screen / sound |
+| O / M / V | full screen / sound on, off / volume |
 | L | language, on the title screen |
 
 ## Building from source

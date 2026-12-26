@@ -123,7 +123,7 @@ export class Boss extends Foe {
         this.kx += Math.cos(this.dir) * 150;
         this.ky += Math.sin(this.dir) * 150;
         this.g.fx.slash(this.x, this.cy, this.dir, false, c.range / 33, 'slash-wide');
-        sfx.heavy();
+        sfx.heavy('foes');
         const off = Math.abs(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir)), d = Math.hypot(p.x - this.x, p.cy - this.cy);
         if (d < c.range && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y);
         this.enter('recover', c.recover);
@@ -153,7 +153,7 @@ export class Boss extends Foe {
         this.enter('recover', c.recover);
         break;
       }
-      case 'charge': this.enter('strike', ATTACKS.charge.time); sfx.heavy(); break;
+      case 'charge': this.enter('strike', ATTACKS.charge.time); sfx.heavy('foes'); break;
       case 'spiral': this.spin = this.dir; this.enter('strike', ATTACKS.spiral.time); break;
       case 'rift': this.enter('strike', 9); break;
     }
@@ -218,7 +218,7 @@ export class Boss extends Foe {
       this.y = y;
       this.g.fx.burst('violet', x, y - this.body.tall, 26);
       this.g.fx.nova(x, y - this.body.tall, 40, 0x7a49ad);
-      sfx.blink();
+      sfx.blink('foes');
       return;
     }
   }

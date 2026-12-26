@@ -155,7 +155,7 @@ export class Runes implements Arm {
     const { g, p, w } = this;
     r.image.destroy();
     this.runes = this.runes.filter((q) => q !== r);
-    sfx.blast();
+    sfx.blast('hero');
     g.fx.nova(r.x, r.y, r.radius, 0xc79bf0);
     g.fx.burst('violet', r.x, r.y, 22);
     g.shake(0.003, 90);

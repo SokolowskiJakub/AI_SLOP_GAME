@@ -101,6 +101,19 @@ const results = await page.evaluate(() => {
   p = setup([], []); p.takeUpgrade('lantern'); step(0.05);
   check('brighter lamp', near(p.visionRadius, 70 * 1.25), p.visionRadius);
 
+  // Statistics on the screen: what changed and whether it is for the better
+  const hud = window.__game.scene.getScene('hud');
+  const row = (id, dt = 16) => { hud.update(0, dt); const r = hud.stats.rows.find((q) => q.id === id); return `${r.value.text} ${r.change.text} ${r.value.style.color}`; };
+  const GREEN = '#7ee06a', RED = '#ff6b5e', PLAIN = '#efe6d2';
+  p = setup(); const usual = row('damage');
+  p.takeUpgrade('blade'); const once = row('damage'); p.takeUpgrade('blade'); const twice = row('damage');
+  hud.stats.update(10); const later = row('damage');
+  check('a better statistic shows in green by how much, then calms down', [usual, once, twice, later].join('|') === `100%  ${PLAIN}|115% +15% ${GREEN}|130% +30% ${GREEN}|130%  ${PLAIN}`, [usual, once, twice, later]);
+  p.takeUpgrade('cape'); const dodge = row('dodge');
+  check('a shorter wait is better too', dodge === `1 s -0.2 s ${GREEN}`, dodge);
+  p.takeArtifact('breath'); p.hp = 1; row('attackSpeed'); hud.stats.update(10); p.hp = p.maxHp; const lost2 = row('attackSpeed');
+  check('a worse statistic shows in red', lost2.endsWith(RED) && lost2.includes(' -'), lost2);
+
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);
   s.room.reward = 'artifact'; p.xp = 11;

@@ -94,7 +94,7 @@ export class Enemy extends Foe {
           this.kx += Math.cos(this.dir) * lunge;
           this.ky += Math.sin(this.dir) * lunge;
           this.g.fx.slash(this.x, this.cy, this.dir, false, c.strikeRange / 34.6);
-          if (this.kind === 'knight') sfx.heavy(); else sfx.swing();
+          if (this.kind === 'knight') sfx.heavy('foes'); else sfx.swing('foes');
           const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
           if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y);
         }
@@ -165,7 +165,7 @@ export class Enemy extends Foe {
         break;
       case 'windup':
         if (this.t > c.windup * 0.4) { this.dir = Math.atan2(p.y - this.y, p.x - this.x); this.faceLeft = p.x < this.x; }
-        if (this.t <= 0) { this.struck = false; this.enter('strike', c.chargeTime); sfx.heavy(); }
+        if (this.t <= 0) { this.struck = false; this.enter('strike', c.chargeTime); sfx.heavy('foes'); }
         break;
       case 'strike': {
         let wall = this.walk(dt, this.dir, c.chargeSpeed);
@@ -203,7 +203,7 @@ export class Enemy extends Foe {
   hurt(damage: number, angle: number, knockback: number, heavy: boolean, sly = false): void {
     const c = ENEMIES.knight;
     if (this.dead || sly || !this.guarding || Math.cos(angle - this.dir) > -Math.cos(c.guardArc)) return super.hurt(damage, angle, knockback, heavy);
-    sfx.block();
+    sfx.block('foes');
     this.g.fx.burst('spark', this.x + Math.cos(this.dir) * 8, this.cy + Math.sin(this.dir) * 6, heavy ? 24 : 12);
     if (heavy) this.enter('stun', c.broken);
     super.hurt(damage * (heavy ? 0.6 : c.guarded), angle, knockback * 0.4, heavy);

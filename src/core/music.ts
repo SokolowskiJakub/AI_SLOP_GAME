@@ -94,8 +94,8 @@ export function playMusic(id: TrackId | null, fight = false): void {
 
 let quiet = 0;
 /** Everything, then no music, then silence. Returns the number of the setting. */
-export function switchSound(): number {
-  quiet = (quiet + 1) % 3;
+export function switchSound(next = (quiet + 1) % 3): number {
+  quiet = next;
   off = quiet > 0;
   mute(quiet === 2);
   void change();

@@ -9,6 +9,8 @@ import { xpToNext } from '../data/upgrades';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
+import { StatsView } from '../ui/StatsView';
+import { VolumeWindow, volumeButton } from '../ui/VolumeWindow';
 import { choiceWindow, endWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import type { GameScene } from './GameScene';
@@ -45,6 +47,7 @@ export class HudScene extends Phaser.Scene {
   private hint!: Phaser.GameObjects.Text;
   private vignette!: Phaser.GameObjects.Rectangle;
   private panel: Phaser.GameObjects.Container | null = null;
+  private volume: VolumeWindow | null = null;
   private ended = false;
   private choicePanel: Phaser.GameObjects.Container | null = null;
   private level!: Phaser.GameObjects.Text;
@@ -56,6 +59,7 @@ export class HudScene extends Phaser.Scene {
   private coins!: Phaser.GameObjects.Text;
   private bossName!: Phaser.GameObjects.Text;
   private bossGfx!: Phaser.GameObjects.Graphics;
+  private stats: StatsView | null = null;
   private map!: MapView;
   private bigMap!: MapWindow;
   private mapKey!: Phaser.Input.Keyboard.Key;
@@ -67,6 +71,8 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.g = this.scene.get('game') as GameScene;
     this.panel = null;
+    this.volume = null;
+    this.stats = null;
     this.ended = false;
     this.choicePanel = null;
     hudBar(this);
@@ -119,6 +125,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.togglePause());
     kb.on('keydown-P', () => this.togglePause());
     kb.on('keydown-M', () => this.show(this.hint, T.sounds[switchSound()], 900));
+    kb.on('keydown-V', () => this.toggleVolume());
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     kb.on('keydown-ENTER', () => this.restart());
     kb.on('keydown-H', () => this.changeHero());
@@ -139,7 +146,15 @@ export class HudScene extends Phaser.Scene {
     for (const text of [this.hint, this.banner]) { this.tweens.killTweensOf(text); text.setAlpha(0); }
   }
 
+  /** Only during a pause: the keys that change the volume also move the hero. */
+  private toggleVolume(): void {
+    if (this.volume) { this.volume.close(); this.volume = null; return; }
+    if (!this.panel) this.togglePause();
+    if (this.panel && !this.ended) this.volume = new VolumeWindow(this);
+  }
+
   private togglePause(): void {
+    if (this.volume) return this.toggleVolume();
     if (this.ended || this.g.finished || this.g.choice) return;
     if (this.panel) {
       this.panel.destroy();
@@ -151,6 +166,7 @@ export class HudScene extends Phaser.Scene {
     playMusic(this.g.track, false);
     this.hideMessages();
     this.panel = pauseWindow(this, this.g);
+    this.panel.add(volumeButton(this, 1880, 1040, () => this.toggleVolume()).setOrigin(1, 0.5));
   }
 
   private showChoice(): void {
@@ -221,6 +237,8 @@ export class HudScene extends Phaser.Scene {
     this.keyIcon.setAlpha(p.keys ? 1 : 0.3);
     this.bombs.setText(String(p.bombs)).setAlpha(p.bombs ? 1 : 0.45);
     this.bombIcon.setAlpha(p.bombs ? 1 : 0.3);
+    if (this.stats?.player !== p) { this.stats?.destroy(); this.stats = new StatsView(this, p); }
+    this.stats.update(this.panel || this.choicePanel ? 0 : deltaMs / 1000);
     this.drawRelics();
     this.drawBoss();
     this.map.update(this.g.dungeon.rooms, this.g.room);

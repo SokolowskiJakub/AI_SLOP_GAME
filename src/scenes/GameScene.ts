@@ -606,7 +606,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Spell explosion: hurts and ignites. */
   private explode(x: number, y: number, blast: NonNullable<Shot['explode']>): void {
-    sfx.explosion();
+    sfx.explosion('spells');
     this.fx.blast(x, y, blast.radius);
     this.shake(0.006, 150);
     this.props.blast(x, y, blast.radius);
@@ -699,7 +699,7 @@ export class GameScene extends Phaser.Scene {
     const ready = this.blasts.filter((b) => (b.t -= dt) <= 0);
     this.blasts = this.blasts.filter((b) => b.t > 0);
     for (const b of ready) {
-      sfx.blast();
+      sfx.blast('hero');
       this.fx.blast(b.x, b.y, ART.urnRadius);
       this.props.blast(b.x, b.y, ART.urnRadius);
       this.shake(0.004, 120);

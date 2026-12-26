@@ -3,6 +3,7 @@ import { createTextures } from '../art/textures';
 import { playMusic } from '../core/music';
 import { unlockAudio } from '../core/sfx';
 import { LANGUAGES, language, setLanguage, T, type Language } from '../i18n';
+import { VolumeWindow, volumeButton } from '../ui/VolumeWindow';
 import { FONT, FONT_TITLE, VIEW_W } from '../view';
 
 export class TitleScene extends Phaser.Scene {
@@ -40,9 +41,11 @@ export class TitleScene extends Phaser.Scene {
 
     this.add.text(cx, 345, T.credit, { fontFamily: FONT, fontSize: '32px', color: '#5fe0c4' }).setOrigin(0.5);
 
+    let volume: VolumeWindow | null = null;
+
     // Language switch: a click or the L key. The click must not start the game
     const ids = Object.keys(LANGUAGES) as Language[];
-    const change = (id: Language) => { setLanguage(id); this.scene.restart(); };
+    const change = (id: Language) => { if (volume) return; setLanguage(id); this.scene.restart(); };
     ids.forEach((id, i) => {
       const on = id === language;
       const label = this.add.text(VIEW_W - 60 - (ids.length - 1 - i) * 150, 56, LANGUAGES[id].name, { fontFamily: FONT, fontSize: '34px', color: on ? '#e8a93c' : '#7d6c84', padding: { x: 14, y: 10 } })
@@ -51,11 +54,17 @@ export class TitleScene extends Phaser.Scene {
     });
     this.input.keyboard!.on('keydown-L', () => change(ids[(ids.indexOf(language) + 1) % ids.length]));
 
+    const close = () => { volume?.close(); volume = null; };
+    const toggle = () => { if (volume) close(); else volume = new VolumeWindow(this); };
+    volumeButton(this, 60, 56, toggle).setOrigin(0, 0.5);
+    this.input.keyboard!.on('keydown-V', toggle).on('keydown-ESC', close);
+
     const begin = () => {
+      if (volume) return;
       unlockAudio();
       this.scene.start('heroes');
     };
-    this.input.once('pointerdown', begin);
-    this.input.keyboard!.once('keydown-ENTER', begin);
+    this.input.on('pointerdown', begin);
+    this.input.keyboard!.on('keydown-ENTER', begin);
   }
 }

@@ -5,12 +5,54 @@ import { CLEAR_CHANCE } from './loot';
 import { HEROES } from './heroes';
 import { WEAPONS, type Weapon } from './weapons';
 
-export interface StatLine { label: string; value: string; /** Better than at the start of the run. */ better: boolean }
+export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot';
 
-const dec = (v: number): string => T.number(Math.round(v * 10) / 10);
+export interface Stat {
+  id: StatId;
+  icon: string;
+  /** Present value and the one this hero starts with. */
+  now: number;
+  start: number;
+  /** A smaller value is better, for example a shorter wait. */
+  less?: boolean;
+  /** Seconds instead of per cent. */
+  seconds?: boolean;
+}
+
+export const dec = (v: number): string => T.number(Math.round(v * 10) / 10);
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 
-/** Damage range of one attack, before upgrades. */
+export const showStat = (s: Stat, value = s.now): string => (s.seconds ? `${dec(value)} s` : pct(value));
+/** A change with its sign, for example "+15%"; empty when it is too small to show. */
+export function showChange(s: Stat, change: number): string {
+  const text = showStat(s, Math.abs(change));
+  return parseFloat(text.replace(',', '.')) === 0 ? '' : `${change > 0 ? '+' : '-'}${text}`;
+}
+/** 1 when a change is good for the hero, -1 when it is bad, 0 when nothing changed. */
+export const judge = (s: Stat, change: number): number => (Math.abs(change) < 0.001 ? 0 : change > 0 !== !!s.less ? 1 : -1);
+
+/** Everything upgrades and artifacts can change, apart from hearts and armor. */
+export function heroStats(p: Player): Stat[] {
+  const m = p.mods, hero = HEROES[p.weapon];
+  return [
+    { id: 'damage', icon: 'might', now: m.damage, start: 1 },
+    { id: 'attackSpeed', icon: 'haste', now: p.pace, start: 1 },
+    { id: 'reach', icon: 'reach', now: m.reach, start: 1 },
+    { id: 'spellPower', icon: 'fireball', now: p.spellPower, start: p.spellPower - m.spellPower + 1 },
+    { id: 'freeCast', icon: 'spirits', now: m.freeCast, start: 0 },
+    { id: 'moveSpeed', icon: 'boot', now: m.moveSpeed, start: hero.moveSpeed ?? 1 },
+    { id: 'dodge', icon: 'cape', now: PLAYER.dodgeCooldown * m.dodgeWait, start: PLAYER.dodgeCooldown * (hero.dodgeWait ?? 1), less: true, seconds: true },
+    { id: 'vision', icon: 'lantern', now: m.vision, start: hero.vision ?? 1 },
+    { id: 'loot', icon: 'clover', now: Math.min(1, CLEAR_CHANCE + m.dropChance), start: CLEAR_CHANCE + (hero.dropChance ?? 0) },
+  ];
+}
+
+/** Damage range of one attack, with upgrades. */
+export function damageRange(p: Player): string {
+  const [low, high] = damageOf(WEAPONS[p.weapon]).map((d) => dec(d * p.mods.damage));
+  return low === high ? low : `${low} - ${high}`;
+}
+
 function damageOf(w: Weapon): [number, number] {
   switch (w.kind) {
     case 'melee': return [Math.min(...w.combo.map((s) => s.damage)), Math.max(...w.combo.map((s) => s.damage))];
@@ -19,23 +61,4 @@ function damageOf(w: Weapon): [number, number] {
     case 'orbs': return [w.damage, w.thrown];
     default: return [w.damage, w.damage];
   }
-}
-
-/** Hero statistics for the pause screen. */
-export function heroStats(p: Player): StatLine[] {
-  const m = p.mods, hero = HEROES[p.weapon], [low, high] = damageOf(WEAPONS[p.weapon]);
-  const L = T.heroStats, line = (label: string, value: string, better: boolean): StatLine => ({ label, value, better });
-  return [
-    line(L.hearts, `${dec(p.hp / 2)} / ${dec(p.maxHp / 2)}`, p.maxHp > hero.hp),
-    line(L.armor, dec(p.armor / 2), p.armor > 0),
-    line(L.damage, low === high ? dec(low * m.damage) : `${dec(low * m.damage)} - ${dec(high * m.damage)}`, m.damage > 1),
-    line(L.attackSpeed, pct(m.attackSpeed), m.attackSpeed > 1),
-    line(L.reach, pct(m.reach), m.reach > 1),
-    line(L.spellPower, pct(p.spellPower), m.spellPower > 1),
-    line(L.freeCast, pct(m.freeCast), m.freeCast > 0),
-    line(L.moveSpeed, pct(m.moveSpeed), m.moveSpeed > (hero.moveSpeed ?? 1)),
-    line(L.dodge, `${dec(PLAYER.dodgeCooldown * m.dodgeWait)} s`, m.dodgeWait < (hero.dodgeWait ?? 1)),
-    line(L.vision, pct(m.vision), m.vision > (hero.vision ?? 1)),
-    line(L.loot, pct(Math.min(1, CLEAR_CHANCE + m.dropChance)), m.dropChance > (hero.dropChance ?? 0)),
-  ];
 }

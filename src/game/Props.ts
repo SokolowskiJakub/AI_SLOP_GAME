@@ -140,7 +140,7 @@ export class Props {
     const heroOn = !hero.dead && !hero.dodging && on(hero.x, hero.y);
     if (p.cycle === 0) {
       if (!heroOn && !walkers.length) return;
-      sfx.warn();
+      sfx.warn('world');
     }
     const before = p.cycle;
     p.cycle += dt;

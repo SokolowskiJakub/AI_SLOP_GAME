@@ -1,3 +1,4 @@
+import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
@@ -31,7 +32,8 @@ export const en = {
     ['Tab', 'hold: map'],
     ['Esc or P', 'pause'],
     ['O', 'full screen'],
-    ['M', 'sound'],
+    ['M', 'sound on, off'],
+    ['V', 'volume'],
   ],
   hints: {
     move: 'WASD: move     Space: dodge',
@@ -196,6 +198,10 @@ export const en = {
     blink: ['Shadow Step', `Jump to the cursor. The shadow you leave behind explodes.\n${cost('blink')}`],
     spirits: ['Call of the Dead', `${SPELLS.spirits.count} spirits seek enemies on their own, through walls. One has six fingers.\n${cost('spirits')}`],
   } as Record<SpellId, [string, string]>,
+  volume: {
+    open: 'V: volume', title: 'Volume', hint: 'W S: choose     A D: change     Esc: back',
+    groups: { all: 'Everything', music: 'Music', hero: 'Hero and weapon', foes: 'Enemies', spells: 'Spells', world: 'Dungeon and menus' } as Record<Group, string>,
+  },
   sounds: ['Sound and music on', 'Music off', 'Sound off'],
   number: (v: number): string => String(v),
 };

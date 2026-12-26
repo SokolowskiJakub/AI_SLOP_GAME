@@ -183,11 +183,12 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
   - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
-  - [ ] drawings of furnishings seen from other sides
+  - [ ] **furnishings seen straight from the front**, above all shelves, crates and chests, instead of at an angle
+  - [ ] better looking doors and bars
   - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
   - [x] **music:** its own track for every floor and every boss fight
-  - [ ] **volume settings** in the menu: separate levels for music, enemies, skills and the other groups of sounds
-  - [ ] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
+  - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon
+  - [x] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
   - [ ] 17 weapon transformations after bosses (table below)
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in

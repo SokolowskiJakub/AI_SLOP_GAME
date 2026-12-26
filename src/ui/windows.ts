@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { heroStats } from '../data/stats';
+import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
+import { HEROES } from '../data/heroes';
 import { T } from '../i18n';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { GameScene } from '../scenes/GameScene';
@@ -7,9 +8,10 @@ import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
 import { fitIcon } from './icons';
 import { LARGE, MapView, MEDIUM } from './MapView';
+import { BETTER, WORSE } from './StatsView';
 import type { MapMark } from '../world/map';
 
-const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84', GREEN = '#5fe0c4';
+const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84';
 
 type Root = Phaser.GameObjects.Container;
 
@@ -56,10 +58,18 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   write(scene, root, 40, 78, T.heroNames[p.weapon][0], 40, SOFT).setOrigin(0, 0.5);
 
   section(scene, root, 40, top, 600, 416, T.statsTitle);
-  heroStats(p).forEach(({ label, value, better }, i) => {
-    const y = top + 90 + i * 29;
-    write(scene, root, 76, y, label, 27, SOFT).setOrigin(0, 0.5);
-    write(scene, root, 604, y, value, 27, better ? GREEN : WHITE).setOrigin(1, 0.5);
+  const L = T.heroStats, base = HEROES[p.weapon];
+  // Values better than at the start of the run are green, worse ones red.
+  const lines: [string, string, string, number][] = [
+    ['heart', L.hearts, `${dec(p.hp / 2)} / ${dec(p.maxHp / 2)}`, p.maxHp - base.hp],
+    ['armor', L.armor, dec(p.armor / 2), Math.max(0, p.armor - (base.armor ?? 0))],
+    ...heroStats(p).map((s): [string, string, string, number] => [s.icon, L[s.id], s.id === 'damage' ? damageRange(p) : showStat(s), judge(s, s.now - s.start)]),
+  ];
+  lines.forEach(([icon, label, value, verdict], i) => {
+    const y = top + 88 + i * 30;
+    root.add(fitIcon(scene.add.image(84, y, 'px'), icon, 28));
+    write(scene, root, 112, y, label, 27, SOFT).setOrigin(0, 0.5);
+    write(scene, root, 604, y, value, 27, verdict > 0 ? BETTER : verdict < 0 ? WORSE : WHITE).setOrigin(1, 0.5);
   });
 
   section(scene, root, 40, top + 430, 600, 330, T.upgradesTitle);

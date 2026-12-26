@@ -34,7 +34,8 @@ export const pl: Texts = {
     ['Tab', 'przytrzymaj: mapa'],
     ['Esc lub P', 'pauza'],
     ['O', 'pełny ekran'],
-    ['M', 'dźwięk'],
+    ['M', 'włącz, wyłącz dźwięk'],
+    ['V', 'głośność'],
   ],
   hints: {
     move: 'WASD: ruch     Spacja: unik',
@@ -196,6 +197,10 @@ export const pl: Texts = {
     blink: ['Krok cienia', `Skok w miejsce kursora. Cień, który zostaje, wybucha.\n${cost('blink')}`],
     spirits: ['Zew umarłych', `${SPELLS.spirits.count} duchy same szukają wrogów, przez ściany. Jeden ma sześć palców.\n${cost('spirits')}`],
   } as Record<SpellId, [string, string]>,
+  volume: {
+    open: 'V: głośność', title: 'Głośność', hint: 'W S: wybór     A D: zmiana     Esc: powrót',
+    groups: { all: 'Wszystko', music: 'Muzyka', hero: 'Bohater i broń', foes: 'Przeciwnicy', spells: 'Zaklęcia', world: 'Podziemia i menu' },
+  },
   sounds: ['Dźwięk i muzyka włączone', 'Muzyka wyłączona', 'Dźwięk wyłączony'],
   number: dec,
 };

@@ -38,6 +38,26 @@ try {
   assert.equal(await lang(), 'en Slop & Sorcery', 'a click switches to English');
   assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'choosing a language does not start the game');
 
+  // Volume: V opens the window, a click and the keys change a setting, and it survives a reload
+  const levels = () => page.evaluate(() => JSON.parse(localStorage.getItem('slop-and-sorcery.volume') ?? '{}'));
+  const shown = (scene) => page.evaluate((name) => !!window.__game.scene.getScene(name).children.list.find((o) => o.list?.some((c) => c.name === 'volume-music')), scene);
+  await page.keyboard.press('v'); await wait(100);
+  assert(await shown('title'), 'V opens the volume settings');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowLeft'); await wait(60);
+  assert.equal((await levels()).music, 7, 'the keys turn the music down');
+  const foes = await page.evaluate(() => { const b = window.__game.scene.getScene('title').children.list.flatMap((o) => o.list ?? []).find((c) => c.name === 'volume-foes').getBounds(); return b.centerY; });
+  await page.mouse.click(960, foes); await wait(60);
+  assert.equal((await levels()).foes, 2, 'a click on the bar sets the volume');
+  await shot('volume');
+  await page.keyboard.press('Enter'); await wait(100);
+  assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'the game does not start from under the window');
+  await page.keyboard.press('Escape'); await wait(60);
+  assert(!(await shown('title')), 'Esc closes the settings');
+  await page.reload(); await titleReady(); await wait(500);
+  await page.keyboard.press('v'); await wait(100);
+  assert.deepEqual([(await levels()).music, (await levels()).foes, (await levels()).all], [7, 2, 8], 'the volume is remembered');
+  await page.keyboard.press('v'); await wait(60);
+
   // The choice of the hero: pointing shows the details, a click starts the run
   await page.mouse.click(960, 800);
   const chosen = () => page.evaluate(() => window.__game.scene.getScene('heroes').chosen);
@@ -92,6 +112,10 @@ try {
   a = await state();
   assert(a.paused, 'Esc pauses the game');
   await shot('pause');
+  await page.keyboard.press('v'); await wait(100);
+  assert(await shown('hud'), 'V opens the volume settings during a pause');
+  await page.keyboard.press('Escape'); await wait(100);
+  assert(!(await shown('hud')) && (await state()).paused, 'Esc goes back to the pause first');
   await page.keyboard.press('Escape'); await wait(150);
   assert(!(await state()).paused, 'Esc resumes the game');
 
@@ -136,7 +160,7 @@ try {
   await page.waitForFunction(() => window.__game.scene.isActive('heroes') && !window.__game.scene.isActive('game'), null, { timeout: 5000 });
   assert.equal(await chosen(), 'bow', 'H goes back to the choice and the last hero is highlighted');
   const audio = await page.evaluate(() => window.audioLog);
-  assert(audio.decoded >= readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ volume:/g).length, 'all sound files load');
+  assert(audio.decoded >= readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ group: '\w+', volume:/g).length, 'all sound files load');
   for (const [name, length] of [['dodge', 0.25], ['bow', 0.3], ['gate', 0.8], ['swing', 0.2], ['death', 3]])
     assert(audio.played.includes(length), `sound plays: ${name}`);
   assert(audio.loops.length >= 3, 'the menu, the floor and the menu again have their music');
