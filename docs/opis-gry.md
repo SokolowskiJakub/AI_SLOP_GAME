@@ -101,7 +101,7 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
   - [ ] **3 piętra z bossami**
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni
-    - przemiany broni mają zaletę i wadę, np. strzały same skręcają do celu, ale łuk napina się dłużej; do tego większy zamach, cięcie dookoła i podobne (15-20 sztuk)
+    - 16 przemian broni opisanych niżej
     - nowi wrogowie, sklep, kolejne artefakty
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
 - [ ] **Etap 4, wydanie**
@@ -109,5 +109,28 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
   - menu główne, ikona i lepsza nazwa gry
   - gra po angielsku, z polskim do wyboru
   - balans, efekty, dźwięki nowych wrogów
+
+### Przemiany broni (nagroda po bossie)
+
+Losowe do wyboru, każda z zaletą i wadą. Liczby są wyjściowe, do sprawdzenia skryptem `npm run test:balance`.
+
+| Przemiana | Dla | Zaleta | Wada |
+|---|---|---|---|
+| Wir | broń biała | ostatni cios serii tnie dookoła, 360 stopni | seria wolniejsza o 25% |
+| Ostrze olbrzyma | broń biała | zamach i zasięg większe o 40% | ciosy wolniejsze o 20% |
+| Fala uderzeniowa | broń biała | ciężki cios wysyła falę przez komnatę | sam cios zadaje o 30% mniej |
+| Krwawa stal | broń biała | o 60% więcej obrażeń | każdy otrzymany cios zabiera pół serca więcej |
+| Łowcy dusz | łuk, kostur | pociski same skręcają do wrogów | strzały wolniejsze o 35% |
+| Rykoszet | łuk, kostur | pociski odbijają się 3 razy od ścian i wrogów | o 25% mniej obrażeń |
+| Wybuchowe groty | łuk, kostur | każdy pocisk wybucha i rani wszystkich wokół | wybuch z bliska rani też bohatera |
+| Wachlarz | łuk, kostur | 5 pocisków naraz | tylko krótki dystans |
+| Wampiryzm | każda | co 15 trafień leczy pół serca | po walce nie wypadają serca |
+| Echo | każda | duch powtarza każdy atak za połowę obrażeń | ataki wolniejsze o 20% |
+| Szklana kosa | każda | podwójne obrażenia | najwyżej 3 serca |
+| Łańcuch piorunów | każda | trafienia przeskakują na sąsiednich wrogów | broń nie odrzuca wrogów |
+| Tnący unik | każda | unik zadaje pełne obrażenia broni po drodze | przerwa między unikami dłuższa o 40% |
+| Ognisty ślad | każda | unik zostawia płonącą ścieżkę | ogień rani też bohatera |
+| Głodna magia | każda | co 20 trafień oddaje ładunek zaklęciom | broń zadaje o 15% mniej |
+| Szał | każda | każdy zabity przyspiesza ataki o 10% do końca komnaty | każda komnata zaczyna się o 20% wolniej |
 
 Pomysły do rozważenia: przedmioty, które doładowują zaklęcia bez czyszczenia komnaty.
