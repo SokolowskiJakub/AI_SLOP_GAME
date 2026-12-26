@@ -11,6 +11,14 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack ?? String(e)));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+  // Zapisuje długości odtwarzanych dźwięków i liczbę odczytanych plików.
+  await page.addInitScript(() => {
+    window.audioLog = { decoded: 0, played: [] };
+    const decode = AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData = function (...a) { return decode.apply(this, a).then((b) => { window.audioLog.decoded++; return b; }); };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.audioLog.played.push(+this.buffer.duration.toFixed(2)); return start.apply(this, a); };
+  });
   await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
   await page.waitForFunction(() => window.podziemie?.scene?.isActive('title'), null, { timeout: 15000 });
   return { browser, page, errors };

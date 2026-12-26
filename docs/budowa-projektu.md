@@ -1,6 +1,6 @@
 # Budowa projektu
 
-Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Nie ma plików graficznych ani dźwiękowych: wszystko powstaje w kodzie przy starcie.
+Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Nie ma plików graficznych: rysunki powstają w kodzie przy starcie. Dźwięki z `assets/sfx/` są wbudowane w plik gry.
 
 ## Co gdzie jest
 
@@ -11,7 +11,8 @@ Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jedneg
 | `src/game/` | gracz, wrogowie, światło, cząsteczki |
 | `src/scenes/` | ekrany: tytułowy, gra, interfejs z mapą i pauzą |
 | `src/art/` | paleta, rysunki postaci, malowanie komnat |
-| `src/core/` | generator losowy z ziarnem i synteza dźwięków |
+| `src/core/` | generator losowy z ziarnem i odtwarzanie dźwięków |
+| `assets/sfx/` | dźwięki WAV; nazwa pliku to nazwa dźwięku w kodzie |
 | `tests/unit/` | szybkie testy logiki lochu |
 | `tests/browser/` | testy gotowej gry w Chrome i bot mierzący trudność |
 
@@ -29,6 +30,8 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 **Trudność:** popraw liczby w `src/data/balance.ts`, zbuduj grę i uruchom bota.
 
 **Rysunek postaci:** zmień znaki w `src/art/sprites.ts`. Każdy znak to kolor z `palette.ts`, spacja to przezroczystość. Czarny kontur dorysowuje się sam.
+
+**Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`.
 
 **Układ komnaty:** dopisz pozycję do `LAYOUTS` w `src/world/dungeon.ts`. Podajesz lewą górną ćwiartkę, reszta powstaje przez odbicie. Testy sprawdzą, czy da się wszędzie dojść.
 

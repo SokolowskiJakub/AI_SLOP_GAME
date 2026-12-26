@@ -35,6 +35,7 @@ npm run build
 ## Struktura folderów
 
 ```
+├── assets/sfx/      dźwięki w plikach WAV
 ├── docs/            opis gry, plan i budowa projektu
 ├── src/
 │   ├── data/        liczby do balansu i wszystkie teksty
@@ -42,7 +43,7 @@ npm run build
 │   ├── game/        gracz, wrogowie, światło, efekty
 │   ├── scenes/      ekrany gry
 │   ├── art/         rysunki i malowanie komnat
-│   └── core/        losowość i dźwięk
+│   └── core/        losowość i odtwarzanie dźwięków
 ├── tests/
 │   ├── unit/        testy logiki
 │   └── browser/     testy gotowej gry w Chrome
@@ -53,4 +54,4 @@ Więcej:
 - [Opis gry i plan](docs/opis-gry.md)
 - [Budowa projektu i jak coś zmienić](docs/budowa-projektu.md)
 
-Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.
+Dźwięki powstały z pomocą Gemini. Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.
