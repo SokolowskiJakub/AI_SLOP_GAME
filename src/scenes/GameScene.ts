@@ -2,9 +2,10 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
-import { HEART_CHANCE, HEART_HEAL, HEART_PITY_HP, ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
-import { BONUS_SOULS, CHEST_LOOT, CHEST_SOULS, KEG, MOODS } from '../data/props';
+import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, PITY_HP, type Loose } from '../data/loot';
+import { KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../data/texts';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -48,6 +49,15 @@ interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Ph
 /** Z tej odległości można wziąć przedmiot. */
 const REACH = 24;
 const CHEST_REACH = 30;
+
+/** Drobne przedmioty, których rysunek ma inną nazwę. */
+const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', halfArmor: 'armorHalf' };
+
+const weighted = <K extends string>(weights: Record<K, number>, allowed: (k: K) => boolean = () => true): K => {
+  const keys = (Object.keys(weights) as K[]).filter(allowed);
+  let roll = Math.random() * keys.reduce((a, k) => a + weights[k], 0);
+  return keys.find((k) => (roll -= weights[k]) < 0) ?? keys[0];
+};
 
 const describe = (kind: Reward, id: ItemId): [string, string] =>
   kind === 'artifact' ? T.artifacts[id as ArtifactId] : kind === 'weapon' ? T.weapons[id as WeaponId] : T.spells[id as SpellId];
@@ -306,16 +316,19 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.room.reward) this.offer(this.room.reward);
-    if (this.player.hp <= HEART_PITY_HP || (this.player.hp < this.player.maxHp && Math.random() < HEART_CHANCE + this.player.mods.heartChance)) {
-      this.dropLoose('heart', 240, 134);
-    }
-    const bonus = this.room.bonus;
-    if (bonus === 'souls') this.spawnSouls(240, 120, BONUS_SOULS);
-    else if (bonus) this.dropLoose(bonus, bonus === 'key' ? 264 : 216, 134);
+    const p = this.player;
+    if (this.room.hasKey) this.dropLoose('key', 240, 134);
+    if (p.hp + p.armor <= PITY_HP) this.dropLoose('heart', 216, 134);
+    else if (!this.room.hasKey && Math.random() < CLEAR_CHANCE + p.mods.dropChance) this.dropLoot(weighted(CLEAR_LOOT), 240, 134, CLEAR_SOULS);
   }
 
-  /** Serce albo klucz na podłodze; podnosi się samo. */
-  dropLoose(kind: 'heart' | 'key', x0: number, y0: number): void {
+  dropLoot(loot: Loose | 'souls', x: number, y: number, souls: number): void {
+    if (loot === 'souls') this.spawnSouls(x, y - 10, souls);
+    else this.dropLoose(loot, x, y);
+  }
+
+  /** Serce, zbroja albo klucz na podłodze; podnosi się samo. */
+  dropLoose(kind: Loose, x0: number, y0: number): void {
     const { x, y } = this.freeSpot(x0, y0);
     const spot = { kind, x, y };
     this.room.pickups.push(spot);
@@ -346,15 +359,13 @@ export class GameScene extends Phaser.Scene {
     }
     const { x, y } = this.props.open(spot);
     sfx.chest();
-    const pool = (Object.keys(CHEST_LOOT) as (keyof typeof CHEST_LOOT)[])
-      .filter((k) => (k !== 'charge' || p.spells.some((id, i) => id && !p.spellReady(i))) && (k !== 'hearts' || p.hp < p.maxHp))
-      .flatMap((k) => new Array(CHEST_LOOT[k]).fill(k));
-    const loot = Phaser.Utils.Array.GetRandom(pool);
+    const loot = weighted(CHEST_LOOT, (k) =>
+      k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true);
     if (loot === 'souls') this.spawnSouls(x, y, CHEST_SOULS);
-    else if (loot === 'key') this.dropLoose('key', x, y + 20);
     else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
-    else { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
-    this.events.emit('hint', T.chest[loot as keyof typeof CHEST_LOOT]);
+    else if (loot === 'charge') { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
+    else this.dropLoose(loot, x, y + 20);
+    this.events.emit('hint', T.chest[loot]);
   }
 
   /** Kładzie na podłodze kilka przedmiotów do wyboru, takich, których bohater jeszcze nie ma. */
@@ -391,7 +402,7 @@ export class GameScene extends Phaser.Scene {
 
   private showPickup(spot: PickupSpot): void {
     const shadow = this.add.image(spot.x, spot.y, 'shadow').setDepth(6).setScale(0.7);
-    const image = this.add.image(spot.x, spot.y - 8, isItem(spot) ? spot.id : spot.kind).setDepth(spot.y);
+    const image = this.add.image(spot.x, spot.y - 8, isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
     if (spot.kind === 'weapon') image.setAngle(-45);
     const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
@@ -786,8 +797,11 @@ export class GameScene extends Phaser.Scene {
     for (const p of [...this.pickups]) {
       p.image.y = p.spot.y - 8 + Math.sin(this.clock * 3.5) * 2;
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
-      if (isItem(p.spot) || this.distanceTo(p) > 13 || (p.spot.kind === 'heart' && me.hp >= me.maxHp)) continue;
-      if (p.spot.kind === 'heart') { me.heal(HEART_HEAL); sfx.pickup(); }
+      if (isItem(p.spot) || this.distanceTo(p) > 13) continue;
+      const heal = HEALS[p.spot.kind], armor = ARMORS[p.spot.kind];
+      if ((heal && me.hp >= me.maxHp) || (armor && me.armor >= me.maxHp)) continue;
+      if (heal) { me.heal(heal); sfx.pickup(); }
+      else if (armor) { me.armor = Math.min(me.maxHp, me.armor + armor); sfx.armorUp(); }
       else { me.keys++; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
       this.removePickup(p, 'spark');
     }

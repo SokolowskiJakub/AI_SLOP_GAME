@@ -45,11 +45,6 @@ export const ENEMIES = {
 export const MAX_ATTACKERS = 3;
 export const SPAWN_WARNING = 0.85;
 
-export const HEART_HEAL = 2;
-export const HEART_CHANCE = 0.25;
-/** Przy tylu połówkach serc lub mniej serce po walce jest pewne. */
-export const HEART_PITY_HP = 3;
-
 /** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse, artefakty i zaklęcia. */
 export const HP_PER_DEPTH = 0.12;
 

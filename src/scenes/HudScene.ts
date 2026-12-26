@@ -29,6 +29,8 @@ const MAX_HEARTS = 8;
 export class HudScene extends Phaser.Scene {
   private g!: GameScene;
   private hearts: Phaser.GameObjects.Image[] = [];
+  /** Okucia zbroi nakładane na serca. */
+  private rims: Phaser.GameObjects.Image[] = [];
   private slots: { icon: Phaser.GameObjects.Image; key: Phaser.GameObjects.Text }[] = [];
   /** Zasłona i ramki rysowane nad ikonami. */
   private shade!: Phaser.GameObjects.Graphics;
@@ -59,6 +61,7 @@ export class HudScene extends Phaser.Scene {
 
     this.hearts = [];
     for (let i = 0; i < MAX_HEARTS; i++) this.hearts.push(this.add.image(66 + i * 54, 44, 'heart').setScale(5));
+    this.rims = this.hearts.map((h) => this.add.image(h.x, h.y, 'armorRim').setScale(5));
     this.level = this.add.text(330, 88, '', { fontFamily: FONT, fontSize: '28px', color: '#c2b6ab' }).setOrigin(0, 0.5);
     this.relics = ARTIFACT_IDS.map((_, i) => this.add.image(1010 + (i % 10) * 50, 34 + Math.floor(i / 10) * 48, 'fang').setScale(3).setVisible(false));
 
@@ -234,6 +237,8 @@ export class HudScene extends Phaser.Scene {
     this.hearts.forEach((h, i) => {
       h.setVisible(i < p.maxHp / 2);
       const left = p.hp - i * 2;
+      const armor = p.armor - i * 2;
+      this.rims[i].setVisible(armor > 0).setTexture(armor >= 2 ? 'armorRim' : 'armorRimHalf');
       h.setTexture(left >= 2 ? 'heart' : left === 1 ? 'heartHalf' : 'heartEmpty');
       h.setScale(p.hp <= 3 && left > 0 ? 5 + Math.sin(this.time.now / 110) * 0.5 : 5);
     });

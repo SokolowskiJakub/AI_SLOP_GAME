@@ -206,6 +206,9 @@ export function createTextures(scene: Phaser.Scene): void {
   character(scene, 'cultist', CULTIST);
   character(scene, 'ghoul', GHOUL);
   for (const [key, rows] of Object.entries(ITEMS)) if (!scene.textures.exists(key)) item(scene, key, rows);
+  // Okucie nakładane na serce: cały brzeg albo lewa połowa
+  item(scene, 'armorRim', ['', '  JJ JJ', ' J  J  J', ' J     I', ' I     I', '  I   i', '   I i', '    i', ''], false);
+  item(scene, 'armorRimHalf', ['', '  JJ', ' J  J', ' J', ' I', '  I', '   I', '    i', ''], false);
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene, 'slash', 1.15);
   slash(scene, 'slash-wide', 1.85);

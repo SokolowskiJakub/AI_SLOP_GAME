@@ -1,7 +1,8 @@
 import { Rng } from '../core/rng';
 import { ENEMIES, FINAL_WAVES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
 import { ARTIFACT_ROOMS, type ArtifactId } from '../data/artifacts';
-import { BONUS_CHANCE, BONUS_LOOT, PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
+import type { Loose } from '../data/loot';
+import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
 import { START_WEAPONS, WEAPON_IDS, type WeaponId } from '../data/weapons';
 import { COLS, DIRS, FLOOR, FlowField, Grid, ROWS, TILE, type Dir } from './grid';
@@ -11,8 +12,6 @@ export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | '
 /** Rodzaj nagrody za oczyszczenie komnaty; za każdym razem do wyboru jest kilka sztuk. */
 export type Reward = 'artifact' | 'weapon' | 'spell';
 export type ItemId = ArtifactId | WeaponId | SpellId;
-/** Drobna nagroda za oczyszczenie komnaty bez głównej nagrody. */
-export type Bonus = keyof typeof BONUS_LOOT;
 /** Rzecz stojąca w komnacie; c, r to jej lewy kafel. */
 export interface PropSpot {
   kind: PropKind;
@@ -24,7 +23,7 @@ export interface PropSpot {
   open?: boolean;
 }
 export type PickupSpot =
-  | { kind: 'heart' | 'key'; x: number; y: number }
+  | { kind: Loose; x: number; y: number }
   /** offer: wzięcie jednego przedmiotu usuwa pozostałe z tej samej oferty. */
   | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Ładunki porzuconego zaklęcia. */ charge?: number };
 
@@ -49,7 +48,8 @@ export interface Room {
   decals: Decal[];
   pickups: PickupSpot[];
   reward: Reward | null;
-  bonus: Bonus | null;
+  /** Po oczyszczeniu na pewno wypadnie klucz. */
+  hasKey: boolean;
 }
 
 export interface Dungeon {
@@ -155,12 +155,6 @@ export function furnish(rng: Rng, themeId: ThemeId, layout: readonly [number, nu
   return props;
 }
 
-function weighted<K extends string>(rng: Rng, weights: Record<K, number>): K {
-  const keys = Object.keys(weights) as K[];
-  let roll = rng.next() * keys.reduce((a, k) => a + weights[k], 0);
-  return keys.find((k) => (roll -= weights[k]) < 0) ?? keys[0];
-}
-
 function makeWaves(rng: Rng, depth: number): EnemyKind[][] {
   let budget = waveBudget(depth);
   const pool: EnemyKind[] = depth <= 1 ? ['skeleton', 'skeleton', 'cultist'] : ['skeleton', 'skeleton', 'cultist', 'ghoul'];
@@ -181,7 +175,7 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', mood: 'lit', props: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, bonus: null,
+      doors: {}, theme: 'hall', mood: 'lit', props: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
     };
     rooms.push(room);
     return room;
@@ -223,13 +217,9 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   fights.sort((a, b) => a.depth - b.depth);
   for (const room of fights.splice(0, SPELL_ROOMS)) room.reward = 'spell';
   if (rng.chance(WEAPON_ROOM_CHANCE)) fights.pop()!.reward = 'weapon';
-  // Zostają komnaty bez głównej nagrody: pierwsza na pewno daje klucz do okutej skrzyni, reszta czasem coś drobnego.
+  // Jedna z komnat bez głównej nagrody na pewno daje klucz do okutej skrzyni.
+  fights[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
-  fights.forEach((room, i) => {
-    if (i === 0) room.bonus = 'key';
-    else if (rng.chance(BONUS_CHANCE)) room.bonus = weighted(rng, BONUS_LOOT);
-  });
-  if (rng.chance(BONUS_CHANCE)) strongbox.bonus = weighted(rng, BONUS_LOOT);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
   const layouts = rng.shuffle(LAYOUTS.map((_, i) => i));

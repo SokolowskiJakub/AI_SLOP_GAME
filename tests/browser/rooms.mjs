@@ -75,8 +75,35 @@ const results = await page.evaluate(() => {
   s.enterRoom(s.room, null);
   check('otwarta skrzynia i oferta zostają po powrocie', s.props.chestNear(104, 130, 40) === null && s.pickups.length === 2, s.pickups.length);
 
-  p = furnish([]); s.room.bonus = 'key'; s.enemies = []; s.waves = []; step(0.1);
-  check('nagroda za oczyszczenie leży na podłodze', s.pickups.some((k) => k.spot.kind === 'key'), s.pickups.length);
+  p = furnish([]); s.room.hasKey = true; s.enemies = []; s.waves = []; step(0.1);
+  check('komnata z kluczem zawsze go daje', s.pickups.some((k) => k.spot.kind === 'key'), s.pickups.length);
+
+  // Dropy po oczyszczeniu: nie zawsze, a z czasem trafia się każdy rodzaj
+  p = furnish([]);
+  p.hp = 7;
+  const seen = {};
+  for (let i = 0; i < 600; i++) {
+    const souls = s.souls.length;
+    s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = [];
+    s.clearRoom();
+    const got = s.pickups[0]?.spot.kind ?? (s.souls.length > souls ? 'souls' : 'nic');
+    seen[got] = (seen[got] ?? 0) + 1;
+    s.souls.forEach((q) => q.image.destroy()); s.souls = [];
+  }
+  check('po walce wypada każdy rodzaj łupu, a czasem nic', Object.keys(seen).length === 7 && seen.nic > 180 && seen.nic < 300, seen);
+  p.hp = 2; s.pickups = []; s.room.pickups = []; s.clearRoom();
+  check('ranny bohater na pewno dostaje serce', s.pickups[0]?.spot.kind === 'heart', s.pickups.length);
+
+  const pick = (kind) => { s.dropLoose(kind, p.x, p.y); step(0.05); };
+  p = furnish([]); p.hp = 5;
+  pick('halfHeart'); const h1 = p.hp; pick('heart');
+  check('pół serca leczy połówkę, serce dwie', h1 === 6 && p.hp === 8, [h1, p.hp]);
+  pick('halfArmor'); const a1 = p.armor; pick('armor');
+  check('zbroja się zbiera', a1 === 1 && p.armor === 3, [a1, p.armor]);
+  p.hurt(2, 0, 0); const mid = [p.hp, p.armor]; step(1.2); p.hurt(2, 0, 0);
+  check('zbroja przyjmuje cios pierwsza, reszta idzie w serce', mid.join() === '8,1' && p.hp === 7 && p.armor === 0, [mid, p.hp, p.armor]);
+  p.armor = p.maxHp; s.pickups = []; s.room.pickups = []; pick('armor');
+  check('pełna zbroja zostaje na podłodze', s.pickups.length === 1 && p.armor === p.maxHp, [s.pickups.length, p.armor]);
 
   s.room.mood = 'dark'; s.enterRoom(s.room, null); step(0.05);
   const dark = p.visionRadius; s.room.mood = 'lit';

@@ -57,6 +57,8 @@ const SOUNDS = {
   chest: { volume: 0.65, fallback: 'gate' },
   locked: { volume: 0.5, fallback: 'block' },
   key: { volume: 0.55, fallback: 'pickup' },
+  armor: { volume: 0.6, vary: 0.05, fallback: 'block' },
+  armorUp: { volume: 0.55, fallback: 'block' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

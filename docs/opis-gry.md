@@ -18,7 +18,7 @@
 ## Co jest w prototypie
 
 - Jedno piętro: start, siedem komnat z walką i komnata strażników ze schodami w dół.
-- Drzwi zamykają się na czas walki. Po niej czasem wypada serce, klucz albo dusze.
+- Drzwi zamykają się na czas walki. Po niej czasem coś wypada (patrz „Łupy po walce”).
 - **Unik:** w jego trakcie nic nie rani bohatera. Kolejny dopiero po ponad sekundzie, więc trzeba go oszczędzać.
 
 | Wróg | Jak walczy | Jak go pokonać |
@@ -48,11 +48,22 @@ Każda komnata losuje układ przeszkód, motyw i światło, więc rzadko trafiaj
 | Ciemna | pochodnie zgasły, a bohater widzi bliżej |
 | Zamglona | pali się co druga pochodnia, a gęsta mgła zasłania także to, co blisko |
 
-- **Do rozbicia:** beczki, skrzynki i dzbany pękają od jednego ciosu. Czasem wypadają z nich dusze, serce lub klucz.
+- **Do rozbicia:** beczki, skrzynki i dzbany pękają od jednego ciosu. Czasem wypadają z nich dusze, pół serca, pół zbroi lub klucz.
 - **Beczka prochu:** po trafieniu syczy, a potem wybucha. Rani wszystkich, także bohatera, i odpala sąsiednie.
 - **Kolce:** wyskakują chwilę po nadepnięciu. Można po nich przebiec albo zwabić na nie wrogów.
-- **Drewniana skrzynia:** otwiera się po walce bez klucza. W środku są dusze, serca, klucz albo ładunek dla zaklęć.
+- **Drewniana skrzynia:** otwiera się po walce bez klucza. W środku są dusze, serca, zbroja, klucz albo ładunek dla zaklęć.
 - **Okuta skrzynia:** jedna na piętro, wymaga klucza i daje wybór artefaktu. Jeden klucz na piętrze jest zawsze do zdobycia.
+
+### Łupy po walce
+
+Po oczyszczeniu komnaty w około 60% przypadków wypada jedna rzecz. Ulepszenie z koniczyną zwiększa tę szansę. Gdy bohaterowi zostały najwyżej półtora serca razem ze zbroją, na pewno wypada całe serce.
+
+| Łup | Działanie |
+|---|---|
+| Pół serca, serce | leczy; przy pełnym zdrowiu zostaje na podłodze |
+| Pół zbroi, zbroja | okuwa serca na pasku i pierwsza przyjmuje obrażenia; nie leczy i nie może jej być więcej niż serc |
+| Klucz | do okutej skrzyni |
+| Dusze | doświadczenie |
 
 ## Bronie
 
@@ -86,7 +97,7 @@ Zaklęcia nie odnawiają się z czasem. Rzut zużywa wszystkie ładunki, a każd
 
 ## Awanse
 
-Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, gdy komnata jest już czysta, gracz wybiera jedno z trzech ulepszeń: więcej serc, mocniejsza lub szybsza broń, szybszy bieg, krótsza przerwa między unikami, dalszy wzrok, większa szansa na serce, mocniejsze zaklęcia albo szansa na rzut bez zużycia ładunków. Gra proponuje tylko to, z czego bohater ma pożytek.
+Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, gdy komnata jest już czysta, gracz wybiera jedno z trzech ulepszeń: więcej serc, mocniejsza lub szybsza broń, szybszy bieg, krótsza przerwa między unikami, dalszy wzrok, większa szansa na łup po walce, mocniejsze zaklęcia albo szansa na rzut bez zużycia ładunków. Gra proponuje tylko to, z czego bohater ma pożytek.
 
 ## Artefakty
 
@@ -116,6 +127,7 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
   - [x] awanse z wyborem 1 z 3 ulepszeń i 12 artefaktów
   - [x] 6 broni i 6 zaklęć ładowanych za oczyszczone komnaty
   - [x] komnaty: 16 układów, 6 motywów, 3 rodzaje światła, skrzynie, klucze, beczki prochu i kolce
+  - [x] łupy po walce: połówki serc i zbroja nakładana na serca
   - [ ] **interfejs**
     - ładniejszy pasek podczas gry, okno pauzy i paski zdrowia wrogów
     - ładniejsza mapa: typy komnat specjalnych, zostawione przedmioty, komnata bossa
@@ -123,7 +135,11 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni
     - 17 przemian opisanych niżej
-    - nowi wrogowie, sklep, kolejne artefakty
+    - nowi wrogowie, kolejne artefakty
+    - **sklep:** kupowanie serc, zbroi, kluczy i przedmiotów; do ustalenia waluta (propozycja: złote monety, bo dusze to doświadczenie)
+    - **wiedźma:** losowa szansa na jej komnatę po bossie, najwcześniej na 2. piętrze. Daje silne przedmioty za utratę serc albo przykre klątwy. Można wziąć wszystkie
+    - **kleryk:** ta sama szansa zamiast wiedźmy. Pokazuje kilka darmowych przedmiotów, można wziąć tylko jeden
+    - **bomba (do przemyślenia):** łup jednorazowy; propozycja: rozbija przeszkody i odsłania ukryte komnaty, więc ma sens dopiero razem z nimi
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
 - [ ] **Etap 4, wydanie**
   - dopracowana grafika: nowy wygląd bohatera i pełne animacje (bieg, atak, unik, trafienie, śmierć)

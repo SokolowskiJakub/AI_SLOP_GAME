@@ -44,17 +44,6 @@ export const KEG = { fuse: 0.65, radius: 46, damage: 36, playerDamage: 2 };
 /** Kolce: ktoś staje na płycie, po chwili wyskakują. */
 export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage: 1 };
 
-/** Co wypada z rozbitej beczki, skrzynki lub dzbana. Reszta szans to nic. */
-export const BREAK_LOOT = { souls: 0.14, heart: 0.05, key: 0.03 };
-/** Zawartość drewnianej skrzyni; wagi. Okuta skrzynia zawsze daje wybór artefaktu. */
-export const CHEST_LOOT = { souls: 3, hearts: 3, key: 2, charge: 2 };
-export const CHEST_SOULS = 6;
-/** Szansa na drobną nagrodę po oczyszczeniu komnaty, która nie ma innej. */
-export const BONUS_CHANCE = 0.55;
-/** Z czego losowana jest ta nagroda; wagi. */
-export const BONUS_LOOT = { souls: 4, heart: 3, key: 3 };
-export const BONUS_SOULS = 4;
-
 /** Motyw decyduje, co stoi w komnacie. */
 export interface Theme {
   /** Czym są przeszkody z układu komnaty. */

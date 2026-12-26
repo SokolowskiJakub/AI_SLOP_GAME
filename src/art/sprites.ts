@@ -188,6 +188,9 @@ export const ITEMS: Record<string, string[]> = {
     '    b',
     '',
   ],
+  // Zbroja: na podłodze i, bez środka, jako okucie serca na pasku
+  armor: ['', '  JJ JJ', ' JIIIIIJ', ' IIJIIIi', ' iIIIIIi', '  iIIIi', '   iIi', '    i', ''],
+  armorHalf: ['', '  JJ bb', ' JIIbbbb', ' IIJIbbb', ' iIIIbbb', '  iIIbb', '   iIb', '    i', ''],
   // Artefakty
   fang: ['', ' ww', ' wwww', '  gwww', '   gwww', '    gwww', '     gww', '      gw', '       w', ''],
   ember: ['', '     y', '    yY', '   oYYy', '   oYYyo', '  RoYYoR', '  RRooRR', '   rRRr', ''],

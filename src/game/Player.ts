@@ -41,6 +41,8 @@ export class Player {
   /** Zebrane ładunki; pełny komplet to SPELLS[id].rooms. */
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
   keys = 0;
+  /** Zbroja w połówkach serc; przyjmuje ciosy przed zdrowiem. */
+  armor = 0;
   /** Tarcza dusz: ile sekund jeszcze czeka na cios. */
   wardT = 0;
   aim = 0;
@@ -49,7 +51,7 @@ export class Player {
   dodgeCooldown = 0;
   dead = false;
   /** Mnożniki z przedmiotów i ulepszeń; 1 = wartość bazowa. */
-  readonly mods = { meleeDamage: 1, meleeSpeed: 1, rangedDamage: 1, rangedSpeed: 1, spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, heartChance: 0 };
+  readonly mods = { meleeDamage: 1, meleeSpeed: 1, rangedDamage: 1, rangedSpeed: 1, spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0 };
 
   private vx = 0; private vy = 0;
   private kx = 0; private ky = 0;
@@ -432,9 +434,11 @@ export class Player {
       this.g.freeze(0.06);
       return true;
     }
-    this.hp = Math.max(0, this.hp - damage);
+    const soaked = Math.min(this.armor, damage), lost = damage - soaked;
+    this.armor -= soaked;
+    this.hp = Math.max(0, this.hp - lost);
     if (this.has('vengeance')) this.vengeanceT = ART.vengeanceTime;
-    this.g.stats.damage += damage;
+    this.g.stats.damage += lost;
     this.invulnerable = PLAYER.hurtInvulnerable;
     this.flashT = 0.12;
     const a = Math.atan2(this.y - fromY, this.x - fromX);
@@ -443,8 +447,8 @@ export class Player {
     this.charging = false;
     this.charge = 0;
     this.delayT = 0;
-    sfx.hurt();
-    this.g.fx.burst('blood', this.x, this.cy, 14);
+    if (soaked) { sfx.armor(); this.g.fx.burst('spark', this.x, this.cy, 14); }
+    if (lost) { sfx.hurt(); this.g.fx.burst('blood', this.x, this.cy, 14); }
     this.g.freeze(0.08);
     this.g.shake(0.007, 170);
     this.g.events.emit('player-hurt');

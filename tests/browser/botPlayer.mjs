@@ -82,10 +82,9 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
         const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)) && k.spot.kind !== 'weapon');
-        const heart = p.hp < p.maxHp && s.pickups.find((k) => k.spot.kind === 'heart');
-        const key = !measure && s.pickups.find((k) => k.spot.kind === 'key');
+        const loose = s.pickups.find((k) => (/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (k.spot.kind === 'key' || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp))));
         const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
-        const item = heart || key || (!measure && items[0]);
+        const item = loose || (!measure && items[0]);
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) s.interact();
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
         if (item && item === items[0] && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();

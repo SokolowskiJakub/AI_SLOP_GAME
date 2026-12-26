@@ -37,7 +37,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   boots: { icon: 'boot', max: 3, apply: (p) => { p.mods.moveSpeed += UP.boots; } },
   cape: { icon: 'cape', max: 3, apply: (p) => { p.mods.dodgeWait *= 1 - UP.cape; } },
   lantern: { icon: 'lantern', max: 3, apply: (p) => { p.mods.vision += UP.lantern; } },
-  clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.heartChance += UP.clover; } },
+  clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.dropChance += UP.clover; } },
   focus: { icon: 'spirits', max: 2, apply: (p) => { p.mods.freeCast += UP.focus; } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
 };

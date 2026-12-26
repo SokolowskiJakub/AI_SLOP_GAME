@@ -50,7 +50,7 @@ describe('generator lochu', () => {
       const { rooms } = generateDungeon(seed);
       const locked = rooms.flatMap((r) => r.props).filter((p) => p.kind === 'strongbox');
       expect(locked).toHaveLength(1);
-      expect(rooms.some((r) => r.bonus === 'key')).toBe(true);
+      expect(rooms.some((r) => r.hasKey)).toBe(true);
       boxes += rooms.flatMap((r) => r.props).filter((p) => p.kind === 'chest').length;
       for (const room of rooms) {
         const grid = new Grid(), used = new Set<string>();
