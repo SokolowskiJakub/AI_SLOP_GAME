@@ -1,7 +1,9 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 
 /** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
 const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects}/*.png', { eager: true, query: '?inline', import: 'default' });
+/** Pictures of the main menu in screen pixels; their texture keys start with "menu-". The icon is used by index.html. */
+const menu = import.meta.glob<string>(['../../assets/gfx/menu/*', '!**/icon.png'], { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 export const DENSITY = 2;
 /** Strips of animation frames, named f0, f1 and so on. The order of poses is in tools/cut_characters.py. */
@@ -16,18 +18,19 @@ const images = new Map<string, { img: HTMLImageElement; frames: number }>();
 
 /** Decodes the images before the game starts, so textures can be created synchronously later. */
 export async function loadImages(): Promise<void> {
-  await Promise.all(Object.entries(files).map(async ([path, src]) => {
+  await Promise.all(Object.entries({ ...files, ...menu }).map(async ([path, src]) => {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const [folder, file] = path.split('/').slice(-2);
-    images.set(file.replace('.png', ''), { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : FRAMES[folder] ?? 1) });
+    const [folder, file] = path.split('/').slice(-2), name = file.replace(/\.\w+$/, '');
+    images.set(folder === 'menu' ? `menu-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : FRAMES[folder] ?? 1) });
   }));
 }
 
 export function addImages(scene: Phaser.Scene): void {
   for (const [key, { img, frames }] of images) {
     const texture = scene.textures.addImage(key, img)!, w = img.width / frames;
+    if (key.startsWith('menu-')) texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (frames > 1) for (let i = 0; i < frames; i++) texture.add(`f${i}`, 0, i * w, 0, w, img.height);
   }
 }

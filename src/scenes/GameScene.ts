@@ -7,7 +7,7 @@ import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
+import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, IRON_ARTIFACT, IRON_COINS, IRON_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type ChestLoot, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
@@ -147,6 +147,7 @@ export class GameScene extends Phaser.Scene {
 
   /** hero: the weapon chosen on the selection screen. */
   create(data: { seed?: number; hero?: WeaponId }): void {
+    this.input.setDefaultCursor('crosshair');
     this.enemies = [];
     this.projectiles = [];
     this.pickups = [];
@@ -497,22 +498,37 @@ export class GameScene extends Phaser.Scene {
     if (spot.kind === 'strongbox') {
       if (!p.keys) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
       p.keys--;
-      this.props.open(spot);
+      const { x, y } = this.props.open(spot);
       sfx.chest();
-      this.offer('artifact');
+      if (Math.random() < IRON_ARTIFACT) return this.offer('artifact');
+      const first = this.chestLoot('key'), second = this.chestLoot('key', first);
+      this.spill(first, x - 20, y, true);
+      this.spill(second, x + 20, y, true);
+      this.events.emit('hint', T.chest.iron);
       return;
     }
     const { x, y } = this.props.open(spot);
     sfx.chest();
-    const loot = weighted(CHEST_LOOT, (k) =>
-      k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true);
-    if (loot === 'souls') this.spawnSouls(x, y, CHEST_SOULS);
+    const loot = this.chestLoot();
+    this.spill(loot, x, y);
+    this.events.emit('hint', T.chest[loot]);
+  }
+
+  /** What a chest holds: only things the hero can use right now, apart from the ones left out. */
+  private chestLoot(...without: ChestLoot[]): ChestLoot {
+    const p = this.player;
+    return weighted(CHEST_LOOT, (k) => !without.includes(k)
+      && (k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true));
+  }
+
+  private spill(loot: ChestLoot, x: number, y: number, rich = false): void {
+    const p = this.player, coins = rich ? IRON_COINS : CHEST_COINS;
+    if (loot === 'souls') this.spawnSouls(x, y, rich ? IRON_SOULS : CHEST_SOULS);
     else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
     else if (loot === 'bombs') { this.dropLoose('bomb', x - 9, y + 20); this.dropLoose('bomb', x + 9, y + 22); }
-    else if (loot === 'coins') for (let i = 0; i < CHEST_COINS; i++) this.dropLoot('coins', x + (i - 1) * 16, y + 20 + (i % 2) * 5, 0);
+    else if (loot === 'coins') for (let i = 0; i < coins; i++) this.dropLoot('coins', x + (i - (coins - 1) / 2) * 12, y + 20 + (i % 2) * 7, 0);
     else if (loot === 'charge') { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
-    else this.dropLoose(loot, x, y + 20);
-    this.events.emit('hint', T.chest[loot]);
+    else this.dropLoose(loot === 'armor' && rich ? 'twoArmors' : loot, x, y + 20);
   }
 
   /** Puts a few items on the floor to choose from, only ones the hero does not have yet. */

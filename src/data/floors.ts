@@ -17,9 +17,10 @@ export interface FloorDef {
   look: FloorLook;
   /** Fewest and most rooms with a fight; the entrance and the boss come on top of that. */
   rooms: [number, number];
-  /** Number of artifact and spell rooms; an iron chest comes on top of that. */
+  /** Number of artifact rooms; an iron chest comes on top of that. */
   artifacts: number;
-  spells: number;
+  /** Chance of a Grimoire, the room with spells. Certain on the first floor, so everybody has a spell to play with. */
+  grimoire: number;
   /** Enemies in the first rooms and further in; repeating a name raises its chance. */
   early: EnemyKind[];
   late: EnemyKind[];
@@ -40,17 +41,17 @@ export interface FloorDef {
 
 export const FLOORS: FloorDef[] = [
   {
-    boss: 'ringer', artifacts: 1, spells: 1, rooms: [5, 8], decay: 0, ruins: ['broken'], litter: [], budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
+    boss: 'ringer', artifacts: 1, grimoire: 1, rooms: [5, 8], decay: 0, ruins: ['broken'], litter: [], budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
     early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: ['skeleton', 'skeleton'],
     look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'], fog: '#28324a' },
   },
   {
-    boss: 'matron', artifacts: 1, spells: 1, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones'], budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
+    boss: 'matron', artifacts: 1, grimoire: 0.6, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones'], budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
     early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'skitter', 'weaver'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'skitter', 'host', 'host', 'weaver', 'weaver'], helpers: ['skitter', 'skitter', 'skitter'],
     look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'], fog: '#2c3d28' },
   },
   {
-    boss: 'sleeper', artifacts: 1, spells: 1, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'weeds', 'debris', 'debris', 'chains', 'shards', 'drowned'], budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
+    boss: 'sleeper', artifacts: 1, grimoire: 0.6, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'weeds', 'debris', 'debris', 'chains', 'shards', 'drowned'], budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
     early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism'], helpers: ['cultist', 'cultist'],
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
   },

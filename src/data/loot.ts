@@ -41,7 +41,12 @@ export const ORE_SOULS = 6;
 /** Loot sealed behind rocks. Never a key: progress must not depend on a bomb. */
 export const VAULT_LOOT: Partial<Record<Loose, number>> = { armor: 4, heart: 3, bomb: 2 };
 
-/** Contents of a wooden chest; weights. The iron chest always offers an artifact. */
+/** Contents of a wooden chest; weights. */
 export const CHEST_LOOT = { souls: 3, coins: 3, hearts: 3, armor: 2, bombs: 2, key: 2, charge: 2 };
+export type ChestLoot = keyof typeof CHEST_LOOT;
 export const CHEST_SOULS = 6;
 export const CHEST_COINS = 3;
+/** The iron chest seldom hides an artifact. Otherwise it holds two different things from the list above, and more of each. */
+export const IRON_ARTIFACT = 0.25;
+export const IRON_SOULS = 12;
+export const IRON_COINS = 5;

@@ -210,11 +210,11 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] 17 weapon transformations after bosses (table below)
   - [x] more rooms per floor, a random number that grows with depth
   - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
-  - [ ] weaker circling orbs: less damage and a longer way back after being sent, because now they can be spammed
+  - [x] weaker circling orbs: less damage and a longer way back after being sent, because they could be spammed
   - [x] more enemies for floors 2 and 3, three melee and three ranged
   - [x] bile of the spitter with animations of firing, flight, splash and bubbling
-  - [ ] **spell rooms:** renamed to Grimoire. Guaranteed on floor 1; floor 2 does not have to offer the second spell
-  - [ ] **iron chest:** artifacts from it much rarer, usually other things (hearts, armor, bombs, coins and so on)
+  - [x] **spell rooms:** renamed to Grimoire. Guaranteed on floor 1, a 60% chance on each lower floor
+  - [x] **iron chest:** an artifact only in a quarter of them, usually two other things (hearts, armor, bombs, coins, souls, spell charges)
   - [ ] **armory:** a new kind of room, one per floor, with a choice of one of two items
   - [ ] **new items for the armory;** some of the current ones may appear there too
   - [ ] **item pools:** separate lists for the boss reward, the Grimoire (spells), the armory and the iron chest, later also for the witch and the cleric. An item may belong to more than one pool. The strongest ones come after a boss and in the armory, but weaker ones have to be there too, because the game is going to be longer
@@ -225,7 +225,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
 - [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
-- [ ] **Stage 4, release:** main menu, icon, balance, remaining sounds
+- [ ] **Stage 4, release:** balance, remaining sounds
+  - [x] main menu, logo, icon and cover
 
 ### Weapon transformations (reward after a boss)
 

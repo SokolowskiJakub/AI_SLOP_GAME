@@ -24,7 +24,8 @@ try {
   await shot('title');
   // The language: English at first, L or a click changes it, and the choice survives a reload
   const lang = () => page.evaluate(() => `${document.documentElement.lang} ${document.title}`);
-  const titleReady = () => page.waitForFunction(() => window.__game?.scene?.getScene('title')?.children?.getByName('language-en') && window.__game.scene.isActive('title'), null, { timeout: 15000 });
+  const button = (name) => page.evaluate((n) => { const b = window.__game.scene.getScene('title').children.getByName(`menu-${n}`).getBounds(); return [b.centerX, b.centerY]; }, name);
+  const titleReady = () => page.waitForFunction(() => window.__game?.scene?.getScene('title')?.children?.getByName('menu-language') && window.__game.scene.isActive('title'), null, { timeout: 15000 });
   assert.equal(await lang(), 'en Slop & Sorcery', 'the game starts in English');
   await page.keyboard.press('l');
   assert.equal(await lang(), 'pl Slop i czary', 'L switches to Polish');
@@ -32,11 +33,21 @@ try {
   await titleReady();
   await wait(500);
   assert.equal(await lang(), 'pl Slop i czary', 'the language is remembered');
-  const spot = await page.evaluate(() => { const b = window.__game.scene.getScene('title').children.getByName('language-en').getBounds(); return [b.centerX, b.centerY]; });
-  await page.mouse.click(...spot);
+  await page.mouse.click(...await button('language'));
   await wait(500);
   assert.equal(await lang(), 'en Slop & Sorcery', 'a click switches to English');
   assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'choosing a language does not start the game');
+
+  // How to play: the keys choose it and open it, Esc closes it
+  const help = () => page.evaluate(() => !!window.__game.scene.getScene('title').children.getByName('help'));
+  await page.mouse.click(1500, 300); await wait(60);
+  assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'a click outside the buttons does nothing');
+  await page.mouse.move(...await button('play')); await wait(60);
+  await page.keyboard.press('s'); await page.keyboard.press('Enter'); await wait(100);
+  assert(await help(), 'S and Enter open the help');
+  await shot('help');
+  await page.keyboard.press('Escape'); await wait(60);
+  assert(!(await help()), 'Esc closes the help');
 
   // Volume: V opens the window, a click and the keys change a setting, and it survives a reload
   const levels = () => page.evaluate(() => JSON.parse(localStorage.getItem('slop-and-sorcery.volume') ?? '{}'));
@@ -59,7 +70,7 @@ try {
   await page.keyboard.press('v'); await wait(60);
 
   // The choice of the hero: pointing shows the details, a click starts the run
-  await page.mouse.click(960, 800);
+  await page.mouse.click(...await button('play'));
   const chosen = () => page.evaluate(() => window.__game.scene.getScene('heroes').chosen);
   const tile = (id) => page.evaluate((name) => { const b = window.__game.scene.getScene('heroes').children.getByName(`hero-${name}`).getBounds(); return [b.centerX, b.centerY]; }, id);
   await page.waitForFunction(() => window.__game.scene.isActive('heroes'), null, { timeout: 15000 });

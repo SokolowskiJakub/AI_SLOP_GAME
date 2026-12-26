@@ -111,8 +111,10 @@ const results = await page.evaluate(() => {
   const left = p.attackReady;
   step(0.5);
   const sent = lost(s.enemies[0]);
-  step(1.5);
-  check('a sent orb hurts once and comes back', near(sent, 9) && near(lost(s.enemies[0]), 9) && left < 0.7 && p.attackReady === 1, [sent, lost(s.enemies[0]), left, p.attackReady]);
+  step(1);
+  const back = p.attackReady;
+  step(1);
+  check('a sent orb hurts once and takes its time to come back', near(sent, 7) && near(lost(s.enemies[0]), 7) && back < 0.7 && left < 0.7 && p.attackReady === 1, [sent, lost(s.enemies[0]), left, p.attackReady]);
   for (const [weapon, count] of [['chakram', () => s.player.arm.discs.length], ['tome', () => s.player.arm.runes.length], ['orbs', () => s.player.arm.orbs.length]]) {
     p = setup({ weapon, relics: ['split'], dummies: [[300, 60]] });
     input.aimX = 170; attack(0.1);

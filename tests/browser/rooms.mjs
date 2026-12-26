@@ -74,10 +74,24 @@ const results = await page.evaluate(() => {
   const shut = !props[0].open;
   s.dropLoose('key', 104, 142); step(0.1);
   const got = p.keys;
-  s.interact(); step(0.1);
-  check('the iron chest wants a key and offers an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
+  // The offer itself needs real randomness: Phaser names the textures of its texts with it.
+  const random = Math.random;
+  s.offer = (kind) => { Math.random = random; delete s.offer; s.offer(kind); };
+  roll(0.01, () => s.interact()); step(0.1);
+  check('the iron chest wants a key and can hide an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
   s.enterRoom(s.room, null);
   check('an opened chest and its offer stay after coming back', s.props.chestNear(104, 130, 40) === null && s.pickups.length === 2, s.pickups.length);
+
+  chestRoom('strongbox'); s.room.cleared = true; p.keys = 40;
+  let gems = 0, plain = 0, poor = 0;
+  for (let i = 0; i < 40; i++) {
+    props[0].open = false; s.enterRoom(s.room, null); s.room.cleared = true; p.placeAt(104, 140);
+    s.interact();
+    if (s.pickups.some((k) => k.spot.kind === 'artifact')) gems++;
+    else { plain++; if (!s.pickups.length && !s.souls.length) poor++; }
+    s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = []; s.souls.forEach((q) => q.image.destroy()); s.souls = [];
+  }
+  check('usually the iron chest holds supplies', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
 
   p = furnish([]); s.room.hasKey = true; s.enemies = []; s.waves = []; step(0.1);
   check('the key room always gives the key', s.pickups.some((k) => k.spot.kind === 'key'), s.pickups.length);

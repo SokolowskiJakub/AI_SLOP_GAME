@@ -36,7 +36,7 @@ const tileOf = (x: number, y: number): number => Math.floor(y / TILE) * COLS + M
 
 describe('dungeon generator', () => {
   it('builds a valid, fully connected dungeon for 1000 seeds', () => {
-    const sizes = FLOORS.map(() => new Set<number>());
+    const sizes = FLOORS.map(() => new Set<number>()), grimoires = FLOORS.map(() => [0, 0]);
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
@@ -73,14 +73,20 @@ describe('dungeon generator', () => {
       for (const r of rooms) if (r.reward) expect(Object.keys(r.doors)).toHaveLength(1);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
       expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
-      // The first floor fills one slot, the second the other one, and further down a spell can be replaced.
-      expect(rewards('spell')).toHaveLength(1);
+      // Everybody finds a spell on the first floor; further down it takes some luck.
+      if (floor === 0) expect(rewards('spell')).toHaveLength(1);
+      else grimoires[floor][rewards('spell').length]++;
       expect(rooms.filter((r) => r.reward).every((r) => r.kind === 'fight')).toBe(true);
       expect(rooms[0].pickups).toEqual([]);
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
     // Every size from the range comes up
     FLOORS.forEach(({ rooms: [fewest, most] }, floor) => expect(sizes[floor].size).toBe(most - fewest + 1));
+    for (const [without, one, ...more] of grimoires.slice(1)) {
+      expect(one / (without + one)).toBeGreaterThan(0.45);
+      expect(one / (without + one)).toBeLessThan(0.75);
+      expect(more).toEqual([]);
+    }
   });
 
   it('furnishings do not block the way, the doors or each other, and only stashes are sealed', () => {

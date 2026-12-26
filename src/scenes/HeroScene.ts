@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { imageOf } from '../art/images';
 import { playMusic } from '../core/music';
 import { sfx, unlockAudio } from '../core/sfx';
 import { PLAYER } from '../data/balance';
@@ -7,7 +8,7 @@ import { SCHOOLS, schoolOf, WEAPON_IDS, type School, type WeaponId } from '../da
 import { T } from '../i18n';
 import { panel, setTrim, slot } from '../ui/frames';
 import { fitIcon } from '../ui/icons';
-import { FONT, FONT_TITLE, VIEW_W } from '../view';
+import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 
 const KEY = 'slop-and-sorcery.hero';
 const TILE = 156, GAP = 12, GROUP_GAP = 54, TILE_Y = 310;
@@ -27,8 +28,10 @@ export class HeroScene extends Phaser.Scene {
   create(): void {
     playMusic('menu');
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(300, 7, 5, 11);
+    this.input.setDefaultCursor(`url(${imageOf('menu-pointer').src}) 2 2, pointer`);
     this.card = null;
     this.tiles.clear();
+    this.add.image(VIEW_W / 2, VIEW_H / 2, 'menu-title').setAlpha(0.2);
     this.add.text(VIEW_W / 2, 92, T.heroes.title, { fontFamily: FONT_TITLE, fontSize: '110px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 6, '#7a1f2b', 0, true, true);
 
     const groups = Object.entries(SCHOOLS) as [School, readonly WeaponId[]][];
@@ -37,7 +40,7 @@ export class HeroScene extends Phaser.Scene {
       const width = ids.length * (TILE + GAP) - GAP;
       this.add.text(x + width / 2, 200, T.schools[school], { fontFamily: FONT, fontSize: '34px', color: COLOR[school] }).setOrigin(0.5);
       for (const id of ids) {
-        const cx = x + TILE / 2, tile = slot(this, cx, TILE_Y, TILE, 'stone').setName(`hero-${id}`).setInteractive({ useHandCursor: true });
+        const cx = x + TILE / 2, tile = slot(this, cx, TILE_Y, TILE, 'stone').setName(`hero-${id}`).setInteractive();
         this.add.image(cx, TILE_Y + 60, `hero-${id}`, 'f0').setOrigin(0.5, 1).setScale(2.8);
         fitIcon(this.add.image(cx + 46, TILE_Y + 44, 'px'), id, 60);
         tile.on('pointerover', () => this.show(id));

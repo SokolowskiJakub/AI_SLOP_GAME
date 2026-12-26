@@ -63,6 +63,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 
+**Main menu:** `tools/cut_menu.py` makes the background, both logos, the buttons, the cursor and the icon in `assets/gfx/menu/`, and the store cover in `docs/images/`. The texture keys start with `menu-`; the lights and eyes that move over the picture are listed at the top of `TitleScene.ts`.
+
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.

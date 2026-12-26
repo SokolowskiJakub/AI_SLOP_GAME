@@ -16,7 +16,7 @@ export const installArena = (page) => page.evaluate(() => {
     game.scene.start('game', { seed: 5, hero: weapon });
     step(0.1);
     const p = s.player, room = s.dungeon.rooms.find((r) => r.kind === 'fight' && r.depth === 1);
-    room.props = []; room.pits = []; room.mood = 'lit'; room.waves = [['skeleton']]; room.reward = null; room.hasKey = false;
+    room.props = []; room.pits = []; room.pickups = []; room.mood = 'lit'; room.waves = [['skeleton']]; room.reward = null; room.hasKey = false;
     s.enterRoom(room, null);
     step(1.3);
     Enemy = s.enemies[0].constructor;

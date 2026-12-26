@@ -208,9 +208,10 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   // Main rewards wait at dead ends, so leaving the main path pays off and nobody walks through them on the way.
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
-  if (ends.length < def.spells + def.artifacts) return null;
+  const spells = rng.chance(def.grimoire) ? 1 : 0;
+  if (ends.length < spells + def.artifacts) return null;
   // Spells are close to the start, so they can be enjoyed for longer.
-  for (const room of ends.splice(0, def.spells)) room.reward = 'spell';
+  for (const room of ends.splice(0, spells)) room.reward = 'spell';
   for (const room of ends.splice(-def.artifacts)) room.reward = 'artifact';
   const plain = fights.filter((r) => !r.reward).sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
   const strongbox = plain.shift()!;
