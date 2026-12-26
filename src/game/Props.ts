@@ -142,7 +142,7 @@ export class Props {
     const { delay, up, rest, damage, playerDamage } = SPIKES, hero = this.g.player;
     const on = (x: number, y: number) => Math.abs(x - p.x) < 9 && Math.abs(y - 2 - p.y) < 9;
     const walkers = this.g.enemies.filter((e) => !e.dead && on(e.x, e.y));
-    const heroOn = !hero.dead && !hero.dodging && on(hero.x, hero.y);
+    const heroOn = !hero.dead && !hero.dodging && !hero.has('ironBoots') && on(hero.x, hero.y);
     if (p.cycle === 0) {
       if (!heroOn && !walkers.length) return;
       sfx.warn('world');

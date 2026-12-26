@@ -35,7 +35,7 @@ export const judge = (s: Stat, change: number): number => (Math.abs(change) < 0.
 export function heroStats(p: Player): Stat[] {
   const m = p.mods, hero = HEROES[p.weapon];
   return [
-    { id: 'damage', icon: 'might', now: m.damage, start: 1 },
+    { id: 'damage', icon: 'might', now: m.damage * (1 + p.pride), start: 1 },
     { id: 'attackSpeed', icon: 'haste', now: p.pace, start: 1 },
     { id: 'reach', icon: 'reach', now: m.reach, start: 1 },
     { id: 'spellPower', icon: 'fireball', now: p.spellPower, start: p.spellPower - m.spellPower + 1 },
@@ -49,7 +49,7 @@ export function heroStats(p: Player): Stat[] {
 
 /** Damage range of one attack, with upgrades. */
 export function damageRange(p: Player): string {
-  const [low, high] = damageOf(WEAPONS[p.weapon]).map((d) => dec(d * p.mods.damage));
+  const [low, high] = damageOf(WEAPONS[p.weapon]).map((d) => dec(d * p.mods.damage * (1 + p.pride)));
   return low === high ? low : `${low} - ${high}`;
 }
 

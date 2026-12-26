@@ -101,6 +101,84 @@ const results = await page.evaluate(() => {
   p = setup([], []); p.takeUpgrade('lantern'); step(0.05);
   check('brighter lamp', near(p.visionRadius, 70 * 1.25), p.visionRadius);
 
+  // Artifacts of the armory, the iron chest and bosses
+  p = setup(['whetstone'], [[120, 134]]); attack(0.2);
+  check('Whetstone: 20% more', near(lost(s.enemies[0]), 12), lost(s.enemies[0]));
+
+  const pushed = (relics) => { p = setup(relics, [[130, 134]]); p.strike(s.enemies[0], 1, 0, 100, false); step(0.5); return s.enemies[0].x; };
+  const usualPush = pushed([]), farPush = pushed(['gauntlet']);
+  const heavies = []; const real = s.enemies[0].hurt.bind(s.enemies[0]);
+  s.enemies[0].hurt = (d, a, k, heavy, sly) => { heavies.push(heavy); return real(d, a, k, heavy, sly); };
+  for (let i = 0; i < 4; i++) p.strike(s.enemies[0], 1, 0, 0, false);
+  check('Titan Gauntlet throws further and stuns with every 4th hit', farPush - 130 > (usualPush - 130) * 1.5 && heavies.filter(Boolean).length === 1, [usualPush, farPush, heavies]);
+
+  const orb = (x, vx) => { s.shoot({ x, y: p.cy, vx, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 }); return s.projectiles.at(-1); };
+  const flown = (relics) => { p = setup(relics, []); input.my = -1; input.dodgePressed = true; step(0.03); input.my = 0; const o = orb(400, -100); step(0.5); return 400 - o.x; };
+  const plainShot = flown([]), slowed = flown(['hourglass']);
+  check('Cracked Hourglass slows shots after a dodge', Math.abs(plainShot - 50) < 3 && slowed < plainShot * 0.5, [plainShot, slowed]);
+
+  p = setup(['mirror'], [[200, 134]]); orb(125, -100); step(1.2);
+  const saved = p.hp, returned = lost(s.enemies[0]); orb(125, -100); step(0.5);
+  check('Mirror Shield returns one shot, then needs a rest', saved === p.maxHp && near(returned, 22) && p.hp === p.maxHp - 1, [saved, returned, p.hp]);
+
+  p = setup(['chainmail'], []); const plates = p.armor; p.roomCleared(); const afterOne = p.armor; p.roomCleared();
+  check('Old Chainmail: armor now and after every second fight', plates === 2 && afterOne === 2 && p.armor === 3, [plates, afterOne, p.armor]);
+
+  p = setup(['magnet'], []); p.hp = p.maxHp; s.dropLoose('gold', 200, 134); s.dropLoose('heart', 200, 120); step(1.4);
+  check('Lodestone pulls coins, but not hearts nobody needs', p.coins === 5 && s.pickups.length === 1 && s.pickups[0].spot.x > 190, [p.coins, s.pickups.length]);
+
+  p = setup(['belt'], [[120, 134]]); const packed = p.bombs; s.placeBomb(); step(1.6);
+  check("Sapper's Belt: 3 bombs that hurt more and never the hero", packed === 4 && p.hp === p.maxHp && near(lost(s.enemies[0]), 67.5), [packed, p.hp, lost(s.enemies[0])]);
+
+  p = setup(['keyring'], []); p.keys = 0; const box = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = [box]; s.props.build(s.room.props); s.room.cleared = true; p.placeAt(104, 140); s.interact(); step(0.1);
+  check("Warden's Keyring opens the iron chest without a key", box.open && p.keys === 0, box);
+
+  p = setup(['contract'], [[120, 134]]); attack(0.2);
+  check('Terms of Service: more damage, one heart fewer', near(lost(s.enemies[0]), 14.5) && p.maxHp === 8 && p.hp === 8, [lost(s.enemies[0]), p.maxHp]);
+
+  p = setup(['glass'], [[120, 134]]); attack(0.2); const cut = lost(s.enemies[0]); p.hurt(1, 0, 0);
+  check('Glass Blade cuts both ways', near(cut, 18) && p.hp === p.maxHp - 2, [cut, p.hp]);
+
+  p = setup(['crown'], [[120, 134, 1], [120, 150, 1], [124, 134]]);
+  p.strike(s.enemies[0], 5, 0, 0, false); p.strike(s.enemies[1], 5, 0, 0, false); p.strike(s.enemies[2], 100, 0, 0, false);
+  const proud = lost(s.enemies[2]); p.hurt(1, 0, 0);
+  check('Broken Crown grows with kills and falls with a hit', near(proud, 106) && p.pride === 0, [proud, p.pride]);
+
+  p = setup(['soulJar'], []); p.hp = 1; p.hurt(1, 0, 0); const back = [p.dead, p.hp, p.has('soulJar')]; step(2.2); p.hp = 1; p.hurt(1, 0, 0);
+  check('Spare Soul saves the hero once', back.join() === 'false,5,false' && p.dead && p.spent.has('soulJar'), [back, p.dead]);
+
+  p = setup(['candle'], [[130, 134], [200, 134]]); step(2.05);
+  check('Grave Candle burns only what is close', lost(s.enemies[0]) >= 12 && lost(s.enemies[0]) <= 15 && lost(s.enemies[1]) === 0, s.enemies.map(lost));
+
+  p = setup(['imp'], [[180, 134]]); step(8);
+  check('Helpful Imp shoots on its own', lost(s.enemies[0]) >= 16 && lost(s.enemies[0]) % 8 < 0.01, lost(s.enemies[0]));
+
+  const spiked = (relics) => { p = setup(relics, []); s.room.props = [{ kind: 'spikes', c: 6, r: 8 }]; s.props.build(s.room.props); p.placeAt(104, 140); step(1.2); return p.maxHp - p.hp; };
+  const pierced = spiked([]), safe = spiked(['ironBoots']); p.snare(1);
+  check('Iron Boots: no spikes, no webs', pierced === 1 && safe === 0 && p.snareT <= 0, [pierced, safe, p.snareT]);
+
+  p = setup(['dice'], []); s.offer('spell');
+  const pages = s.pickups.length; s.offerUpgrades('boss'); const cards = s.choice.length; s.choice = null;
+  check('Bone Dice: one more spell and one more card after a boss', pages === 3 && cards === 4 && s.artifacts('armory').length === 3, [pages, cards]);
+
+  p = setup(['hood'], [[120, 134], [130, 134]]); p.strike(s.enemies[0], s.enemies[0].hp - s.enemies[0].maxHp * 0.2, 0, 0, false); const weak = s.enemies[0].dead;
+  p.strike(s.enemies[1], s.enemies[1].hp - s.enemies[1].maxHp * 0.1, 0, 0, false);
+  check("Executioner's Hood finishes off the weak ones", !weak && s.enemies.some((e) => e.dead), s.enemies.map((e) => [e.hp, e.maxHp]));
+
+  p = setup(['icicle'], [[120, 134]]); for (let i = 0; i < 7; i++) p.strike(s.enemies[0], 0, 0, 0, false); const warm = s.enemies[0].frozenT > 0; p.strike(s.enemies[0], 0, 0, 0, false);
+  check('Frozen Shard freezes with every 8th hit', !warm && s.enemies[0].frozenT > 1, s.enemies[0].frozenT);
+
+  p = setup(['echo'], []); p.learn('storm', 0, 0); p.roomCleared();
+  check('Ring of Echoes charges twice', p.spellCharge[0] === 2, p.spellCharge[0]);
+
+  p = setup(['chalice'], []); const cup = [p.maxHp, p.hp]; s.dropLoose('heart', 104, 136); step(0.1);
+  check('Blood Chalice: a heart more, and spare hearts become armor', cup.join() === '12,12' && p.armor === 2 && !s.pickups.length, [cup, p.armor]);
+
+  // The boss gives a strong artifact among the boons
+  p = setup([], []); let gifts = 0; for (let i = 0; i < 20; i++) { s.offerUpgrades('boss'); gifts += s.choice.filter((id) => window.arena.isArtifact(id)).length; }
+  s.choice = ['crown', 'wrath']; s.pick(0);
+  check('one of three rewards after a boss is an artifact', gifts === 20 && p.has('crown') && !s.choice, gifts);
+
   // Statistics on the screen: what changed and whether it is for the better
   const hud = window.__game.scene.getScene('hud');
   const row = (id, dt = 16) => { hud.update(0, dt); const r = hud.stats.rows.find((q) => q.id === id); return `${r.value.text} ${r.change.text} ${r.value.style.color}`; };
@@ -116,7 +194,7 @@ const results = await page.evaluate(() => {
 
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);
-  s.room.reward = 'artifact'; p.xp = 11;
+  s.room.reward = 'spell'; p.xp = 11;
   p.strike(s.enemies[0], 5, 0, 0, false);
   step(3);
   check('a level-up waits for a choice and stops the world', p.level === 2 && s.choice?.length === 3, [p.level, s.choice]);
@@ -133,21 +211,21 @@ results.push(...await page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player;
   return [
     ['the 2 key picks a card', p.upgrades.size === 1 && !s.choice, [...p.upgrades]],
-    ['skarb: dwa artefakty do wyboru', s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, ''],
+    ['the Grimoire offers two spells', s.pickups.filter((k) => k.spot.kind === 'spell').length === 2, ''],
   ];
 }));
 if (shots) await page.screenshot({ path: `${shots}/treasure.png` });
 results.push(...await page.evaluate(async () => {
-  const s = window.__game.scene.getScene('game'), p = s.player, k = s.pickups.find((q) => q.spot.kind === 'artifact');
+  const s = window.__game.scene.getScene('game'), p = s.player, k = s.pickups.find((q) => q.spot.kind === 'spell');
   p.placeAt(k.spot.x, k.spot.y + 5);
   await new Promise((r) => setTimeout(r, 300));
-  return [['an artifact is not picked up on its own', p.artifacts.size === 0, p.artifacts.size]];
+  return [['an item is not picked up on its own', p.spells.every((id) => !id) && !p.artifacts.size, p.spells]];
 }));
 await page.keyboard.press('f', { delay: 60 });
 await page.waitForTimeout(200);
 results.push(...await page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player;
-  return [['F bierze jeden, a drugi znika', p.artifacts.size === 1 && !s.pickups.some((q) => q.spot.kind === 'artifact') && !s.room.pickups.some((q) => q.kind === 'artifact'), p.artifacts.size]];
+  return [['F takes one, and the other one disappears', p.spells.filter(Boolean).length === 1 && !s.pickups.some((q) => q.spot.kind === 'spell') && !s.room.pickups.some((q) => q.kind === 'spell'), p.spells]];
 }));
 await page.evaluate(() => { const p = window.__game.scene.getScene('game').player; ['fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath'].forEach((a) => p.takeArtifact(a)); });
 if (shots) await page.screenshot({ path: `${shots}/relics.png` });

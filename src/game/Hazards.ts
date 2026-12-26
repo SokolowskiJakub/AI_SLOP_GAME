@@ -130,7 +130,7 @@ export class Hazards {
         if (inside) p.hurt(z.damage, z.x, z.y);
         if (z.linger) z.puddle = this.g.add.image(z.x, z.y, 'bile-puddle', 'f0').setDepth(5).setAlpha(0).setFlipX(Math.random() < 0.5);
         if (z.color === BILE) this.g.leaveDecal({ x: z.x, y: z.y, kind: 'ichor', seed: Math.floor(Math.random() * 1e9) });
-      } else if (z.age > z.delay && inside && z.age < z.delay + z.linger - 0.3) p.hurt(z.damage, z.x, z.y);
+      } else if (z.age > z.delay && inside && z.age < z.delay + z.linger - 0.3 && !p.has('ironBoots')) p.hurt(z.damage, z.x, z.y);
     }
     this.zones = this.zones.filter((z) => {
       if (z.age < z.delay + z.linger) return true;

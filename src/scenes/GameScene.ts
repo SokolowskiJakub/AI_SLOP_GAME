@@ -5,15 +5,15 @@ import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/room
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
-import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
+import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, IRON_ARTIFACT, IRON_COINS, IRON_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type ChestLoot, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
-import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
-import { schoolOf, type WeaponId } from '../data/weapons';
+import { isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
+import type { WeaponId } from '../data/weapons';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
 import type { Foe } from '../game/Foe';
@@ -24,7 +24,7 @@ import { Ambience } from '../game/Ambience';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, isBossDoor, isItem, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { generateDungeon, isBossDoor, isItem, stockArmory, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 /** Centres of the door bars. */
@@ -65,6 +65,7 @@ interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Ph
 const TILT: Partial<Record<Loose | Reward, number>> = { key: 80, twoKeys: 80, silver: 40, gold: 40, goldBar: 30, bomb: 22, twoBombs: 16 };
 /** Height at which they float above their shadow. */
 const HOVER = { item: 10, loose: 7 };
+const floatOf = (s: PickupSpot): number => (isItem(s) ? HOVER.item + (s.lift ?? 0) : HOVER.loose);
 
 /** An item can be taken from this distance. */
 const REACH = 24;
@@ -98,7 +99,7 @@ export class GameScene extends Phaser.Scene {
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
   finished: 'dead' | 'won' | null = null;
   /** Upgrades waiting to be chosen; the world stands still while they are here. */
-  choice: UpgradeId[] | null = null;
+  choice: Card[] | null = null;
   choiceKind: 'level' | 'boss' = 'level';
 
   private seed = 0;
@@ -290,7 +291,11 @@ export class GameScene extends Phaser.Scene {
     this.hazards.clear();
 
     this.room = room;
-    if (!room.visited) { room.visited = true; this.stats.rooms++; }
+    if (!room.visited) {
+      room.visited = true;
+      this.stats.rooms++;
+      if (room.kind === 'armory') this.openArmory(room);
+    }
     this.grid = new Grid([]);
     for (const [c, r] of room.pits) this.grid.dig(c, r);
     this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
@@ -320,6 +325,14 @@ export class GameScene extends Phaser.Scene {
       else this.spawnWave();
     }
     if (room.kind === 'start') this.startHints();
+  }
+
+  /** Artifacts wait on their pedestals from the first moment; a hero who owns them all finds supplies. */
+  private openArmory(room: Room): void {
+    const ids = this.artifacts('armory');
+    if (ids.length) stockArmory(room, ids);
+    else room.pickups.push({ kind: 'heart', x: 228, y: 134 }, { kind: 'twoArmors', x: 252, y: 134 });
+    this.events.emit('hint', T.armoryHint);
   }
 
   /** The boss waits at the centre of the arena, or a bit further away when the hero enters from the top or bottom. */
@@ -433,7 +446,7 @@ export class GameScene extends Phaser.Scene {
 
   private clearRoom(): void {
     this.room.cleared = true;
-    this.player.chargeSpells();
+    this.player.roomCleared();
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
@@ -496,11 +509,12 @@ export class GameScene extends Phaser.Scene {
   private openChest(spot: PropSpot): void {
     const p = this.player;
     if (spot.kind === 'strongbox') {
-      if (!p.keys) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
-      p.keys--;
+      const free = p.has('keyring');
+      if (!p.keys && !free) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
+      if (!free) p.keys--;
       const { x, y } = this.props.open(spot);
       sfx.chest();
-      if (Math.random() < IRON_ARTIFACT) return this.offer('artifact');
+      if (Math.random() < IRON_ARTIFACT * (free ? ART.keyringLuck : 1)) return this.offer('artifact');
       const first = this.chestLoot('key'), second = this.chestLoot('key', first);
       this.spill(first, x - 20, y, true);
       this.spill(second, x + 20, y, true);
@@ -531,21 +545,28 @@ export class GameScene extends Phaser.Scene {
     else this.dropLoose(loot === 'armor' && rich ? 'twoArmors' : loot, x, y + 20);
   }
 
-  /** Puts a few items on the floor to choose from, only ones the hero does not have yet. */
+  /** Random artifacts from the given place that the hero can use and does not have yet. */
+  private artifacts(from: PoolId): ArtifactId[] {
+    return Phaser.Utils.Array.Shuffle(POOLS[from].filter((id) => canUse(id, this.player))).slice(0, CHOICES[from] + this.more);
+  }
+
+  /** Bone Dice add one more thing to every choice, apart from the iron chest, which offers a single one. */
+  private get more(): number { return this.player.has('dice') ? 1 : 0; }
+
+  /** Puts spells of the Grimoire or an artifact from the iron chest on the floor. */
   private offer(kind: Reward): void {
     const p = this.player;
-    const pool: ItemId[] = kind === 'artifact' ? ARTIFACT_IDS.filter((id) => !p.has(id) && (id !== 'split' || schoolOf(p.weapon) !== 'melee'))
-      : SPELL_IDS.filter((id) => !p.spells.includes(id));
-    if (!pool.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
-    const count = { artifact: ARTIFACT_CHOICES, spell: SPELL_CHOICES }[kind];
-    Phaser.Utils.Array.Shuffle(pool).slice(0, count).forEach((id, i) => {
-      const spot = { kind, id, offer: true, ...this.freeSpot(160 + i * 160, 134) };
+    const ids: ItemId[] = kind === 'artifact' ? this.artifacts('chest').slice(0, CHOICES.chest)
+      : Phaser.Utils.Array.Shuffle(SPELL_IDS.filter((id) => !p.spells.includes(id))).slice(0, SPELL_CHOICES + this.more);
+    if (!ids.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
+    ids.forEach((id, i) => {
+      const spot = { kind, id, offer: true, ...this.freeSpot(240 + (i - (ids.length - 1) / 2) * 160, 134) };
       this.room.pickups.push(spot);
       this.showPickup(spot);
       this.fx.burst('spark', spot.x, spot.y - 6, 14);
     });
     sfx.artifact();
-    this.events.emit('hint', T.chooseOne);
+    if (ids.length > 1) this.events.emit('hint', T.chooseOne);
   }
 
   private dropPickup(p: Pickup): void {
@@ -564,13 +585,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showPickup(spot: PickupSpot): void {
-    const image = this.add.image(spot.x, spot.y - HOVER[isItem(spot) ? 'item' : 'loose'], isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
+    const lift = isItem(spot) ? spot.lift ?? 0 : 0;
+    const image = this.add.image(spot.x, spot.y - floatOf(spot), isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
     // The turn depends only on the spot, so a thing lies the same way when the hero comes back.
     const turn = Math.abs(Math.sin(spot.x * 12.9898 + spot.y * 78.233) * 43758.5453) % 1;
     image.setFlipX((turn * 10) % 1 < 0.5).setAngle((turn * 2 - 1) * (TILT[spot.kind] ?? 12));
-    const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16));
-    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
+    const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16)).setVisible(!lift);
+    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6)) : undefined;
     this.pickups.push({ spot, image, shadow, label });
   }
 
@@ -595,6 +617,7 @@ export class GameScene extends Phaser.Scene {
   onEnemyKilled(e: Foe): void {
     this.spawnSouls(e.x, e.cy, e.body.xp);
     const p = this.player;
+    if (p.has('crown')) p.pride = Math.min(ART.crownMax, p.pride + ART.crownStep);
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
       sfx.pickup();
@@ -664,8 +687,9 @@ export class GameScene extends Phaser.Scene {
     this.fx.burst('ember', x, y, 30);
     this.shake(0.009, 220);
     this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
-    for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage, Math.atan2(e.cy - y, e.x - x), 260, true);
-    if (Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
+    const belt = blast === BOMB && this.player.has('belt');
+    for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage * (belt ? ART.beltBlast : 1), Math.atan2(e.cy - y, e.x - x), 260, true);
+    if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
     this.props.blast(x, y, blast.radius, true);
   }
 
@@ -752,12 +776,18 @@ export class GameScene extends Phaser.Scene {
   /** Cards to choose from: regular upgrades after a level-up or boss boons. */
   private offerUpgrades(kind: 'level' | 'boss'): void {
     const p = this.player;
-    const pool = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
+    const pool: Card[] = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
       !!UPGRADES[id].boss === (kind === 'boss') && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
     if (kind === 'boss') this.boonReady = false; else p.pendingLevels--;
     if (!pool.length) return;
     this.choiceKind = kind;
-    this.choice = Phaser.Utils.Array.Shuffle(pool).slice(0, 3);
+    const cards = Phaser.Utils.Array.Shuffle(pool);
+    if (kind === 'level') this.choice = cards.slice(0, 3);
+    else {
+      // Boons with a strong artifact among them
+      const won = this.artifacts('boss').slice(0, CHOICES.boss);
+      this.choice = Phaser.Utils.Array.Shuffle([...won, ...cards.slice(0, 3 + this.more - won.length)]);
+    }
   }
 
   /** A choice from the upgrade screen. */
@@ -766,7 +796,7 @@ export class GameScene extends Phaser.Scene {
     if (!id) return;
     this.choice = null;
     this.levelDelay = 0.35;
-    this.player.takeUpgrade(id);
+    if (isUpgrade(id)) this.player.takeUpgrade(id); else this.player.takeArtifact(id);
     sfx.choose();
     this.releaseInput();
   }
@@ -885,7 +915,8 @@ export class GameScene extends Phaser.Scene {
       this.flow.build(this.grid, this.player.x, this.player.y - 3);
     }
     this.updateSpawns(dt);
-    for (const e of this.enemies) if (!e.dead) e.update(dt);
+    const slow = this.player.slowT > 0;
+    for (const e of this.enemies) if (!e.dead) e.update(slow ? dt * (e === this.boss ? ART.hourglassBoss : ART.hourglassSlow) : dt);
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateProjectiles(dt);
@@ -896,7 +927,7 @@ export class GameScene extends Phaser.Scene {
     this.ambience.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
-    this.updatePickups();
+    this.updatePickups(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
       if (this.room.cleared && this.levelDelay <= 0 && !this.souls.length) {
@@ -923,9 +954,10 @@ export class GameScene extends Phaser.Scene {
       }
   }
 
-  private updateProjectiles(dt: number): void {
+  private updateProjectiles(time: number): void {
     for (const p of this.projectiles) {
       if (p.dead) continue;
+      const dt = !p.fromPlayer && this.player.slowT > 0 ? time * ART.hourglassSlow : time;
       p.life -= dt;
       if (p.homing) this.steer(p, p.homing * dt);
       const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 4));
@@ -938,6 +970,7 @@ export class GameScene extends Phaser.Scene {
           this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : 'violet', p.x, p.y, 6);
           if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) this.hitEnemies(p);
+        else if (Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 10 && this.player.mirrors()) this.reflect(p);
         else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y)) {
           p.dead = true;
           // A web holds the hero instead of pushing them away, and opens under their feet
@@ -957,6 +990,15 @@ export class GameScene extends Phaser.Scene {
     }
     for (const p of this.projectiles) if (p.dead) p.image.destroy();
     this.projectiles = this.projectiles.filter((p) => !p.dead);
+  }
+
+  /** Mirror Shield: the shot turns around and works for the hero. */
+  private reflect(p: Projectile): void {
+    Object.assign(p, { vx: -p.vx * 1.4, vy: -p.vy * 1.4, fromPlayer: true, damage: ART.mirrorDamage, knockback: 90, homing: 0, life: 2, look: p.look ?? 'shot-bolt' });
+    p.image.setTint(0xbfe8ff);
+    sfx.parry();
+    this.fx.burst('spark', p.x, p.y, 12);
+    this.freeze(0.04);
   }
 
   private hitEnemies(p: Projectile): void {
@@ -1011,18 +1053,34 @@ export class GameScene extends Phaser.Scene {
     return this.room.cleared ? this.props.chestNear(this.player.x, this.player.y - 3, CHEST_REACH) : null;
   }
 
-  private updatePickups(): void {
+  /** Lodestone: things fly to the hero, but not out of a sealed stash. */
+  private pull(p: Pickup, dt: number): void {
+    const { spot } = p, d = this.distanceTo(p);
+    if (d < 1 || !this.reachable(spot.x, spot.y)) return;
+    const step = Math.min(d, ART.magnetSpeed * dt);
+    spot.x += ((this.player.x - spot.x) / d) * step;
+    spot.y += ((this.player.y - spot.y) / d) * step;
+    p.image.setX(spot.x).setDepth(spot.y);
+    p.shadow.setPosition(spot.x, spot.y + 1);
+  }
+
+  private updatePickups(dt: number): void {
     if (this.finished) { this.prompt.setVisible(false); return; }
     const me = this.player;
     for (const p of [...this.pickups]) {
       const bob = Math.sin(this.clock * 3.5 + p.spot.x);
-      p.image.y = p.spot.y - HOVER[isItem(p.spot) ? 'item' : 'loose'] + bob * (p.label ? 2 : 1.2);
+      p.image.y = p.spot.y - floatOf(p.spot) + bob * (p.label ? 2 : 1.2);
       p.shadow.setAlpha(0.85 + bob * 0.15);
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
-      if (isItem(p.spot) || this.distanceTo(p) > 13) continue;
+      if (isItem(p.spot)) continue;
       const { heal, armor, keys, bombs, coins } = GAINS[p.spot.kind];
-      if ((heal && me.hp >= me.maxHp) || (armor && me.armor >= me.maxHp)) continue;
-      if (heal) { me.heal(heal); sfx.pickup(); }
+      // Blood Chalice turns hearts that would be left behind into armor.
+      const full = me.hp >= me.maxHp, brim = heal && full && me.has('chalice') && me.armor < me.maxHp;
+      if ((heal && full && !brim) || (armor && me.armor >= me.maxHp)) continue;
+      if (me.has('magnet')) this.pull(p, dt);
+      if (this.distanceTo(p) > 13) continue;
+      if (brim) { me.addArmor(heal); sfx.armorUp(); }
+      else if (heal) { me.heal(heal); sfx.pickup(); }
       else if (armor) { me.addArmor(armor); sfx.armorUp(); }
       else if (bombs) { me.bombs += bombs; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
       else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
@@ -1036,7 +1094,7 @@ export class GameScene extends Phaser.Scene {
       this.prompt.setPosition(x, y + 6).setText(kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
     } else if (chest)
       this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4)
-        .setText(chest.kind === 'chest' ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
+        .setText(chest.kind === 'chest' || me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
     else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
@@ -1086,7 +1144,7 @@ export class GameScene extends Phaser.Scene {
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
-    L.begin(t, MOODS[this.room.mood].fog);
+    L.begin(t, MOODS[this.room.mood].fog, MOODS[this.room.mood].gloom);
     // The hero's lamp trembles slightly.
     const flare = 0.95 + Math.sin(t * 13) * 0.03;
     L.lamp(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, this.player.y - 3, flare, this.props.blockers);
@@ -1099,7 +1157,7 @@ export class GameScene extends Phaser.Scene {
       L.add(torch.sprite.x, torch.sprite.y + 5, 'torch', flicker);
     }
     for (const p of this.projectiles) if (!isSolid(p)) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
-    for (const p of this.pickups) L.add(p.spot.x, p.spot.y - 6, 'small', 0.9);
+    for (const p of this.pickups) { const lift = isItem(p.spot) ? p.spot.lift ?? 0 : 0; L.add(p.spot.x, p.spot.y - 6 - lift, lift ? 'torch' : 'small', 0.9); }
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
     // An enemy in the dark gives itself away only when it winds up or is trapped in ice.

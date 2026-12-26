@@ -91,14 +91,20 @@ export abstract class Foe {
     if (this.statusT <= 0) {
       this.statusT += ART.statusTick;
       const burn = this.burnT > 0 ? ART.emberDamage : 0, poison = this.poisonT > 0 ? ART.bileDamage : 0;
-      this.hp -= burn + poison;
-      this.barT = 2.5;
-      this.g.fx.number(this.x, this.y - this.body.top, burn + poison, burn ? '#ff9a4a' : '#a6c062');
-      this.g.fx.burst(burn ? 'ember' : 'ichor', this.x, this.cy, 4);
-      if (this.hp <= 0) return this.die(Math.random() * 6.28);
+      this.drain(burn + poison, burn ? '#ff9a4a' : '#a6c062', burn ? 'ember' : 'ichor');
+      if (this.dead) return;
     }
     this.burnT -= dt;
     this.poisonT -= dt;
+  }
+
+  /** Damage without a blow: it neither pushes nor interrupts. */
+  drain(amount: number, color: string, gore: Burst): void {
+    this.hp -= amount;
+    this.barT = 2.5;
+    this.g.fx.number(this.x, this.y - this.body.top, amount, color);
+    this.g.fx.burst(gore, this.x, this.cy, 4);
+    if (this.hp <= 0) this.die(Math.random() * 6.28);
   }
 
   update(dt: number): void {

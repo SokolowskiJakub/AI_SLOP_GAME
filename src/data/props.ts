@@ -8,6 +8,8 @@ export type PropKind =
   | 'rock' | 'ore'
   | 'bones' | 'candles' | 'rubble' | 'spikes'
   | 'chest' | 'strongbox'
+  // The armory
+  | 'pedestal' | 'swords' | 'rack' | 'armorstand' | 'anvil' | 'forge'
   // The Nests
   | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms'
   // Under the Bell
@@ -52,6 +54,12 @@ export const PROPS: Record<PropKind, PropDef> = {
   spikes: { w: 1, solid: false },
   chest: { w: 1, solid: true },
   strongbox: { w: 1, solid: true },
+  pedestal: { w: 2, solid: true },
+  swords: { w: 1, solid: true, breaks: true },
+  rack: { w: 2, solid: true, tall: true },
+  armorstand: { w: 1, solid: true, tall: true },
+  anvil: { w: 2, solid: true },
+  forge: { w: 3, solid: true, tall: true, light: 'torch' },
   hive: { w: 2, solid: true, tall: true },
   stalk: { w: 1, solid: true, light: 'small', glow: 0x86d84a },
   cocoon: { w: 1, solid: true, breaks: true },
@@ -91,12 +99,14 @@ export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 
 };
 export type ThemeId = keyof typeof THEMES;
 
-/** Room light: how many torches burn, how far the hero sees and how dense the fog is. */
+/** Room light: how many torches burn, how far the hero sees, how dense the fog is and how dark it is away from any light. */
 export const MOODS = {
-  lit: { torches: 1, vision: 1, fog: 0.9 },
-  dark: { torches: 0, vision: 0.84, fog: 0.6 },
-  misty: { torches: 0.5, vision: 0.94, fog: 2.4 },
+  lit: { torches: 1, vision: 1, fog: 0.9, gloom: 1 },
+  dark: { torches: 0, vision: 0.84, fog: 0.6, gloom: 1 },
+  misty: { torches: 0.5, vision: 0.94, fog: 2.4, gloom: 1 },
   /** Boss arenas only: more visibility keeps the fight fair. */
-  arena: { torches: 1, vision: 1.6, fog: 0.5 },
+  arena: { torches: 1, vision: 1.6, fog: 0.5, gloom: 1 },
+  /** Peaceful rooms such as the armory: nothing hides here. */
+  calm: { torches: 1, vision: 1.6, fog: 0, gloom: 0.28 },
 };
 export type Mood = keyof typeof MOODS;

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/cover.jpg" alt="Slop &amp; Sorcery" width="720">
+</p>
+
 # Slop & Sorcery
 
 > Code, art and sound: AI. The human only had the idea.
@@ -6,8 +10,8 @@ A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath
 
 - three floors, each with its own boss
 - ten heroes, each with a weapon that plays differently, and six spells
-- artifacts, level-ups and boss boons that combine
-- barrels, powder kegs, bombs, stashes and chests in 30 hand-made rooms
+- 32 artifacts, level-ups and boss boons that combine
+- an armory on every floor, plus barrels, powder kegs, bombs, stashes and chests in dozens of hand-made rooms
 - English and Polish
 
 The game is in active development, so expect changes in every version.

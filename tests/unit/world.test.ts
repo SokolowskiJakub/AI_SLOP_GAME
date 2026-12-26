@@ -4,7 +4,8 @@ import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
 import { PROPS } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
-import { generateDungeon } from '../../src/world/dungeon';
+import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
+import { generateDungeon, stockArmory } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
@@ -40,7 +41,7 @@ describe('dungeon generator', () => {
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
-      expect(rooms).toHaveLength(fights + 2);
+      expect(rooms).toHaveLength(fights + 3);
       expect(fights >= fewest && fights <= most).toBe(true);
       sizes[floor].add(fights);
       // The map window has room for seven columns and five rows
@@ -72,7 +73,11 @@ describe('dungeon generator', () => {
       // Nobody walks through a special room on the way to another one
       for (const r of rooms) if (r.reward) expect(Object.keys(r.doors)).toHaveLength(1);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
-      expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
+      // One armory per floor: a peaceful dead end
+      const armories = rooms.filter((r) => r.kind === 'armory');
+      expect(armories).toHaveLength(1);
+      expect(Object.keys(armories[0].doors)).toHaveLength(1);
+      expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
       // Everybody finds a spell on the first floor; further down it takes some luck.
       if (floor === 0) expect(rewards('spell')).toHaveLength(1);
       else grimoires[floor][rewards('spell').length]++;
@@ -119,7 +124,29 @@ describe('dungeon generator', () => {
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
-    expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
+    // Pedestals come with the artifacts, when the hero walks into the armory
+    expect([...kinds, 'pedestal'].sort()).toEqual(Object.keys(PROPS).sort());
+  });
+
+  it('the armory shows one, two or three artifacts on pedestals within reach', () => {
+    for (let seed = 1; seed <= 30; seed++) for (const count of [1, 2, 3]) {
+      const room = generateDungeon(seed, seed % FLOORS.length).rooms.find((r) => r.kind === 'armory')!, grid = new Grid(), used = new Set<string>();
+      stockArmory(room, POOLS.armory.slice(0, count));
+      expect(room.pickups).toHaveLength(count);
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) {
+        expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+        used.add(`${p.c + i},${p.r}`);
+        grid.set(p.c + i, p.r, true);
+      }
+      expect(pockets(grid)).toEqual([]);
+      for (const item of room.pickups) expect(grid.boxHits(item.x, item.y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+    }
+  });
+
+  it('every artifact can be found somewhere, and no pool repeats one', () => {
+    expect([...new Set(Object.values(POOLS).flat())].sort()).toEqual([...ARTIFACT_IDS].sort());
+    for (const pool of Object.values(POOLS)) expect(new Set(pool).size).toBe(pool.length);
   });
 
   it('the lower floors have rooms and things found only there', () => {
@@ -276,10 +303,10 @@ describe('map', () => {
   });
 
   it('reveals the kind of reward, and after clearing what was left behind', () => {
-    const room = rooms.find((r) => r.reward === 'artifact')!;
+    const room = rooms.find((r) => r.reward === 'spell')!;
     room.visited = true;
     room.props = [{ kind: 'chest', c: 3, r: 3 }];
-    expect(cell(room.id)!.mark).toBe('artifact');
+    expect(cell(room.id)!.mark).toBe('spell');
     room.cleared = true;
     room.pickups = [{ kind: 'halfHeart', x: 0, y: 0 }, { kind: 'spell', id: 'storm', offer: false, x: 0, y: 0 }];
     expect(cell(room.id)).toMatchObject({ mark: null, left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'spell', icon: 'storm' }] });

@@ -1,11 +1,28 @@
+import type { Player } from '../game/Player';
+import { schoolOf } from './weapons';
+
 /** Artifacts: each appears once per run. Names and descriptions are in i18n, drawings use the same key. */
 export const ARTIFACT_IDS = [
   'fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath',
+  'whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'magnet', 'belt', 'keyring', 'contract', 'glass',
+  'crown', 'soulJar', 'candle', 'imp', 'ironBoots', 'dice', 'hood', 'icicle', 'echo', 'chalice',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
-/** How many are offered at once. The number of artifact rooms is in floors.ts. */
-export const ARTIFACT_CHOICES = 2;
+/**
+ * Where artifacts come from; one may be in several places. The strongest wait behind a boss and in the armory,
+ * the iron chest has the more modest ones. Spells of the Grimoire are in spells.ts.
+ */
+export const POOLS = {
+  armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
+    'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather'],
+  chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn'],
+  boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
+} as const satisfies Record<string, readonly ArtifactId[]>;
+export type PoolId = keyof typeof POOLS;
+
+/** How many artifacts each place offers; the hero takes one. After a boss it is one card among the boons. */
+export const CHOICES: Record<PoolId, number> = { armory: 2, chest: 1, boss: 1 };
 
 /** Numbers behind the effects. The descriptions in i18n use the same values. */
 export const ART = {
@@ -21,4 +38,41 @@ export const ART = {
   vengeanceTime: 4, vengeanceBonus: 0.6,
   featherTime: 1.5,
   breathHp: 2, breathSpeed: 0.4,
+  whetstone: 0.2,
+  gauntletThrow: 1.8, gauntletEvery: 4,
+  hourglassTime: 1.2, hourglassSlow: 0.35, hourglassBoss: 0.65,
+  mirrorEvery: 5, mirrorDamage: 22,
+  chainArmor: 2, chainEvery: 2,
+  magnetSpeed: 110, magnetLuck: 0.15,
+  beltBombs: 3, beltBlast: 1.5,
+  keyringLuck: 2,
+  contractDamage: 0.45, contractHp: 2,
+  glassDamage: 0.8, glassHurt: 1,
+  crownStep: 0.03, crownMax: 0.6,
+  candleDamage: 3, candleEvery: 0.5, candleRange: 44,
+  impEvery: 1.5, impDamage: 8, impRange: 150, impWrong: 0.15,
+  hoodShare: 0.15,
+  icicleEvery: 8, icicleTime: 1.2,
+  chaliceHp: 2,
 };
+
+/** What happens at the moment of taking; everything else works through Player.has. */
+export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
+  guard: (p) => { p.shield = true; },
+  whetstone: (p) => { p.mods.damage += ART.whetstone; },
+  chainmail: (p) => { p.addArmor(ART.chainArmor); },
+  magnet: (p) => { p.mods.dropChance += ART.magnetLuck; },
+  belt: (p) => { p.bombs += ART.beltBombs; },
+  contract: (p) => { p.mods.damage += ART.contractDamage; p.maxHp -= ART.contractHp; p.hp = Math.min(p.hp, p.maxHp); p.armor = Math.min(p.armor, p.maxHp); },
+  glass: (p) => { p.mods.damage += ART.glassDamage; },
+  chalice: (p) => { p.maxHp += ART.chaliceHp; p.heal(ART.chaliceHp); },
+};
+
+/** Whether the hero can still get this artifact and make use of it. */
+export function canUse(id: ArtifactId, p: Player): boolean {
+  if (p.has(id) || p.spent.has(id)) return false;
+  if (id === 'split') return schoolOf(p.weapon) !== 'melee';
+  if (id === 'echo') return p.spells.some((s) => s !== null);
+  if (id === 'contract') return p.maxHp > ART.contractHp * 2;
+  return true;
+}

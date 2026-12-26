@@ -63,7 +63,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const id = q.shift();
         // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
-        if (!rooms[id].cleared) { open.push(id); continue; }
+        if (!rooms[id].cleared || (!measure && rooms[id].kind === 'armory' && !rooms[id].visited)) { open.push(id); continue; }
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from)) { from[to] = [id, d]; q.push(to); }
       }
       let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0];

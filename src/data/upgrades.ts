@@ -1,4 +1,5 @@
 import type { Player } from '../game/Player';
+import type { ArtifactId } from './artifacts';
 import { schoolOf, type School } from './weapons';
 
 /** Upgrades offered on level-up. Names and descriptions are in i18n. */
@@ -18,6 +19,10 @@ export interface Upgrade {
   /** Boss reward only. */
   boss?: boolean;
 }
+
+/** A card to choose: an upgrade, a boss boon or an artifact won from a boss. */
+export type Card = UpgradeId | ArtifactId;
+export const isUpgrade = (id: Card): id is UpgradeId => id in UPGRADES;
 
 /** Experience needed to get from the given level to the next one. */
 export const xpToNext = (level: number): number => 12 + (level - 1) * 3;

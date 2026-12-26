@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
 import { HEROES } from '../data/heroes';
 import { T } from '../i18n';
-import { UPGRADES, type UpgradeId } from '../data/upgrades';
+import { isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
@@ -138,11 +138,11 @@ export class MapWindow {
 }
 
 /** Upgrade cards after a level-up or boss boons. */
-export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: UpgradeId[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
+export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: Card[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
   const boss = kind === 'boss';
   const root = backdrop(scene, boss ? T.boon : T.levelUp, boss ? '#e8655a' : GOLD, 250, boss ? 140 : 170);
   write(scene, root, VIEW_W / 2, 380, boss ? T.boonHint : T.levelUpHint, 34, DIM).setOrigin(0.5);
-  const w = 440, h = 480, gap = 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
+  const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   options.forEach((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
     const card = panel(scene, left, top, w, h, boss ? 'blood' : 'stone', boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
@@ -151,9 +151,10 @@ export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', option
     hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
     hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
     hit.on('pointerdown', () => choose(i));
-    const [name, about] = T.upgrades[id], { icon, max } = UPGRADES[id], have = taken.get(id) ?? 0;
+    const upgrade = isUpgrade(id), [name, about] = upgrade ? T.upgrades[id] : T.artifacts[id], { icon, max } = upgrade ? UPGRADES[id] : { icon: id, max: 1 }, have = upgrade ? taken.get(id) ?? 0 : 0;
     root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
+    if (!upgrade) write(scene, root, left + w - 34, top + 26, T.artifact, 28, '#5fe0c4').setOrigin(1, 0);
     write(scene, root, x, top + 262, name, 44, WHITE).setOrigin(0.5);
     write(scene, root, x, top + 296, about, 29, SOFT, { align: 'center', wordWrap: { width: w - 70 } }).setOrigin(0.5, 0);
     // Dots show how many times the upgrade was taken and how many times it still can be

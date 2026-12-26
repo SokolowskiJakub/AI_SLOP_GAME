@@ -94,12 +94,13 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
 - **Wooden chest:** opens after the fight without a key. It holds souls, hearts, armor, bombs, a key or a spell charge.
-- **Iron chest:** one per floor, needs a key and offers a choice of artifact. One key on the floor can always be found.
-- **Special rooms:** rooms with an artifact or a spell are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others two things from the usual loot, richer than after a fight. One key on the floor can always be found.
+- **Armory:** one per floor. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
+- **Special rooms:** the armory and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Loot after a fight
 
-Clearing a room drops one thing in about 60% of cases, and only about 1 drop in 17 comes with a second one. The clover upgrade raises the first chance. A room with an artifact, a spell or the key counts as having dropped something already. With one and a half hearts or less, armor included, a full heart always drops.
+Clearing a room drops one thing in about 60% of cases, and only about 1 drop in 17 comes with a second one. The clover upgrade raises the first chance. A room with a spell or the key counts as having dropped something already. With one and a half hearts or less, armor included, a full heart always drops.
 
 | Loot | Effect |
 |---|---|
@@ -158,22 +159,46 @@ Killed enemies release souls, which give experience. After a level-up, once the 
 
 ## Artifacts
 
-A treasure room offers one of two artifacts after the fight. Another choice like that waits in the iron chest.
+There are 32, and each appears at most once per run. They come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
-| Artifact | Effect |
-|---|---|
-| Ghoul Fang | every 10 kills heal half a heart |
-| Lamp Ash | the strongest hits of every weapon and attack spells set enemies on fire |
-| Bell Spark | every 5th hit strikes nearby enemies with lightning |
-| Thorn Cloak | dodging through enemies hurts them |
-| Triple String | two extra, weaker shots, runes or orbs; never offered to melee heroes |
-| Guardian Skull | the first hit in a room does no harm |
-| Cultist Eye | enemy eyes are visible from afar, and enemies hidden in the fog take more damage |
-| Bile Vial | every hit poisons |
-| Corpse Urn | an enemy that dies poisoned or burning explodes |
-| Vengeance Stone | more damage for a while after taking a hit |
-| Raven Feather | the first attack after a dodge deals double damage |
-| Last Breath | faster attacks with one heart or less |
+- **A, armory:** one out of two, on every floor
+- **C, iron chest:** a quarter of the chests hide one, the more modest kind
+- **B, boss:** one card with a strong artifact among the boons
+
+| Artifact | From | Effect |
+|---|---|---|
+| Ghoul Fang | C | every 10 kills heal half a heart |
+| Lamp Ash | A | the strongest hits of every weapon and attack spells set enemies on fire |
+| Bell Spark | A, B | every 5th hit strikes nearby enemies with lightning |
+| Thorn Cloak | C | dodging through enemies hurts them |
+| Triple String | A | two extra, weaker shots, runes or orbs; never offered to melee heroes |
+| Guardian Skull | A, B | the first hit in a room does no harm |
+| Cultist Eye | C | enemy eyes are visible from afar, and enemies hidden in the fog take more damage |
+| Bile Vial | C | every hit poisons |
+| Corpse Urn | A, C | an enemy that dies poisoned or burning explodes |
+| Vengeance Stone | A | more damage for a while after taking a hit |
+| Raven Feather | A | the first attack after a dodge deals double damage |
+| Last Breath | C | faster attacks with one heart or less |
+| Whetstone | A, C | 20% more weapon damage |
+| Titan Gauntlet | A | hits throw enemies much further, every 4th one stuns |
+| Cracked Hourglass | A, B | after a dodge enemies and their shots slow down for 1.2 s |
+| Mirror Shield | A, B | every 5 s throws one shot back at the enemies |
+| Old Chainmail | A | a piece of armor now and half a piece after every second fight |
+| Lodestone | C | useful things fly to the hero, and loot after a fight is more likely |
+| Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero |
+| Warden's Keyring | A | iron chests need no key and hide artifacts twice as often |
+| Terms of Service | A | 45% more weapon damage, one heart fewer |
+| Glass Blade | A, B | 80% more weapon damage, but every hit taken costs half a heart more |
+| Broken Crown | B | every kill adds 3% damage, up to 60%; one hit taken resets it |
+| Spare Soul | B | brings the hero back once, with half of the hearts |
+| Grave Candle | A | burns enemies standing close |
+| Helpful Imp | A, B | a companion that shoots at enemies and sometimes misses on purpose |
+| Iron Boots | C | spikes, webs and puddles do nothing |
+| Bone Dice | C | one more thing to choose from in armories, Grimoires and after bosses |
+| Executioner's Hood | A, B | enemies below 15% health die at once, bosses excluded |
+| Frozen Shard | A | every 8th hit freezes, and the frozen take double damage |
+| Ring of Echoes | A | every fight charges spells twice |
+| Blood Chalice | A, C | one more heart; hearts found at full health turn into armor |
 
 Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn Cloak with Raven Feather.
 
@@ -215,9 +240,10 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] bile of the spitter with animations of firing, flight, splash and bubbling
   - [x] **spell rooms:** renamed to Grimoire. Guaranteed on floor 1, a 60% chance on each lower floor
   - [x] **iron chest:** an artifact only in a quarter of them, usually two other things (hearts, armor, bombs, coins, souls, spell charges)
-  - [ ] **armory:** a new kind of room, one per floor, with a choice of one of two items
-  - [ ] **new items for the armory;** some of the current ones may appear there too
-  - [ ] **item pools:** separate lists for the boss reward, the Grimoire (spells), the armory and the iron chest, later also for the witch and the cleric. An item may belong to more than one pool. The strongest ones come after a boss and in the armory, but weaker ones have to be there too, because the game is going to be longer
+  - [x] **armory:** a new kind of room, one per floor, without a fight, with a choice of one of two items
+  - [x] **20 new artifacts,** most of them for the armory
+  - [x] **item pools:** separate lists for the boss reward, the armory and the iron chest; the Grimoire has the spells. An item may belong to more than one pool. The strongest ones come after a boss and in the armory
+  - [ ] pools for the witch and the cleric, together with their rooms
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in
   - [ ] **shop:** hearts, armor, keys and items for coins
@@ -225,6 +251,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
 - [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
+- [ ] **Next up: a better hero selection screen,** in the style of the new main menu
 - [ ] **Stage 4, release:** balance, remaining sounds
   - [x] main menu, logo, icon and cover
 

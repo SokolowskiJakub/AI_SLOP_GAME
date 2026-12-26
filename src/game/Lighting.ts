@@ -51,8 +51,8 @@ export class Lighting {
     this.resize('big', radius);
   }
 
-  /** mist: fog density in this room, 1 is normal. */
-  begin(time: number, mist = 1): void {
+  /** mist: fog density in this room, 1 is normal; gloom: how dark it is where no light reaches, 1 is black. */
+  begin(time: number, mist = 1, gloom = 1): void {
     const clear = mist > 1 ? CLEAR.thick : CLEAR.normal;
     if (clear !== this.clear) {
       this.clear = clear;
@@ -60,7 +60,8 @@ export class Lighting {
     }
     const c = this.tex.context, v = this.veil;
     c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = 1;
+    c.clearRect(0, 0, ROOM_W, ROOM_H);
+    c.globalAlpha = gloom;
     c.fillStyle = '#040409';
     c.fillRect(0, 0, ROOM_W, ROOM_H);
     c.globalCompositeOperation = 'destination-out';

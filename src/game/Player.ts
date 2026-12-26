@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
-import { ART, type ArtifactId } from '../data/artifacts';
+import { ART, ON_TAKE, type ArtifactId } from '../data/artifacts';
 import { ENEMIES, PLAYER, VISION } from '../data/balance';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
@@ -10,6 +10,7 @@ import { HEROES } from '../data/heroes';
 import { WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
+import { Imp } from './Imp';
 import { castSpell } from './spells';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
@@ -80,6 +81,19 @@ export class Player {
   private wasFree = [false, false];
   private swingPower = 1;
   private hitCount = 0;
+  /** Hits counted by Titan Gauntlet and Frozen Shard. */
+  private fistCount = 0; private chillCount = 0;
+  /** Artifacts that were used up, so they are not offered again. */
+  readonly spent = new Set<ArtifactId>();
+  /** Broken Crown: extra damage collected since the last hit taken. */
+  pride = 0;
+  /** Cracked Hourglass: seconds for which enemies stay slow. */
+  slowT = 0;
+  /** Mirror Shield: seconds until it is ready again. */
+  private mirrorT = 0;
+  private candleT = 0; private candleGlow: Phaser.GameObjects.Image | null = null;
+  private roomsCleared = 0;
+  private imp: Imp | null = null;
   /** Staff bolts since the last heavy one. */
   private bolts = 0;
   private vengeanceT = 0; private featherT = 0;
@@ -159,7 +173,7 @@ export class Player {
 
   takeArtifact(id: ArtifactId): void {
     this.artifacts.add(id);
-    if (id === 'guard') this.shield = true;
+    ON_TAKE[id]?.(this);
   }
 
   /** Raven Feather boosts one attack: the whole swing or the whole shot. */
@@ -172,12 +186,18 @@ export class Player {
 
   /** Every hit dealt by the hero goes through here, so this is where artifacts work. */
   strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy, sly = false): void {
-    let power = 1;
+    let power = 1 + this.pride;
     if (this.vengeanceT > 0) power += ART.vengeanceBonus;
     if (this.has('eye') && Math.hypot(e.x - this.x, e.cy - this.cy) > this.visionRadius) power += ART.eyeBonus;
     if (this.has('bile')) e.poison();
     if (this.has('ember') && ignites) e.ignite();
+    if (this.has('gauntlet')) {
+      knockback *= ART.gauntletThrow;
+      if (++this.fistCount % ART.gauntletEvery === 0) heavy = true;
+    }
     e.hurt(damage * power, angle, knockback, heavy, sly);
+    if (this.has('icicle') && !e.dead && ++this.chillCount % ART.icicleEvery === 0) { e.freeze(ART.icicleTime); this.g.fx.burst('crystal', e.x, e.cy, 10); }
+    if (this.has('hood') && !e.dead && e.vulnerable && e !== this.g.boss && e.hp < e.maxHp * ART.hoodShare) { sfx.crit(); e.drain(e.hp, '#ff6a5a', 'blood'); }
     if (this.has('spark') && ++this.hitCount % ART.sparkEvery === 0) this.g.chainSpark(e);
   }
 
@@ -188,6 +208,24 @@ export class Player {
     this.wasFree[slot] = false;
     this.spellCharge[slot] = charge;
     return old;
+  }
+
+  /** After every fight: charges for spells and what artifacts add to that. */
+  roomCleared(): void {
+    this.chargeSpells();
+    if (this.has('echo')) this.chargeSpells();
+    if (this.has('chainmail') && ++this.roomsCleared % ART.chainEvery === 0 && this.armor < this.maxHp) {
+      this.addArmor(1);
+      sfx.armorUp();
+      this.g.fx.burst('spark', this.x, this.cy, 14);
+    }
+  }
+
+  /** Mirror Shield throws a shot back, once in a while. */
+  mirrors(): boolean {
+    if (!this.has('mirror') || this.mirrorT > 0 || this.dodging || this.dead) return false;
+    this.mirrorT = ART.mirrorEvery;
+    return true;
   }
 
   /** A cleared room adds one charge to every spell. */
@@ -201,7 +239,7 @@ export class Player {
     if (ready) sfx.ready();
   }
 
-  snare(time: number): void { if (!this.dodging) this.snareT = Math.max(this.snareT, time); }
+  snare(time: number): void { if (!this.dodging && !this.has('ironBoots')) this.snareT = Math.max(this.snareT, time); }
 
   /** Caught by a web thrown straight at the hero. */
   tangle(time: number): void {
@@ -233,7 +271,9 @@ export class Player {
     this.featherT -= dt;
     this.wardT -= dt;
     this.snareT -= dt;
+    this.slowT -= dt;
     this.attackCooldown -= dt;
+    this.updateCharms(dt);
     this.cursor.x = input.aimX;
     this.cursor.y = input.aimY;
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
@@ -281,6 +321,19 @@ export class Player {
     this.draw(dt);
   }
 
+  /** Artifacts that act on their own. */
+  private updateCharms(dt: number): void {
+    if (this.has('mirror') && this.mirrorT > 0 && (this.mirrorT -= dt) <= 0) { sfx.ready(); this.g.fx.burst('spark', this.x, this.cy, 12); }
+    if (this.has('imp')) (this.imp ??= new Imp(this.g, this)).update(dt);
+    if (!this.has('candle')) return;
+    this.candleGlow ??= this.g.add.image(0, 0, 'glow').setTint(0x4fae6a).setBlendMode(Phaser.BlendModes.ADD).setDepth(5).setScale((ART.candleRange * 2) / 96);
+    this.candleGlow.setPosition(this.x, this.y - 2).setAlpha(0.3 + Math.sin(this.anim * 2) * 0.05);
+    this.candleT -= dt;
+    if (this.candleT > 0) return;
+    this.candleT = ART.candleEvery;
+    for (const e of this.g.enemiesNear(this.x, this.cy, ART.candleRange)) if (!e.dead && e.vulnerable) e.drain(ART.candleDamage, '#8fe0a0', 'soul');
+  }
+
   private attack(dt: number, input: PlayerInput, w: Weapon): void {
     switch (w.kind) {
       case 'melee': return this.updateMelee(dt, input, w);
@@ -325,6 +378,7 @@ export class Player {
     this.snareT = 0;
     this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.mods.dodgeWait;
     this.thornsHits.clear();
+    if (this.has('hourglass')) { this.slowT = ART.hourglassTime; this.g.fx.nova(this.x, this.cy, 60, 0x5fe0c4); }
     this.dodgeBuffer = 0;
     this.cancelAttack();
     this.kx = this.ky = 0;
@@ -505,6 +559,8 @@ export class Player {
       this.g.freeze(0.06);
       return true;
     }
+    if (this.has('glass')) damage += ART.glassHurt;
+    this.pride = 0;
     const soaked = Math.min(this.armor, damage), lost = damage - soaked;
     this.armor -= soaked;
     this.hp = Math.max(0, this.hp - lost);
@@ -523,7 +579,7 @@ export class Player {
     this.g.freeze(0.08);
     this.g.shake(0.007, 170);
     this.g.events.emit('player-hurt');
-    if (this.hp === 0) this.die();
+    if (this.hp === 0 && !this.wakeAgain()) this.die();
     return true;
   }
 
@@ -534,8 +590,25 @@ export class Player {
     for (const e of this.g.enemiesNear(this.x, this.cy, w.radius)) this.strike(e, w.damage * this.spellPower, Math.atan2(e.cy - this.cy, e.x - this.x), w.knockback, true);
   }
 
+  /** The Spare Soul saves the hero once and is gone. */
+  private wakeAgain(): boolean {
+    if (!this.has('soulJar')) return false;
+    this.artifacts.delete('soulJar');
+    this.spent.add('soulJar');
+    this.hp = Math.ceil(this.maxHp / 2);
+    this.invulnerable = 2;
+    sfx.levelup();
+    this.g.fx.nova(this.x, this.cy, 90, 0x5fe0c4);
+    this.g.fx.burst('soul', this.x, this.cy, 40);
+    for (const e of this.g.enemiesNear(this.x, this.cy, 90)) e.hurt(1, Math.atan2(e.cy - this.cy, e.x - this.x), 320, true);
+    this.g.events.emit('hint', T.hints.soulJar);
+    return true;
+  }
+
   private die(): void {
     this.dead = true;
+    this.imp?.destroy();
+    this.candleGlow?.setVisible(false);
     this.held.setVisible(false);
     this.nocked.setVisible(false);
     this.arm?.clear();

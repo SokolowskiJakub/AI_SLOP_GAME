@@ -129,7 +129,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     kb.on('keydown-ENTER', () => this.restart());
     kb.on('keydown-H', () => this.changeHero());
-    ['ONE', 'TWO', 'THREE'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
+    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
     const blur = () => { if (!this.panel) this.togglePause(); };
     this.game.events.on(Phaser.Core.Events.BLUR, blur);

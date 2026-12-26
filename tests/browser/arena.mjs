@@ -35,7 +35,7 @@ export const installArena = (page) => page.evaluate(() => {
   };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
-  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, near: (a, b) => Math.abs(a - b) < 0.6 };
+  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, isArtifact: (id) => s.textures.exists(id) && !['wrath', 'frenzy', 'gale', 'archmage', 'wellspring', 'plunder', 'bulwark', 'bellHeart'].includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */

@@ -88,9 +88,13 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`.
 
 **New artifact:**
-1. an identifier and numbers in `artifacts.ts`, a name and description in `src/i18n/`, a drawing with the same key
-2. the effect: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`
-3. a check in `tests/browser/relics.mjs`
+1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`; heroes who cannot use it are left out in `canUse`
+2. a name and description in `src/i18n/`, using the numbers from `ART`
+3. a drawing `assets/gfx/items/<id>.png`; the last twenty come from one sheet cut by `tools/cut_armory.py`
+4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`
+5. a check in `tests/browser/relics.mjs` and a row in the table in [game-design.md](game-design.md)
+
+**Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
 **New upgrade:** an entry in `UPGRADES` (`upgrades.ts`) and a name and description in `src/i18n/`.
 

@@ -9,7 +9,8 @@ import type { SpellId } from '../data/spells';
 import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
 import { expand, FLOOR_PLANS, flipX, flipY, OWN_PLANS, type RoomPlan } from './rooms';
 
-export type RoomKind = 'start' | 'fight' | 'final';
+/** The armory is peaceful: no enemies, only artifacts to choose from. */
+export type RoomKind = 'start' | 'fight' | 'armory' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'spell';
@@ -27,7 +28,7 @@ export interface PropSpot {
 export type PickupSpot =
   | { kind: Loose; x: number; y: number }
   /** offer: taking one item removes the others from the same offer. */
-  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Charges of a dropped spell. */ charge?: number };
+  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Charges of a dropped spell. */ charge?: number; /** Lies this high on a pedestal. */ lift?: number };
 
 export type ItemSpot = Extract<PickupSpot, { id: ItemId }>;
 export const isItem = (spot: PickupSpot): spot is ItemSpot => 'id' in spot;
@@ -134,6 +135,24 @@ const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
   sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
 };
 
+/** Furniture of the armory. The places in front of all four doors and the middle, where the pedestals stand, stay free. */
+const ARMORY: [PropKind, readonly [number, number][]][] = [
+  ['forge', [[2, 3]]], ['anvil', [[6, 4]]], ['rack', [[9, 2], [19, 2]]], ['armorstand', [[12, 2], [17, 2], [25, 2]]], ['swords', [[23, 3], [27, 3], [2, 12], [27, 12]]],
+  ['crate', [[3, 12], [26, 12]]], ['brazier', [[8, 11], [21, 11]]],
+];
+/** Left tiles of the pedestals for two artifacts and for three; they stand in this row. */
+const PEDESTALS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
+const PEDESTAL_ROW = 8;
+
+/** Puts artifacts on pedestals in the armory. */
+export function stockArmory(room: Room, ids: ArtifactId[]): void {
+  ids.forEach((id, i) => {
+    const c = PEDESTALS[ids.length][i];
+    room.props.push({ kind: 'pedestal', c, r: PEDESTAL_ROW });
+    room.pickups.push({ kind: 'artifact', id, offer: true, x: (c + 1) * TILE, y: (PEDESTAL_ROW + 1) * TILE + 6, lift: 20 });
+  });
+}
+
 /** How many rooms of a floor may come from its own plans. */
 const OWN_ROOMS = 4;
 
@@ -209,10 +228,16 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
   const spells = rng.chance(def.grimoire) ? 1 : 0;
-  if (ends.length < spells + def.artifacts) return null;
+  if (ends.length < spells + 1) return null;
   // Spells are close to the start, so they can be enjoyed for longer.
   for (const room of ends.splice(0, spells)) room.reward = 'spell';
-  for (const room of ends.splice(-def.artifacts)) room.reward = 'artifact';
+  const armory = ends.pop()!;
+  armory.kind = 'armory';
+  armory.cleared = true;
+  armory.theme = 'store';
+  armory.mood = 'calm';
+  armory.props = ARMORY.flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r })));
+  fights.splice(fights.indexOf(armory), 1);
   const plain = fights.filter((r) => !r.reward).sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
   const strongbox = plain.shift()!;
   plain.sort((a, b) => a.depth - b.depth);
@@ -236,7 +261,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
 
 /** avoid: names of plans already used on higher floors. */
 export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = []): Dungeon {
-  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 2;
+  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 3;
   for (;;) {
     const d = tryGenerate(rng, seed, floor, count, avoid);
     if (d) return d;

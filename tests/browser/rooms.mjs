@@ -78,9 +78,20 @@ const results = await page.evaluate(() => {
   const random = Math.random;
   s.offer = (kind) => { Math.random = random; delete s.offer; s.offer(kind); };
   roll(0.01, () => s.interact()); step(0.1);
-  check('the iron chest wants a key and can hide an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
+  check('the iron chest wants a key and can hide an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 1, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
   s.enterRoom(s.room, null);
-  check('an opened chest and its offer stay after coming back', s.props.chestNear(104, 130, 40) === null && s.pickups.length === 2, s.pickups.length);
+  check('an opened chest and its offer stay after coming back', s.props.chestNear(104, 130, 40) === null && s.pickups.length === 1, s.pickups.length);
+
+  // The armory: no fight, two artifacts on pedestals, and only one of them can be taken
+  p = furnish([]);
+  const armory = s.dungeon.rooms.find((r) => r.kind === 'armory'), dir = Object.keys(armory.doors)[0];
+  s.enterRoom(armory, dir); step(0.5);
+  const goods = s.pickups.map((k) => k.spot);
+  check('the armory shows two artifacts and has no enemies', goods.length === 2 && goods.every((g) => g.kind === 'artifact' && g.lift) && !s.enemies.length && !s.pending.length && s.room.cleared && s.room.mood === 'calm', goods);
+  p.placeAt(goods[0].x, goods[0].y + 4); s.interact(); step(0.1);
+  check('one artifact taken, the other one is gone', p.artifacts.size === 1 && p.has(goods[0].id) && !s.pickups.length, [...p.artifacts]);
+  s.enterRoom(s.dungeon.rooms[armory.doors[dir]], null); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.enterRoom(armory, dir); step(0.1);
+  check('the armory does not fill up again', !s.pickups.length && armory.props.filter((q) => q.kind === 'pedestal').length === 2, s.pickups.length);
 
   chestRoom('strongbox'); s.room.cleared = true; p.keys = 40;
   let gems = 0, plain = 0, poor = 0;
@@ -117,7 +128,7 @@ const results = await page.evaluate(() => {
   }
   check('every kind of loot drops after a fight, and sometimes nothing', Object.keys(seen).length === 9 && seen.nothing > 180 && seen.nothing < 300, seen);
   check('two things at once are rare', pairs > 3 && pairs < 45, pairs);
-  s.room.reward = 'artifact';
+  s.room.reward = 'spell';
   let extra = 0;
   for (let i = 0; i < 200; i++) if (clear().length) extra++;
   s.room.reward = null;
@@ -199,7 +210,7 @@ const results = await page.evaluate(() => {
   check('Shadow Step does not jump into a stash', !(p.x > 224 && p.x < 256 && p.y > 128 && p.y < 146), [p.x, p.y]);
   s.pickups = []; s.room.pickups = []; s.dropLoose('key', 240, 139);
   check('loot does not drop behind rocks', s.reachable(s.pickups[0].spot.x, s.pickups[0].spot.y), s.pickups[0].spot);
-  s.offer('artifact');
+  s.offer('spell');
   const offers = s.pickups.filter((k) => k.spot.offer);
   check('rewards are within reach too', offers.length === 2 && offers.every((k) => s.reachable(k.spot.x, k.spot.y)), offers.map((k) => k.spot));
   s.mineBlast(240, 132, { radius: 46, damage: 0, playerDamage: 0 }); step(0.3);
