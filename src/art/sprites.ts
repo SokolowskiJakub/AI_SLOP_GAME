@@ -129,6 +129,8 @@ export const ITEMS: Record<string, string[]> = {
   ward: ['', ' TTTTTTTT', ' TttttttT', ' TtTTTTtT', ' TtTttTtT', ' TtTTTTtT', '  TttttT', '   TttT', '    TT', ''],
   blink: ['', '  v   VV', ' v   VWWV', '  v  VWWV', ' v  VVVVVV', '  v VVVVVV', ' v   VVVV', '  v  V  V', ' v   V  V', ''],
   spirits: ['', '    TTT', '   TwwwT', '  TwkwkwT', '  TwwwwwT', '  TwwkwwT', '  TwwwwwT', '  TwTwTwT', '  T T T T', ''],
+  'torch-out': ['', '   n', '  nNn', '  nNn', '   nN', '   n', ''],
+  key: ['', '  yyy', ' yY yy', ' y   y', ' yy yy', '  yyy', '   y', '   y', '   yy', '   y', '   yyy', ''],
   bow: [
     '',
     ' gNN',

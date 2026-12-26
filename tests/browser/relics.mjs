@@ -100,7 +100,7 @@ const results = await page.evaluate(() => {
   const wait = (prep) => { p = setup([], []); prep?.(p); input.dodgePressed = true; step(0.02); return p.dodgeCooldown; };
   check('krótszy płaszcz', wait((q) => q.takeUpgrade('cape')) < wait() - 0.15);
   p = setup([], []); p.takeUpgrade('lantern'); step(0.05);
-  check('jaśniejsza lampa', near(p.visionRadius, 88 * 1.18), p.visionRadius);
+  check('jaśniejsza lampa', near(p.visionRadius, 82 * 1.18), p.visionRadius);
 
   // Pełna droga: zabicie, dusze, awans po oczyszczeniu komnaty, artefakt ze skarbu
   p = setup([], [[130, 134, 1]]);

@@ -245,7 +245,9 @@ export class Enemy {
         if (this.t <= 0) { this.struck = false; this.enter('strike', c.chargeTime); sfx.heavy(); }
         break;
       case 'strike': {
-        const wall = this.walk(dt, this.dir, c.chargeSpeed);
+        let wall = this.walk(dt, this.dir, c.chargeSpeed);
+        // Beczki i skrzynki nie zatrzymują szarży, tylko pękają.
+        if (wall && this.g.props.smashAt(this.x + Math.cos(this.dir) * 10, this.y - 3 + Math.sin(this.dir) * 8, 5)) wall = false;
         this.g.fx.burst('dust', this.x, this.y, 1);
         if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
         if (wall) {

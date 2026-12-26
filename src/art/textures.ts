@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { Rng } from '../core/rng';
+import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
+import { addImages } from './images';
+import { createPropTextures } from './props';
 import { CULTIST, GHOUL, HERO, ITEMS, SKELETON, TORCH, type CharacterArt } from './sprites';
-
-type Ctx = CanvasRenderingContext2D;
 
 /** Rysuje jedną klatkę z konturem do kontekstu. */
 function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true): void {
@@ -22,25 +23,6 @@ function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true
       } else continue;
       ctx.fillRect(ox + x, y, 1, 1);
     }
-}
-
-function make(scene: Phaser.Scene, key: string, w: number, h: number, draw: (ctx: Ctx) => void): Phaser.Textures.CanvasTexture {
-  const tex = scene.textures.createCanvas(key, w, h)!;
-  draw(tex.context);
-  tex.refresh();
-  return tex;
-}
-
-function sheet(scene: Phaser.Scene, key: string, w: number, h: number, count: number, draw: (ctx: Ctx, i: number) => void): void {
-  const tex = make(scene, key, w * count, h, (ctx) => {
-    for (let i = 0; i < count; i++) {
-      ctx.save();
-      ctx.translate(i * w, 0);
-      draw(ctx, i);
-      ctx.restore();
-    }
-  });
-  for (let i = 0; i < count; i++) tex.add(`f${i}`, 0, i * w, 0, w, h);
 }
 
 /** Klatki: f0 stanie, f1 oddech, f2-f5 chód. */
@@ -110,20 +92,6 @@ function slash(scene: Phaser.Scene, key: string, halfArc: number): void {
 }
 
 function props(scene: Phaser.Scene): void {
-  // Kamienny filar: góra i lico
-  make(scene, 'pillar', 16, 27, (ctx) => {
-    ctx.fillStyle = OUTLINE; ctx.fillRect(0, 0, 16, 27);
-    ctx.fillStyle = '#6d6278'; ctx.fillRect(1, 1, 14, 10);
-    ctx.fillStyle = '#857a90'; ctx.fillRect(1, 1, 14, 1); ctx.fillRect(1, 1, 1, 10);
-    ctx.fillStyle = '#5a5066'; ctx.fillRect(3, 4, 10, 5);
-    ctx.fillStyle = '#4b4257'; ctx.fillRect(1, 12, 14, 14);
-    ctx.fillStyle = '#5d536a'; ctx.fillRect(1, 12, 14, 2);
-    ctx.fillStyle = '#332b3e';
-    ctx.fillRect(1, 18, 14, 1); ctx.fillRect(1, 23, 14, 1);
-    ctx.fillRect(6, 14, 1, 4); ctx.fillRect(10, 19, 1, 4); ctx.fillRect(4, 24, 1, 2);
-    ctx.fillStyle = '#5f8449'; ctx.fillRect(2, 22, 2, 1); ctx.fillRect(1, 24, 3, 1); ctx.fillRect(12, 10, 2, 1);
-  });
-
   // Kraty w drzwiach
   const bars = (ctx: Ctx, w: number, h: number) => {
     for (let x = 2; x < w; x += 5) {
@@ -232,15 +200,17 @@ function fog(scene: Phaser.Scene): void {
 }
 
 export function createTextures(scene: Phaser.Scene): void {
+  addImages(scene);
   character(scene, 'hero', HERO);
   character(scene, 'skeleton', SKELETON);
   character(scene, 'cultist', CULTIST);
   character(scene, 'ghoul', GHOUL);
-  for (const [key, rows] of Object.entries(ITEMS)) item(scene, key, rows);
+  for (const [key, rows] of Object.entries(ITEMS)) if (!scene.textures.exists(key)) item(scene, key, rows);
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene, 'slash', 1.15);
   slash(scene, 'slash-wide', 1.85);
   slash(scene, 'slash-small', 0.95);
   props(scene);
+  createPropTextures(scene);
   fog(scene);
 }

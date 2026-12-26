@@ -52,6 +52,11 @@ const SOUNDS = {
   blink: { volume: 0.6, vary: 0.05, fallback: 'dodge' },
   spirits: { volume: 0.55, fallback: 'orb' },
   ready: { volume: 0.25, fallback: 'soul' },
+  smash: { volume: 0.55, vary: 0.1, fallback: 'thud' },
+  spikes: { volume: 0.5, vary: 0.06, fallback: 'parry' },
+  chest: { volume: 0.65, fallback: 'gate' },
+  locked: { volume: 0.5, fallback: 'block' },
+  key: { volume: 0.55, fallback: 'pickup' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

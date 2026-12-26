@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, type ArtifactId } from '../data/artifacts';
 import { PLAYER, VISION } from '../data/balance';
+import { MOODS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
 import { T } from '../data/texts';
@@ -39,6 +40,7 @@ export class Player {
   readonly spells: (SpellId | null)[] = new Array(SPELL_SLOTS).fill(null);
   /** Zebrane ładunki; pełny komplet to SPELLS[id].rooms. */
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
+  keys = 0;
   /** Tarcza dusz: ile sekund jeszcze czeka na cios. */
   wardT = 0;
   aim = 0;
@@ -91,7 +93,7 @@ export class Player {
   /** Moc zaklęć: ulepszenia i kostur trzymany w dłoni. */
   get spellPower(): number { return this.mods.spellPower + (this.weapon === 'staff' ? WEAPONS.staff.spellPower : 0); }
   get dodgeReady(): number { return Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
-  get visionRadius(): number { return VISION.radius * this.mods.vision; }
+  get visionRadius(): number { return VISION.radius * this.mods.vision * MOODS[this.g.room.mood].vision; }
   get dodging(): boolean { return this.dodgeT > 0; }
 
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
@@ -350,6 +352,7 @@ export class Player {
   private sweep(): void {
     const w: MeleeWeapon | BowWeapon | StaffWeapon = WEAPONS[this.weapon];
     if (w.kind !== 'melee') return;
+    this.g.props.strike((x, y, radius) => this.inSwing(w, x, y, radius));
     for (const e of this.g.enemies) {
       if (this.swingHits.has(e) || !e.vulnerable || !this.inSwing(w, e.x, e.cy, e.radius)) continue;
       this.swingHits.add(e);

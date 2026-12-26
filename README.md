@@ -1,6 +1,6 @@
 # Podziemie
 
-Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie jedno piętro, 6 broni, 6 zaklęć, 12 artefaktów, awanse i trzy rodzaje wrogów.
+Mroczny roguelike fantasy w pixel arcie, w przeglądarce, z walką w czasie rzeczywistym. Na razie jedno piętro z losowo urządzonymi komnatami, 6 broni, 6 zaklęć, 12 artefaktów, awanse i trzy rodzaje wrogów.
 
 ## Jak zagrać
 
@@ -19,7 +19,7 @@ npm run build
 | Mysz, lewy przycisk | celowanie i atak; łuk przytrzymaj, aby napiąć |
 | Spacja | unik, w jego trakcie nic Cię nie zrani |
 | Q / E | zaklęcia; ładują się po oczyszczeniu komnat |
-| F | weź przedmiot z podłogi |
+| F | weź przedmiot, otwórz skrzynię |
 | 1 / 2 lub kółko | zmiana broni |
 | Esc lub P | pauza |
 | O / M | pełny ekran / dźwięk |
@@ -34,13 +34,16 @@ npm run build
 | `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
 | `npm run test:relics` | sprawdza każdy artefakt i ulepszenie (po `build`) |
 | `npm run test:gear` | sprawdza każdą broń i zaklęcie (po `build`) |
+| `npm run test:rooms` | sprawdza beczki, kolce, skrzynie i klucze (po `build`) |
 | `npm run test:balance` | porównuje siłę zaklęć albo broni (po `build`) |
 | `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
 
 ## Struktura folderów
 
 ```
-├── assets/sfx/      dźwięki w plikach WAV
+├── assets/
+│   ├── sfx/         dźwięki w plikach WAV
+│   └── gfx/         rysunki: props/ to gotowe, zrodla/ to arkusze z Gemini
 ├── docs/            opis gry, plan i budowa projektu
 ├── src/
 │   ├── data/        liczby do balansu i wszystkie teksty
@@ -52,6 +55,7 @@ npm run build
 ├── tests/
 │   ├── unit/        testy logiki
 │   └── browser/     testy gotowej gry w Chrome
+├── tools/           skrypt wycinający rysunki z arkuszy
 └── dist/            zbudowana gra (powstaje po `npm run build`, nie trafia do Gita)
 ```
 
@@ -59,4 +63,4 @@ Więcej:
 - [Opis gry i plan](docs/opis-gry.md)
 - [Budowa projektu i jak coś zmienić](docs/budowa-projektu.md)
 
-Dźwięki powstały z pomocą Gemini. Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.
+Dźwięki i wyposażenie komnat powstały z pomocą Gemini. Czcionki Jersey 20 i Jacquard 24 są na licencji SIL Open Font License.

@@ -16,7 +16,7 @@ export const PLAYER = {
 
 /** Jak daleko sięga wzrok bohatera. Za tym promieniem jest mgła. */
 export const VISION = {
-  radius: 88,
+  radius: 82,
   /** Z tej odległości widać już same oczy wrogów, a przed nią stopniowo gasną. */
   eyes: 150,
 };
@@ -53,7 +53,7 @@ export const HEART_PITY_HP = 3;
 /** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse, artefakty i zaklęcia. */
 export const HP_PER_DEPTH = 0.12;
 
-export const ROOM_COUNT = 7;
+export const ROOM_COUNT = 9;
 
 /** Budżet na wrogów w zwykłej komnacie, zależnie od odległości od startu. */
 export const waveBudget = (depth: number): number => 8 + depth * 2;

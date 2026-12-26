@@ -34,7 +34,7 @@ export const ENTRY: Record<Dir, { x: number; y: number }> = {
 export class Grid {
   readonly solid = new Uint8Array(COLS * ROWS);
 
-  constructor(obstacles: readonly [number, number][]) {
+  constructor(obstacles: readonly [number, number][] = []) {
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++)
         if (c < FLOOR.c0 || c > FLOOR.c1 || r < FLOOR.r0 || r > FLOOR.r1) this.set(c, r, true);

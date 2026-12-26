@@ -1,18 +1,20 @@
 # Budowa projektu
 
-Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Nie ma plików graficznych: rysunki powstają w kodzie przy starcie. Dźwięki z `assets/sfx/` są wbudowane w plik gry.
+Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jednego pliku `dist/index.html`, który działa bez serwera. Postacie, przedmioty i mury rysuje kod przy starcie, a wyposażenie komnat pochodzi z plików PNG. Obrazy i dźwięki z `assets/` są wbudowane w plik gry.
 
 ## Co gdzie jest
 
 | Folder | Zawartość |
 |---|---|
-| `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`). Tu zmienia się grę bez programowania |
+| `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`), wyposażenie i motywy komnat (`props.ts`). Tu zmienia się grę bez programowania |
 | `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`). Bez grafiki, więc łatwo to testować |
-| `src/game/` | gracz, zaklęcia, wrogowie, światło, cząsteczki |
+| `src/game/` | gracz, zaklęcia, wrogowie, wyposażenie komnat, światło, cząsteczki |
 | `src/scenes/` | ekrany: tytułowy, gra, interfejs z mapą i pauzą |
 | `src/art/` | paleta, rysunki postaci, malowanie komnat |
 | `src/core/` | generator losowy z ziarnem i odtwarzanie dźwięków |
 | `assets/sfx/` | dźwięki WAV; nazwa pliku to nazwa dźwięku w kodzie |
+| `assets/gfx/` | `zrodla/` to arkusze z Gemini, `props/` to wycięte z nich rysunki; nazwa pliku to klucz tekstury |
+| `tools/` | `wytnij-komnaty.py` robi `props/` z arkusza (Python z biblioteką Pillow) |
 | `tests/unit/` | szybkie testy logiki lochu |
 | `tests/browser/` | testy gotowej gry w Chrome i bot mierzący trudność |
 
@@ -31,9 +33,13 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 
 **Rysunek postaci:** zmień znaki w `src/art/sprites.ts`. Każdy znak to kolor z `palette.ts`, spacja to przezroczystość. Czarny kontur dorysowuje się sam.
 
+**Rysunek z pliku:** wrzuć PNG do `assets/gfx/props/`. Zastąpi rysunek z kodu o tej samej nazwie. Pliki mają podwójną gęstość: 2 piksele rysunku na 1 piksel świata, czyli kafel to 32x32. Całe wyposażenie wycina się od nowa poleceniem `python tools/wytnij-komnaty.py`; rozmiary są w tabeli `SHEET` w tym skrypcie.
+
 **Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`. Dźwięki z polem `fallback` czekają na własny plik i do tego czasu używają zastępczego.
 
 **Układ komnaty:** dopisz pozycję do `LAYOUTS` w `src/world/dungeon.ts`. Podajesz lewą górną ćwiartkę, reszta powstaje przez odbicie. Testy sprawdzą, czy da się wszędzie dojść.
+
+**Nowa rzecz w komnacie:** wpis w `PropKind` i `PROPS` (`props.ts`), rysunek, a potem dodanie do motywu w `THEMES`. Generator sam pilnuje, żeby nic nie zagrodziło drogi. Zachowanie przy trafieniu i nadepnięciu jest w `src/game/Props.ts`.
 
 **Nowy wróg:**
 1. nazwa w `EnemyKind` i liczby w `ENEMIES` (`balance.ts`)

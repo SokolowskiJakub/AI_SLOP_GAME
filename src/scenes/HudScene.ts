@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { scaleOf } from '../art/images';
 import { toggleMute, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { T } from '../data/texts';
@@ -6,7 +7,7 @@ import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext } from '../data/upgrades';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
-import type { Reward } from '../world/dungeon';
+import { isItem, type Reward } from '../world/dungeon';
 import { DIRS, type Dir } from '../world/grid';
 import type { GameScene } from './GameScene';
 
@@ -40,6 +41,8 @@ export class HudScene extends Phaser.Scene {
   private choicePanel: Phaser.GameObjects.Container | null = null;
   private level!: Phaser.GameObjects.Text;
   private relics: Phaser.GameObjects.Image[] = [];
+  private keys!: Phaser.GameObjects.Text;
+  private keyIcon!: Phaser.GameObjects.Image;
 
   constructor() {
     super('hud');
@@ -58,6 +61,9 @@ export class HudScene extends Phaser.Scene {
     for (let i = 0; i < MAX_HEARTS; i++) this.hearts.push(this.add.image(66 + i * 54, 44, 'heart').setScale(5));
     this.level = this.add.text(330, 88, '', { fontFamily: FONT, fontSize: '28px', color: '#c2b6ab' }).setOrigin(0, 0.5);
     this.relics = ARTIFACT_IDS.map((_, i) => this.add.image(1010 + (i % 10) * 50, 34 + Math.floor(i / 10) * 48, 'fang').setScale(3).setVisible(false));
+
+    this.keyIcon = this.add.image(1546, 40, 'key').setScale(4 * scaleOf('key'));
+    this.keys = this.add.text(1546, 88, '', { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' }).setOrigin(0.5);
 
     this.slots = FRAMES.map(({ x, key }) => ({ icon: this.add.image(x, FRAME_Y, 'sword').setScale(4), key: this.add.text(x - FRAME / 2 + 7, FRAME_Y - FRAME / 2 + 1, key, { fontFamily: FONT, fontSize: '24px', color: '#a596a0', stroke: '#0b0812', strokeThickness: 5 }) }));
     this.shade = this.add.graphics();
@@ -242,6 +248,8 @@ export class HudScene extends Phaser.Scene {
     this.level.setText(`${T.level} ${p.level}`).setColor(p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
     this.gfx.fillStyle(0x1f6f6b, 1).fillRect(0, HUD_H - 6, VIEW_W, 6);
     this.gfx.fillStyle(0x0b0812, 1).fillRect((VIEW_W * p.xp) / xpToNext(p.level), HUD_H - 6, VIEW_W, 6);
+    this.keys.setText(String(p.keys)).setAlpha(p.keys ? 1 : 0.4);
+    this.keyIcon.setAlpha(p.keys ? 1 : 0.3);
     const owned = [...p.artifacts];
     this.relics.forEach((r, i) => { if (owned[i]) r.setTexture(owned[i]); r.setVisible(i < owned.length); });
     this.drawMap();
@@ -298,7 +306,9 @@ export class HudScene extends Phaser.Scene {
       const color = r === here ? 0xe8a93c : r.kind === 'final' ? 0xc23a3a : r.visited ? 0x7d6c84 : 0x2a2234;
       this.gfx.fillStyle(color, 1).fillRect(x, y, w, h);
       // Znak nagrody, której jeszcze nie wzięto
-      if (r.reward && (!r.cleared || r.pickups.some((s) => s.kind !== 'heart' && s.offer))) this.gfx.fillStyle(REWARD_COLORS[r.reward], 1).fillRect(x + w / 2 - 5, y + h / 2 - 4, 10, 8);
+      if (r.reward && (!r.cleared || r.pickups.some((s) => isItem(s) && s.offer))) this.gfx.fillStyle(REWARD_COLORS[r.reward], 1).fillRect(x + w / 2 - 5, y + h / 2 - 4, 10, 8);
+      // Złoty znak: okuta skrzynia, której jeszcze nie otwarto
+      else if (r.visited && r.props.some((s) => s.kind === 'strongbox' && !s.open)) this.gfx.fillStyle(0xffe9a3, 1).fillRect(x + w / 2 - 5, y + h / 2 - 4, 10, 8);
     }
   }
 }

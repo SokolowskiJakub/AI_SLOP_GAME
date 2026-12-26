@@ -17,8 +17,8 @@
 
 ## Co jest w prototypie
 
-- Jedno piętro: start, pięć komnat z walką i komnata strażników ze schodami w dół.
-- Drzwi zamykają się na czas walki. Po niej czasem wypada serce.
+- Jedno piętro: start, siedem komnat z walką i komnata strażników ze schodami w dół.
+- Drzwi zamykają się na czas walki. Po niej czasem wypada serce, klucz albo dusze.
 - **Unik:** w jego trakcie nic nie rani bohatera. Kolejny dopiero po ponad sekundzie, więc trzeba go oszczędzać.
 
 | Wróg | Jak walczy | Jak go pokonać |
@@ -28,6 +28,31 @@
 | Ghul | szarżuje po linii prostej | zwab go w ścianę: ogłuszony dostaje o połowę więcej obrażeń |
 
 Każdy atak wroga jest zapowiedziany wykrzyknikiem. Komnatę zasłania mgła: bohater widzi tylko najbliższe otoczenie i miejsca przy pochodniach, a dalej co najwyżej świecące oczy.
+
+## Komnaty
+
+Każda komnata losuje układ przeszkód, motyw i światło, więc rzadko trafiają się dwie takie same.
+
+| Motyw | Co w nim stoi |
+|---|---|
+| Sala | filary, beczki, dzbany |
+| Magazyn | dużo skrzynek i beczek, często beczki prochu |
+| Biblioteka | regały, świece |
+| Krypta | sarkofagi, posągi, kości |
+| Kaplica | ołtarz, posągi, koksowniki |
+| Ruiny | złamane filary, gruz, kolce |
+
+| Światło | Jak wpływa na walkę |
+|---|---|
+| Oświetlona | palą się wszystkie pochodnie |
+| Ciemna | pochodnie zgasły, a bohater widzi bliżej |
+| Zamglona | pali się co druga pochodnia, a gęsta mgła zasłania także to, co blisko |
+
+- **Do rozbicia:** beczki, skrzynki i dzbany pękają od jednego ciosu. Czasem wypadają z nich dusze, serce lub klucz.
+- **Beczka prochu:** po trafieniu syczy, a potem wybucha. Rani wszystkich, także bohatera, i odpala sąsiednie.
+- **Kolce:** wyskakują chwilę po nadepnięciu. Można po nich przebiec albo zwabić na nie wrogów.
+- **Drewniana skrzynia:** otwiera się po walce bez klucza. W środku są dusze, serca, klucz albo ładunek dla zaklęć.
+- **Okuta skrzynia:** jedna na piętro, wymaga klucza i daje wybór artefaktu. Jeden klucz na piętrze jest zawsze do zdobycia.
 
 ## Bronie
 
@@ -65,7 +90,7 @@ Z pokonanych wrogów wylatują dusze, które dają doświadczenie. Po awansie, g
 
 ## Artefakty
 
-Dwie komnaty na piętrze mają skarb. Po walce wybiera się tam jeden z dwóch artefaktów. Na mapie turkusowy znak to artefakt, fioletowy zaklęcie, a pomarańczowy broń.
+Po walce w komnacie ze skarbem wybiera się jeden z dwóch artefaktów. Drugi taki wybór czeka w okutej skrzyni. Na mapie turkusowy znak to artefakt, fioletowy zaklęcie, pomarańczowy broń, a jasnożółty okuta skrzynia.
 
 | Artefakt | Efekt |
 |---|---|
@@ -90,14 +115,10 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
 - [ ] **Etap 2, pełna wyprawa**
   - [x] awanse z wyborem 1 z 3 ulepszeń i 12 artefaktów
   - [x] 6 broni i 6 zaklęć ładowanych za oczyszczone komnaty
+  - [x] komnaty: 16 układów, 6 motywów, 3 rodzaje światła, skrzynie, klucze, beczki prochu i kolce
   - [ ] **interfejs**
     - ładniejszy pasek podczas gry, okno pauzy i paski zdrowia wrogów
     - ładniejsza mapa: typy komnat specjalnych, zostawione przedmioty, komnata bossa
-  - [ ] **komnaty**
-    - więcej układów komnat i losowe rzeczy w środku
-    - skrzynie otwierane kluczem i bez klucza
-    - nagroda za oczyszczenie komnaty, ale nie zawsze
-    - gęstsza mgła i mrok, które mocniej utrudniają widzenie
   - [ ] **3 piętra z bossami**
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni

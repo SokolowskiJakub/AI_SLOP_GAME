@@ -18,7 +18,7 @@ export class Lighting {
       ? (scene.textures.get('darkness') as Phaser.Textures.CanvasTexture)
       : scene.textures.createCanvas('darkness', ROOM_W, ROOM_H)!;
     for (const k of Object.keys(RADII) as LightSize[]) this.lights[k] = lightCanvas(RADII[k]);
-    this.fog = tinted(scene.textures.get('fog').getSourceImage() as HTMLCanvasElement, '#39435a');
+    this.fog = tinted(scene.textures.get('fog').getSourceImage() as HTMLCanvasElement, '#323b50');
     this.image = scene.add.image(0, 0, 'darkness').setOrigin(0).setDepth(9000);
   }
 
@@ -27,15 +27,16 @@ export class Lighting {
     this.lights.big = lightCanvas(Math.round(radius));
   }
 
-  begin(time: number): void {
+  /** mist: gęstość mgły w tej komnacie, 1 to zwykła. */
+  begin(time: number, mist = 1): void {
     const c = this.tex.context;
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
     c.clearRect(0, 0, ROOM_W, ROOM_H);
-    c.fillStyle = 'rgba(8,8,15,0.975)';
+    c.fillStyle = '#07070d';
     c.fillRect(0, 0, ROOM_W, ROOM_H);
-    this.drift(time * 6, Math.sin(time * 0.2) * 14, 0.42);
-    this.drift(90 - time * 10, 70 + time * 3, 0.3);
+    this.drift(time * 6, Math.sin(time * 0.2) * 14, Math.min(0.7, 0.34 * mist));
+    this.drift(90 - time * 10, 70 + time * 3, Math.min(0.6, 0.24 * mist));
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'destination-out';
   }

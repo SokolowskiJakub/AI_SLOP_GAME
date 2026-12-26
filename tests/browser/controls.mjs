@@ -1,5 +1,6 @@
 // Test prawdziwą klawiaturą i myszą. Opcjonalny argument: folder na zrzuty ekranu.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { finish, openGame } from './open.mjs';
 
 const shots = process.argv[2];
@@ -93,7 +94,7 @@ try {
   await hold('a', 200);
   assert((await state()).x < 235, 'po restarcie sterowanie działa');
   const audio = await page.evaluate(() => window.audioLog);
-  assert.equal(audio.decoded, 40, 'wszystkie pliki dźwiękowe się wczytują');
+  assert.equal(audio.decoded, readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ volume:/g).length, 'wszystkie pliki dźwiękowe się wczytują');
   for (const [name, length] of [['unik', 0.25], ['strzał', 0.3], ['krata', 0.8], ['cios', 0.2], ['śmierć', 3]])
     assert(audio.played.includes(length), `słychać dźwięk: ${name}`);
   assert.deepEqual(errors, []);

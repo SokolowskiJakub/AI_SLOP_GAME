@@ -60,6 +60,8 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const rooms = s.dungeon.rooms, from = { [s.room.id]: null }, q = [s.room.id], open = [];
       while (q.length) {
         const id = q.shift();
+        // Z kluczem wraca się do okutej skrzyni.
+        if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
         if (!rooms[id].cleared) { open.push(id); continue; }
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from)) { from[to] = [id, d]; q.push(to); }
       }
@@ -79,11 +81,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const p = s.player;
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
-        const items = s.pickups.filter((k) => k.spot.kind !== 'heart' && k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)) && k.spot.kind !== 'weapon');
+        const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)) && k.spot.kind !== 'weapon');
         const heart = p.hp < p.maxHp && s.pickups.find((k) => k.spot.kind === 'heart');
-        const item = heart || (!measure && items[0]);
-        let t = item ? [item.spot.x, item.spot.y - 3] : s.stairs ? [240, 127] : null;
-        if (item && !heart && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
+        const key = !measure && s.pickups.find((k) => k.spot.kind === 'key');
+        const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
+        const item = heart || key || (!measure && items[0]);
+        if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) s.interact();
+        let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
+        if (item && item === items[0] && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
         if (!t) { const d = nextDoor(); if (d) t = TARGET[d]; }
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
@@ -141,7 +146,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    results.push({ seed, end: s.finished ?? 'zawieszenie', time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
     for (let i = 0; i < 80; i++) step();
   }
   return results;

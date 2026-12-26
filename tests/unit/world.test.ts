@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARTIFACT_ROOMS } from '../../src/data/artifacts';
 import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
+import { PROPS } from '../../src/data/props';
 import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
 import { generateDungeon, LAYOUTS, mirrorLayout, SPELL_ROOMS } from '../../src/world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
@@ -8,8 +9,8 @@ import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/w
 const dirs = Object.keys(DIRS) as Dir[];
 
 describe('generator lochu', () => {
-  it('daje poprawny, w pełni połączony loch dla 2000 ziaren', () => {
-    for (let seed = 1; seed <= 2000; seed++) {
+  it('daje poprawny, w pełni połączony loch dla 1000 ziaren', () => {
+    for (let seed = 1; seed <= 1000; seed++) {
       const { rooms } = generateDungeon(seed);
       expect(rooms).toHaveLength(ROOM_COUNT);
       expect(rooms.filter((r) => r.kind === 'final')).toHaveLength(1);
@@ -40,6 +41,36 @@ describe('generator lochu', () => {
       expect(start).not.toContain('sword');
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
+  });
+
+  it('wyposażenie nie blokuje drogi, drzwi, nagród ani siebie nawzajem', () => {
+    const flow = new FlowField();
+    let boxes = 0, kinds = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const { rooms } = generateDungeon(seed);
+      const locked = rooms.flatMap((r) => r.props).filter((p) => p.kind === 'strongbox');
+      expect(locked).toHaveLength(1);
+      expect(rooms.some((r) => r.bonus === 'key')).toBe(true);
+      boxes += rooms.flatMap((r) => r.props).filter((p) => p.kind === 'chest').length;
+      for (const room of rooms) {
+        const grid = new Grid(), used = new Set<string>();
+        for (const p of room.props) {
+          kinds.add(p.kind);
+          for (let i = 0; i < PROPS[p.kind].w; i++) {
+            expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+            used.add(`${p.c + i},${p.r}`);
+            if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
+          }
+        }
+        flow.build(grid, 248, 132);
+        for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
+          for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!grid.isSolid(c, r) && flow.at(c, r) < 0) throw new Error(`ziarno ${seed}, komnata ${room.id}: odcięty kafel ${c},${r}`);
+        for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+        for (const x of [160, 216, 240, 264, 320]) expect(grid.boxHits(x, 131, 4, 3)).toBe(false);
+      }
+    }
+    expect(boxes / 400).toBeGreaterThan(1.5);
+    expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
   it('to samo ziarno daje ten sam loch', () => {

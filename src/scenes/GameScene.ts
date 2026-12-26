@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+import { scaleOf } from '../art/images';
 import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { HEART_CHANCE, HEART_HEAL, HEART_PITY_HP, ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
+import { BONUS_SOULS, CHEST_LOOT, CHEST_SOULS, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../data/texts';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -11,8 +13,9 @@ import { Enemy } from '../game/Enemy';
 import { Fx } from '../game/Fx';
 import { Lighting } from '../game/Lighting';
 import { Player, type PlayerInput } from '../game/Player';
+import { Props } from '../game/Props';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, type Decal, type Dungeon, type ItemId, type PickupSpot, type Reward, type Room } from '../world/dungeon';
+import { generateDungeon, isItem, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 /** Środki krat w drzwiach. */
@@ -44,6 +47,7 @@ interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Ph
 
 /** Z tej odległości można wziąć przedmiot. */
 const REACH = 24;
+const CHEST_REACH = 30;
 
 const describe = (kind: Reward, id: ItemId): [string, string] =>
   kind === 'artifact' ? T.artifacts[id as ArtifactId] : kind === 'weapon' ? T.weapons[id as WeaponId] : T.spells[id as SpellId];
@@ -57,6 +61,7 @@ export class GameScene extends Phaser.Scene {
   flow!: FlowField;
   player!: Player;
   fx!: Fx;
+  props!: Props;
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
@@ -137,6 +142,7 @@ export class GameScene extends Phaser.Scene {
     this.lighting = new Lighting(this);
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
+    this.props = new Props(this);
     this.player = new Player(this);
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
@@ -177,14 +183,16 @@ export class GameScene extends Phaser.Scene {
 
     this.room = room;
     if (!room.visited) { room.visited = true; this.stats.rooms++; }
-    this.grid = new Grid(room.obstacles);
+    this.grid = new Grid([]);
     this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
     paintRoom(this.roomTex.context, room);
     this.roomTex.refresh();
 
-    for (const [c, r] of room.obstacles)
-      this.own(this.add.image(c * TILE + 8, (r + 1) * TILE, 'pillar').setOrigin(0.5, 1).setDepth((r + 1) * TILE - 1));
-    for (const x of room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]) this.addTorch(x, 22);
+    this.props.build(room.props);
+    // W ciemnej komnacie pochodnie zgasły, w zamglonej pali się co druga.
+    const mood = MOODS[room.mood];
+    (room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
+    this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.24, 0.18][i] * mood.fog)));
     for (const p of room.pickups) this.showPickup(p);
 
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
@@ -214,8 +222,9 @@ export class GameScene extends Phaser.Scene {
     if (this.room.pickups.length) label(240, 192, T.chooseOne).setName('choose-one');
   }
 
-  private addTorch(x: number, y: number): void {
+  private addTorch(x: number, y: number, lit: boolean): void {
     const sprite = this.own(this.add.image(x, y, 'torch', 'f0').setDepth(8));
+    if (!lit) { sprite.setTexture('torch-out'); return; }
     const glow = this.own(this.add.image(x, y + 6, 'glow').setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDepth(9005));
     this.torches.push({ sprite, glow, phase: Math.random() * 10 });
   }
@@ -298,11 +307,54 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.room.reward) this.offer(this.room.reward);
     if (this.player.hp <= HEART_PITY_HP || (this.player.hp < this.player.maxHp && Math.random() < HEART_CHANCE + this.player.mods.heartChance)) {
-      const p = { kind: 'heart' as const, x: 240, y: 134 };
-      this.room.pickups.push(p);
-      this.showPickup(p);
-      this.fx.burst('spark', p.x, p.y - 5, 10);
+      this.dropLoose('heart', 240, 134);
     }
+    const bonus = this.room.bonus;
+    if (bonus === 'souls') this.spawnSouls(240, 120, BONUS_SOULS);
+    else if (bonus) this.dropLoose(bonus, bonus === 'key' ? 264 : 216, 134);
+  }
+
+  /** Serce albo klucz na podłodze; podnosi się samo. */
+  dropLoose(kind: 'heart' | 'key', x0: number, y0: number): void {
+    const { x, y } = this.freeSpot(x0, y0);
+    const spot = { kind, x, y };
+    this.room.pickups.push(spot);
+    this.showPickup(spot);
+    this.fx.burst('spark', x, y - 5, 10);
+  }
+
+  /** Najbliższe miejsce, w którym zmieści się bohater, żeby nic nie wypadło w filar. */
+  private freeSpot(x: number, y: number): { x: number; y: number } {
+    for (let d = 0; d < 80; d += 6)
+      for (let a = 0; a < 6.28; a += 0.785) {
+        const at = { x: x + Math.cos(a + 1.57) * d, y: y + Math.sin(a + 1.57) * d };
+        if (!this.grid.boxHits(at.x, at.y - 3, 5, 4)) return at;
+      }
+    return { x: 240, y: 134 };
+  }
+
+  /** Otwiera skrzynię: drewnianą zawsze, okutą za klucz. */
+  private openChest(spot: PropSpot): void {
+    const p = this.player;
+    if (spot.kind === 'strongbox') {
+      if (!p.keys) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
+      p.keys--;
+      this.props.open(spot);
+      sfx.chest();
+      this.offer('artifact');
+      return;
+    }
+    const { x, y } = this.props.open(spot);
+    sfx.chest();
+    const pool = (Object.keys(CHEST_LOOT) as (keyof typeof CHEST_LOOT)[])
+      .filter((k) => (k !== 'charge' || p.spells.some((id, i) => id && !p.spellReady(i))) && (k !== 'hearts' || p.hp < p.maxHp))
+      .flatMap((k) => new Array(CHEST_LOOT[k]).fill(k));
+    const loot = Phaser.Utils.Array.GetRandom(pool);
+    if (loot === 'souls') this.spawnSouls(x, y, CHEST_SOULS);
+    else if (loot === 'key') this.dropLoose('key', x, y + 20);
+    else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
+    else { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
+    this.events.emit('hint', T.chest[loot as keyof typeof CHEST_LOOT]);
   }
 
   /** Kładzie na podłodze kilka przedmiotów do wyboru, takich, których bohater jeszcze nie ma. */
@@ -339,9 +391,10 @@ export class GameScene extends Phaser.Scene {
 
   private showPickup(spot: PickupSpot): void {
     const shadow = this.add.image(spot.x, spot.y, 'shadow').setDepth(6).setScale(0.7);
-    const image = this.add.image(spot.x, spot.y - 8, spot.kind === 'heart' ? 'heart' : spot.id).setDepth(spot.y);
+    const image = this.add.image(spot.x, spot.y - 8, isItem(spot) ? spot.id : spot.kind).setDepth(spot.y);
+    image.setScale(scaleOf(image.texture.key));
     if (spot.kind === 'weapon') image.setAngle(-45);
-    const label = spot.kind === 'heart' ? undefined : this.itemLabel(spot.kind, spot.id, spot.x, spot.y);
+    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
     this.pickups.push({ spot, image, shadow, label });
   }
 
@@ -364,12 +417,7 @@ export class GameScene extends Phaser.Scene {
   // --- Awanse i artefakty --------------------------------------------------
 
   onEnemyKilled(e: Enemy): void {
-    const xp = ENEMIES[e.kind].xp;
-    for (let i = 0; i < xp; i++) {
-      const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 70;
-      const image = this.add.image(e.x, e.cy, 'star').setTint(0x5fe0c4).setDepth(9030);
-      this.souls.push({ x: e.x, y: e.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, xp: 1, image });
-    }
+    this.spawnSouls(e.x, e.cy, ENEMIES[e.kind].xp);
     const p = this.player;
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
@@ -377,6 +425,14 @@ export class GameScene extends Phaser.Scene {
       this.fx.burst('blood', p.x, p.cy, 12);
     }
     if (p.has('urn') && e.afflicted) this.blasts.push({ x: e.x, y: e.cy, t: 0.12 });
+  }
+
+  spawnSouls(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 70;
+      const image = this.add.image(x, y, 'star').setTint(0x5fe0c4).setDepth(9030);
+      this.souls.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, xp: 1, image });
+    }
   }
 
   /** Dusze najpierw rozpryskują się na boki, potem przyspieszają do bohatera. */
@@ -418,10 +474,23 @@ export class GameScene extends Phaser.Scene {
     sfx.explosion();
     this.fx.blast(x, y, blast.radius);
     this.shake(0.006, 150);
+    this.props.blast(x, y, blast.radius);
     for (const e of this.enemiesNear(x, y, blast.radius)) {
       e.ignite();
       this.player.strike(e, blast.damage, Math.atan2(e.cy - y, e.x - x), blast.knockback, true);
     }
+  }
+
+  /** Beczka prochu rani każdego, także bohatera, i odpala sąsiednie. */
+  kegBlast(x: number, y: number): void {
+    sfx.explosion();
+    this.fx.blast(x, y, KEG.radius);
+    this.fx.burst('ember', x, y, 30);
+    this.shake(0.009, 220);
+    this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
+    for (const e of this.enemiesNear(x, y, KEG.radius)) e.hurt(KEG.damage, Math.atan2(e.cy - y, e.x - x), 260, true);
+    if (Math.hypot(this.player.x - x, this.player.cy - y) < KEG.radius) this.player.hurt(KEG.playerDamage, x, y);
+    this.props.blast(x, y, KEG.radius);
   }
 
   freezeRoom(time: number): void {
@@ -472,6 +541,7 @@ export class GameScene extends Phaser.Scene {
     for (const b of ready) {
       sfx.blast();
       this.fx.blast(b.x, b.y, ART.urnRadius);
+      this.props.blast(b.x, b.y, ART.urnRadius);
       this.shake(0.004, 120);
       for (const e of this.enemies)
         if (!e.dead && Math.hypot(e.x - b.x, e.cy - b.y) < ART.urnRadius + e.radius) e.hurt(ART.urnDamage, Math.atan2(e.cy - b.y, e.x - b.x), 150, false);
@@ -613,6 +683,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateProjectiles(dt);
     this.updateBlasts(dt);
+    this.props.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
     this.updatePickups();
@@ -652,6 +723,7 @@ export class GameScene extends Phaser.Scene {
         p.x += (p.vx * dt) / steps;
         p.y += (p.vy * dt) / steps;
         if ((!p.ghost && this.grid.solidAt(p.x, p.y + 5)) || p.life <= 0) {
+          if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : 'violet', p.x, p.y, 6);
           if (p.fromPlayer && !p.look) sfx.thud();
@@ -698,40 +770,53 @@ export class GameScene extends Phaser.Scene {
     return Math.hypot(p.spot.x - this.player.x, p.spot.y - this.player.y);
   }
 
-  private nearestItem(): Pickup | undefined {
-    return this.pickups.filter((p) => p.spot.kind !== 'heart' && this.distanceTo(p) < REACH).sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
+  private nearestItem(): Pickup & { spot: ItemSpot } | undefined {
+    return this.pickups.filter((p): p is Pickup & { spot: ItemSpot } => isItem(p.spot) && this.distanceTo(p) < REACH)
+      .sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
+  }
+
+  /** Zamknięta skrzynia pod ręką; w trakcie walki nie ma czasu jej otwierać. */
+  private nearestChest(): PropSpot | null {
+    return this.room.cleared ? this.props.chestNear(this.player.x, this.player.y - 3, CHEST_REACH) : null;
   }
 
   private updatePickups(): void {
     if (this.finished) { this.prompt.setVisible(false); return; }
+    const me = this.player;
     for (const p of [...this.pickups]) {
       p.image.y = p.spot.y - 8 + Math.sin(this.clock * 3.5) * 2;
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
-      if (p.spot.kind !== 'heart' || this.distanceTo(p) > 13 || this.player.hp >= this.player.maxHp) continue;
-      this.player.heal(HEART_HEAL);
-      sfx.pickup();
+      if (isItem(p.spot) || this.distanceTo(p) > 13 || (p.spot.kind === 'heart' && me.hp >= me.maxHp)) continue;
+      if (p.spot.kind === 'heart') { me.heal(HEART_HEAL); sfx.pickup(); }
+      else { me.keys++; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem();
-    this.prompt.setVisible(!!near);
-    if (!near || near.spot.kind === 'heart') return;
-    const { kind, x, y } = near.spot, me = this.player;
-    this.prompt.setPosition(x, y + 6).setText(
-      kind === 'weapon' && me.weapons.length >= WEAPON_SLOTS ? T.swapWeapon(T.weapons[me.weapon][0])
-        : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest();
+    this.prompt.setVisible(!!near || !!chest);
+    if (near) {
+      const { kind, x, y } = near.spot;
+      this.prompt.setPosition(x, y + 6).setText(
+        kind === 'weapon' && me.weapons.length >= WEAPON_SLOTS ? T.swapWeapon(T.weapons[me.weapon][0])
+          : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+    } else if (chest)
+      this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4)
+        .setText(chest.kind === 'chest' ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
   }
 
-  /** Klawisz F: bierze najbliższy przedmiot. */
+  /** Klawisz F: bierze najbliższy przedmiot albo otwiera skrzynię. */
   interact(): void {
     const p = this.nearestItem();
-    if (!p) return;
+    if (!p) {
+      const chest = this.nearestChest();
+      if (chest) this.openChest(chest);
+      return;
+    }
     const free = this.player.spells.indexOf(null);
     if (p.spot.kind === 'spell' && free < 0) return;
     this.take(p, free);
   }
 
-  private take(p: Pickup, spellSlot: number): void {
-    if (p.spot.kind === 'heart') return;
+  private take(p: Pickup & { spot: ItemSpot }, spellSlot: number): void {
     const { kind, id, x, y, offer } = p.spot;
     let dropped: ItemId | null = null, charge: number | undefined;
     if (kind === 'artifact') this.player.takeArtifact(id as ArtifactId);
@@ -747,7 +832,7 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('hint', kind === 'artifact' ? describe(kind, id)[1] : kind === 'weapon' ? T.hints.weapon : T.hints.spell('QE'[spellSlot]));
     this.removePickup(p, 'spark');
     if (offer) this.roomObjects.find((o) => o.name === 'choose-one')?.destroy();
-    if (offer) for (const o of [...this.pickups]) if (o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
+    if (offer) for (const o of [...this.pickups]) if (isItem(o.spot) && o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
     if (dropped) {
       const spot = { kind, id: dropped, offer: false, x, y, charge };
       this.room.pickups.push(spot);
@@ -765,8 +850,10 @@ export class GameScene extends Phaser.Scene {
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
-    L.begin(t);
-    L.add(this.player.x, this.player.cy, 'big', 0.96);
+    L.begin(t, MOODS[this.room.mood].fog);
+    // Lampa bohatera lekko drży.
+    L.add(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, 'big', 0.95 + Math.sin(t * 13) * 0.03);
+    this.props.light(L, t);
     for (const torch of this.torches) {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;
       torch.sprite.setFrame(`f${Math.floor(t * 8 + torch.phase) % 3}`);

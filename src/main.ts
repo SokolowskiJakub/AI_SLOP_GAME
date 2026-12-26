@@ -3,6 +3,7 @@ import '@fontsource/jersey-20/latin-ext-400.css';
 import '@fontsource/jacquard-24/latin-400.css';
 import '@fontsource/jacquard-24/latin-ext-400.css';
 import Phaser from 'phaser';
+import { loadImages } from './art/images';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
 import { TitleScene } from './scenes/TitleScene';
@@ -13,9 +14,9 @@ declare global {
 }
 
 async function boot(): Promise<void> {
-  // Tekst na canvasie nie poczeka na czcionkę, więc ładujemy ją przed startem (z polskimi znakami).
+  // Tekst na canvasie nie poczeka na czcionkę, więc ładujemy ją przed startem (z polskimi znakami), razem z obrazami.
   const sample = 'Aaąćęłńóśźż';
-  await Promise.allSettled([document.fonts.load(`32px ${FONT}`, sample), document.fonts.load(`32px ${FONT_TITLE}`, sample)]);
+  await Promise.allSettled([document.fonts.load(`32px ${FONT}`, sample), document.fonts.load(`32px ${FONT_TITLE}`, sample), loadImages()]);
   window.podziemie = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
