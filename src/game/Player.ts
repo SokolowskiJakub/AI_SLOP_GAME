@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, type ArtifactId } from '../data/artifacts';
-import { PLAYER, VISION } from '../data/balance';
+import { ENEMIES, PLAYER, VISION } from '../data/balance';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
@@ -48,6 +48,9 @@ export class Player {
   armor = 0;
   /** Soul Ward: how many more seconds it waits for a hit. */
   wardT = 0;
+  /** Caught in a web: slower until it ends or until a dodge. */
+  private snareT = 0;
+  private threads: Phaser.GameObjects.Image;
   aim = 0;
   charge = 0;
   charging = false;
@@ -109,6 +112,7 @@ export class Player {
 
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
     this.sprite = g.add.image(0, 0, `hero-${weapon}`, 'f0');
+    this.threads = g.add.image(0, 0, 'web-net', 'f1').setScale(scaleOf('web-net') * 0.5).setAngle(-90).setVisible(false);
     this.held = g.add.image(0, 0, weapon).setScale(scaleOf(weapon));
     const ammo = w.kind === 'crossbow' ? 'bolt' : 'arrow';
     this.nocked = g.add.image(0, 0, ammo).setScale(scaleOf(ammo)).setVisible(false);
@@ -197,6 +201,14 @@ export class Player {
     if (ready) sfx.ready();
   }
 
+  snare(time: number): void { if (!this.dodging) this.snareT = Math.max(this.snareT, time); }
+
+  /** Caught by a web thrown straight at the hero. */
+  tangle(time: number): void {
+    this.kx = this.ky = 0;
+    this.snare(time);
+  }
+
   raiseWard(time: number): void { this.wardT = time; }
 
   blinkTo(x: number, y: number, invulnerable: number): void {
@@ -220,6 +232,7 @@ export class Player {
     this.vengeanceT -= dt;
     this.featherT -= dt;
     this.wardT -= dt;
+    this.snareT -= dt;
     this.attackCooldown -= dt;
     this.cursor.x = input.aimX;
     this.cursor.y = input.aimY;
@@ -252,6 +265,7 @@ export class Player {
       let speed = PLAYER.speed * this.mods.moveSpeed;
       if (this.charging) speed *= WEAPONS.bow.slowWhileCharging;
       if (this.swingT > 0 || this.delayT > 0) speed *= 0.6;
+      if (this.snareT > 0) speed *= ENEMIES.weaver.web.slow;
       const k = Math.min(1, dt * 18);
       this.vx += ((input.mx / len) * speed - this.vx) * k;
       this.vy += ((input.my / len) * speed - this.vy) * k;
@@ -308,6 +322,7 @@ export class Player {
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
     this.dodgeT = PLAYER.dodgeTime;
+    this.snareT = 0;
     this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.mods.dodgeWait;
     this.thornsHits.clear();
     this.dodgeBuffer = 0;
@@ -562,6 +577,7 @@ export class Player {
     if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
     else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1 - hop).setAngle(0);
     this.shadow.setPosition(this.x, this.y);
+    this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
     if (moving && dt > 0) {
       this.stepT -= dt;
       if (this.stepT <= 0) { this.stepT = 0.3; this.g.fx.burst('dust', this.x, this.y, 1); }

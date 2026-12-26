@@ -20,7 +20,23 @@ const LOOK: Record<EnemyKind, Look> = {
   ghoul: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.35, top: 18, rate: 8, shadow: 1.5 },
   spitter: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.45, top: 23, rate: 5, shadow: 1.35 },
   knight: { gore: 'stone', decal: 'bone', half: 5, weight: 0.4, top: 23, rate: 6, shadow: 1.2 },
+  skitter: { gore: 'ichor', decal: 'ichor', half: 4, weight: 1.4, top: 13, rate: 14, shadow: 1.1 },
+  host: { gore: 'bone', decal: 'ichor', half: 5, weight: 0.5, top: 23, rate: 4, shadow: 1.1 },
+  weaver: { gore: 'ichor', decal: 'ichor', half: 7, weight: 0.45, top: 25, rate: 8, shadow: 2.1 },
+  drowner: { gore: 'water', decal: 'blood', half: 5, weight: 0.6, top: 23, rate: 2.5, shadow: 1.2 },
+  toller: { gore: 'blood', decal: 'blood', half: 4, weight: 1, top: 22, rate: 5, shadow: 1 },
+  prism: { gore: 'crystal', decal: 'scorch', half: 5, weight: 0.8, top: 25, rate: 3, shadow: 0.9 },
 };
+
+/** What one hit does to the attack of an enemy: any hit breaks it, only a heavy one does, or none. A skeleton is safe only while it swings. */
+const NERVE: Record<EnemyKind, 'any' | 'heavy' | 'none'> = {
+  skeleton: 'heavy', cultist: 'any', ghoul: 'none', spitter: 'heavy', knight: 'none',
+  skitter: 'any', host: 'heavy', weaver: 'heavy', drowner: 'heavy', toller: 'any', prism: 'heavy',
+};
+type Duelist = 'skeleton' | 'knight' | 'host' | 'drowner';
+type Shooter = 'cultist' | 'spitter' | 'weaver' | 'toller' | 'prism';
+/** Height of a crystal's eye above its feet. */
+const EYE = 14;
 
 /** Poses in the drawings, in the order of the sheet; the last one is a stagger, a stun or a swollen belly. */
 const POSE = { stand: 0, stepA: 1, stepB: 2, windup: 3, strike: 4, special: 5 };
@@ -37,6 +53,10 @@ export class Enemy extends Foe {
   /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
   private barHp: number;
   private alert: Phaser.GameObjects.Image;
+  /** How long a drowner has been under. */
+  private dive = 0;
+  /** Light gathering in the eye of a crystal. */
+  private star?: Phaser.GameObjects.Image;
 
   constructor(g: GameScene, readonly kind: EnemyKind, x: number, y: number) {
     const { hp, radius, xp } = ENEMIES[kind], { shadow, rate: _, ...look } = LOOK[kind];
@@ -45,7 +65,12 @@ export class Enemy extends Foe {
     this.cooldown = 0.5 + Math.random() * 0.8;
     this.shadow.setScale(shadow, 1);
     this.alert = g.add.image(x, y, 'alert').setDepth(9100).setVisible(false);
+    if (kind === 'prism') this.star = g.add.image(x, y, 'crystal-star', 'f0').setScale(scaleOf('crystal-star') * 0.65).setDepth(9046).setVisible(false);
   }
+
+  /** Under the floor nothing can hit it. */
+  private get submerged(): boolean { return this.kind === 'drowner' && this.state === 'move' && !this.frozen; }
+  get vulnerable(): boolean { return super.vulnerable && !this.submerged; }
 
   protected get weakness(): number { return this.kind === 'ghoul' && this.state === 'stun' ? ENEMIES.ghoul.stunnedDamage : 1; }
 
@@ -57,7 +82,7 @@ export class Enemy extends Foe {
 
   protected think(dt: number, dist: number): void {
     if (this.kind === 'knight') this.faceLeft = Math.cos(this.dir) < 0;
-    else if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && this.kind === 'ghoul')) this.faceLeft = this.g.player.x < this.x;
+    else if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && (this.kind === 'ghoul' || this.kind === 'skitter'))) this.faceLeft = this.g.player.x < this.x;
     this[this.kind](dt, dist);
   }
 
@@ -68,7 +93,55 @@ export class Enemy extends Foe {
     return true;
   }
 
+  protected angleToPlayer(): number {
+    const p = this.g.player;
+    return this.kind === 'prism' ? Math.atan2(p.cy - this.y + EYE, p.x - this.x) : super.angleToPlayer();
+  }
+
   private skeleton(dt: number, dist: number): void { this.duel(dt, dist, ENEMIES.skeleton); }
+  private host(dt: number, dist: number): void { this.duel(dt, dist, ENEMIES.host); }
+
+  /** Comes up when the hero is close or when it runs out of breath, and stays up for a while. */
+  private drowner(dt: number, dist: number): void {
+    const c = ENEMIES.drowner, was = this.state;
+    if (was === 'move') {
+      this.dive += dt;
+      this.burnT = 0;
+      if (this.dive > c.breath) { this.surface(); return this.enter('recover', c.gasp); }
+    }
+    this.duel(dt, dist, c);
+    if (was !== 'move' && this.state === 'move') { this.dive = 0; this.surface(); }
+    if (was === 'move' && this.state === 'windup') this.surface();
+  }
+
+  private surface(): void {
+    sfx.splash();
+    this.g.fx.burst('water', this.x, this.y - 3, 16);
+  }
+
+  /** Runs in zigzags and leaps from a few steps away. */
+  private skitter(dt: number, dist: number): void {
+    const c = ENEMIES.skitter, p = this.g.player;
+    switch (this.state) {
+      case 'move':
+        this.strafeT += dt;
+        this.chase(dt, c.speed, Math.sin(this.strafeT * 6 + this.strafe) * 0.7);
+        if (dist < c.chargeDistance && this.cooldown <= 0 && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 4) && this.beginWindup(c.windup)) sfx.warn();
+        break;
+      case 'windup':
+        if (this.t > c.windup * 0.4) { this.dir = this.angleToPlayer(); this.faceLeft = p.x < this.x; }
+        if (this.t <= 0) { this.struck = false; this.enter('strike', c.chargeTime); sfx.leap(); }
+        break;
+      case 'strike': {
+        const wall = this.walk(dt, this.dir, c.chargeSpeed);
+        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 6) this.struck = p.hurt(c.damage, this.x, this.y);
+        if (wall || this.struck || this.t <= 0) this.enter('recover', c.recover);
+        break;
+      }
+      default:
+        if (this.t <= 0) { this.cooldown = c.cooldown * (0.7 + Math.random() * 0.6); this.enter('move', 0); }
+    }
+  }
 
   private knight(dt: number, dist: number): void {
     const c = ENEMIES.knight;
@@ -78,7 +151,7 @@ export class Enemy extends Foe {
   }
 
   /** Close combat: walks up, winds up and slashes. */
-  private duel(dt: number, dist: number, c: typeof ENEMIES.skeleton | typeof ENEMIES.knight): void {
+  private duel(dt: number, dist: number, c: (typeof ENEMIES)[Duelist]): void {
     const p = this.g.player;
     switch (this.state) {
       case 'move':
@@ -90,11 +163,11 @@ export class Enemy extends Foe {
         if (this.t > c.windup * 0.5) this.dir = this.angleToPlayer();
         if (this.t <= 0) {
           this.enter('strike', 0.12);
-          const lunge = this.kind === 'knight' ? 240 : 120;
+          const lunge = this.kind === 'knight' || this.kind === 'drowner' ? 240 : 120;
           this.kx += Math.cos(this.dir) * lunge;
           this.ky += Math.sin(this.dir) * lunge;
           this.g.fx.slash(this.x, this.cy, this.dir, false, c.strikeRange / 34.6);
-          if (this.kind === 'knight') sfx.heavy('foes'); else sfx.swing('foes');
+          if (this.kind === 'skeleton') sfx.swing('foes'); else sfx.heavy('foes');
           const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
           if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y);
         }
@@ -115,19 +188,63 @@ export class Enemy extends Foe {
         vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
         fromPlayer: false, damage: c.damage, pierce: false, knockback: 0,
       });
+      sfx.orb();
     });
+  }
+
+  private weaver(dt: number, dist: number): void {
+    const c = ENEMIES.weaver, { speed, life } = c.web;
+    this.shoot(dt, dist, c, () => {
+      const x = this.x + (this.faceLeft ? -13 : 13), y = this.y - 15, a = Math.atan2(this.g.player.cy - y, this.g.player.x - x);
+      this.g.shoot({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: false, damage: c.damage, pierce: false, knockback: 0, look: 'web-ball', life });
+      sfx.web();
+    });
+  }
+
+  private toller(dt: number, dist: number): void {
+    const c = ENEMIES.toller;
+    this.shoot(dt, dist, c, () => {
+      this.g.hazards.ring(this.x, this.y - 3, c.ring);
+      sfx.chime();
+    });
+  }
+
+  private prism(dt: number, dist: number): void {
+    const c = ENEMIES.prism, p = this.g.player;
+    this.shoot(dt, dist, c, () => {
+      const [x, y] = this.aimEnd(), y0 = this.y - EYE;
+      this.g.fx.beam(this.x, y0, x, y);
+      this.g.props.smashAt(x, y + 5, 4);
+      this.g.shake(0.003, 90);
+      sfx.beam();
+      // Distance of the hero from the beam
+      const t = Phaser.Math.Clamp(((p.x - this.x) * (x - this.x) + (p.cy - y0) * (y - y0)) / (Math.hypot(x - this.x, y - y0) ** 2 || 1), 0, 1);
+      if (Math.hypot(p.x - this.x - (x - this.x) * t, p.cy - y0 - (y - y0) * t) < c.beam.half + 5) p.hurt(c.damage, this.x, this.y);
+    });
+  }
+
+  /** Where the beam of a crystal ends: on a wall, on furniture or at the end of its range. */
+  private aimEnd(): [number, number] {
+    const cos = Math.cos(this.dir), sin = Math.sin(this.dir), y0 = this.y - EYE;
+    let d = 8;
+    // The floor under the beam is what stops it, the same as with arrows
+    while (d < ENEMIES.prism.beam.length && !this.g.grid.stopsShot(this.x + cos * d, y0 + sin * d + (d > 20 ? 5 : EYE - 3))) d += 4;
+    return [this.x + cos * d, y0 + sin * d];
   }
 
   private spitter(dt: number, dist: number): void {
     const c = ENEMIES.spitter, p = this.g.player;
     this.shoot(dt, dist, c, () => {
-      this.g.hazards.zone(p.x + Math.random() * 16 - 8, p.y - 3 + Math.random() * 12 - 6, c.spit, BILE);
-      this.g.fx.burst('ichor', this.x + (this.faceLeft ? -11 : 11), this.y - 14, 12);
+      const from = { x: this.x + (this.faceLeft ? -9 : 9), y: this.y - 16 };
+      this.g.hazards.zone(p.x + Math.random() * 16 - 8, p.y - 3 + Math.random() * 12 - 6, c.spit, BILE, { from });
+      this.g.fx.play('bile-spray', from.x, from.y, 2, 0.16, { flip: this.faceLeft, angle: -0.5, originX: 0 });
+      this.g.fx.burst('ichor', from.x, from.y, 12);
+      sfx.orb();
     });
   }
 
   /** Fighting from a distance: circles around the hero and attacks when it can see them. */
-  private shoot(dt: number, dist: number, c: typeof ENEMIES.cultist | typeof ENEMIES.spitter, fire: () => void): void {
+  private shoot(dt: number, dist: number, c: (typeof ENEMIES)[Shooter], fire: () => void): void {
     const p = this.g.player;
     switch (this.state) {
       case 'move': {
@@ -143,10 +260,9 @@ export class Enemy extends Foe {
         break;
       }
       case 'windup':
-        this.dir = this.angleToPlayer();
+        if (!('lock' in c) || this.t > c.lock) this.dir = this.angleToPlayer();
         if (this.t <= 0) {
           fire();
-          sfx.orb();
           this.cooldown = c.cooldown * (0.85 + Math.random() * 0.4);
           this.enter('recover', c.recover);
         }
@@ -189,11 +305,12 @@ export class Enemy extends Foe {
     }
   }
 
-  /** Any hit interrupts a cultist, a heavy one also a skeleton and a spitter. Nothing but a wall stops a ghoul. */
   protected flinch(heavy: boolean): void {
-    if (this.kind === 'ghoul' || this.kind === 'knight' || (this.kind === 'spitter' && !heavy) || (this.kind === 'skeleton' && !heavy && this.state !== 'move')) return;
+    const nerve = NERVE[this.kind], walkingBones = this.kind === 'skeleton' && this.state === 'move';
+    if (nerve === 'none' || (nerve === 'heavy' && !heavy && !walkingBones)) return;
     this.cooldown = Math.max(this.cooldown, 0.35);
-    this.enter('recover', heavy ? 0.5 : 0.18);
+    // A drowner that came up does not go back under any sooner when it is hit
+    this.enter('recover', Math.max(this.kind === 'drowner' ? this.t : 0, heavy ? 0.5 : 0.18));
     this.staggered = true;
   }
 
@@ -213,7 +330,14 @@ export class Enemy extends Foe {
     if (this.kind === 'spitter') {
       const { x, y, faceLeft } = this;
       const corpse = this.g.add.image(x, y + 1, 'spitter', `f${POSE.special}`).setOrigin(0.5, 1).setScale(this.sprite.scaleX, this.sprite.scaleY).setFlipX(faceLeft).setDepth(y);
-      this.g.hazards.zone(x, y - 3, ENEMIES.spitter.burst, BILE, corpse);
+      this.g.hazards.zone(x, y - 3, ENEMIES.spitter.burst, BILE, { corpse });
+    }
+    if (this.kind === 'host') {
+      const { brood, hatch } = ENEMIES.host;
+      for (let i = 0; i < brood; i++) {
+        const x = this.x + (i * 2 - brood + 1) * 9;
+        this.g.hatch('skitter', this.g.grid.boxHits(x, this.y - 3, 5, 4) ? this.x : x, this.y, hatch + i * 0.2);
+      }
     }
     super.die(angle);
   }
@@ -221,9 +345,13 @@ export class Enemy extends Foe {
   destroy(): void {
     super.destroy();
     this.alert.destroy();
+    this.star?.destroy();
   }
 
   private get pose(): number {
+    if (this.submerged) return Math.floor(this.anim) % 2 ? POSE.stepB : POSE.stepA;
+    // After an attack it stands in the open, breathing
+    if (this.kind === 'drowner' && this.state === 'recover' && !this.staggered) return this.t > ENEMIES.drowner.recover - 0.3 && this.t < ENEMIES.drowner.recover ? POSE.strike : POSE.stand;
     switch (this.state) {
       case 'windup': return POSE.windup;
       case 'strike': return this.kind === 'ghoul' && Math.floor(this.anim) % 2 ? POSE.stepA : POSE.strike;
@@ -241,10 +369,18 @@ export class Enemy extends Foe {
     if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
     // Steps are a small hop, standing still is breathing
-    const hop = this.moving ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0, breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
+    const leap = this.state === 'strike' && this.kind === 'skitter' ? Math.sin((1 - this.t / ENEMIES.skitter.chargeTime) * Math.PI) * 9 : 0;
+    const float = this.kind === 'prism' ? 3 + Math.sin(this.g.clock * 2.6 + this.strafe) * 1.5 : 0;
+    const hop = this.submerged || float ? float : leap || (this.moving ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0), breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
     this.sprite.setPosition(this.x + shake, this.y + 1 - hop).setFrame(`f${this.pose}`).setFlipX(this.faceLeft).setDepth(this.y).setScale(size, size * (1 + breath))
       .setAngle(this.staggered ? (this.faceLeft ? 6 : -6) : 0);
-    this.shadow.setPosition(this.x, this.y);
+    this.shadow.setPosition(this.x, this.y).setVisible(!this.submerged);
+    if (this.star) {
+      const q = this.state === 'windup' ? 1 - this.t / ENEMIES.prism.windup : -1;
+      this.star.setVisible(q >= 0).setPosition(this.x, this.y - EYE).setFrame(`f${Phaser.Math.Clamp(Math.floor(q * 3), 0, 2)}`).setAngle(q * 90);
+    }
+    // Bile rises before it is spat out
+    if (this.kind === 'spitter' && this.state === 'windup' && Math.random() < dt * 16) this.g.fx.burst('ichor', this.x + (this.faceLeft ? -7 : 7), this.y - 15, 1);
     this.alert.setPosition(this.x, this.y - this.body.top - 5);
   }
 
@@ -252,10 +388,15 @@ export class Enemy extends Foe {
     const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
     const glow = this.attacking || this.g.player.has('eye') ? 1 : Phaser.Math.Clamp((VISION.eyes * this.g.player.mods.vision - away) / 40, 0, 1);
     this.showEyes(this.state === 'stun' || this.flashT > 0 ? 0 : glow);
-    if (this.state === 'windup' && this.kind !== 'cultist' && this.kind !== 'spitter') {
+    if (this.state === 'windup') {
       const c = ENEMIES[this.kind], q = 1 - Math.max(0, this.t) / c.windup;
-      if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, 7, q);
-      else this.cone(gfx, c.strikeRange, c.halfArc, q);
+      if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, this.kind === 'skitter' ? 5 : 7, q);
+      else if ('strikeRange' in c) this.cone(gfx, c.strikeRange, c.halfArc, q);
+      else if ('ring' in c) gfx.fillStyle(0xff4a3a, 0.05 + q * 0.07).fillCircle(this.x, this.y - 3, c.ring.max * q).lineStyle(1, 0xff4a3a, 0.45).strokeCircle(this.x, this.y - 3, c.ring.max * q);
+      else if ('beam' in c) {
+        const locked = this.t <= c.lock, [x, y] = this.aimEnd();
+        gfx.lineStyle(locked ? 2.5 : 1, 0xff4a3a, locked ? 0.85 : 0.3 + q * 0.3).lineBetween(this.x, this.y - EYE, x, y);
+      }
     }
     // The covered side of a knight
     if (this.guarding && away < this.g.player.visionRadius) {
@@ -267,7 +408,7 @@ export class Enemy extends Foe {
 
   /** Health bar: always after a hit, then for as long as the wounded enemy is within sight. */
   private drawBar(gfx: Phaser.GameObjects.Graphics, away: number): void {
-    if (this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
+    if (this.submerged || (this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8))) return;
     if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
     const w = Math.round(Phaser.Math.Clamp(8 + this.maxHp * 0.24, 14, 34)), h = 2.5;
     const x = Math.round(this.x - w / 2), y = Math.round(this.y - this.body.top - 4);

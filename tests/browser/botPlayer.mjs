@@ -96,7 +96,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       }
       let target = null, best = 1e9;
       for (const e of s.enemies) {
-        const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0);
+        const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0) + (e.vulnerable ? 0 : 300);
         if (d < best) { best = d; target = e; }
       }
       // Threats: each one is judged once and noticed with a probability equal to the skill.
@@ -104,12 +104,15 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       let away = null;
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy);
-        const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48);
+        const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48)
+          || (e.kind === 'skitter' && e.state === 'strike' && d < 34) || ((e.kind === 'host' || e.kind === 'drowner') && e.state === 'windup' && e.t < 0.12 && d < 44);
         if (e.state === 'move') seen.delete(e);
         if (danger && notice(e, 'a')) {
           const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);
           away = [Math.cos(a), Math.sin(a)];
         }
+        // A beam: a step to the side once it no longer follows
+        if (e.kind === 'prism' && e.state === 'windup' && e.t < 0.14 && Math.abs(Math.sin(Math.atan2(p.cy - e.y + 14, p.x - e.x) - e.dir)) * d < 12 && notice(e, 'a')) away = [-Math.sin(e.dir), Math.cos(e.dir)];
       }
       for (const o of s.projectiles) {
         const dx = p.x - o.x, dy = p.cy - o.y;
@@ -174,7 +177,9 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+      // What the game looked like when the bot stopped moving, to find out why.
+      stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();
   }
   return results;

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { DENSITY } from '../art/images';
 import { FONT } from '../view';
 
-export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone';
+export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone' | 'water' | 'crystal';
 
 const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
   blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },
@@ -13,6 +14,8 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   wood: { tint: [0x9a6a48, 0x4a2f26], speed: 110, life: 420, gravity: 220 },
   clay: { tint: [0xc98a5c, 0x6b3a28], speed: 100, life: 380, gravity: 220 },
   stone: { tint: [0xa596a0, 0x574a64, 0x372d45], speed: 125, life: 480, gravity: 260 },
+  water: { tint: [0x9fcfe4, 0x3f6f92], speed: 105, life: 420, gravity: 240 },
+  crystal: { tint: [0xb9b4ff, 0x5f58c8], speed: 115, life: 420, gravity: 120 },
   soul: { tint: [0x8ff0dc, 0x1f6f6b], speed: 30, life: 380, gravity: -20 },
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };
@@ -73,6 +76,13 @@ export class Fx {
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
   }
 
+  /** Plays the frames of a strip once in the given place. */
+  play(key: string, x: number, y: number, frames: number, time: number, { scale = 1, angle = 0, flip = false, depth = 9040, originX = 0.5, originY = 0.5 } = {}): void {
+    const image = this.scene.add.image(x, y, key, 'f0').setOrigin(flip ? 1 - originX : originX, originY).setScale(scale / DENSITY).setRotation(flip ? -angle : angle).setFlipX(flip).setDepth(depth);
+    for (let i = 1; i < frames; i++) this.scene.time.delayedCall((time * 1000 * i) / frames, () => image.active && image.setFrame(`f${i}`));
+    this.scene.time.delayedCall(time * 1000, () => image.destroy());
+  }
+
   ring(x: number, y: number): void {
     const r = this.scene.add.image(x, y, 'rune').setTint(0xffe9a3).setDepth(9045).setScale(0.6);
     this.scene.tweens.add({ targets: r, scale: 3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => r.destroy() });
@@ -83,6 +93,15 @@ export class Fx {
     this.scene.tweens.add({ targets: c, scale: (radius * 2.6) / 96, alpha: 0, duration: 300, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
     this.burst('ember', x, y, 24);
     this.burst('spark', x, y, 10);
+  }
+
+  /** A beam of light that fades at once and breaks into shards at its end. */
+  beam(x0: number, y0: number, x1: number, y1: number): void {
+    const g = this.scene.add.graphics().setDepth(9048);
+    for (const [width, color, alpha] of [[11, 0x5f58c8, 0.35], [6, 0xa9a4ff, 0.7], [2.5, 0xffffff, 1]] as const) g.lineStyle(width, color, alpha).lineBetween(x0, y0, x1, y1);
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: 240, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+    this.play('crystal-burst', x1, y1, 3, 0.24, { depth: 9049 });
+    this.burst('crystal', x1, y1, 10);
   }
 
   /** An expanding ring with the given radius. */

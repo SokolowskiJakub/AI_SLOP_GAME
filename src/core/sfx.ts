@@ -75,6 +75,12 @@ const SOUNDS = {
   toll: { group: 'foes', volume: 0.85, vary: 0.03, fallback: 'slam' },
   roar: { group: 'foes', volume: 0.85, vary: 0.05, fallback: 'growl' },
   bossdown: { group: 'foes', volume: 0.9, fallback: 'slam' },
+  leap: { group: 'foes', volume: 0.35, vary: 0.15, fallback: 'swing' },
+  hatch: { group: 'foes', volume: 0.55, vary: 0.1, fallback: 'smash' },
+  web: { group: 'foes', volume: 0.45, vary: 0.1, fallback: 'dodge' },
+  splash: { group: 'foes', volume: 0.45, vary: 0.1, fallback: 'dodge' },
+  chime: { group: 'foes', volume: 0.6, vary: 0.05, fallback: 'parry' },
+  beam: { group: 'foes', volume: 0.5, vary: 0.08, fallback: 'zap' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

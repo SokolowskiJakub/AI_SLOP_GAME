@@ -1,11 +1,15 @@
 import type Phaser from 'phaser';
 
 /** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
-const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses}/*.png', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects}/*.png', { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 export const DENSITY = 2;
 /** Strips of animation frames, named f0, f1 and so on. The order of poses is in tools/cut_characters.py. */
-const FRAMES: Record<string, number> = { characters: 6, bosses: 4, 'torch.png': 3 };
+const FRAMES: Record<string, number> = {
+  characters: 6, bosses: 4, 'torch.png': 3,
+  'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
+  'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
+};
 /** Frames of the bars in a door, from raised to closed. */
 export const GATE_FRAMES = 5;
 const images = new Map<string, { img: HTMLImageElement; frames: number }>();

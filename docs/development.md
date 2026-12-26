@@ -15,7 +15,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
-| `npm run test:foes` | shield of the knight, bile of the spitter, poses and glowing eyes |
+| `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:balance` | compares the strength of spells or weapons |
@@ -61,6 +61,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. `tools/cut_characters.py` makes all of them from the sheets.
 
+**Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
+
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
@@ -78,8 +80,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
 2. a strip of poses, best made by adding a row to the sheet and to `tools/cut_characters.py`
-3. behaviour and an entry in `LOOK` (`Enemy.ts`)
-4. a place in the enemy pools of a floor (`floors.ts`)
+3. behaviour and entries in `LOOK` and `NERVE` (`Enemy.ts`); `duel` and `shoot` cover walking up and keeping a distance
+4. a place in the enemy pools of a floor (`floors.ts`), a check in `tests/browser/foes.mjs` and its attack in `botPlayer.mjs`
 
 **New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`.
 

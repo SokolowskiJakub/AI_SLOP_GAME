@@ -46,12 +46,12 @@ export const FLOORS: FloorDef[] = [
   },
   {
     boss: 'matron', artifacts: 1, spells: 1, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones'], budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
-    early: ['skeleton', 'cultist', 'ghoul'], late: ['skeleton', 'cultist', 'ghoul', 'ghoul', 'spitter', 'spitter'], helpers: ['ghoul', 'skeleton'],
+    early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'skitter', 'weaver'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'skitter', 'host', 'host', 'weaver', 'weaver'], helpers: ['skitter', 'skitter', 'skitter'],
     look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'], fog: '#2c3d28' },
   },
   {
     boss: 'sleeper', artifacts: 1, spells: 1, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'weeds', 'debris', 'debris', 'chains', 'shards', 'drowned'], budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
-    early: ['skeleton', 'cultist', 'ghoul', 'knight'], late: ['skeleton', 'cultist', 'cultist', 'ghoul', 'spitter', 'knight', 'knight'], helpers: ['cultist', 'cultist'],
+    early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism'], helpers: ['cultist', 'cultist'],
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
   },
 ];

@@ -45,6 +45,12 @@ Every attack is announced with an exclamation mark.
 | Cultist | keeps its distance and throws orbs | any hit interrupts its spell |
 | Ghoul | charges in a straight line | lure it into a wall: while stunned it takes half as much damage again |
 | Bloated spitter (from floor 2) | keeps its distance and lobs bile that leaves puddles | get close; after death it swells, so step away before it bursts |
+| Skitter (floor 2) | a small spider in packs of three: runs in zigzags and leaps | any hit stops the leap, one or two kill it |
+| Host (floor 2) | walks slowly and slams with both arms | easy to walk around; two skitters hatch from its body, so be ready |
+| Weaver (floor 2) | keeps its distance and throws webs that slow down whoever stands in them | a dodge tears the web; a swing destroys the ball in flight |
+| Drowner (floor 3) | swims under the floor, out of reach, and grabs from below | step back when it comes up: it stays in the open for a while. Without a victim it has to come up for air |
+| Bell acolyte (floor 3) | rings a hand bell; the ring of sound goes through walls | dodge through the ring; any hit stops the bell |
+| Prism (floor 3) | aims with a red line and fires a beam | step aside once the line gets thick, because then it no longer follows |
 | Hollow knight (floor 3) | walks behind a shield and slashes hard | the shield turns slowly: hit from behind, or break the guard with a heavy hit |
 
 ### Bosses
@@ -205,14 +211,20 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] more rooms per floor, a random number that grows with depth
   - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
   - [ ] weaker circling orbs: less damage and a longer way back after being sent, because now they can be spammed
-  - [ ] more enemies for floors 2 and 3, a few melee and a few ranged
-  - [ ] bile of the spitter with animations of firing and flight
+  - [x] more enemies for floors 2 and 3, three melee and three ranged
+  - [x] bile of the spitter with animations of firing, flight, splash and bubbling
+  - [ ] **spell rooms:** renamed to Grimoire. Guaranteed on floor 1; floor 2 does not have to offer the second spell
+  - [ ] **iron chest:** artifacts from it much rarer, usually other things (hearts, armor, bombs, coins and so on)
+  - [ ] **armory:** a new kind of room, one per floor, with a choice of one of two items
+  - [ ] **new items for the armory;** some of the current ones may appear there too
+  - [ ] **item pools:** separate lists for the boss reward, the Grimoire (spells), the armory and the iron chest, later also for the witch and the cleric. An item may belong to more than one pool. The strongest ones come after a boss and in the armory, but weaker ones have to be there too, because the game is going to be longer
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in
   - [ ] **shop:** hearts, armor, keys and items for coins
   - [ ] **witch:** a chance for her room after a boss, on floor 2 at the earliest. Strong items for lost hearts or nasty curses. You may take all of them
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
+- [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
 - [ ] **Stage 4, release:** main menu, icon, balance, remaining sounds
 
 ### Weapon transformations (reward after a boss)

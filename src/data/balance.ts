@@ -21,7 +21,7 @@ export const VISION = {
   eyes: 135,
 };
 
-export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight';
+export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism';
 
 export const ENEMIES = {
   skeleton: {
@@ -53,6 +53,42 @@ export const ENEMIES = {
     windup: 0.62, recover: 0.9, cost: 4, xp: 4,
     /** Half of the covered angle, share of damage that gets through, turning speed and stun after a broken guard. */
     guardArc: 1.2, guarded: 0.2, turn: 2.8, broken: 1.4,
+  },
+  /** A small spider that comes in packs, runs in zigzags and leaps. */
+  skitter: {
+    hp: 13, speed: 64, radius: 5, damage: 1, pack: 3,
+    chargeDistance: 58, chargeSpeed: 205, chargeTime: 0.3,
+    windup: 0.42, recover: 0.55, cooldown: 0.9, cost: 1, xp: 1,
+  },
+  /** A slow corpse with eggs inside: spiders crawl out of it after death. */
+  host: {
+    hp: 54, speed: 30, radius: 7, damage: 2, brood: 2, hatch: 0.7,
+    attackRange: 25, strikeRange: 31, halfArc: 1,
+    windup: 0.68, recover: 0.8, cost: 4, xp: 3,
+  },
+  /** Throws webs. They slow the hero down for as long as they stand in them, a dodge tears them. */
+  weaver: {
+    hp: 42, speed: 32, radius: 8, damage: 1,
+    nearDistance: 75, farDistance: 130, windup: 0.6, recover: 0.5, cooldown: 2.3, cost: 3, xp: 3,
+    web: { speed: 135, life: 1.25, radius: 17, linger: 4.5, slow: 0.45, stuck: 0.9 },
+  },
+  /** Swims under the floor, out of reach, and comes up next to the hero, or for air. */
+  drowner: {
+    hp: 48, speed: 62, radius: 7, damage: 2,
+    attackRange: 27, strikeRange: 33, halfArc: 0.9,
+    windup: 0.6, recover: 1.5, breath: 4.5, gasp: 1.7, cost: 4, xp: 4,
+  },
+  /** Rings a hand bell; the ring of sound goes through walls, a dodge goes through the ring. */
+  toller: {
+    hp: 34, speed: 34, radius: 6, damage: 1,
+    nearDistance: 50, farDistance: 85, windup: 0.75, recover: 0.6, cooldown: 2.8, cost: 3, xp: 3,
+    ring: { speed: 105, max: 104, damage: 1 },
+  },
+  /** Aims with a line and fires a beam along it; for the last moment it no longer follows the hero. */
+  prism: {
+    hp: 36, speed: 26, radius: 7, damage: 1,
+    nearDistance: 80, farDistance: 165, windup: 1.05, lock: 0.36, recover: 0.7, cooldown: 2.4, cost: 3, xp: 3,
+    beam: { length: 330, half: 4 },
   },
 } as const;
 

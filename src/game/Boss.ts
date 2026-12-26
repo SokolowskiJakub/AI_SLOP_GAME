@@ -143,12 +143,13 @@ export class Boss extends Foe {
         break;
       }
       case 'spit': {
-        const c = ATTACKS.spit, n = rage ? c.rageGlobs : c.globs;
+        const c = ATTACKS.spit, n = rage ? c.rageGlobs : c.globs, from = { x: this.x + (this.faceLeft ? -16 : 16), y: this.cy - 4 };
         for (let i = 0; i < n; i++) {
           const a = Math.random() * 6.28, d = i ? 30 + Math.random() * 40 : 0;
-          this.g.hazards.zone(p.x + Math.cos(a) * d, p.y - 3 + Math.sin(a) * d * 0.8, c, BILE);
+          this.g.hazards.zone(p.x + Math.cos(a) * d, p.y - 3 + Math.sin(a) * d * 0.8, c, BILE, { from });
         }
-        this.g.fx.burst('ichor', this.x + (this.faceLeft ? -16 : 16), this.cy, 18);
+        this.g.fx.play('bile-spray', from.x, from.y, 2, 0.18, { flip: this.faceLeft, angle: -0.5, originX: 0, scale: 1.4 });
+        this.g.fx.burst('ichor', from.x, from.y, 18);
         sfx.orb();
         this.enter('recover', c.recover);
         break;

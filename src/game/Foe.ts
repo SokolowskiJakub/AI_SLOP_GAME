@@ -8,6 +8,7 @@ import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
 import type { Decal } from '../world/dungeon';
 import { heading } from '../world/grid';
+import type { Burst } from './Fx';
 
 export type FoeState = 'intro' | 'move' | 'windup' | 'strike' | 'recover' | 'stun';
 
@@ -23,7 +24,7 @@ export interface FoeBody {
   tall: number;
   /** Height of the drawing, for marks above the head. */
   top: number;
-  gore: 'bone' | 'violet' | 'ichor' | 'stone';
+  gore: Burst;
   decal: Decal['kind'];
 }
 
@@ -145,10 +146,10 @@ export abstract class Foe {
     return hit;
   }
 
-  /** Walks towards the player; straight when the way is clear, otherwise along the distance map. */
-  protected chase(dt: number, speed: number): void {
+  /** Walks towards the player; straight when the way is clear, otherwise along the distance map. sway: turns away from that way, in radians. */
+  protected chase(dt: number, speed: number, sway = 0): void {
     const p = this.g.player;
-    this.walk(dt, heading(this.g.grid, this.g.flow, this.x, this.y - 3, p.x, p.y - 3, Math.max(5, this.body.half)), speed);
+    this.walk(dt, heading(this.g.grid, this.g.flow, this.x, this.y - 3, p.x, p.y - 3, Math.max(5, this.body.half)) + sway, speed);
   }
 
   protected walk(dt: number, angle: number, speed: number): boolean {

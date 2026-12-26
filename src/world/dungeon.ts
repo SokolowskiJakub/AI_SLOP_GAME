@@ -153,8 +153,9 @@ function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
   const all: EnemyKind[] = [];
   while (budget >= 2) {
     const kind = rng.pick(pool.filter((k) => ENEMIES[k].cost <= budget));
-    all.push(kind);
-    budget -= ENEMIES[kind].cost;
+    const def = ENEMIES[kind], count = 'pack' in def ? def.pack : 1;
+    for (let i = 0; i < count; i++) all.push(kind);
+    budget -= def.cost * count;
   }
   if (all.length <= 3) return [all];
   const half = Math.ceil(all.length / 2);

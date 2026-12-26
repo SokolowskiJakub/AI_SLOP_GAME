@@ -2,7 +2,7 @@
 Glowing eyes of enemies go into a second strip, because the game draws them over the darkness.
 
 Usage: python tools/cut_characters.py
-Input: assets/gfx/sources/characters.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
+Input: assets/gfx/sources/characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
 Needs Pillow (pip install pillow).
 """
 from PIL import Image, ImageFilter
@@ -11,9 +11,27 @@ from sheet import DENSITY, GFX, cut, outlined, shrink
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
 CHARACTERS = [('hero-sword', 21), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
+ENEMIES = [('skitter', 12), ('host', 22), ('weaver', 24), ('drowner', 22), ('toller', 21), ('prism', 20)]
 BOSSES = [('ringer', 36), ('matron', 32), ('sleeper', 38)]
 # Four-legged ones are aligned by the middle of the body, because their feet are spread unevenly.
-QUADRUPEDS = {'ghoul', 'matron'}
+QUADRUPEDS = {'ghoul', 'matron', 'skitter', 'weaver', 'prism'}
+# The figures of this sheet do not lie on an even grid: edges of its columns and rows.
+UNEVEN = {'enemies': ([285 + 354 * i for i in range(7)], [40, 250, 510, 763, 1009, 1265, 1512])}
+# Loose parts that belong to the figure, as a share of the biggest one.
+LOOSE = {'prism': 0.002, 'drowner': 0.02}
+
+
+def regular(sheet, name):
+    """The same figures laid out on an even grid."""
+    if name not in UNEVEN:
+        return sheet
+    xs, ys = UNEVEN[name]
+    w, h = max(b - a for a, b in zip(xs, xs[1:])), max(b - a for a, b in zip(ys, ys[1:]))
+    out = Image.new('RGB', (w * (len(xs) - 1), h * (len(ys) - 1)), (255, 0, 255))
+    for c, x in enumerate(xs[:-1]):
+        for r, y in enumerate(ys[:-1]):
+            out.paste(sheet.crop((x, y, xs[c + 1], ys[r + 1])), (c * w, r * h))
+    return out
 
 
 def red(r, g, b):
@@ -28,15 +46,27 @@ EYES = {
     'ghoul': (red, 0.08, 0.5, 0.55, (255, 74, 58)),
     'ringer': (red, 0.1, 0.28, 0.42, (255, 74, 58)),
     'matron': (red, 0.1, 0.6, 0.6, (255, 90, 50)),
+    'skitter': (lambda r, g, b: r > 150 and max(g, b) < 90, 0.1, 0.8, 0.45, (255, 74, 58)),
+    'host': (lambda r, g, b: r > 210 and g > 190 and b < 150, 0.05, 0.4, 0, (255, 226, 90)),
+    'weaver': (lambda r, g, b: g > 190 and g - b > 60, 0.05, 0.4, 0.4, (176, 255, 110)),
+    'drowner': (lambda r, g, b: g > 215 and b > 205 and b - r > 40, 0.02, 0.75, 0, (120, 245, 255)),
     'sleeper': (lambda r, g, b: r > 95 and b - g > 90, 0.165, 0.3, 0, (228, 170, 255)),
 }
 VISOR = (127, 196, 255)
 # The spitter's eyes blend with its skin, so they are placed by hand: shares of the figure's width and height in every pose.
 SPITTER_EYES = [[(0.54, 0.185), (0.701, 0.185)], [(0.565, 0.186), (0.723, 0.186)], [(0.569, 0.191), (0.713, 0.191)],
                 [(0.412, 0.126), (0.529, 0.09)], [(0.577, 0.177), (0.667, 0.177)], []]
+# The same for the eyes in the bronze mask of the bell acolyte.
+TOLLER_EYES = [[(0.685, 0.251), (0.855, 0.256)],
+               [(0.665, 0.25), (0.838, 0.258)],
+               [(0.663, 0.251), (0.844, 0.259)],
+               [(0.455, 0.33), (0.626, 0.315)],
+               [(0.521, 0.267), (0.62, 0.3)],
+               [(0.396, 0.193), (0.522, 0.16)]]
+BY_HAND = {'spitter': (SPITTER_EYES, (255, 226, 90)), 'toller': (TOLLER_EYES, (255, 140, 50))}
 
 
-def solid_parts(img, share):
+def solid_parts(img, share, crop=True):
     """Drops loose bits such as sparks and motion lines, which the game draws on its own; share is relative to the biggest part."""
     w, h = img.size
     a = img.getchannel('A').load()
@@ -64,7 +94,7 @@ def solid_parts(img, share):
         if len(part) >= limit:
             for x, y in part:
                 dst[x, y] = src[x, y]
-    return out.crop(out.getbbox())
+    return out.crop(out.getbbox()) if crop else out
 
 
 def middle(img, name):
@@ -88,9 +118,10 @@ def eyes(img, small, name, pose):
     """Two glowing eyes in the size of the finished frame; empty when they cannot be seen."""
     out = Image.new('RGBA', small.size)
     sx, sy = small.width / img.width, small.height / img.height
-    if name == 'spitter':
-        for x, y in SPITTER_EYES[pose]:
-            dot(out, x * small.width, y * small.height, (255, 226, 90))
+    if name in BY_HAND:
+        places, color = BY_HAND[name]
+        for x, y in places[pose]:
+            dot(out, x * small.width, y * small.height, color)
         return out
     if name == 'knight':  # lights in the dark slit of the visor
         dark = img.convert('L').point(lambda v: 255 if v < 26 else 0)
@@ -102,6 +133,15 @@ def eyes(img, small, name, pose):
         for dx in (-2, 2):
             out.putpixel((x + dx, y), (*VISOR, 255))
         return out
+    if name == 'prism':  # its whole eye glows
+        px, glow = small.load(), out.load()
+        for y in range(small.height):
+            for x in range(small.width):
+                r, g, b, a = px[x, y]
+                if a and g > 185 and b > 225 and abs(y - small.height / 2) < small.height * 0.2:
+                    glow[x, y] = (r, g, b, 255)
+        # Bright facets around the eye are not part of it
+        return solid_parts(out, 1, False) if out.getbbox() else out
     test, top, bottom, left, color = EYES[name]
     src = img.load()
     found = [(x, y) for y in range(round(img.height * top), round(img.height * bottom)) for x in range(round(img.width * left), img.width)
@@ -140,11 +180,11 @@ def strip(frames, half):
 
 
 def run(source, rows, cols, folder, share):
-    sheet = Image.open(GFX / f'sources/{source}.png').convert('RGB')
+    sheet = regular(Image.open(GFX / f'sources/{source}.png').convert('RGB'), source)
     out = GFX / folder
     out.mkdir(parents=True, exist_ok=True)
     for r, (name, height) in enumerate(rows):
-        cells = [solid_parts(cut(sheet, r * cols + c, cols, len(rows), name in ('cultist', 'sleeper')), share) for c in range(cols)]
+        cells = [solid_parts(cut(sheet, r * cols + c, cols, len(rows), name in ('cultist', 'sleeper', 'prism')), LOOSE.get(name, share)) for c in range(cols)]
         scale = height * DENSITY / cells[0].height
         frames, glow = [], []
         for c, img in enumerate(cells):
@@ -168,4 +208,5 @@ def run(source, rows, cols, folder, share):
 
 if __name__ == '__main__':
     run('characters', CHARACTERS, 6, 'characters', 1)
+    run('enemies', ENEMIES, 6, 'characters', 1)
     run('bosses', BOSSES, 4, 'bosses', 0.03)

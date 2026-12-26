@@ -4,7 +4,7 @@ import { torchSpots } from '../art/decay';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
-import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
@@ -34,7 +34,7 @@ export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'bolt' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'web-ball' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
   /** Staggers and breaks a guard; by default only piercing shots do. */
   heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
@@ -46,6 +46,8 @@ export interface Shot {
   ignites?: boolean;
   explode?: { damage: number; radius: number; knockback: number };
 }
+
+const WEB_FRAMES = 3;
 
 /** Arrows and crossbow bolts, unlike glowing magic shots. */
 const isSolid = (s: Shot): boolean => s.fromPlayer && (!s.look || s.look === 'bolt');
@@ -118,7 +120,7 @@ export class GameScene extends Phaser.Scene {
   private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
-  private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image }[] = [];
+  private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image; egg?: boolean }[] = [];
   private waves: EnemyKind[][] = [];
   private souls: Soul[] = [];
   private blasts: { x: number; y: number; t: number }[] = [];
@@ -132,7 +134,7 @@ export class GameScene extends Phaser.Scene {
   private stairsDelay = 0;
   private frozen = 0;
   private flowT = 0;
-  private clock = 0;
+  clock = 0;
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
@@ -404,6 +406,13 @@ export class GameScene extends Phaser.Scene {
     sfx.spawn();
   }
 
+  /** Eggs on the floor that an enemy crawls out of after a moment. */
+  hatch(kind: EnemyKind, x: number, y: number, delay: number): void {
+    const egg = this.add.image(x, y + 3, 'eggs').setOrigin(0.5, 1).setScale(scaleOf('eggs') * 0.45).setDepth(y);
+    this.tweens.add({ targets: egg, scaleX: scaleOf('eggs') * 0.75, scaleY: scaleOf('eggs') * 0.6, duration: 130, yoyo: true, repeat: -1 });
+    this.pending.push({ kind, x, y, t: delay, rune: egg, egg: true });
+  }
+
   private updateSpawns(dt: number): void {
     for (const p of this.pending) {
       p.t -= dt;
@@ -412,7 +421,8 @@ export class GameScene extends Phaser.Scene {
       const enemy = new Enemy(this, p.kind, p.x, p.y);
       if (this.frostLeft > 0) enemy.freeze(this.frostLeft);
       this.enemies.push(enemy);
-      this.fx.burst('ember', p.x, p.y - 6, 12);
+      if (p.egg) sfx.hatch();
+      this.fx.burst(p.egg ? 'ichor' : 'ember', p.x, p.y - 6, 12);
     }
     this.pending = this.pending.filter((p) => p.t > 0);
     if (this.room.cleared || this.enemies.length || this.pending.length || this.finished) return;
@@ -777,7 +787,7 @@ export class GameScene extends Phaser.Scene {
 
   shoot(s: Shot): void {
     const key = s.look ?? (s.fromPlayer ? 'arrow' : 'orb'), image = this.add.image(s.x, s.y, key).setScale(scaleOf(key)).setDepth(9004);
-    if (isSolid(s)) image.setRotation(Math.atan2(s.vy, s.vx));
+    if (isSolid(s) || key === 'web-ball') image.setRotation(Math.atan2(s.vy, s.vx));
     this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
   }
 
@@ -909,17 +919,22 @@ export class GameScene extends Phaser.Scene {
         if ((!p.ghost && this.grid.stopsShot(p.x, p.y + 5)) || p.life <= 0) {
           if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
           p.dead = true;
-          this.fx.burst(p.fromPlayer ? 'dust' : 'violet', p.x, p.y, 6);
+          this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : 'violet', p.x, p.y, 6);
           if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) this.hitEnemies(p);
         else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y)) {
           p.dead = true;
+          // A web holds the hero instead of pushing them away, and opens under their feet
+          if (p.look === 'web-ball') { this.player.tangle(ENEMIES.weaver.web.stuck); p.x = this.player.x; p.y = this.player.y - 8; }
           this.fx.burst('violet', p.x, p.y, 10);
         }
       }
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
       p.image.setPosition(p.x, p.y);
-      if (!isSolid(p)) {
+      if (p.look === 'web-ball') {
+        p.image.setFrame(`f${Math.floor(p.life * 14) % WEB_FRAMES}`);
+        if (p.dead) this.hazards.web(p.x, p.y + 6);
+      } else if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
       }
@@ -930,7 +945,7 @@ export class GameScene extends Phaser.Scene {
 
   private hitEnemies(p: Projectile): void {
     for (const e of this.enemies) {
-      if (e.dead || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.look ? 5 : 3)) continue;
+      if (!e.vulnerable || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.look ? 5 : 3)) continue;
       p.hits.add(e);
       if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
       if (!p.pierce) { p.dead = true; return; }

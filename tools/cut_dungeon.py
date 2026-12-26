@@ -24,7 +24,7 @@ KEEP_VIOLET = {'orb', 'banner-sleeper', 'emblem-sleeper'}
 SIMPLE = {
     'rock': ('props', ('w', 18)), 'rock-2': ('props', ('w', 18)), 'rock-3': ('props', ('w', 18)), 'ore': ('props', ('w', 18)),
     'pillar': ('props', ('h', 31)), 'bomb': ('items', ('h', 14)), 'coin': ('items', ('h', 9)), 'cape': ('items', ('h', 14)),
-    'arrow': ('items', ('w', 17)), 'orb': ('dungeon', ('h', 10)), 'puddle': ('dungeon', ('w', 44)), 'stairs': ('dungeon', ('w', 42)),
+    'arrow': ('items', ('w', 17)), 'orb': ('dungeon', ('h', 10)), 'stairs': ('dungeon', ('w', 42)),
     'banner-ringer': ('dungeon', ('h', 19)), 'banner-matron': ('dungeon', ('h', 19)), 'banner-sleeper': ('dungeon', ('h', 19)),
     'emblem-ringer': ('dungeon', ('w', 64)), 'emblem-matron': ('dungeon', ('w', 64)), 'emblem-sleeper': ('dungeon', ('w', 64)),
 }
