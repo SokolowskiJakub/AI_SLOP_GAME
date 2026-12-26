@@ -21,8 +21,8 @@ export class TitleScene extends Phaser.Scene {
       this.time.addEvent({ delay: 120, loop: true, callback: () => { torch.setFrame(`f${++f % 3}`); glow.setAlpha(0.25 + Math.random() * 0.08); } });
     }
 
-    this.add.text(cx, 220, T.title, { fontFamily: FONT_TITLE, fontSize: '230px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 10, '#7a1f2b', 0, true, true);
-    this.add.text(cx, 460, T.intro.join('\n'), { fontFamily: FONT, fontSize: '36px', color: '#a596a0', align: 'center', lineSpacing: 14 }).setOrigin(0.5);
+    this.add.text(cx, 200, T.title, { fontFamily: FONT_TITLE, fontSize: '210px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 10, '#7a1f2b', 0, true, true);
+    this.add.text(cx, 470, T.intro.join('\n'), { fontFamily: FONT, fontSize: '36px', color: '#a596a0', align: 'center', lineSpacing: 14 }).setOrigin(0.5);
 
     const hero = this.add.image(cx, 740, 'hero-sword', 'f0').setOrigin(0.5, 1).setScale(4);
     this.tweens.add({ targets: hero, scaleY: 4.08, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -35,6 +35,8 @@ export class TitleScene extends Phaser.Scene {
       this.add.text(x, y, key, { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' });
       this.add.text(x, y + 34, what, { fontFamily: FONT, fontSize: '26px', color: '#7d6c84' });
     });
+
+    this.add.text(cx, 345, T.credit, { fontFamily: FONT, fontSize: '32px', color: '#5fe0c4' }).setOrigin(0.5);
 
     // Language switch: a click or the L key. The click must not start the game
     const ids = Object.keys(LANGUAGES) as Language[];

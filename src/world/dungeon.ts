@@ -47,6 +47,8 @@ export interface Room {
   plan: string;
   mood: Mood;
   props: PropSpot[];
+  /** Tiles without a floor, as [column, row]. */
+  pits: [number, number][];
   waves: EnemyKind[][];
   visited: boolean;
   cleared: boolean;
@@ -84,13 +86,13 @@ const SYMBOLS: Record<string, PropKind> = {
 const ORE_CHANCE = 0.4;
 
 /** Furnishes a room from a plan, sometimes mirrored, with small random differences. Depends only on the seed. */
-export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null): { props: PropSpot[]; pickups: PickupSpot[] } {
+export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null): Pick<Room, 'props' | 'pickups' | 'pits'> {
   let map = expand(plan.map);
   if (rng.chance(0.5)) map = flipX(map);
   // Shelves and altars face the player, so rooms with them are never turned upside down.
   if (!/[HA]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
-  const theme = THEMES[plan.theme], props: PropSpot[] = [], pickups: PickupSpot[] = [], chests: [number, number][] = [];
+  const theme = THEMES[plan.theme], props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = SYMBOLS[row[x]];
@@ -99,6 +101,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
         x += PROPS[kind].w - 1;
       } else if (row[x] === 'o') { if (rng.chance(0.85)) props.push({ kind: rng.pick(theme.breakable), c, r }); }
       else if (row[x] === ',') { if (rng.chance(0.7)) props.push({ kind: rng.pick(theme.floor), c, r }); }
+      else if (row[x] === '~') pits.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
       else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_LOOT), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
@@ -106,7 +109,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
-  return { props, pickups };
+  return { props, pickups, pits };
 }
 
 function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>>): K {
@@ -156,7 +159,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
+      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
     };
     rooms.push(room);
     return room;
@@ -188,16 +191,18 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   const [entry, before] = Object.entries(last.doors)[0] as [Dir, number];
   rooms[before].bossDoor = DIRS[entry].opposite;
 
-  // Main rewards. The treasure prefers dead ends, so leaving the main path pays off.
+  // Main rewards wait at dead ends, so leaving the main path pays off and nobody walks through them on the way.
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
-  fights.sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
-  for (const room of fights.splice(0, def.artifacts)) room.reward = 'artifact';
-  const strongbox = fights.shift()!;
+  const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
+  if (ends.length < def.spells + def.artifacts) return null;
   // Spells are close to the start, so they can be enjoyed for longer.
-  fights.sort((a, b) => a.depth - b.depth);
-  for (const room of fights.splice(0, def.spells)) room.reward = 'spell';
+  for (const room of ends.splice(0, def.spells)) room.reward = 'spell';
+  for (const room of ends.splice(-def.artifacts)) room.reward = 'artifact';
+  const plain = fights.filter((r) => !r.reward).sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
+  const strongbox = plain.shift()!;
+  plain.sort((a, b) => a.depth - b.depth);
   // One of the rooms without a main reward always gives the key to the iron chest.
-  fights[0].hasKey = true;
+  plain[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
@@ -208,9 +213,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
     room.theme = plan.theme;
     room.plan = plan.name;
     room.mood = rng.pick(['lit', 'lit', 'dark', 'dark', 'misty']);
-    const { props, pickups } = furnish(rng, plan, chests.get(room) ?? null);
-    room.props = props;
-    room.pickups = pickups;
+    Object.assign(room, furnish(rng, plan, chests.get(room) ?? null));
     room.waves = makeWaves(rng, room.depth, floor);
   }
   return { seed, floor, rooms };

@@ -26,7 +26,7 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
 
 /** From the title screen through the choice of the hero into a run. */
 export async function startRun(page, hero = 'sword') {
-  await page.evaluate((id) => localStorage.setItem('hollow-toll.hero', id), hero);
+  await page.evaluate((id) => localStorage.setItem('slop-and-sorcery.hero', id), hero);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__game.scene.isActive('heroes'), null, { timeout: 15000 });
   await page.keyboard.press('Enter');

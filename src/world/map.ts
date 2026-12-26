@@ -1,8 +1,8 @@
-import { LOOSE_ART } from '../data/loot';
+import { GAINS, LOOSE_ART, type Loose } from '../data/loot';
 import { isItem, type PickupSpot, type Room } from './dungeon';
 
 /** Map glyph; the drawings are in MAP_GLYPHS in art/sprites.ts. */
-export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb';
+export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb' | 'coin';
 
 /** A thing left in a room: a glyph on the small map and a drawing on the large one. */
 export interface Left { mark: MapMark; icon: string }
@@ -15,8 +15,11 @@ export interface MapCell {
   left: Left[];
 }
 
-const LOOSE_MARK = { heart: 'heart', halfHeart: 'heart', armor: 'armor', halfArmor: 'armor', key: 'key', bomb: 'bomb' } as const;
-const leftover = (s: PickupSpot): Left => (isItem(s) ? { mark: s.kind, icon: s.id } : { mark: LOOSE_MARK[s.kind], icon: LOOSE_ART[s.kind] ?? s.kind });
+const looseMark = (kind: Loose): MapMark => {
+  const { heal, armor, keys, bombs } = GAINS[kind];
+  return heal ? 'heart' : armor ? 'armor' : keys ? 'key' : bombs ? 'bomb' : 'coin';
+};
+const leftover = (s: PickupSpot): Left => (isItem(s) ? { mark: s.kind, icon: s.id } : { mark: looseMark(s.kind), icon: LOOSE_ART[s.kind] ?? s.kind });
 
 function markOf(room: Room): MapMark | null {
   if (room.kind === 'start') return 'start';

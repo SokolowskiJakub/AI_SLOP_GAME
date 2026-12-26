@@ -44,7 +44,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const toFinal = s.dungeon.rooms.filter((r) => r.kind === 'fight' && !r.cleared).length;
         if (s.room.kind !== 'final' && toFinal < ROOMS[id]) continue;
         if (id === 'fireball') {
-          const seen = s.enemies.filter((e) => Math.hypot(e.x - p.x, e.cy - p.cy) < 170 && s.grid.lineClear(p.x, p.y - 3, e.x, e.y - 3, 4));
+          const seen = s.enemies.filter((e) => Math.hypot(e.x - p.x, e.cy - p.cy) < 170 && s.grid.lineClear(p.x, p.y - 3, e.x, e.y - 3, 4, true));
           const best = seen.map((e) => [s.enemiesNear(e.x, e.cy, 50).length, e]).sort((a, b) => b[0] - a[0])[0];
           if (best && best[0] >= 2) return [slot, best[1].x, best[1].cy];
         } else if (id === 'blink') {
@@ -83,7 +83,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
         const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)));
-        const loose = s.pickups.find((k) => s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (k.spot.kind === 'key' || k.spot.kind === 'bomb' || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
+        const loose = s.pickups.find((k) => s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
         const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
         const item = loose || (!measure && items[0]);
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) s.interact();
@@ -148,11 +148,11 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           input.attackHeld = d < 135;
         } else if (weapon === 'chakram') {
           const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.7;
-          if (d < 50) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          if (d < 50) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = d < 115;
         } else {
           if (d < 75) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
-          else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = p.charge < 0.95;
         }
       } else [input.mx, input.my] = goTo(240, 131);

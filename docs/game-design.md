@@ -71,9 +71,11 @@ There are 30 ready-made rooms, five per theme. None repeats within a run, and th
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
 - **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast.
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
+- **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
 - **Wooden chest:** opens after the fight without a key. It holds souls, hearts, armor, bombs, a key or a spell charge.
 - **Iron chest:** one per floor, needs a key and offers a choice of artifact. One key on the floor can always be found.
+- **Special rooms:** rooms with an artifact or a spell are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Loot after a fight
 
@@ -86,6 +88,9 @@ Clearing a room drops one thing in about 60% of cases. The clover upgrade raises
 | Key | for the iron chest |
 | Bomb | for rocks, stashes and enemies |
 | Souls | experience |
+| Coins | silver 1, gold 5, a pile 10, a gold bar 20; the more valuable, the rarer. They wait for the shop and have no use yet |
+
+Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins drop on their own: in about 45% of cleared rooms, and from chests, jars and crystals.
 
 ## Map
 
@@ -165,17 +170,18 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] interface: top bar, pause window with stats and upgrades, enemy health bars, a map with room kinds and things left behind
   - [x] 3 floors with bosses, their arenas and gates, boons after a boss
   - [x] English and Polish
-  - [ ] double pickups (two keys, bombs, hearts or armors at once, rare), with their own drawings
-  - [ ] coins: silver worth 1, gold worth 5, a pile worth 10, a gold bar worth 20; the more valuable, the rarer
-  - [ ] shadows under items on the floor, and items lying at different angles
+  - [x] double pickups (two keys, bombs, hearts or armors at once, rare), with their own drawings
+  - [x] coins: silver worth 1, gold worth 5, a pile worth 10, a gold bar worth 20; the more valuable, the rarer
+  - [x] shadows under items on the floor, and items lying at different angles
   - [x] hero, enemies, bosses and floors with new drawings; poses for walking, attacks, stuns and the roll
   - [x] new enemies for the lower floors: bloated spitter and hollow knight
-  - [ ] pits in rooms: nobody falls in, they only block the way; shots fly over them, and some items will let the hero cross
+  - [x] pits in rooms: nobody falls in, they only block the way, and shots fly over them
+  - [ ] items that let the hero cross pits
   - [ ] own drawings for the other nine heroes, the new weapons and upgrade icons (stand-ins for now)
   - [ ] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
   - [ ] furnishings facing different directions, not always the same way
-  - [ ] rooms with an artifact, a spell or an iron chest have a single entrance and are never on the way to other rooms
+  - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
   - [ ] **music:** its own track for every floor and every boss fight
   - [ ] 17 weapon transformations after bosses (table below)
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
@@ -184,7 +190,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] **witch:** a chance for her room after a boss, on floor 2 at the earliest. Strong items for lost hearts or nasty curses. You may take all of them
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
-- [ ] **Stage 4, release:** main menu, icon, final name, balance, remaining sounds
+- [ ] **Stage 4, release:** main menu, icon, balance, remaining sounds
 
 ### Weapon transformations (reward after a boss)
 

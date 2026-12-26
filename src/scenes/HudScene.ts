@@ -52,6 +52,7 @@ export class HudScene extends Phaser.Scene {
   private keyIcon!: Phaser.GameObjects.Image;
   private bombs!: Phaser.GameObjects.Text;
   private bombIcon!: Phaser.GameObjects.Image;
+  private coins!: Phaser.GameObjects.Text;
   private bossName!: Phaser.GameObjects.Text;
   private bossGfx!: Phaser.GameObjects.Graphics;
   private map!: MapView;
@@ -78,10 +79,12 @@ export class HudScene extends Phaser.Scene {
     this.relics = ARTIFACT_IDS.map(() => this.add.image(0, 0, 'fang').setVisible(false));
 
     const counter = (y: number) => this.add.text(1004, y, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2' }).setOrigin(0, 0.5);
-    this.keyIcon = fitIcon(this.add.image(976, 32, 'px'), 'key', 32);
-    this.keys = counter(32);
-    this.bombIcon = fitIcon(this.add.image(976, 77, 'px'), 'bomb', 32);
-    this.bombs = counter(77);
+    fitIcon(this.add.image(976, 21, 'px'), 'coin', 32);
+    this.coins = counter(21);
+    this.keyIcon = fitIcon(this.add.image(976, 53, 'px'), 'key', 32);
+    this.keys = counter(53);
+    this.bombIcon = fitIcon(this.add.image(976, 86, 'px'), 'bomb', 32);
+    this.bombs = counter(86);
 
     this.slots = FRAMES.map(({ x }) => ({ frame: slot(this, x, FRAME_Y, FRAME), icon: this.add.image(x, FRAME_Y, 'px') }));
     this.shade = this.add.graphics();
@@ -211,6 +214,7 @@ export class HudScene extends Phaser.Scene {
     this.level.setText(`${T.level} ${p.level}`).setColor(p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
     const xp = Math.round((MAP.x * Math.min(1, p.xp / xpToNext(p.level))) / 2) * 2;
     this.gfx.fillStyle(0x2f8f86, 1).fillRect(0, XP_Y, xp, XP_H).fillStyle(0x5fe0c4, 1).fillRect(0, XP_Y, xp, XP_H / 2);
+    this.coins.setText(String(p.coins)).setAlpha(p.coins ? 1 : 0.45);
     this.keys.setText(String(p.keys)).setAlpha(p.keys ? 1 : 0.45);
     this.keyIcon.setAlpha(p.keys ? 1 : 0.3);
     this.bombs.setText(String(p.bombs)).setAlpha(p.bombs ? 1 : 0.45);

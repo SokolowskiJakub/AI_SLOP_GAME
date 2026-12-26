@@ -8,7 +8,7 @@ import { panel, setTrim, slot } from '../ui/frames';
 import { fitIcon } from '../ui/icons';
 import { FONT, FONT_TITLE, VIEW_W } from '../view';
 
-const KEY = 'hollow-toll.hero';
+const KEY = 'slop-and-sorcery.hero';
 const TILE = 156, GAP = 12, GROUP_GAP = 54, TILE_Y = 310;
 const CARD = { x: 210, y: 440, w: 1500, h: 520 };
 const COLOR: Record<School, string> = { melee: '#e8655a', ranged: '#a6c062', magic: '#c79bf0' };

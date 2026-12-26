@@ -131,7 +131,7 @@ export class Enemy extends Foe {
     const p = this.g.player;
     switch (this.state) {
       case 'move': {
-        const sees = this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 3);
+        const sees = this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 3, true);
         const to = Math.atan2(p.y - this.y, p.x - this.x);
         this.strafeT -= dt;
         if (this.strafeT <= 0) { this.strafeT = 0.8 + Math.random() * 1.2; if (Math.random() < 0.5) this.strafe *= -1; }

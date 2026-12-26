@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
-import { BREAK_LOOT, type Loose } from '../data/loot';
+import { BREAK_LOOT, type Loot } from '../data/loot';
 import { KEG, PROPS, SPIKES } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
@@ -89,7 +89,7 @@ export class Props {
     sfx.smash();
     this.g.fx.burst(p.spot.kind === 'jar' ? 'clay' : 'wood', p.x, p.y - 2, 16);
     let roll = Math.random();
-    for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loose | 'souls', p.x, p.y + 4, 1);
+    for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loot, p.x, p.y + 4, 1);
   }
 
   private remove(p: Prop): void {

@@ -1,4 +1,4 @@
-"""Stand-ins until their sheets are ready: other heroes as recoloured copies of the wanderer, new weapons and upgrade icons.
+"""Stand-ins until their sheets are ready: other heroes as recoloured copies of the wanderer, new weapons, upgrade icons, double pickups and coins.
 
 Usage: python tools/draw_stand_ins.py
 Input: assets/gfx/characters/hero-sword.png   Output: assets/gfx/characters/hero-*.png, assets/gfx/items/*.png
@@ -180,9 +180,46 @@ def reach(p):
         p.poly([at(15, 0), at(9.6, 0), at(9.6, 4.6)], '#2f8f86')
 
 
+def gold_bar(p):
+    p.poly([(5, 2), (20, 2), (25, 13), (0, 13)], '#8a5a22')
+    p.poly([(6, 2), (19, 2), (21, 7), (4, 7)], '#ffe9a3')
+    p.poly([(4, 7), (21, 7), (24, 12.4), (1.2, 12.4)], '#e8a93c')
+    p.poly([(7, 8.6), (18, 8.6), (19, 10.6), (6, 10.6)], '#b97a2a')
+
+
+def twins(name, dx, dy, back=0.8):
+    """Two of the same icon: a darker one behind and to the side."""
+    img = Image.open(next(GFX.glob(f'*/{name}.png'))).convert('RGBA')
+    out = Image.new('RGBA', (img.width + abs(dx), img.height + abs(dy)))
+    behind = Image.merge('RGBA', [c.point(lambda v: int(v * back)) for c in img.split()[:3]] + [img.getchannel('A')])
+    out.alpha_composite(behind, (max(0, dx), max(0, dy)))
+    out.alpha_composite(img, (max(0, -dx), max(0, -dy)))
+    return out
+
+
+def silver(coin):
+    out = coin.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            light = (r * 0.4 + g * 0.45 + b * 0.15) * 1.12
+            px[x, y] = (min(255, int(light * 0.9)), min(255, int(light * 0.97)), min(255, int(light * 1.08)), a)
+    return out
+
+
+def pile(coin):
+    small = coin.resize((16, 12), Image.LANCZOS)
+    small.putalpha(small.getchannel('A').point(lambda a: 255 if a > 120 else 0))
+    out = Image.new('RGBA', (40, 27))
+    for x, y in [(0, 13), (12, 15), (24, 13), (6, 9), (18, 9), (5, 5), (17, 4), (11, 0)]:
+        out.alpha_composite(small, (x, y))
+    return out
+
+
 ITEMS = {
     'crossbow': (34, 22, crossbow), 'bolt': (22, 6, bolt), 'chakram': (22, 22, chakram), 'tome': (22, 24, tome), 'orbs': (28, 28, orbs),
-    'star-orb': (11, 11, lambda p: star(p, 5.5, 5.5, 5.5)), 'might': (30, 30, might), 'haste': (22, 29, haste), 'reach': (30, 30, reach),
+    'star-orb': (11, 11, lambda p: star(p, 5.5, 5.5, 5.5)), 'goldBar': (25, 14, gold_bar), 'might': (30, 30, might), 'haste': (22, 29, haste), 'reach': (30, 30, reach),
 }
 
 if __name__ == '__main__':
@@ -192,4 +229,9 @@ if __name__ == '__main__':
     for name, (w, h, draw) in ITEMS.items():
         shape(w, h, draw).save(GFX / f'items/{name}.png')
     shape(44, 30, floor_rune, outline=False).save(GFX / 'items/floor-rune.png')
-    print('heroes:', len(HEROES), 'items:', len(ITEMS) + 1)
+    for name, source, dx, dy in [('twoKeys', 'key', 10, -5), ('twoBombs', 'bomb', 12, -6), ('twoHearts', 'heart', 11, -6), ('twoArmors', 'armor', 11, -6)]:
+        twins(source, dx, dy).save(GFX / f'items/{name}.png')
+    coin = Image.open(GFX / 'items/coin.png').convert('RGBA')
+    silver(coin).save(GFX / 'items/silver.png')
+    pile(coin).save(GFX / 'items/coinPile.png')
+    print('heroes:', len(HEROES), 'items:', len(ITEMS) + 7)

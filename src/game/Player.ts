@@ -43,6 +43,7 @@ export class Player {
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
   keys = 0;
   bombs = START_BOMBS;
+  coins = 0;
   /** Armor in half hearts; takes hits before health does. */
   armor = 0;
   /** Soul Ward: how many more seconds it waits for a hit. */

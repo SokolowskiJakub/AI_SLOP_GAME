@@ -70,7 +70,7 @@ export class Chakram implements Arm {
         if (!out) d.dir = Math.atan2(p.cy - d.y, p.x - d.x);
         d.x += (Math.cos(d.dir) * speed * dt) / steps;
         d.y += (Math.sin(d.dir) * speed * dt) / steps;
-        if (out && g.grid.solidAt(d.x, d.y + 5) && !g.props.smashAt(d.x, d.y + 5)) {
+        if (out && g.grid.stopsShot(d.x, d.y + 5) && !g.props.smashAt(d.x, d.y + 5)) {
           d.x -= Math.cos(d.dir) * 4;
           d.y -= Math.sin(d.dir) * 4;
           d.state = 'stuck';
@@ -272,7 +272,7 @@ export class Orbs implements Arm {
           o.x += (Math.cos(o.dir) * step) / n;
           o.y += (Math.sin(o.dir) * step) / n;
           o.left -= step / n;
-          if (g.grid.solidAt(o.x, o.y + 5) && !g.props.smashAt(o.x, o.y + 5)) { o.left = 0; g.fx.burst('violet', o.x, o.y, 8); }
+          if (g.grid.stopsShot(o.x, o.y + 5) && !g.props.smashAt(o.x, o.y + 5)) { o.left = 0; g.fx.burst('violet', o.x, o.y, 8); }
           for (const e of g.enemiesNear(o.x, o.y, 6)) {
             if (o.hits.has(e) || !e.vulnerable) continue;
             o.hits.add(e);

@@ -1,4 +1,6 @@
-# Hollow Toll
+# Slop & Sorcery
+
+> Code, art and sound: AI. The human only had the idea.
 
 A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath the city rang again after a hundred years, the wells ran dry, and someone has to go down and see what woke up.
 
@@ -42,4 +44,4 @@ More:
 
 ## Credits
 
-Sounds and most of the drawings were made with the help of Gemini, and the code with the help of Claude. The Jersey 20 and Jacquard 24 fonts are under the SIL Open Font License. The engine is [Phaser](https://phaser.io/).
+The game was made mostly by AI: Claude wrote the code, the texts and the rooms, and Gemini made the drawings and sounds. A human came up with the idea, made the choices and played it. The Jersey 20 and Jacquard 24 fonts are under the SIL Open Font License. The engine is [Phaser](https://phaser.io/).

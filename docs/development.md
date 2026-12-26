@@ -63,11 +63,11 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
 
-**New room:** add a plan to `src/world/rooms.ts`. Every character is one tile, and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
+**New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
 
 **New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). What happens when it is hit or stepped on is in `src/game/Props.ts`.
 
-**Loot:** chances and weights are in `src/data/loot.ts`.
+**Loot:** chances, weights and coin values are in `src/data/loot.ts`. Drawings of pairs and coins come from `tools/draw_stand_ins.py` until there is a sheet.
 
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)

@@ -12,7 +12,8 @@ const FLOORS = ['The Crypts', 'The Nests', 'Under the Bell'];
 
 /** Every text of the game. Other languages have exactly the same shape. */
 export const en = {
-  title: 'Hollow Toll',
+  title: 'Slop & Sorcery',
+  credit: 'Code, art and sound: AI. The human only had the idea.',
   intro: [
     'The bell beneath the city had been silent for a hundred years.',
     'Tonight it rang again, and the wells ran dry.',
@@ -64,6 +65,15 @@ export const en = {
   paused: 'Paused',
   pausedHint: 'Esc or P: back to the game',
   dead: 'The darkness won',
+  /** One of these at random after a death. */
+  deadNotes: [
+    'The model saw this coming.',
+    'This death was generated just for you.',
+    'As a language model, I would have dodged.',
+    'Not happy with the result? Try again with a better prompt.',
+    'The monsters had the wrong number of fingers. You did not notice.',
+    'You are absolutely right, that was a terrible idea.',
+  ],
   won: 'The bell fell silent',
   wonNote: 'The wells are filling again. For how long?',
   again: 'Enter: another run',
@@ -76,7 +86,7 @@ export const en = {
     perk: 'From the start',
   },
   schools: { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' } as Record<School, string>,
-  stats: { time: 'Time', kills: 'Kills', rooms: 'Rooms', damage: 'Hearts lost' },
+  stats: { time: 'Time', kills: 'Kills', rooms: 'Rooms', coins: 'Coins', damage: 'Hearts lost' },
   level: 'Level',
   levelUp: 'Level up',
   levelUpHint: 'Choose an upgrade: key 1, 2, 3 or the mouse',
@@ -91,6 +101,7 @@ export const en = {
     needKey: 'Only a key opens an iron chest',
     gotKey: 'A key to the iron chest',
     souls: 'Souls were trapped in the chest',
+    coins: 'There were coins in the chest',
     hearts: 'There were hearts in the chest',
     armor: 'There was a piece of armor in the chest. It takes a hit instead of a heart',
     bombs: 'There were bombs in the chest',
@@ -143,7 +154,7 @@ export const en = {
     spark: ['Bell Spark', `Every ${ART.sparkEvery}th hit strikes nearby enemies with lightning`],
     thorns: ['Thorn Cloak', 'Dodging through enemies hurts them'],
     split: ['Triple String', 'Two extra, weaker shots, runes or orbs'],
-    guard: ['Guardian Skull', 'The first hit in every room does you no harm'],
+    guard: ['Guardian Skull', 'The first hit in every room does you no harm. Best not to count its teeth'],
     eye: ['Cultist Eye', `You see enemy eyes from afar. Enemies hidden in the fog take ${pct(ART.eyeBonus)} more damage`],
     bile: ['Bile Vial', 'Every hit poisons'],
     urn: ['Corpse Urn', 'Enemies that die poisoned or burning explode'],
@@ -183,7 +194,7 @@ export const en = {
     storm: ['Storm Wrath', `For ${SPELLS.storm.time} s lightning strikes enemies on its own, even in the fog.\n${cost('storm')}`],
     ward: ['Soul Shield', `For ${SPELLS.ward.time} s it stops every hit and throws enemies back.\n${cost('ward')}`],
     blink: ['Shadow Step', `Jump to the cursor. The shadow you leave behind explodes.\n${cost('blink')}`],
-    spirits: ['Call of the Dead', `${SPELLS.spirits.count} spirits seek enemies on their own, through walls.\n${cost('spirits')}`],
+    spirits: ['Call of the Dead', `${SPELLS.spirits.count} spirits seek enemies on their own, through walls. One has six fingers.\n${cost('spirits')}`],
   } as Record<SpellId, [string, string]>,
   soundOn: 'Sound on',
   soundOff: 'Sound off',

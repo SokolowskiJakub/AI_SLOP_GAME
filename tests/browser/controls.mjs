@@ -25,17 +25,17 @@ try {
   // The language: English at first, L or a click changes it, and the choice survives a reload
   const lang = () => page.evaluate(() => `${document.documentElement.lang} ${document.title}`);
   const titleReady = () => page.waitForFunction(() => window.__game?.scene?.getScene('title')?.children?.getByName('language-en') && window.__game.scene.isActive('title'), null, { timeout: 15000 });
-  assert.equal(await lang(), 'en Hollow Toll', 'the game starts in English');
+  assert.equal(await lang(), 'en Slop & Sorcery', 'the game starts in English');
   await page.keyboard.press('l');
-  assert.equal(await lang(), 'pl Podziemie', 'L switches to Polish');
+  assert.equal(await lang(), 'pl Slop i czary', 'L switches to Polish');
   await page.reload();
   await titleReady();
   await wait(500);
-  assert.equal(await lang(), 'pl Podziemie', 'the language is remembered');
+  assert.equal(await lang(), 'pl Slop i czary', 'the language is remembered');
   const spot = await page.evaluate(() => { const b = window.__game.scene.getScene('title').children.getByName('language-en').getBounds(); return [b.centerX, b.centerY]; });
   await page.mouse.click(...spot);
   await wait(500);
-  assert.equal(await lang(), 'en Hollow Toll', 'a click switches to English');
+  assert.equal(await lang(), 'en Slop & Sorcery', 'a click switches to English');
   assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'choosing a language does not start the game');
 
   // The choice of the hero: pointing shows the details, a click starts the run

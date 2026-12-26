@@ -162,6 +162,36 @@ export function paintDecal(ctx: Ctx, d: Decal): void {
   }
 }
 
+/** Pits: a glimpse of the brick shaft under the far edge, darkness below and a chipped stone rim. */
+export function paintPits(ctx: Ctx, room: Room): void {
+  if (!room.pits.length) return;
+  const rng = new Rng(room.seed + 1), pit = new Set(room.pits.map(([c, r]) => `${c},${r}`)), at = (c: number, r: number) => pit.has(`${c},${r}`);
+  const wall = imageOf(`wall-${floorNo}`);
+  for (const [c, r] of room.pits) {
+    const x = c * TILE, y = r * TILE;
+    rect(ctx, '#050308', x, y, TILE, TILE);
+    if (at(c, r - 1)) continue;
+    ctx.drawImage(wall, ((c * TILE * DENSITY) % (wall.width - TILE * DENSITY)), 0, TILE * DENSITY, 11 * DENSITY, x, y + 2, TILE, 11);
+    const fade = ctx.createLinearGradient(0, y + 2, 0, y + 13);
+    fade.addColorStop(0, 'rgba(5,3,8,0.35)');
+    fade.addColorStop(1, 'rgba(5,3,8,1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(x, y + 2, TILE, 11.5);
+  }
+  const [light, dark] = ['#8a7f96', '#3a3146'];
+  for (const [c, r] of room.pits) {
+    const x = c * TILE, y = r * TILE;
+    // Uneven stones along every edge that meets the floor
+    for (let i = 0; i < TILE; i += 2) {
+      const deep = rng.int(1, 3);
+      if (!at(c, r - 1)) { rect(ctx, light, x + i, y, 2, 1); rect(ctx, dark, x + i, y + 1, 2, deep); }
+      if (!at(c, r + 1)) { rect(ctx, dark, x + i, y + TILE - deep, 2, deep); rect(ctx, light, x + i, y + TILE - 1, 2, 1); }
+      if (!at(c - 1, r)) { rect(ctx, dark, x, y + i, deep, 2); rect(ctx, light, x, y + i, 1, 2); }
+      if (!at(c + 1, r)) { rect(ctx, dark, x + TILE - deep, y + i, deep, 2); rect(ctx, light, x + TILE - 1, y + i, 1, 2); }
+    }
+  }
+}
+
 /** Paints the whole room: floor, walls, passages and traces of fighting. The canvas has DENSITY pixels per world pixel. */
 export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   look = FLOORS[floor].look;
@@ -204,4 +234,5 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();
   }
   for (const d of room.decals) paintDecal(ctx, d);
+  paintPits(ctx, room);
 }

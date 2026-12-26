@@ -33,6 +33,8 @@ export const ENTRY: Record<Dir, { x: number; y: number }> = {
 
 export class Grid {
   readonly solid = new Uint8Array(COLS * ROWS);
+  /** Pits are solid for walkers only: shots and spirits fly over them. */
+  readonly pits = new Uint8Array(COLS * ROWS);
 
   constructor(obstacles: readonly [number, number][] = []) {
     for (let r = 0; r < ROWS; r++)
@@ -43,6 +45,11 @@ export class Grid {
 
   set(c: number, r: number, v: boolean): void {
     this.solid[r * COLS + c] = v ? 1 : 0;
+  }
+
+  dig(c: number, r: number): void {
+    this.set(c, r, true);
+    this.pits[r * COLS + c] = 1;
   }
 
   setDoor(dir: Dir, open: boolean): void {
@@ -57,12 +64,18 @@ export class Grid {
     return this.isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
   }
 
-  /** Whether a box around a point (width 2*hw, height 2*hh) touches a wall. */
-  boxHits(x: number, y: number, hw: number, hh: number): boolean {
+  /** Whether a shot stops at this point. */
+  stopsShot(x: number, y: number): boolean {
+    const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
+    return this.isSolid(c, r) && !this.pits[r * COLS + c];
+  }
+
+  /** Whether a box around a point (width 2*hw, height 2*hh) touches a wall. overPits: ignores pits. */
+  boxHits(x: number, y: number, hw: number, hh: number, overPits = false): boolean {
     const e = 0.001;
     const c0 = Math.floor((x - hw) / TILE), c1 = Math.floor((x + hw - e) / TILE);
     const r0 = Math.floor((y - hh) / TILE), r1 = Math.floor((y + hh - e) / TILE);
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (this.isSolid(c, r)) return true;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (this.isSolid(c, r) && !(overPits && this.pits[r * COLS + c])) return true;
     return false;
   }
 
@@ -98,13 +111,13 @@ export class Grid {
     return false;
   }
 
-  /** Whether one can walk straight between two points with room for the body width. */
-  lineClear(x0: number, y0: number, x1: number, y1: number, half = 5): boolean {
+  /** Whether one can walk straight between two points with room for the body width, or shoot when pits do not matter. */
+  lineClear(x0: number, y0: number, x1: number, y1: number, half = 5, overPits = false): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.max(1, Math.ceil(d / 4));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      if (this.boxHits(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, half, half * 0.7)) return false;
+      if (this.boxHits(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, half, half * 0.7, overPits)) return false;
     }
     return true;
   }

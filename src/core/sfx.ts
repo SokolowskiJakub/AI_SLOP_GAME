@@ -63,6 +63,7 @@ const SOUNDS = {
   chest: { volume: 0.65, fallback: 'gate' },
   locked: { volume: 0.5, fallback: 'block' },
   key: { volume: 0.55, fallback: 'pickup' },
+  coin: { volume: 0.5, vary: 0.1, fallback: 'key' },
   crumble: { volume: 0.7, vary: 0.06, fallback: 'smash' },
   fuse: { volume: 0.5, fallback: 'warn' },
   armor: { volume: 0.6, vary: 0.05, fallback: 'block' },

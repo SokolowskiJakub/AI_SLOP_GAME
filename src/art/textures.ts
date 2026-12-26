@@ -110,6 +110,14 @@ function props(scene: Phaser.Scene): void {
       for (let x = 0; x < 16; x++)
         if (Math.hypot((x - 7.5) / 8, (y - 2.5) / 3) <= 1) { ctx.fillStyle = 'rgba(5,3,8,0.5)'; ctx.fillRect(x, y, 1, 1); }
   });
+  // Darker and with a soft edge: things on the floor are small and must stand out
+  make(scene, 'item-shadow', 16, 7, (ctx) => {
+    for (let y = 0; y < 7; y++)
+      for (let x = 0; x < 16; x++) {
+        const d = Math.hypot((x - 7.5) / 8, (y - 3) / 3.5);
+        if (d <= 1) { ctx.fillStyle = `rgba(3,2,6,${d > 0.72 ? 0.4 : 0.75})`; ctx.fillRect(x, y, 1, 1); }
+      }
+  });
   make(scene, 'px', 2, 2, (ctx) => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 2, 2); });
   make(scene, 'star', 5, 5, (ctx) => {
     ctx.fillStyle = '#ffe9a3'; ctx.fillRect(2, 0, 1, 5); ctx.fillRect(0, 2, 5, 1);

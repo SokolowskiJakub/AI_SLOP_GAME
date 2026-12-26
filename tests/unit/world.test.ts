@@ -61,6 +61,8 @@ describe('dungeon generator', () => {
       const gates = rooms.filter((r) => r.bossDoor);
       expect(gates).toHaveLength(1);
       expect(gates[0].doors[gates[0].bossDoor!]).toBe(final.id);
+      // Nobody walks through a special room on the way to another one
+      for (const r of rooms) if (r.reward) expect(Object.keys(r.doors)).toHaveLength(1);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
       expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
       expect(rewards('spell')).toHaveLength(FLOORS[floor].spells);
@@ -80,6 +82,7 @@ describe('dungeon generator', () => {
       boxes += rooms.flatMap((r) => r.props).filter((p) => p.kind === 'chest').length;
       for (const room of rooms) {
         const grid = new Grid(), used = new Set<string>();
+        for (const [c, r] of room.pits) { grid.dig(c, r); used.add(`${c},${r}`); }
         for (const p of room.props) {
           kinds.add(p.kind);
           for (let i = 0; i < PROPS[p.kind].w; i++) {
@@ -123,7 +126,7 @@ describe('dungeon generator', () => {
 });
 
 describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-made rooms, floor %i', (_floor, plans) => {
-  const SOLID = '#PBSRFKTHAoC';
+  const SOLID = '#PBSRFKTHAoC~';
   /** The worst case: everything that can stand is standing, with a chest on every possible spot. */
   const build = (map: string[]) => {
     const grid = new Grid();
@@ -148,7 +151,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
     expect(map).toHaveLength(PLAN_H);
     for (const row of map) {
       expect(row).toHaveLength(PLAN_W);
-      expect(row).toMatch(/^[.,oCX#PBSRFK^THA]*$/);
+      expect(row).toMatch(/^[.,oCX#PBSRFK^THA~]*$/);
       for (const wide of row.match(/T+|H+|A+/g) ?? []) expect(wide.length % 2).toBe(0);
     }
     expect(map.join('')).toContain('C');

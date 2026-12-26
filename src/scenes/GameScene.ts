@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
-import { paintDecal, paintRoom } from '../art/roomPainter';
+import { paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { DESCEND_HEAL, FLOORS } from '../data/floors';
-import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose } from '../data/loot';
+import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_COINS, CLEAR_LOOT, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
@@ -54,6 +54,11 @@ interface Projectile extends Shot {
 }
 
 interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Container }
+
+/** How far things on the floor may be turned, in degrees; long ones can lie almost any way. */
+const TILT: Partial<Record<Loose | Reward, number>> = { key: 80, twoKeys: 80, silver: 40, gold: 40, goldBar: 30, bomb: 22, twoBombs: 16 };
+/** Height at which they float above their shadow. */
+const HOVER = { item: 10, loose: 7 };
 
 /** An item can be taken from this distance. */
 const REACH = 24;
@@ -272,6 +277,7 @@ export class GameScene extends Phaser.Scene {
     this.room = room;
     if (!room.visited) { room.visited = true; this.stats.rooms++; }
     this.grid = new Grid([]);
+    for (const [c, r] of room.pits) this.grid.dig(c, r);
     this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
     paintRoom(this.roomTex.context, room, this.floor);
     this.roomTex.refresh();
@@ -412,14 +418,17 @@ export class GameScene extends Phaser.Scene {
     if (this.room.hasKey) this.dropLoose('key', 240, 134);
     if (p.hp + p.armor <= PITY_HP) this.dropLoose('heart', 216, 134);
     else if (!this.room.hasKey && Math.random() < CLEAR_CHANCE + p.mods.dropChance) this.dropLoot(weighted(CLEAR_LOOT), 240, 134, CLEAR_SOULS);
+    if (Math.random() < CLEAR_COINS) this.dropLoot('coins', 262, 138, 0);
   }
 
-  dropLoot(loot: Loose | 'souls', x: number, y: number, souls: number): void {
+  /** A random drop: this is where two of the same thing can happen. */
+  dropLoot(loot: Loot, x: number, y: number, souls: number): void {
     if (loot === 'souls') this.spawnSouls(x, y - 10, souls);
-    else this.dropLoose(loot, x, y);
+    else if (loot === 'coins') this.dropLoose(weighted(COINS), x, y);
+    else this.dropLoose((Math.random() < DOUBLE_CHANCE && DOUBLES[loot]) || loot, x, y);
   }
 
-  /** A heart, armor or key on the floor; picked up by walking over it. */
+  /** A heart, armor, key, bomb or coin on the floor; picked up by walking over it. */
   dropLoose(kind: Loose, x0: number, y0: number): void {
     const { x, y } = this.freeSpot(x0, y0);
     const spot = { kind, x, y };
@@ -466,6 +475,7 @@ export class GameScene extends Phaser.Scene {
     if (loot === 'souls') this.spawnSouls(x, y, CHEST_SOULS);
     else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
     else if (loot === 'bombs') { this.dropLoose('bomb', x - 9, y + 20); this.dropLoose('bomb', x + 9, y + 22); }
+    else if (loot === 'coins') for (let i = 0; i < CHEST_COINS; i++) this.dropLoot('coins', x + (i - 1) * 16, y + 20 + (i % 2) * 5, 0);
     else if (loot === 'charge') { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
     else this.dropLoose(loot, x, y + 20);
     this.events.emit('hint', T.chest[loot]);
@@ -504,9 +514,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showPickup(spot: PickupSpot): void {
-    const shadow = this.add.image(spot.x, spot.y, 'shadow').setDepth(6).setScale(0.7);
-    const image = this.add.image(spot.x, spot.y - 10, isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
+    const image = this.add.image(spot.x, spot.y - HOVER[isItem(spot) ? 'item' : 'loose'], isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
+    // The turn depends only on the spot, so a thing lies the same way when the hero comes back.
+    const turn = Math.abs(Math.sin(spot.x * 12.9898 + spot.y * 78.233) * 43758.5453) % 1;
+    image.setFlipX((turn * 10) % 1 < 0.5).setAngle((turn * 2 - 1) * (TILT[spot.kind] ?? 12));
+    const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16));
     const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
     this.pickups.push({ spot, image, shadow, label });
   }
@@ -733,6 +746,8 @@ export class GameScene extends Phaser.Scene {
   leaveDecal(d: Decal): void {
     this.room.decals.push(d);
     paintDecal(this.roomTex.context, d);
+    // Blood does not stay on the surface of a pit
+    paintPits(this.roomTex.context, this.room);
     this.roomTex.refresh();
   }
 
@@ -859,7 +874,7 @@ export class GameScene extends Phaser.Scene {
       for (let i = 0; i < steps && !p.dead; i++) {
         p.x += (p.vx * dt) / steps;
         p.y += (p.vy * dt) / steps;
-        if ((!p.ghost && this.grid.solidAt(p.x, p.y + 5)) || p.life <= 0) {
+        if ((!p.ghost && this.grid.stopsShot(p.x, p.y + 5)) || p.life <= 0) {
           if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : 'violet', p.x, p.y, 6);
@@ -937,15 +952,18 @@ export class GameScene extends Phaser.Scene {
     if (this.finished) { this.prompt.setVisible(false); return; }
     const me = this.player;
     for (const p of [...this.pickups]) {
-      p.image.y = p.spot.y - 10 + Math.sin(this.clock * 3.5) * 2;
+      const bob = Math.sin(this.clock * 3.5 + p.spot.x);
+      p.image.y = p.spot.y - HOVER[isItem(p.spot) ? 'item' : 'loose'] + bob * (p.label ? 2 : 1.2);
+      p.shadow.setAlpha(0.85 + bob * 0.15);
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
       if (isItem(p.spot) || this.distanceTo(p) > 13) continue;
-      const heal = HEALS[p.spot.kind], armor = ARMORS[p.spot.kind];
+      const { heal, armor, keys, bombs, coins } = GAINS[p.spot.kind];
       if ((heal && me.hp >= me.maxHp) || (armor && me.armor >= me.maxHp)) continue;
       if (heal) { me.heal(heal); sfx.pickup(); }
       else if (armor) { me.addArmor(armor); sfx.armorUp(); }
-      else if (p.spot.kind === 'bomb') { me.bombs++; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
-      else { me.keys++; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
+      else if (bombs) { me.bombs += bombs; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
+      else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
+      else if (coins) { me.coins += coins; sfx.coin(); this.fx.number(p.spot.x, p.spot.y - 14, coins, '#ffcf5a'); }
       this.removePickup(p, 'spark');
     }
     const near = this.nearestItem(), chest = near ? null : this.nearestChest();
