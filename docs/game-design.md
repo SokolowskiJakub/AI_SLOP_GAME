@@ -32,6 +32,8 @@ Every attack is announced with an exclamation mark.
 | Skeleton | walks up and slashes | step back when the red wedge fills up |
 | Cultist | keeps its distance and throws orbs | any hit interrupts its spell |
 | Ghoul | charges in a straight line | lure it into a wall: while stunned it takes half as much damage again |
+| Bloated spitter (from floor 2) | keeps its distance and lobs bile that leaves puddles | get close; after death it swells, so step away before it bursts |
+| Hollow knight (floor 3) | walks behind a shield and slashes hard | the shield turns slowly: hit from behind, or break the guard with a heavy hit |
 
 ### Bosses
 
@@ -159,8 +161,10 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] double pickups (two keys, bombs, hearts or armors at once, rare), with their own drawings
   - [ ] coins: silver worth 1, gold worth 5, a pile worth 10, a gold bar worth 20; the more valuable, the rarer
   - [ ] shadows under items on the floor, and items lying at different angles
-  - [ ] hero, enemies and bosses with new drawings and animations
-  - [ ] new enemies for the lower floors: bloated spitter and hollow knight
+  - [x] hero, enemies, bosses and floors with new drawings; poses for walking, attacks, stuns and the roll
+  - [x] new enemies for the lower floors: bloated spitter and hollow knight
+  - [ ] pits in rooms: nobody falls in, they only block the way; shots fly over them, and some items will let the hero cross
+  - [ ] **heroes:** six characters with one weapon each instead of carrying two weapons; upgrades only for that kind of weapon, with neutral icons (proposal)
   - [ ] 17 weapon transformations after bosses (table below)
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in

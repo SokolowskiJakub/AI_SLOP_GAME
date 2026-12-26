@@ -5,14 +5,17 @@ import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, ty
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe, type FoeBody } from './Foe';
+import { BILE } from './Hazards';
 
 const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   ringer: { gore: 'bone', decal: 'scorch' },
   matron: { gore: 'ichor', decal: 'ichor' },
   sleeper: { gore: 'violet', decal: 'scorch' },
 };
-/** Colour of rifts and puddles. */
-const BILE = 0xa6c062, RIFT = 0xc79bf0;
+/** Height of the drawings above the feet. */
+const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44 };
+/** Colour of rifts. */
+const RIFT = 0xc79bf0;
 
 /** The boss of a floor. Each has its own set of attacks and goes into a rage below half health. */
 export class Boss extends Foe {
@@ -30,10 +33,10 @@ export class Boss extends Foe {
 
   constructor(g: GameScene, readonly kind: BossId, x: number, y: number) {
     const { hp, radius, xp, tall } = BOSSES[kind];
-    super(g, kind, x, y, { hp, radius, xp, tall, half: 7, weight: 0.05, ...FLESH[kind] });
+    super(g, kind, x, y, { hp, radius, xp, tall, top: TOP[kind], half: 7, weight: 0.05, ...FLESH[kind] });
     this.barHp = hp;
     this.shadow.setScale(2.4, 1.9).setAlpha(0);
-    this.sprite.setScale(scaleOf(kind)).setAlpha(0);
+    this.sprite.setAlpha(0);
     this.enter('intro', BOSS_INTRO);
     this.cooldown = 0.5;
   }
@@ -247,7 +250,9 @@ export class Boss extends Foe {
     const crouch = still && this.state === 'windup' ? 0.07 : 0, squash = Math.sin(this.anim) * (this.moving ? 0.045 : 0.02) - crouch;
     const hop = floats ? 5 + Math.sin(this.anim * 0.8) * 2.5 : this.moving ? Math.abs(Math.sin(this.anim)) * 1.6 : 0;
     const shake = this.state === 'windup' ? Math.sin(this.t * 60) * 1.1 : 0;
-    this.sprite.setPosition(x + shake, y + 2 - hop).setDepth(y).setFlipX(this.faceLeft).setScale(size * (1 - squash), size * (1 + squash))
+    // Poses: standing, wind-up, attack, stunned
+    const pose = this.state === 'windup' ? 1 : this.state === 'stun' ? 3 : this.state === 'strike' || (this.state === 'recover' && this.t > 0.25) ? 2 : 0;
+    this.sprite.setFrame(`f${pose}`).setPosition(x + shake, y + 2 - hop).setDepth(y).setFlipX(this.faceLeft).setScale(size * (1 - squash), size * (1 + squash))
       .setAngle(this.state === 'stun' ? Math.sin(this.t * 13) * 5 : this.moving && !floats ? Math.sin(this.anim) * 1.6 : 0);
     this.shadow.setPosition(x, y);
     const pulse = this.state === 'windup' && this.t < 0.16;
@@ -259,6 +264,7 @@ export class Boss extends Foe {
     const shown = this.state === 'intro' ? Phaser.Math.Clamp(1.3 - this.t / BOSS_INTRO, 0, 1) : 1;
     this.sprite.setAlpha(shown);
     this.shadow.setAlpha(shown);
+    this.showEyes(this.frozenT > 0 ? 0 : shown);
   }
 
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {

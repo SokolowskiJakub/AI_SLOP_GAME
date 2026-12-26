@@ -3,9 +3,7 @@ import { Rng } from '../core/rng';
 import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
 import { addImages } from './images';
-import { BOSS_ART } from './bosses';
-import { createPropTextures } from './props';
-import { CULTIST, GHOUL, HERO, ITEMS, MAP_GLYPHS, SKELETON, TORCH, type CharacterArt } from './sprites';
+import { ALERT, MAP_GLYPHS } from './sprites';
 
 /** Draws one outlined frame into the context. */
 function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true): void {
@@ -17,26 +15,13 @@ function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true
     for (let x = 0; x < w; x++) {
       if (filled(x, y)) {
         const color = PAL[rows[y][x]];
-        if (!color) throw new Error(`Nieznany kolor "${rows[y][x]}"`);
+        if (!color) throw new Error(`Unknown colour "${rows[y][x]}"`);
         ctx.fillStyle = color;
       } else if (outline && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) {
         ctx.fillStyle = OUTLINE;
       } else continue;
       ctx.fillRect(ox + x, y, 1, 1);
     }
-}
-
-/** Frames: f0 standing, f1 breathing, f2-f5 walking. */
-function character(scene: Phaser.Scene, key: string, art: CharacterArt): void {
-  const h = art.body.length + art.legs[0].length;
-  const compose = (bob: number, legs: number): string[] => {
-    const rows: string[] = new Array(h + 1).fill('');
-    art.legs[legs].forEach((row, i) => (rows[art.body.length + i + 1] = row));
-    art.body.forEach((row, i) => { if (row) rows[i + 1 + bob] = row; });
-    return rows;
-  };
-  const frames = [compose(0, 0), compose(1, 0), compose(0, 1), compose(-1, 0), compose(0, 2), compose(-1, 0)];
-  sheet(scene, key, art.w, h + 1, frames.length, (ctx, i) => drawArt(ctx, frames[i], 0, art.w));
 }
 
 function item(scene: Phaser.Scene, key: string, rows: string[], outline = true): void {
@@ -93,53 +78,6 @@ function slash(scene: Phaser.Scene, key: string, halfArc: number): void {
 }
 
 function props(scene: Phaser.Scene): void {
-  // Door bars
-  const bars = (ctx: Ctx, w: number, h: number) => {
-    for (let x = 2; x < w; x += 5) {
-      ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, 0, 4, h);
-      ctx.fillStyle = '#4b5a6b'; ctx.fillRect(x, 0, 2, h);
-      ctx.fillStyle = '#8799a6'; ctx.fillRect(x, 0, 1, h);
-    }
-    for (let y = 4; y < h; y += 9) {
-      ctx.fillStyle = '#4b5a6b'; ctx.fillRect(0, y, w, 2);
-      ctx.fillStyle = '#8799a6'; ctx.fillRect(0, y, w, 1);
-    }
-  };
-  make(scene, 'gate-n', 32, 26, (ctx) => bars(ctx, 32, 26));
-  make(scene, 'gate-s', 32, 14, (ctx) => bars(ctx, 32, 14));
-  make(scene, 'gate-e', 10, 32, (ctx) => bars(ctx, 10, 32));
-  make(scene, 'gate-w', 10, 32, (ctx) => bars(ctx, 10, 32));
-  // Boss gate: red spiked bars and gold bolts
-  const spiked = (ctx: Ctx, w: number, h: number) => {
-    for (let x = 1; x < w; x += 5) {
-      ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, 0, 5, h);
-      ctx.fillStyle = '#7a1f2b'; ctx.fillRect(x, 0, 3, h);
-      ctx.fillStyle = '#c23a3a'; ctx.fillRect(x, 0, 1, h);
-      for (let y = 1; y < h; y += 6) { ctx.fillStyle = '#c23a3a'; ctx.fillRect(x - 1, y, 5, 1); ctx.fillStyle = '#e8a93c'; ctx.fillRect(x + 1, y, 1, 1); }
-    }
-    for (let y = 3; y < h; y += 12) {
-      ctx.fillStyle = OUTLINE; ctx.fillRect(0, y - 1, w, 5);
-      ctx.fillStyle = '#a8702c'; ctx.fillRect(0, y, w, 3);
-      ctx.fillStyle = '#ffe9a3'; ctx.fillRect(0, y, w, 1);
-    }
-  };
-  make(scene, 'gate-boss-n', 32, 26, (ctx) => spiked(ctx, 32, 26));
-  make(scene, 'gate-boss-s', 32, 14, (ctx) => spiked(ctx, 32, 14));
-  make(scene, 'gate-boss-e', 11, 32, (ctx) => spiked(ctx, 11, 32));
-  make(scene, 'gate-boss-w', 11, 32, (ctx) => spiked(ctx, 11, 32));
-
-  // Stairs down
-  make(scene, 'stairs', 40, 30, (ctx) => {
-    ctx.fillStyle = '#6d6278'; ctx.fillRect(0, 0, 40, 30);
-    ctx.fillStyle = '#857a90'; ctx.fillRect(0, 0, 40, 1);
-    ctx.fillStyle = '#1f6f6b'; ctx.fillRect(2, 2, 36, 26);
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = ['#4b4257', '#3f374a', '#332b3e', '#272031', '#1a1523', '#0b0910'][i];
-      ctx.fillRect(3 + i * 6, 3, 34 - i * 6, 24);
-      ctx.fillStyle = 'rgba(95,224,196,0.25)'; ctx.fillRect(3 + i * 6, 3, 1, 24);
-    }
-  });
-
   // Summoning circle
   make(scene, 'rune', 24, 14, (ctx) => {
     for (let y = 0; y < 14; y++)
@@ -150,11 +88,6 @@ function props(scene: Phaser.Scene): void {
     ctx.fillRect(11, 2, 2, 10); ctx.fillRect(4, 6, 16, 2);
   });
 
-  make(scene, 'orb', 11, 11, (ctx) => {
-    disc(ctx, 5.5, 5.5, 5, '#43295f');
-    disc(ctx, 5.5, 5.5, 4, '#a65fe0');
-    disc(ctx, 5.5, 5.5, 2.4, '#ffd9ff');
-  });
   const ball = (key: string, r: number, colors: [string, string, string]) => make(scene, key, r * 2 + 1, r * 2 + 1, (ctx) => {
     disc(ctx, r + 0.5, r + 0.5, r, colors[0]);
     disc(ctx, r + 0.5, r + 0.5, r * 0.75, colors[1]);
@@ -220,17 +153,11 @@ function fog(scene: Phaser.Scene): void {
 
 export function createTextures(scene: Phaser.Scene): void {
   addImages(scene);
-  character(scene, 'hero', HERO);
-  character(scene, 'skeleton', SKELETON);
-  character(scene, 'cultist', CULTIST);
-  character(scene, 'ghoul', GHOUL);
-  for (const [key, rows] of Object.entries({ ...ITEMS, ...BOSS_ART })) if (!scene.textures.exists(key)) item(scene, key, rows);
+  item(scene, 'alert', ALERT);
   for (const [key, rows] of Object.entries(MAP_GLYPHS)) item(scene, `map-${key}`, rows);
-  sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene, 'slash', 1.15);
   slash(scene, 'slash-wide', 1.85);
   slash(scene, 'slash-small', 0.95);
   props(scene);
-  createPropTextures(scene);
   fog(scene);
 }

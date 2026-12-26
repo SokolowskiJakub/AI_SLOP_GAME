@@ -56,7 +56,7 @@ export class Fx {
 
   ghost(src: Phaser.GameObjects.Image): void {
     const g = this.scene.add.image(src.x, src.y, src.texture.key, src.frame.name)
-      .setOrigin(src.originX, src.originY).setFlipX(src.flipX).setDepth(src.depth - 1)
+      .setOrigin(src.originX, src.originY).setFlipX(src.flipX).setScale(src.scaleX, src.scaleY).setAngle(src.angle).setDepth(src.depth - 1)
       .setTint(0x5fe0c4).setAlpha(0.5);
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
   }

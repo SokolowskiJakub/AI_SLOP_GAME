@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
 
 /** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
-const files = import.meta.glob<string>('../../assets/gfx/{props,items,bosses}/*.png', { eager: true, query: '?inline', import: 'default' });
+const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses}/*.png', { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
-const DENSITY = 2;
-const images = new Map<string, HTMLImageElement>();
+export const DENSITY = 2;
+/** Strips of animation frames, named f0, f1 and so on. The order of poses is in tools/cut_characters.py. */
+const FRAMES: Record<string, number> = { characters: 6, bosses: 4, 'torch.png': 3 };
+const images = new Map<string, { img: HTMLImageElement; frames: number }>();
 
 /** Decodes the images before the game starts, so textures can be created synchronously later. */
 export async function loadImages(): Promise<void> {
@@ -12,13 +14,20 @@ export async function loadImages(): Promise<void> {
     const img = new Image();
     img.src = src;
     await img.decode();
-    images.set(path.split('/').pop()!.replace('.png', ''), img);
+    const [folder, file] = path.split('/').slice(-2);
+    images.set(file.replace('.png', ''), { img, frames: FRAMES[file] ?? FRAMES[folder] ?? 1 });
   }));
 }
 
 export function addImages(scene: Phaser.Scene): void {
-  for (const [key, img] of images) scene.textures.addImage(key, img);
+  for (const [key, { img, frames }] of images) {
+    const texture = scene.textures.addImage(key, img)!, w = img.width / frames;
+    if (frames > 1) for (let i = 0; i < frames; i++) texture.add(`f${i}`, 0, i * w, 0, w, img.height);
+  }
 }
+
+/** A picture for drawing on a canvas. */
+export const imageOf = (key: string): HTMLImageElement => images.get(key)!.img;
 
 /** The scale at which a drawing has the right size in the game world. */
 export const scaleOf = (key: string): number => (images.has(key) ? 1 / DENSITY : 1);

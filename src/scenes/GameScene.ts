@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { scaleOf } from '../art/images';
+import { DENSITY, scaleOf } from '../art/images';
 import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
@@ -161,8 +161,9 @@ export class GameScene extends Phaser.Scene {
 
     this.roomTex = this.textures.exists('room')
       ? (this.textures.get('room') as Phaser.Textures.CanvasTexture)
-      : this.textures.createCanvas('room', ROOM_W, ROOM_H)!;
-    this.add.image(0, 0, 'room').setOrigin(0).setDepth(0);
+      : this.textures.createCanvas('room', ROOM_W * DENSITY, ROOM_H * DENSITY)!;
+    this.roomTex.context.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
+    this.add.image(0, 0, 'room').setOrigin(0).setDepth(0).setScale(1 / DENSITY);
     // Two fog layers drift in different directions; they lie under the darkness, so they show only in the light.
     this.fog = [0.2, 0.15].map((alpha) =>
       this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));
@@ -215,7 +216,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showStairs(animated: boolean): void {
-    this.stairs = this.own(this.add.image(240, 128, 'stairs').setDepth(5));
+    this.stairs = this.own(this.add.image(240, 128, 'stairs').setScale(scaleOf('stairs')).setDepth(5));
     if (animated) this.tweens.add({ targets: this.stairs.setAlpha(0), alpha: 1, duration: 700 });
     this.stairsDelay = animated ? 0.8 : 0;
   }
@@ -316,8 +317,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private addTorch(x: number, y: number, lit: boolean): void {
-    const sprite = this.own(this.add.image(x, y, 'torch', 'f0').setDepth(8));
-    if (!lit) { sprite.setTexture('torch-out'); return; }
+    const sprite = this.own(this.add.image(x, y + 9, lit ? 'torch' : 'torch-out', lit ? 'f0' : undefined).setOrigin(0.5, 1).setScale(scaleOf('torch')).setDepth(8));
+    if (!lit) return;
     const glow = this.own(this.add.image(x, y + 6, 'glow').setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDepth(9005));
     this.torches.push({ sprite, glow, phase: Math.random() * 10 });
   }
@@ -325,7 +326,7 @@ export class GameScene extends Phaser.Scene {
   private closeDoors(): void {
     for (const dir of Object.keys(this.room.doors) as Dir[]) {
       this.grid.setDoor(dir, false);
-      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${isBossDoor(this.room, dir) ? 'boss-' : ''}${dir}`).setDepth(9));
+      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${isBossDoor(this.room, dir) ? 'boss-' : ''}${dir}`).setScale(1 / DENSITY).setDepth(9));
       gate.setAlpha(0);
       this.tweens.add({ targets: gate, alpha: 1, duration: 140, delay: 80 });
       this.gates.push(gate);
@@ -733,7 +734,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   shoot(s: Shot): void {
-    const image = this.add.image(s.x, s.y, s.look ?? (s.fromPlayer ? 'arrow' : 'orb')).setDepth(9004);
+    const key = s.look ?? (s.fromPlayer ? 'arrow' : 'orb'), image = this.add.image(s.x, s.y, key).setScale(scaleOf(key)).setDepth(9004);
     if (s.fromPlayer && !s.look) image.setRotation(Math.atan2(s.vy, s.vx));
     this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
   }
@@ -876,7 +877,7 @@ export class GameScene extends Phaser.Scene {
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
       p.image.setPosition(p.x, p.y);
       if (p.look || !p.fromPlayer) {
-        p.image.setScale(1 + Math.sin(this.clock * 18) * 0.12);
+        p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
       }
     }
@@ -1004,7 +1005,7 @@ export class GameScene extends Phaser.Scene {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;
       torch.sprite.setFrame(`f${Math.floor(t * 8 + torch.phase) % 3}`);
       torch.glow.setAlpha(flicker * 0.34);
-      L.add(torch.sprite.x, torch.sprite.y + 14, 'torch', flicker);
+      L.add(torch.sprite.x, torch.sprite.y + 5, 'torch', flicker);
     }
     for (const p of this.projectiles) if (!p.fromPlayer || p.look) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
     for (const p of this.pickups) L.add(p.spot.x, p.spot.y - 6, 'small', 0.9);

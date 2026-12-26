@@ -104,7 +104,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       let away = null;
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy);
-        const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48);
+        const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48);
         if (e.state === 'move') seen.delete(e);
         if (danger && notice(e, 'a')) {
           const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);

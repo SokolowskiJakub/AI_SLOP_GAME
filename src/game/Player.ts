@@ -83,9 +83,9 @@ export class Player {
 
   constructor(private g: GameScene) {
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
-    this.sprite = g.add.image(0, 0, 'hero', 'f0').setOrigin(0.5, 1);
+    this.sprite = g.add.image(0, 0, 'hero', 'f0');
     this.held = g.add.image(0, 0, 'sword');
-    this.nocked = g.add.image(0, 0, 'arrow').setVisible(false);
+    this.nocked = g.add.image(0, 0, 'arrow').setScale(scaleOf('arrow')).setVisible(false);
   }
 
   get cy(): number { return this.y - 7; }
@@ -489,15 +489,26 @@ export class Player {
     this.draw(0);
   }
 
+  /** Frame of the drawing: standing, two steps, wind-up, attack or roll. */
+  private pose(moving: boolean): number {
+    if (this.dodgeT > 0) return 5;
+    if (this.delayT > 0 || this.charging) return 3;
+    if (this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3)) return 4;
+    return moving ? [1, 0, 2, 0][Math.floor(this.anim) % 4] : 0;
+  }
+
   draw(dt: number): void {
-    const moving = Math.hypot(this.vx, this.vy) > 18;
+    const moving = Math.hypot(this.vx, this.vy) > 18, rolling = this.dodgeT > 0, size = scaleOf('hero');
     this.anim += dt * (moving ? 9 : 2.2);
-    const frame = moving ? 2 + (Math.floor(this.anim) % 4) : Math.floor(this.anim) % 2;
-    const left = Math.cos(this.aim) < 0;
+    const left = rolling ? this.dodgeX < 0 : Math.cos(this.aim) < 0;
     this.flashT -= dt;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : null);
     const blink = this.invulnerable > 0 && this.dodgeT <= 0 && Math.floor(this.invulnerable * 16) % 2 === 0;
-    this.sprite.setPosition(this.x, this.y + 1).setFrame(`f${frame}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1);
+    const hop = moving && !rolling ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0, breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
+    this.sprite.setFrame(`f${this.pose(moving)}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
+    // The roll turns around the middle of the ball, every other pose stands on its feet
+    if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
+    else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1 - hop).setAngle(0);
     this.shadow.setPosition(this.x, this.y);
     if (moving && dt > 0) {
       this.stepT -= dt;
@@ -509,28 +520,29 @@ export class Player {
     if (this.featherT > 0) this.held.setTint(0xc79bf0); else if (this.vengeanceT > 0) this.held.setTint(0xff7a6a); else this.held.clearTint();
     this.held.setVisible(show).setTexture(this.weapon).setScale(scaleOf(this.weapon)).setDepth(this.y + (behind ? -0.5 : 0.5));
     const w: MeleeWeapon | BowWeapon | StaffWeapon = WEAPONS[this.weapon];
-    const cos = Math.cos(this.aim), sin = Math.sin(this.aim);
+    // Hands of the drawing are slightly above the body centre used in fights
+    const cos = Math.cos(this.aim), sin = Math.sin(this.aim), hand = this.cy - 1;
     if (w.kind === 'melee' && w.thrust) {
       // The spear points at the cursor, pulls back before a thrust and shoots forward
       const push = this.swingT > 0 ? 15 : this.delayT > 0 ? -7 : 0;
-      this.held.setOrigin(0.35, 0.5).setFlipY(false).setPosition(this.x + cos * (3 + push), this.cy + 3 + sin * (3 + push)).setRotation(this.aim);
+      this.held.setOrigin(0.35, 0.5).setFlipY(false).setPosition(this.x + cos * (3 + push), hand + sin * (3 + push)).setRotation(this.aim);
       this.nocked.setVisible(false);
     } else if (w.kind === 'melee') {
       const wide = this.weapon === 'axe' ? 1.75 : 1.25;
       const since = 1 - Math.max(0, this.swingT) / w.active;
       const windup = this.delayT > 0 ? 0.35 : 0;
       const angle = this.swingT > 0 ? this.aim - this.swingSide * wide + this.swingSide * 2 * wide * since : this.aim + this.swingSide * (wide + windup);
-      this.held.setOrigin(0.18, 0.5).setPosition(this.x + Math.cos(angle) * 6, this.cy + 2 + Math.sin(angle) * 5).setRotation(angle).setFlipY(this.swingSide < 0);
+      this.held.setOrigin(0.18, 0.5).setPosition(this.x + Math.cos(angle) * 6, hand + Math.sin(angle) * 5).setRotation(angle).setFlipY(this.swingSide < 0);
       this.nocked.setVisible(false);
     } else if (w.kind === 'staff') {
       const kick = this.attackReady < 0.25 ? 3 : 0;
-      this.held.setOrigin(0.45, 0.5).setFlipY(false).setPosition(this.x + cos * (7 - kick), this.cy + 2 + sin * (6 - kick)).setRotation(this.aim);
+      this.held.setOrigin(0.45, 0.5).setFlipY(false).setPosition(this.x + cos * (7 - kick), hand + sin * (6 - kick)).setRotation(this.aim);
       this.nocked.setVisible(false);
     } else {
       const jitter = this.charge >= 1 ? Math.random() * 0.8 - 0.4 : 0;
-      this.held.setOrigin(0.5).setFlipY(false).setPosition(this.x + Math.cos(this.aim) * 9 + jitter, this.cy + 2 + Math.sin(this.aim) * 8).setRotation(this.aim);
+      this.held.setOrigin(0.5).setFlipY(false).setPosition(this.x + Math.cos(this.aim) * 9 + jitter, hand + Math.sin(this.aim) * 8).setRotation(this.aim);
       const back = 9 - this.charge * 5;
-      this.nocked.setVisible(show && this.charging).setPosition(this.x + Math.cos(this.aim) * back, this.cy + 2 + Math.sin(this.aim) * back)
+      this.nocked.setVisible(show && this.charging).setPosition(this.x + Math.cos(this.aim) * back, hand + Math.sin(this.aim) * back)
         .setRotation(this.aim).setDepth(this.held.depth + 0.1);
       flash(this.nocked, this.charge >= 1 ? 0xffe9a3 : null);
     }

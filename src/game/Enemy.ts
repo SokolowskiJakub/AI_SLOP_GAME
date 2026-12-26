@@ -1,56 +1,64 @@
 import Phaser from 'phaser';
+import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
 import { HP_PER_FLOOR } from '../data/floors';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe, type FoeBody, type FoeState } from './Foe';
+import { BILE } from './Hazards';
 
-/** eyes: eye columns counted from the left edge of a drawing of width w, height above the feet and colour. They glow in the dark too. */
-interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight'> {
+interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight' | 'top'> {
+  /** Steps per second and width of the shadow. */
   rate: number;
-  eyes: { w: number; cols: [number, number]; up: number; h: number; color: number };
+  shadow: number;
 }
 
 const LOOK: Record<EnemyKind, Look> = {
-  skeleton: { gore: 'bone', decal: 'bone', half: 4, weight: 1, rate: 7, eyes: { w: 16, cols: [7, 10], up: 11, h: 1, color: 0xff4a3a } },
-  cultist: { gore: 'violet', decal: 'scorch', half: 4, weight: 1, rate: 5, eyes: { w: 16, cols: [7, 10], up: 11, h: 2, color: 0x5fe0c4 } },
-  ghoul: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.35, rate: 8, eyes: { w: 22, cols: [15, 18], up: 9, h: 1, color: 0xff4a3a } },
+  skeleton: { gore: 'bone', decal: 'bone', half: 4, weight: 1, top: 21, rate: 7, shadow: 1 },
+  cultist: { gore: 'violet', decal: 'scorch', half: 4, weight: 1, top: 21, rate: 5, shadow: 1 },
+  ghoul: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.35, top: 18, rate: 8, shadow: 1.5 },
+  spitter: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.45, top: 23, rate: 5, shadow: 1.35 },
+  knight: { gore: 'stone', decal: 'bone', half: 5, weight: 0.4, top: 23, rate: 6, shadow: 1.2 },
 };
 
-/** Regular enemies: skeleton, cultist and ghoul. */
+/** Poses in the drawings, in the order of the sheet; the last one is a stagger, a stun or a swollen belly. */
+const POSE = { stand: 0, stepA: 1, stepB: 2, windup: 3, strike: 4, special: 5 };
+const WALK = [POSE.stepA, POSE.stand, POSE.stepB, POSE.stand];
+
+/** Regular enemies. */
 export class Enemy extends Foe {
   private strafe = Math.random() < 0.5 ? 1 : -1;
   private strafeT = 0;
   private anim = Math.random() * 4;
-  private frame = 0;
   private struck = false;
+  /** Thrown off balance by a hit. */
+  private staggered = false;
   /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
   private barHp: number;
   private alert: Phaser.GameObjects.Image;
 
   constructor(g: GameScene, readonly kind: EnemyKind, x: number, y: number) {
-    const { hp, radius, xp } = ENEMIES[kind], { gore, decal, half, weight } = LOOK[kind];
-    super(g, kind, x, y, { hp: hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1) + HP_PER_FLOOR * g.floor), radius, xp, half, weight, gore, decal, tall: 7 });
+    const { hp, radius, xp } = ENEMIES[kind], { shadow, rate: _, ...look } = LOOK[kind];
+    super(g, kind, x, y, { hp: hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1) + HP_PER_FLOOR * g.floor), radius, xp, tall: 7, ...look });
     this.barHp = this.hp;
     this.cooldown = 0.5 + Math.random() * 0.8;
-    this.shadow.setScale(kind === 'ghoul' ? 1.3 : 1, 1);
-    this.sprite.setFrame('f0');
-    this.alert = g.add.image(x, y - 22, 'alert').setDepth(9100).setVisible(false);
+    this.shadow.setScale(shadow, 1);
+    this.alert = g.add.image(x, y, 'alert').setDepth(9100).setVisible(false);
   }
 
   protected get weakness(): number { return this.kind === 'ghoul' && this.state === 'stun' ? ENEMIES.ghoul.stunnedDamage : 1; }
 
   protected enter(state: FoeState, t: number): void {
     super.enter(state, t);
+    this.staggered = false;
     this.alert.setVisible(state === 'windup');
   }
 
   protected think(dt: number, dist: number): void {
-    if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && this.kind === 'ghoul')) this.faceLeft = this.g.player.x < this.x;
-    if (this.kind === 'skeleton') this.skeleton(dt, dist);
-    else if (this.kind === 'cultist') this.cultist(dt, dist);
-    else this.ghoul(dt, dist);
+    if (this.kind === 'knight') this.faceLeft = Math.cos(this.dir) < 0;
+    else if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && this.kind === 'ghoul')) this.faceLeft = this.g.player.x < this.x;
+    this[this.kind](dt, dist);
   }
 
   private beginWindup(t: number): boolean {
@@ -60,8 +68,18 @@ export class Enemy extends Foe {
     return true;
   }
 
-  private skeleton(dt: number, dist: number): void {
-    const c = ENEMIES.skeleton, p = this.g.player;
+  private skeleton(dt: number, dist: number): void { this.duel(dt, dist, ENEMIES.skeleton); }
+
+  private knight(dt: number, dist: number): void {
+    const c = ENEMIES.knight;
+    // The shield follows the hero slowly, so it can be walked around.
+    if (this.state === 'move') this.dir += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir), -c.turn * dt, c.turn * dt);
+    this.duel(dt, dist, c);
+  }
+
+  /** Close combat: walks up, winds up and slashes. */
+  private duel(dt: number, dist: number, c: typeof ENEMIES.skeleton | typeof ENEMIES.knight): void {
+    const p = this.g.player;
     switch (this.state) {
       case 'move':
         if (dist > c.attackRange - 4) this.chase(dt, c.speed);
@@ -72,10 +90,11 @@ export class Enemy extends Foe {
         if (this.t > c.windup * 0.5) this.dir = this.angleToPlayer();
         if (this.t <= 0) {
           this.enter('strike', 0.12);
-          this.kx += Math.cos(this.dir) * 120;
-          this.ky += Math.sin(this.dir) * 120;
-          this.g.fx.slash(this.x, this.cy, this.dir, false, 0.78);
-          sfx.swing();
+          const lunge = this.kind === 'knight' ? 240 : 120;
+          this.kx += Math.cos(this.dir) * lunge;
+          this.ky += Math.sin(this.dir) * lunge;
+          this.g.fx.slash(this.x, this.cy, this.dir, false, c.strikeRange / 34.6);
+          if (this.kind === 'knight') sfx.heavy(); else sfx.swing();
           const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
           if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y);
         }
@@ -89,7 +108,27 @@ export class Enemy extends Foe {
   }
 
   private cultist(dt: number, dist: number): void {
-    const c = ENEMIES.cultist, p = this.g.player;
+    const c = ENEMIES.cultist;
+    this.shoot(dt, dist, c, () => {
+      this.g.shoot({
+        x: this.x + Math.cos(this.dir) * 9, y: this.cy + Math.sin(this.dir) * 9,
+        vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
+        fromPlayer: false, damage: c.damage, pierce: false, knockback: 0,
+      });
+    });
+  }
+
+  private spitter(dt: number, dist: number): void {
+    const c = ENEMIES.spitter, p = this.g.player;
+    this.shoot(dt, dist, c, () => {
+      this.g.hazards.zone(p.x + Math.random() * 16 - 8, p.y - 3 + Math.random() * 12 - 6, c.spit, BILE);
+      this.g.fx.burst('ichor', this.x + (this.faceLeft ? -11 : 11), this.y - 14, 12);
+    });
+  }
+
+  /** Fighting from a distance: circles around the hero and attacks when it can see them. */
+  private shoot(dt: number, dist: number, c: typeof ENEMIES.cultist | typeof ENEMIES.spitter, fire: () => void): void {
+    const p = this.g.player;
     switch (this.state) {
       case 'move': {
         const sees = this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 3);
@@ -106,11 +145,7 @@ export class Enemy extends Foe {
       case 'windup':
         this.dir = this.angleToPlayer();
         if (this.t <= 0) {
-          this.g.shoot({
-            x: this.x + Math.cos(this.dir) * 9, y: this.cy + Math.sin(this.dir) * 9,
-            vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
-            fromPlayer: false, damage: c.damage, pierce: false, knockback: 0,
-          });
+          fire();
           sfx.orb();
           this.cooldown = c.cooldown * (0.85 + Math.random() * 0.4);
           this.enter('recover', c.recover);
@@ -154,11 +189,33 @@ export class Enemy extends Foe {
     }
   }
 
-  /** Any hit interrupts a cultist, a heavy one also a skeleton. Nothing but a wall stops a ghoul. */
+  /** Any hit interrupts a cultist, a heavy one also a skeleton and a spitter. Nothing but a wall stops a ghoul. */
   protected flinch(heavy: boolean): void {
-    if (this.kind !== 'cultist' && !(this.kind === 'skeleton' && (heavy || this.state === 'move'))) return;
+    if (this.kind === 'ghoul' || this.kind === 'knight' || (this.kind === 'spitter' && !heavy) || (this.kind === 'skeleton' && !heavy && this.state !== 'move')) return;
     this.cooldown = Math.max(this.cooldown, 0.35);
     this.enter('recover', heavy ? 0.5 : 0.18);
+    this.staggered = true;
+  }
+
+  /** The knight's shield is up while it walks. */
+  private get guarding(): boolean { return this.kind === 'knight' && this.state === 'move' && !this.frozen; }
+
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean): void {
+    const c = ENEMIES.knight;
+    if (this.dead || !this.guarding || Math.cos(angle - this.dir) > -Math.cos(c.guardArc)) return super.hurt(damage, angle, knockback, heavy);
+    sfx.block();
+    this.g.fx.burst('spark', this.x + Math.cos(this.dir) * 8, this.cy + Math.sin(this.dir) * 6, heavy ? 24 : 12);
+    if (heavy) this.enter('stun', c.broken);
+    super.hurt(damage * (heavy ? 0.6 : c.guarded), angle, knockback * 0.4, heavy);
+  }
+
+  protected die(angle: number): void {
+    if (this.kind === 'spitter') {
+      const { x, y, faceLeft } = this;
+      const corpse = this.g.add.image(x, y + 1, 'spitter', `f${POSE.special}`).setOrigin(0.5, 1).setScale(this.sprite.scaleX, this.sprite.scaleY).setFlipX(faceLeft).setDepth(y);
+      this.g.hazards.zone(x, y - 3, ENEMIES.spitter.burst, BILE, corpse);
+    }
+    super.die(angle);
   }
 
   destroy(): void {
@@ -166,34 +223,44 @@ export class Enemy extends Foe {
     this.alert.destroy();
   }
 
+  private get pose(): number {
+    switch (this.state) {
+      case 'windup': return POSE.windup;
+      case 'strike': return this.kind === 'ghoul' && Math.floor(this.anim) % 2 ? POSE.stepA : POSE.strike;
+      case 'stun': return POSE.special;
+      case 'recover': return this.staggered ? POSE.special : this.t > 0.2 ? POSE.strike : POSE.stand;
+      default: return this.moving ? WALK[Math.floor(this.anim) % 4] : POSE.stand;
+    }
+  }
+
   protected draw(dt: number): void {
     const charging = this.state === 'strike' && this.kind === 'ghoul';
-    if (this.moving) this.anim += dt * LOOK[this.kind].rate * (charging ? 2.4 : 1);
-    else this.anim += dt * 2;
-    const frame = this.frame = this.moving ? 2 + (Math.floor(this.anim) % 4) : Math.floor(this.anim) % 2;
+    this.anim += dt * (this.moving ? LOOK[this.kind].rate * (charging ? 1.6 : 1) : 2);
     const pulse = this.state === 'windup' && this.t < 0.16;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
     if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
-    const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0;
-    this.sprite.setPosition(this.x + shake, this.y + 1).setFrame(`f${frame}`).setFlipX(this.faceLeft).setDepth(this.y)
-      .setAngle(this.state === 'stun' ? Math.sin(this.t * 14) * 7 : 0);
+    const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
+    // Steps are a small hop, standing still is breathing
+    const hop = this.moving ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0, breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
+    this.sprite.setPosition(this.x + shake, this.y + 1 - hop).setFrame(`f${this.pose}`).setFlipX(this.faceLeft).setDepth(this.y).setScale(size, size * (1 + breath))
+      .setAngle(this.staggered ? (this.faceLeft ? 6 : -6) : 0);
     this.shadow.setPosition(this.x, this.y);
-    this.alert.setPosition(this.x, this.y - 23);
+    this.alert.setPosition(this.x, this.y - this.body.top - 5);
   }
 
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
     const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
-    const glow = this.attacking ? 1 : this.g.player.has('eye') ? 1 : Phaser.Math.Clamp((VISION.eyes * this.g.player.mods.vision - away) / 40, 0, 1);
-    if (this.state !== 'stun' && glow > 0) {
-      const { w, cols, up, h, color } = LOOK[this.kind].eyes;
-      const bob = this.frame === 1 ? 1 : this.frame === 3 || this.frame === 5 ? -1 : 0;
-      gfx.fillStyle(color, 0.95 * glow);
-      for (const c of cols) gfx.fillRect(this.sprite.x - w / 2 + (this.faceLeft ? w - 1 - c : c), this.y - up + bob, 1, h);
+    const glow = this.attacking || this.g.player.has('eye') ? 1 : Phaser.Math.Clamp((VISION.eyes * this.g.player.mods.vision - away) / 40, 0, 1);
+    this.showEyes(this.state === 'stun' || this.flashT > 0 ? 0 : glow);
+    if (this.state === 'windup' && this.kind !== 'cultist' && this.kind !== 'spitter') {
+      const c = ENEMIES[this.kind], q = 1 - Math.max(0, this.t) / c.windup;
+      if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, 7, q);
+      else this.cone(gfx, c.strikeRange, c.halfArc, q);
     }
-    if (this.state === 'windup' && this.kind !== 'cultist') {
-      const q = 1 - Math.max(0, this.t) / ENEMIES[this.kind].windup;
-      if (this.kind === 'skeleton') this.cone(gfx, ENEMIES.skeleton.strikeRange, ENEMIES.skeleton.halfArc, q);
-      else this.lane(gfx, ENEMIES.ghoul.chargeSpeed * ENEMIES.ghoul.chargeTime, 7, q);
+    // The covered side of a knight
+    if (this.guarding && away < this.g.player.visionRadius) {
+      const { guardArc } = ENEMIES.knight;
+      gfx.lineStyle(1.5, 0x9fb6c8, 0.55).beginPath().arc(this.x, this.cy, 13, this.dir - guardArc * 0.8, this.dir + guardArc * 0.8).strokePath();
     }
     this.drawBar(gfx, away);
   }
@@ -203,7 +270,7 @@ export class Enemy extends Foe {
     if (this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
     if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
     const w = Math.round(Phaser.Math.Clamp(8 + this.maxHp * 0.24, 14, 34)), h = 2.5;
-    const x = Math.round(this.x - w / 2), y = Math.round(this.y - 23);
+    const x = Math.round(this.x - w / 2), y = Math.round(this.y - this.body.top - 4);
     const len = (hp: number) => Phaser.Math.Clamp(Math.round((w * hp * 2) / this.maxHp) / 2, 0.5, w);
     gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1, y - 1, w + 2, h + 2);
     gfx.fillStyle(0x4b5a6b, 1).fillRect(x - 0.5, y - 0.5, w + 1, h + 1);

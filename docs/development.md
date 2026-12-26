@@ -1,6 +1,6 @@
 # Development
 
-The game is written in TypeScript on the Phaser 4 engine. Vite puts it together into a single file, `dist/index.html`, which works without a server. Walls, interface frames and some characters are drawn by code at startup; room furnishings and item icons come from PNG files. Images and sounds from `assets/` are embedded in the game file.
+The game is written in TypeScript on the Phaser 4 engine. Vite puts it together into a single file, `dist/index.html`, which works without a server. Characters, rooms and items come from PNG files, while interface frames, map marks and effects are drawn by code at startup. Images and sounds from `assets/` are embedded in the game file.
 
 ## Commands
 
@@ -15,6 +15,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:gear` | every weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
+| `npm run test:foes` | shield of the knight, bile of the spitter, poses and glowing eyes |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:balance` | compares the strength of spells or weapons |
 | `npm run test:bot` | a bot plays full runs and measures difficulty |
@@ -29,7 +30,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/game/` | hero, spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
 | `src/scenes/` | screens: title, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
-| `src/art/` | palette, character drawings, room painting |
+| `src/art/` | loading of pictures, room painting, effects and map marks |
 | `src/core/` | seeded random numbers and sound playback |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/gfx/` | `sources/` holds the original sheets, the other folders hold drawings cut out of them; the file name is the texture key |
@@ -56,7 +57,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there.
 
-**Drawing in code:** change the characters in `src/art/sprites.ts`. Every character is a colour from `palette.ts`, a space is transparent, and the black outline is added on its own.
+**Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. `tools/cut_characters.py` makes all of them from the sheets.
 
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
@@ -70,7 +71,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
-2. a drawing
+2. a strip of poses, best made by adding a row to the sheet and to `tools/cut_characters.py`
 3. behaviour and an entry in `LOOK` (`Enemy.ts`)
 4. a place in the enemy pools of a floor (`floors.ts`)
 

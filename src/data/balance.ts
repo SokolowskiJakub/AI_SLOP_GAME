@@ -21,7 +21,7 @@ export const VISION = {
   eyes: 150,
 };
 
-export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul';
+export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight';
 
 export const ENEMIES = {
   skeleton: {
@@ -38,6 +38,21 @@ export const ENEMIES = {
     hp: 46, speed: 54, radius: 8, damage: 2,
     chargeDistance: 120, chargeSpeed: 235, chargeTime: 0.6,
     windup: 0.52, recover: 0.5, stun: 1.2, stunnedDamage: 1.5, cost: 3, xp: 3,
+  },
+  /** Keeps its distance and lobs bile; the corpse swells and bursts. */
+  spitter: {
+    hp: 52, speed: 30, radius: 8, damage: 1,
+    nearDistance: 60, farDistance: 125, windup: 0.65, recover: 0.6, cooldown: 2.2, cost: 3, xp: 3,
+    spit: { radius: 18, delay: 0.8, damage: 1, linger: 2.6 },
+    burst: { radius: 27, delay: 0.75, damage: 2 },
+  },
+  /** The shield stops hits from the front until a heavy one breaks the guard. */
+  knight: {
+    hp: 58, speed: 40, radius: 7, damage: 2,
+    attackRange: 27, strikeRange: 34, halfArc: 0.85,
+    windup: 0.62, recover: 0.9, cost: 4, xp: 4,
+    /** Half of the covered angle, share of damage that gets through, turning speed and stun after a broken guard. */
+    guardArc: 1.2, guarded: 0.2, turn: 2.8, broken: 1.4,
   },
 } as const;
 

@@ -2,51 +2,44 @@ import { Rng } from '../core/rng';
 import type { BossId } from '../data/bosses';
 import { FLOORS, type FloorLook } from '../data/floors';
 import { isBossDoor, type Decal, type Room } from '../world/dungeon';
+import { DENSITY, imageOf } from './images';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 type Ctx = CanvasRenderingContext2D;
 
 const VOID = '#100c17';
 /** Colours of the current floor, set at the start of painting a room. */
-let look: FloorLook = FLOORS[0].look;
+let look: FloorLook = FLOORS[0].look, floorNo = 1;
 
 function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: number): void {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
 
-function slab(ctx: Ctx, rng: Rng, x: number, y: number, w: number, h: number): void {
-  rect(ctx, rng.pick(look.slabs), x, y, w, h);
-  rect(ctx, look.light, x, y, w - 1, 1);
-  rect(ctx, look.light, x, y, 1, h - 1);
-  rect(ctx, look.dark, x, y + h - 1, w, 1);
-  rect(ctx, look.dark, x + w - 1, y, 1, h);
-  for (let i = 0; i < (w * h) / 36; i++)
-    rect(ctx, rng.chance(0.5) ? look.speck : look.light, x + rng.int(2, w - 3), y + rng.int(2, h - 3), rng.int(1, 2), 1);
-  if (rng.chance(0.09)) {
-    let cx = x + rng.int(3, w - 4), cy = y + 2;
-    while (cy < y + h - 2) { rect(ctx, look.crack, cx, cy, 1, 1); cy++; cx = Math.min(x + w - 2, Math.max(x + 1, cx + rng.int(-1, 1))); }
-  }
-  if (rng.chance(look.growthChance))
-    for (let i = 0; i < 9; i++) rect(ctx, rng.pick(look.growth), x + rng.int(0, w - 3), y + rng.int(0, h - 2), 2, 1);
+/** One floor slab picked from the nine in the texture of this floor. */
+function slab(ctx: Ctx, rng: Rng, x: number, y: number): void {
+  const side = TILE * DENSITY;
+  ctx.drawImage(imageOf(`floor-${floorNo}`), rng.int(0, 2) * side, rng.int(0, 2) * side, side, side, x, y, TILE, TILE);
 }
 
-function bricks(ctx: Ctx, rng: Rng, x: number, y: number, w: number, h: number): void {
-  rect(ctx, look.mortar, x, y, w, h);
-  for (let row = 0; row * 5 < h; row++) {
-    for (let bx = row % 2 ? -5 : 0; bx < w; bx += 10) {
-      const x0 = Math.max(0, bx), x1 = Math.min(w, bx + 9);
-      const hh = Math.min(4, h - row * 5);
-      if (x1 <= x0) continue;
-      rect(ctx, rng.pick(look.bricks), x + x0, y + row * 5, x1 - x0, hh);
-      rect(ctx, look.brickLight, x + x0, y + row * 5, x1 - x0, 1);
-    }
+/** Three rows of bricks; every section starts at another row of the texture, so skulls and cracks do not form a pattern. */
+function bricks(ctx: Ctx, rng: Rng, x0: number, y: number, width: number): void {
+  const img = imageOf(`wall-${floorNo}`), size = img.width / DENSITY, h = size / 2;
+  for (let x = 0; x < width; x += size) {
+    const w = Math.min(size, width - x);
+    ctx.drawImage(img, 0, rng.int(0, 1) * h * DENSITY, w * DENSITY, h * DENSITY, x0 + x, y, w, h);
   }
+}
+
+/** A picture in world size, placed by the middle of its bottom edge. */
+function stamp(ctx: Ctx, key: string, x: number, bottom: number): void {
+  const img = imageOf(key), w = img.width / DENSITY, h = img.height / DENSITY;
+  ctx.drawImage(img, x - w / 2, bottom - h, w, h);
 }
 
 function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
   const tiles = DOOR_TILES[dir];
-  for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE, TILE, TILE);
+  for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE);
   const x = tiles[0][0] * TILE, y = tiles[0][1] * TILE;
   const w = dir === 'n' || dir === 's' ? 32 : 16, h = dir === 'n' ? 32 : dir === 's' ? 16 : 32;
   // The deeper into the passage, the darker
@@ -58,18 +51,17 @@ function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
   grad.addColorStop(1, 'rgba(10,7,15,0.95)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
-  if (boss) return bossGate(ctx, dir, x, y);
-  const stone = '#7d718a', dark = '#3a3146';
-  if (dir === 'n') {
-    rect(ctx, dark, x - 5, y + 10, 5, 22); rect(ctx, stone, x - 4, y + 10, 3, 21);
-    rect(ctx, dark, x + 32, y + 10, 5, 22); rect(ctx, stone, x + 33, y + 10, 3, 21);
-    rect(ctx, dark, x - 6, y + 5, 44, 6); rect(ctx, stone, x - 5, y + 6, 42, 3);
-    rect(ctx, '#c23a3a', x + 15, y + 6, 2, 3);
-  } else if (dir === 's') {
-    rect(ctx, stone, x - 3, y, 3, 16); rect(ctx, stone, x + 32, y, 3, 16);
-  } else {
-    rect(ctx, stone, x, y - 3, 16, 3); rect(ctx, stone, x, y + 32, 16, 3);
-  }
+  if (dir === 'n') return stamp(ctx, boss ? 'arch-boss' : 'arch', x + 16, y + 33);
+  if (boss) return bossPosts(ctx, dir, x, y);
+  // Stone posts on both sides of the passage
+  const post = (bx: number, by: number, bw: number, bh: number) => {
+    rect(ctx, '#0b0910', bx - 1, by - 1, bw + 2, bh + 2);
+    rect(ctx, '#6d6278', bx, by, bw, bh);
+    rect(ctx, '#968ba1', bx, by, bw, 1);
+    rect(ctx, '#4b4257', bx, by + bh - 2, bw, 2);
+    if (bh > 8) rect(ctx, '#3a3146', bx, by + Math.floor(bh / 2), bw, 1);
+  };
+  if (dir === 's') { post(x - 7, y - 1, 6, 16); post(x + 33, y - 1, 6, 16); } else { post(x + 1, y - 8, 14, 7); post(x + 1, y + 33, 14, 7); }
 }
 
 const SKULL = ['.wwwww.', 'wwwwwww', 'wRRwRRw', 'wRRwRRw', 'wwwkwww', '.wwwww.', '.wkwkw.'];
@@ -79,9 +71,9 @@ function skull(ctx: Ctx, x: number, y: number): void {
   SKULL.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') rect(ctx, ch === 'w' ? '#efe6d2' : ch === 'R' ? '#c23a3a' : '#0b0910', x + c, y + r, 1, 1); }));
 }
 
-/** Boss gate: black stone with gold trim, a skull and a red glow in the passage. */
-function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
-  const flat = dir === 'n' || dir === 's', w = flat ? 32 : 16, h = dir === 'n' ? 32 : dir === 's' ? 16 : 32;
+/** Sides of a boss gate in the other walls: black stone with gold trim, skulls and a red glow in the passage. */
+function bossPosts(ctx: Ctx, dir: Dir, x: number, y: number): void {
+  const w = dir === 's' ? 32 : 16, h = dir === 's' ? 16 : 32;
   ctx.fillStyle = 'rgba(194,58,58,0.22)';
   ctx.fillRect(x, y, w, h);
   const black = '#15101b', gold = '#a8702c', shine = '#ffe9a3', blood = '#7a1f2b';
@@ -94,14 +86,7 @@ function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
     rect(ctx, shine, bx, by, 2, 1);
     rect(ctx, shine, bx + bw - 2, by, 2, 1);
   };
-  if (dir === 'n') {
-    block(x - 9, y + 4, 8, 28);
-    block(x + 33, y + 4, 8, 28);
-    block(x - 11, y + 1, 54, 8);
-    // Spikes on top
-    for (const i of [-10, -3, 4, 25, 32, 39]) { rect(ctx, gold, x + i, y - 2, 3, 3); rect(ctx, shine, x + i + 1, y - 4, 1, 3); }
-    skull(ctx, x + 12, y + 1);
-  } else if (dir === 's') {
+  if (dir === 's') {
     block(x - 9, y - 1, 8, 16);
     block(x + 33, y - 1, 8, 16);
     skull(ctx, x - 9, y + 3);
@@ -114,16 +99,6 @@ function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
     skull(ctx, inner + 3, y + 34);
   }
 }
-
-/** Boss emblem in the ring at the centre of the arena; half of the drawing, the other half is a mirror. */
-const SIGILS: Record<BossId, string[]> = {
-  // Bell
-  ringer: ['......##', '......##', '....####', '...#####', '..######', '..######', '..######', '..######', '.#######', '.#######', '########', '########', '........', '......##', '.....###', '......##'],
-  // Maw
-  matron: ['###.....', '#####...', '.######.', '..######', '#..#####', '##...###', '####....', '######..', '##.#####', '#..##.##', '...#..#.', '........', '...#..#.', '..##.###', '..######', '....####'],
-  // Eye
-  sleeper: ['.......#', '.......#', '..#....#', '...#....', '........', '....####', '..######', '.####...', '###...##', '.####...', '..######', '....####', '........', '...#....', '..#....#', '.......#'],
-};
 
 /** Arena floor: dark border, carpet from the gate, ring with the boss emblem and banners on the wall. */
 function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
@@ -159,24 +134,13 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
       if (d < 45) { ctx.fillStyle = 'rgba(8,5,12,0.35)'; ctx.fillRect(cx + x, cy + y, 1, 1); }
       if ((ring || notch) && rng.chance(0.93)) rect(ctx, d >= 57.5 ? light : ring ? mid : dark, cx + x, cy + y, 1, 1);
     }
-  SIGILS[boss].forEach((row, r) => [...row, ...[...row].reverse()].forEach((ch, c) => {
-    if (ch !== '#') return;
-    for (let i = 0; i < 9; i++) {
-      const px = i % 3, py = Math.floor(i / 3);
-      if (rng.chance(0.94)) rect(ctx, py === 0 && SIGILS[boss][r - 1]?.[c < 8 ? c : 15 - c] !== '#' ? light : mid, cx - 24 + c * 3 + px, cy - 24 + r * 3 + py, 1, 1);
-    }
-  }));
+  // The emblem is a worn inlay in the floor, so the fight stays readable on top of it
+  ctx.globalAlpha = 0.62;
+  const emblem = imageOf(`emblem-${boss}`), size = emblem.width / DENSITY;
+  ctx.drawImage(emblem, cx - size / 2, cy - size / 2, size, size);
+  ctx.globalAlpha = 1;
 
-  // Banners on the north wall
-  for (const x of [48, 128, 336, 416]) {
-    rect(ctx, '#0b0910', x - 1, TILE, 18, 15);
-    rect(ctx, dark, x, TILE + 1, 16, 11);
-    rect(ctx, mid, x + 1, TILE + 1, 14, 10);
-    rect(ctx, dark, x + 3, TILE + 1, 10, 9);
-    rect(ctx, light, x + 6, TILE + 3, 4, 5); rect(ctx, dark, x + 7, TILE + 4, 2, 2);
-    rect(ctx, '#e8a93c', x - 1, TILE, 18, 1);
-    for (let i = 0; i < 4; i++) rect(ctx, mid, x + 1 + i * 4, TILE + 12, 2, 2);
-  }
+  for (const x of [56, 136, 344, 424]) stamp(ctx, `banner-${boss}`, x, 2 * TILE + 2);
 }
 
 export function paintDecal(ctx: Ctx, d: Decal): void {
@@ -198,21 +162,19 @@ export function paintDecal(ctx: Ctx, d: Decal): void {
   }
 }
 
-/** Paints the whole room: floor, walls, passages and traces of fighting. */
+/** Paints the whole room: floor, walls, passages and traces of fighting. The canvas has DENSITY pixels per world pixel. */
 export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   look = FLOORS[floor].look;
+  floorNo = floor + 1;
+  ctx.imageSmoothingEnabled = false;
   const rng = new Rng(room.seed);
   rect(ctx, VOID, 0, 0, ROOM_W, ROOM_H);
 
   for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
-    for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
-      const wide = c < FLOOR.c1 && rng.chance(0.18);
-      slab(ctx, rng, c * TILE, r * TILE, wide ? 32 : 16, 16);
-      if (wide) c++;
-    }
+    for (let c = FLOOR.c0; c <= FLOOR.c1; c++) slab(ctx, rng, c * TILE, r * TILE);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
-  bricks(ctx, rng, x0, TILE, x1 - x0, TILE);
+  bricks(ctx, rng, x0, y0 - 18, x1 - x0);
   rect(ctx, '#241d2d', x0, y0 - 2, x1 - x0, 2);
   // Shadow under the walls
   rect(ctx, 'rgba(8,5,12,0.45)', x0, y0, x1 - x0, 4);
@@ -221,9 +183,9 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   rect(ctx, 'rgba(8,5,12,0.35)', x1 - 3, y0, 3, y1 - y0);
   // Edge of the wall
   const { rim } = look;
-  rect(ctx, rim, x0 - 2, TILE - 2, x1 - x0 + 4, 2);
-  rect(ctx, rim, x0 - 2, TILE - 2, 2, y1 - TILE + 4);
-  rect(ctx, rim, x1, TILE - 2, 2, y1 - TILE + 4);
+  rect(ctx, rim, x0 - 2, y0 - 20, x1 - x0 + 4, 2);
+  rect(ctx, rim, x0 - 2, y0 - 20, 2, y1 - y0 + 22);
+  rect(ctx, rim, x1, y0 - 20, 2, y1 - y0 + 22);
   rect(ctx, rim, x0 - 2, y1, x1 - x0 + 4, 2);
   for (let i = 0; i < 70; i++) {
     const vertical = rng.chance(0.4);

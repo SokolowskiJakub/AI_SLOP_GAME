@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
 import type { EnemyKind } from '../data/balance';
@@ -20,7 +21,9 @@ export interface FoeBody {
   weight: number;
   /** Height of the body centre above the feet. */
   tall: number;
-  gore: 'bone' | 'violet' | 'ichor';
+  /** Height of the drawing, for marks above the head. */
+  top: number;
+  gore: 'bone' | 'violet' | 'ichor' | 'stone';
   decal: Decal['kind'];
 }
 
@@ -46,12 +49,15 @@ export abstract class Foe {
 
   readonly sprite: Phaser.GameObjects.Image;
   protected shadow: Phaser.GameObjects.Image;
+  /** Glowing eyes, drawn above the darkness. */
+  protected eyes: Phaser.GameObjects.Image;
 
   constructor(protected g: GameScene, readonly kind: EnemyKind | BossId, public x: number, public y: number, readonly body: FoeBody) {
     this.maxHp = this.hp = body.hp;
     this.radius = body.radius;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6);
-    this.sprite = g.add.image(x, y, kind).setOrigin(0.5, 1);
+    this.sprite = g.add.image(x, y, kind, 'f0').setOrigin(0.5, 1).setScale(scaleOf(kind));
+    this.eyes = g.add.image(x, y, `${kind}-eyes`, 'f0').setOrigin(0.5, 1).setDepth(9008).setAlpha(0);
   }
 
   get cy(): number { return this.y - this.body.tall; }
@@ -86,7 +92,7 @@ export abstract class Foe {
       const burn = this.burnT > 0 ? ART.emberDamage : 0, poison = this.poisonT > 0 ? ART.bileDamage : 0;
       this.hp -= burn + poison;
       this.barT = 2.5;
-      this.g.fx.number(this.x, this.cy - 11, burn + poison, burn ? '#ff9a4a' : '#a6c062');
+      this.g.fx.number(this.x, this.y - this.body.top, burn + poison, burn ? '#ff9a4a' : '#a6c062');
       this.g.fx.burst(burn ? 'ember' : 'ichor', this.x, this.cy, 4);
       if (this.hp <= 0) return this.die(Math.random() * 6.28);
     }
@@ -159,7 +165,7 @@ export abstract class Foe {
     this.barT = 2.5;
     this.kx = Math.cos(angle) * knockback * this.body.weight;
     this.ky = Math.sin(angle) * knockback * this.body.weight;
-    this.g.fx.number(this.x, this.cy - 13, dealt, crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', crit || heavy);
+    this.g.fx.number(this.x, this.y - this.body.top - 2, dealt, crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', crit || heavy);
     this.g.fx.burst(this.body.gore, this.x, this.cy, heavy ? 10 : 6);
     this.g.fx.burst('spark', this.x, this.cy, 3);
     this.g.freeze(heavy ? 0.065 : 0.035);
@@ -184,6 +190,13 @@ export abstract class Foe {
   destroy(): void {
     this.sprite.destroy();
     this.shadow.destroy();
+    this.eyes.destroy();
+  }
+
+  /** Puts the eyes exactly over the drawing. */
+  protected showEyes(alpha: number): void {
+    const s = this.sprite;
+    this.eyes.setPosition(s.x, s.y).setFrame(s.frame.name).setFlipX(s.flipX).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(alpha);
   }
 
   /** Swing warning: a slice of a circle, q grows from 0 to 1. */

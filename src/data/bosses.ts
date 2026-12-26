@@ -1,6 +1,6 @@
 /**
  * Bosses: one per floor. Distances in world pixels, times in seconds, damage in half hearts.
- * Behaviour is in game/Boss.ts, drawings in art/bosses.ts or assets/gfx/bosses/<key>.png.
+ * Behaviour is in game/Boss.ts, drawings in assets/gfx/bosses/<key>.png.
  */
 export type BossId = 'ringer' | 'matron' | 'sleeper';
 export type BossAttack = 'swing' | 'toll' | 'fan' | 'charge' | 'spit' | 'spiral' | 'rift';
