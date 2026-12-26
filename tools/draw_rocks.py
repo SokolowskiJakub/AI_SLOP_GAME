@@ -1,15 +1,15 @@
-"""Rysuje kamienie do wysadzenia i bombę. Tymczasowe: arkusz z Gemini może je zastąpić pod tymi samymi nazwami.
+"""Draws the rocks that can be blown up and the bomb. A Gemini sheet can replace them under the same names.
 
-Użycie: python tools/rysuj-kamienie.py
-Wyjście: assets/gfx/props/rock*.png, assets/gfx/props/ore.png, assets/gfx/items/bomb.png
-Wymaga biblioteki Pillow (pip install pillow).
+Usage: python tools/draw_rocks.py
+Output: assets/gfx/props/rock*.png, assets/gfx/props/ore.png, assets/gfx/items/bomb.png
+Needs Pillow (pip install pillow).
 """
 import math
 import random
 
 from PIL import Image
 
-from arkusz import GFX, outlined
+from sheet import GFX, outlined
 
 STONE = [(38, 32, 47), (54, 46, 65), (73, 64, 86), (95, 84, 109), (122, 110, 137), (158, 146, 170)]
 IRON = [(34, 34, 50), (54, 57, 78), (78, 84, 110), (108, 118, 146), (150, 162, 188), (226, 234, 242)]
@@ -18,13 +18,13 @@ BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 
 def tone(palette, v, x, y):
-    """Jasność 0-1 na kolor palety, z lekkim ditheringiem między stopniami."""
+    """Brightness 0-1 to a palette colour, with light dithering between steps."""
     t = v * (len(palette) - 1) + ((BAYER[(y % 4) * 4 + x % 4] + 0.5) / 16 - 0.5) * 0.35
     return (*palette[max(0, min(len(palette) - 1, round(t)))], 255)
 
 
 def facets(rng, w, h, count):
-    """Głaz z płaskich ścianek: każda ma własne pochylenie, więc światło łamie się na krawędziach."""
+    """A boulder made of flat facets: each has its own tilt, so the light breaks on the edges."""
     img = Image.new('RGBA', (w, h))
     seeds = []
     for _ in range(count):
@@ -42,7 +42,7 @@ def facets(rng, w, h, count):
                 continue
             near = sorted((math.hypot(x - sx, (y - sy) * 1.15), v) for sx, sy, v in seeds)
             v = near[0][1]
-            if near[1][0] - near[0][0] < 0.9:  # krawędź między ściankami: jasna u góry, ciemna u dołu
+            if near[1][0] - near[0][0] < 0.9:  # an edge between facets: light at the top, dark at the bottom
                 v += 0.16 if dy < 0 else -0.16
             if dy > 0.72:
                 v -= 0.14
@@ -59,7 +59,7 @@ def crack(img, rng, x, y, steps):
 
 
 def ore(img, rng):
-    """Kryształy w kamieniu: ten głaz warto rozbić."""
+    """Crystals in the rock: this one is worth breaking."""
     for cx, cy, size in ((9, 13, 5), (20, 9, 6), (17, 20, 5), (24, 18, 3)):
         lean = rng.uniform(-0.5, 0.5)
         for y in range(-size, size + 1):

@@ -10,22 +10,22 @@ import type { Lighting } from './Lighting';
 
 interface Prop {
   spot: PropSpot;
-  /** Środek podstawy. */
+  /** Centre of the base. */
   x: number;
   y: number;
   image: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Image;
   phase: number;
-  /** Beczka prochu: sekundy do wybuchu. */
+  /** Powder keg: seconds until the explosion. */
   fuse?: number;
-  /** Kolce: 0 czekają, dalej czas w cyklu od nadepnięcia. */
+  /** Spikes: 0 means waiting, then the time in the cycle since someone stepped on them. */
   cycle: number;
 }
 
-/** Warianty rysunku kamienia; miejsce decyduje który, więc po powrocie do komnaty nic się nie zmienia. */
+/** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
-/** Wyposażenie bieżącej komnaty: rozbijanie, wybuchy beczek, kolce, skrzynie i światło koksowników. */
+/** Furnishings of the current room: breaking, keg explosions, spikes, chests and brazier light. */
 export class Props {
   private list: Prop[] = [];
 
@@ -52,19 +52,19 @@ export class Props {
     this.list = [];
   }
 
-  /** Cios bronią: rozbija wszystko, co leży w zasięgu zamachu. */
+  /** A weapon hit: breaks everything within the swing. */
   strike(inSwing: (x: number, y: number, radius: number) => boolean): void {
     for (const p of [...this.list]) if (PROPS[p.spot.kind].breaks && inSwing(p.x, p.y, 7)) this.smash(p);
   }
 
-  /** Pocisk, szarża albo cokolwiek, co wpadło na przeszkodę. Mówi, czy coś pękło. */
+  /** A shot, a charge or anything else that ran into an obstacle. Tells whether something broke. */
   smashAt(x: number, y: number, reach = 2): boolean {
     const hit = this.list.find((p) => PROPS[p.spot.kind].breaks && Math.abs(p.x - x) < TILE / 2 + reach && Math.abs(p.y - y) < TILE / 2 + reach);
     if (hit) this.smash(hit);
     return !!hit;
   }
 
-  /** Wybuch; kamienie kruszy tylko proch, zaklęcia są na to za słabe. */
+  /** An explosion; only gunpowder crushes rocks, spells are too weak for that. */
   blast(x: number, y: number, radius: number, mining = false): void {
     for (const p of [...this.list]) {
       const { breaks, mined } = PROPS[p.spot.kind];
@@ -103,7 +103,7 @@ export class Props {
   update(dt: number): void {
     const hero = this.g.player;
     for (const p of [...this.list]) {
-      // Wysokie rzeczy bledną, gdy zasłaniają bohatera.
+      // Tall things fade when they cover the hero.
       if (p.image.displayHeight > 22) {
         const hides = Math.abs(hero.x - p.x) < p.image.displayWidth / 2 + 3 && hero.y < p.image.y - 6 && hero.y > p.image.y - p.image.displayHeight - 2;
         p.image.setAlpha(hides ? 0.45 : 1);
@@ -143,7 +143,7 @@ export class Props {
     if (p.cycle >= delay + up + rest) p.cycle = 0;
   }
 
-  /** Zamknięta skrzynia w zasięgu ręki. */
+  /** A closed chest within reach. */
   chestNear(x: number, y: number, reach: number): PropSpot | null {
     const near = this.list.find((p) => (p.spot.kind === 'chest' || p.spot.kind === 'strongbox') && !p.spot.open && Math.hypot(p.x - x, p.y - y) < reach);
     return near?.spot ?? null;
@@ -167,7 +167,7 @@ export class Props {
         if (size === 'torch' && Math.random() < 0.06) this.g.fx.burst('ember', p.x, p.y - 10, 1);
       }
       if (p.fuse !== undefined) L.add(p.x, p.y, 'torch', 0.8);
-      // Zamknięte skrzynie ledwo połyskują, żeby dało się je znaleźć po walce.
+      // Closed chests glimmer faintly, so they can be found after a fight.
       if (this.g.room.cleared && !p.spot.open && (p.spot.kind === 'chest' || p.spot.kind === 'strongbox')) L.add(p.x, p.y, 'small', 0.75);
     }
   }

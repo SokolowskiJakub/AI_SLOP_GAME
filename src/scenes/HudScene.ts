@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { toggleMute, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { BOSS_RAGE } from '../data/bosses';
-import { T } from '../data/texts';
+import { T } from '../i18n';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
 import { WEAPON_SLOTS } from '../data/weapons';
@@ -13,7 +13,7 @@ import { choiceWindow, endWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import type { GameScene } from './GameScene';
 
-/** Cztery ramki na pasku: dwie bronie i dwa zaklęcia. */
+/** Four frames on the bar: two weapons and two spells. */
 const FRAMES = [
   ...Array.from({ length: WEAPON_SLOTS }, (_, i) => ({ x: 520 + i * 98, key: String(i + 1) })),
   ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: 'QE'[i] })),
@@ -21,24 +21,24 @@ const FRAMES = [
 const FRAME = 88, FRAME_Y = 53;
 const HEART_X = 46, HEART_Y = 34;
 const DODGE = { x: 64, y: 72, w: 176, h: 16 };
-/** Artefakty: do tylu sztuk w dużych rysunkach, potem w dwóch rzędach małych. */
+/** Artifacts: up to this many as large drawings, then small ones in two rows. */
 const RELICS_X = 1090, RELICS_BIG = 7;
-/** Mapa wisi w rogu i wystaje poniżej paska na mur komnaty. */
+/** The map hangs in the corner and reaches below the bar onto the room wall. */
 const MAP = { x: 1610, y: 4, w: 300, h: 160 };
 
-/** Najwięcej serc, jakie może mieć bohater po wszystkich ulepszeniach. */
+/** The most hearts the hero can have after all upgrades. */
 const MAX_HEARTS = 10;
-/** Pasek życia bossa u góry komnaty. */
+/** Boss health bar at the top of the room. */
 const BOSS_BAR = { x: 510, y: HUD_H + 34, w: 900, h: 20 };
 
-/** Pasek z sercami, bronią, zaklęciami i mapą, a także okna: pauza, awans, duża mapa i koniec wyprawy. */
+/** The bar with hearts, weapons, spells and the map, plus the windows: pause, level-up, large map and end of the run. */
 export class HudScene extends Phaser.Scene {
   private g!: GameScene;
   private hearts: Phaser.GameObjects.Image[] = [];
-  /** Okucia zbroi nakładane na serca. */
+  /** Armor trim laid over the hearts. */
   private rims: Phaser.GameObjects.Image[] = [];
   private slots: { frame: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image }[] = [];
-  /** Zasłona odnowienia broni, rysowana nad ikonami. */
+  /** Weapon cooldown shade, drawn above the icons. */
   private shade!: Phaser.GameObjects.Graphics;
   private gfx!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Text;
@@ -111,7 +111,7 @@ export class HudScene extends Phaser.Scene {
     on('finished', () => this.showEnd());
 
     const kb = this.input.keyboard!;
-    // Przeglądarka nie dostaje tego klawisza, inaczej przeniósłby fokus poza grę
+    // The browser does not get this key, otherwise it would move the focus out of the game
     this.mapKey = kb.addKey('TAB', true);
     kb.on('keydown-ESC', () => this.togglePause());
     kb.on('keydown-P', () => this.togglePause());
@@ -160,7 +160,7 @@ export class HudScene extends Phaser.Scene {
   private choiceAge = 0;
 
   private choose(i: number): void {
-    // Krótka blokada, żeby klik z walki nie wybrał karty przypadkiem.
+    // A short lock, so a click from the fight does not pick a card by accident.
     if (!this.choicePanel || this.choiceAge < 0.35) return;
     this.g.pick(i);
   }
@@ -200,7 +200,7 @@ export class HudScene extends Phaser.Scene {
     this.shade.clear();
     this.drawSlots();
     this.drawMeter(DODGE.x, DODGE.y, DODGE.w, DODGE.h, p.dodgeReady, p.dodgeReady >= 1 ? [0x8ff0dc, 0x5fe0c4, 0x2f8f86] : [0x2f8f86, 0x1f6f6b, 0x174f4d]);
-    // Doświadczenie w rowku na dolnej krawędzi paska
+    // Experience in the groove on the bottom edge of the bar
     this.level.setText(`${T.level} ${p.level}`).setColor(p.pendingLevels ? '#5fe0c4' : '#c2b6ab');
     const xp = Math.round((MAP.x * Math.min(1, p.xp / xpToNext(p.level))) / 2) * 2;
     this.gfx.fillStyle(0x2f8f86, 1).fillRect(0, XP_Y, xp, XP_H).fillStyle(0x5fe0c4, 1).fillRect(0, XP_Y, xp, XP_H / 2);
@@ -214,7 +214,7 @@ export class HudScene extends Phaser.Scene {
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
   }
 
-  /** Wskaźnik w żelaznej ramce; kolory od góry do dołu. */
+  /** A meter in an iron frame; colours from top to bottom. */
   private drawMeter(x: number, y: number, w: number, h: number, q: number, [hi, mid, lo]: number[]): void {
     this.gfx.fillStyle(0x07050b, 1).fillRect(x - 4, y - 4, w + 8, h + 8).fillStyle(0x4b5a6b, 1).fillRect(x - 2, y - 2, w + 4, h + 4).fillStyle(0x0e0b14, 1).fillRect(x, y, w, h);
     const len = Math.round((w * q) / 2) * 2;
@@ -231,7 +231,7 @@ export class HudScene extends Phaser.Scene {
       .fillStyle(0x07050b, 1).fillRect(x - 2, y - 2, w + 4, h + 4).fillStyle(0x1d1220, 1).fillRect(x, y, w, h);
     gfx.fillStyle(0xffe9a3, 1).fillRect(x, y, len(boss.barHp), h);
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(boss.hp), h).fillStyle(0xe8655a, 1).fillRect(x, y, len(boss.hp), 4).fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 6, len(boss.hp), 6);
-    // Kreska w miejscu, w którym zaczyna się szał
+    // A mark where the rage begins
     gfx.fillStyle(0x07050b, 0.8).fillRect(x + w * BOSS_RAGE - 2, y, 4, h);
   }
 
@@ -266,7 +266,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  /** Segmenty po prawej stronie ramki: po jednym na komnatę potrzebną do naładowania. */
+  /** Segments on the right side of the frame: one per room needed to charge the spell. */
   private drawCharge(x: number, id: SpellId, charge: number): void {
     const { rooms } = SPELLS[id], gap = 4, h = (FRAME - gap * (rooms - 1)) / rooms, left = x + FRAME / 2 + 4;
     for (let n = 0; n < rooms; n++) {

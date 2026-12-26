@@ -1,6 +1,6 @@
 /**
- * Bronie. Czasy w sekundach, odległości w pikselach świata (kafel = 16).
- * Nazwy i opisy są w texts.ts, rysunki w art/sprites.ts pod tym samym kluczem.
+ * Weapons. Times in seconds, distances in world pixels (tile = 16).
+ * Names and descriptions are in i18n, drawings use the same key.
  */
 export type WeaponId = 'sword' | 'axe' | 'daggers' | 'spear' | 'bow' | 'staff';
 
@@ -8,34 +8,34 @@ export interface Swing {
   damage: number;
   cooldown: number;
   knockback: number;
-  /** Doskok w stronę celu. */
+  /** Lunge towards the target. */
   lunge: number;
-  /** Ciężki cios ogłusza i uruchamia efekty ciężkich trafień. */
+  /** A heavy hit staggers and triggers heavy-hit effects. */
   heavy: boolean;
 }
 
 export interface MeleeWeapon {
   kind: 'melee';
-  /** Kolejne ciosy kombinacji. */
+  /** Consecutive hits of the combo. */
   combo: Swing[];
   comboReset: number;
   range: number;
-  /** Połowa kąta zamachu w radianach; przy pchnięciu nieużywana. */
+  /** Half of the swing angle in radians; unused by thrusts. */
   halfArc: number;
-  /** Jak długo ostrze rani. */
+  /** How long the blade hurts. */
   active: number;
-  /** Zamach przed ciosem, który daje ciężar. */
+  /** Wind-up before the hit that gives it weight. */
   delay: number;
-  /** Pchnięcie zamiast zamachu: połowa szerokości trafianego pasa. */
+  /** A thrust instead of a swing: half the width of the strip it hits. */
   thrust?: number;
-  /** Mnożnik obrażeń przeciw wrogom, którzy szykują cios lub są ogłuszeni. */
+  /** Damage multiplier against enemies that are winding up or stunned. */
   ambush?: number;
 }
 
 export interface BowWeapon {
   kind: 'bow';
   chargeTime: number;
-  /** Zakładanie kolejnej strzały. */
+  /** Nocking the next arrow. */
   cooldown: number;
   minDamage: number;
   maxDamage: number;
@@ -49,11 +49,11 @@ export interface StaffWeapon {
   damage: number;
   cooldown: number;
   speed: number;
-  /** Jak szybko pocisk skręca do celu, w radianach na sekundę. */
+  /** How fast the bolt turns towards its target, in radians per second. */
   homing: number;
-  /** Po tylu sekundach pocisk gaśnie. */
+  /** The bolt fades after this many seconds. */
   life: number;
-  /** O ile mocniejsze są zaklęcia rzucone z kosturem w dłoni. */
+  /** How much stronger spells are when cast with the staff in hand. */
   spellPower: number;
 }
 
@@ -95,8 +95,8 @@ export const WEAPONS = {
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const isMelee = (id: WeaponId): boolean => WEAPONS[id].kind === 'melee';
 
-/** Bohater nosi najwyżej tyle broni naraz. */
+/** The hero carries at most this many weapons. */
 export const WEAPON_SLOTS = 2;
-/** Ile broni leży do wyboru na starcie i w nagrodę. */
+/** How many weapons are offered at the start and as a reward. */
 export const START_WEAPONS = 3;
 export const WEAPON_CHOICES = 2;

@@ -7,7 +7,7 @@ import { BOSS_ART } from './bosses';
 import { createPropTextures } from './props';
 import { CULTIST, GHOUL, HERO, ITEMS, MAP_GLYPHS, SKELETON, TORCH, type CharacterArt } from './sprites';
 
-/** Rysuje jedną klatkę z konturem do kontekstu. */
+/** Draws one outlined frame into the context. */
 function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true): void {
   const filled = (x: number, y: number): boolean => {
     const ch = rows[y]?.[x];
@@ -26,7 +26,7 @@ function drawArt(ctx: Ctx, rows: string[], ox: number, w: number, outline = true
     }
 }
 
-/** Klatki: f0 stanie, f1 oddech, f2-f5 chód. */
+/** Frames: f0 standing, f1 breathing, f2-f5 walking. */
 function character(scene: Phaser.Scene, key: string, art: CharacterArt): void {
   const h = art.body.length + art.legs[0].length;
   const compose = (bob: number, legs: number): string[] => {
@@ -46,7 +46,7 @@ function item(scene: Phaser.Scene, key: string, rows: string[], outline = true):
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/** Krąg światła ze stopniowanym, ditherowanym brzegiem w stylu pixel art. */
+/** A circle of light with a stepped, dithered edge in pixel art style. */
 export function lightCanvas(radius: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = radius * 2;
@@ -73,7 +73,7 @@ function disc(ctx: Ctx, cx: number, cy: number, r: number, color: string): void 
       if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) ctx.fillRect(x, y, 1, 1);
 }
 
-/** Sierp cięcia; trzy klatki, coraz cieńszy. halfArc to połowa kąta w radianach. */
+/** Slash arc; three frames, each thinner. halfArc is half of the angle in radians. */
 function slash(scene: Phaser.Scene, key: string, halfArc: number): void {
   const S = 80, c = S / 2;
   sheet(scene, key, S, S, 3, (ctx, f) => {
@@ -93,7 +93,7 @@ function slash(scene: Phaser.Scene, key: string, halfArc: number): void {
 }
 
 function props(scene: Phaser.Scene): void {
-  // Kraty w drzwiach
+  // Door bars
   const bars = (ctx: Ctx, w: number, h: number) => {
     for (let x = 2; x < w; x += 5) {
       ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, 0, 4, h);
@@ -109,7 +109,7 @@ function props(scene: Phaser.Scene): void {
   make(scene, 'gate-s', 32, 14, (ctx) => bars(ctx, 32, 14));
   make(scene, 'gate-e', 10, 32, (ctx) => bars(ctx, 10, 32));
   make(scene, 'gate-w', 10, 32, (ctx) => bars(ctx, 10, 32));
-  // Brama bossa: czerwone, kolczaste pręty i złote rygle
+  // Boss gate: red spiked bars and gold bolts
   const spiked = (ctx: Ctx, w: number, h: number) => {
     for (let x = 1; x < w; x += 5) {
       ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, 0, 5, h);
@@ -128,7 +128,7 @@ function props(scene: Phaser.Scene): void {
   make(scene, 'gate-boss-e', 11, 32, (ctx) => spiked(ctx, 11, 32));
   make(scene, 'gate-boss-w', 11, 32, (ctx) => spiked(ctx, 11, 32));
 
-  // Schody w dół
+  // Stairs down
   make(scene, 'stairs', 40, 30, (ctx) => {
     ctx.fillStyle = '#6d6278'; ctx.fillRect(0, 0, 40, 30);
     ctx.fillStyle = '#857a90'; ctx.fillRect(0, 0, 40, 1);
@@ -140,7 +140,7 @@ function props(scene: Phaser.Scene): void {
     }
   });
 
-  // Krąg przywołania
+  // Summoning circle
   make(scene, 'rune', 24, 14, (ctx) => {
     for (let y = 0; y < 14; y++)
       for (let x = 0; x < 24; x++) {
@@ -163,7 +163,7 @@ function props(scene: Phaser.Scene): void {
   ball('shot-bolt', 4, ['#1f6f6b', '#5fe0c4', '#ffffff']);
   ball('shot-fireball', 7, ['#7a1f2b', '#e8752f', '#ffe9a3']);
   ball('shot-spirit', 5, ['#1f6f6b', '#8ff0dc', '#efe6d2']);
-  // Smuga pchnięcia włócznią
+  // Spear thrust streak
   sheet(scene, 'thrust', 56, 9, 3, (ctx, f) => {
     for (let x = 0; x < 56; x++) {
       const t = x / 56, h = Math.round([4, 2.6, 1.2][f] * Math.sin(Math.PI * Math.pow(t, 1.8)));
@@ -187,7 +187,7 @@ function props(scene: Phaser.Scene): void {
   });
 }
 
-/** Kafelkująca się mgła: suma szumów o okresie równym rozmiarowi tekstury, w kilku stopniach. */
+/** Tiling fog: a sum of noises whose period equals the texture size, in a few steps. */
 function fog(scene: Phaser.Scene): void {
   const S = 256;
   const rng = new Rng(4242);

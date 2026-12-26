@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { make, type Ctx } from '../art/canvas';
 import { HUD_H, VIEW_W } from '../view';
 
-/** Okucia ramek: jasna krawędź, środek, cień. */
+/** Frame trims: light edge, middle, shadow. */
 const TRIMS = {
   iron: ['#8799a6', '#4b5a6b', '#2b3440'],
   dim: ['#372d45', '#2a2234', '#1d1826'],
@@ -14,7 +14,7 @@ const TRIMS = {
 } as const;
 export type Trim = keyof typeof TRIMS;
 
-/** Elementy interfejsu są rysowane tak jak reszta grafiki: 1 piksel rysunku to 2 piksele ekranu. */
+/** Interface elements are drawn like the rest of the art: 1 drawing pixel is 2 screen pixels. */
 const PX = 2;
 const DARK = '#07050b';
 
@@ -23,7 +23,7 @@ function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: numbe
   ctx.fillRect(x, y, w, h);
 }
 
-/** Ramka z okuciem grubości 2 pikseli i wklęsłym środkiem; duże ramki mają w rogach płytki z nitami. */
+/** A frame with a 2-pixel trim and a sunken middle; large ones have riveted corner plates. */
 function drawFrame(ctx: Ctx, w: number, h: number, trim: Trim, fill: string, corners: boolean): void {
   const [hi, mid, lo] = TRIMS[trim];
   rect(ctx, DARK, 1, 0, w - 2, h);
@@ -51,25 +51,25 @@ function drawFrame(ctx: Ctx, w: number, h: number, trim: Trim, fill: string, cor
   }
 }
 
-/** Tekstura ramki o podanym rozmiarze na ekranie; powstaje raz i czeka na kolejne użycie. */
+/** Frame texture of the given screen size; created once and reused. */
 function frameKey(scene: Phaser.Scene, w: number, h: number, trim: Trim, fill: string, corners: boolean): string {
   const key = `frame-${w}x${h}-${trim}-${fill}-${corners}`;
   if (!scene.textures.exists(key)) make(scene, key, w / PX, h / PX, (ctx) => drawFrame(ctx, w / PX, h / PX, trim, fill, corners));
   return key;
 }
 
-/** Duża ramka okna, zaczepiona w lewym górnym rogu. */
+/** Large window frame, anchored at the top left corner. */
 export const panel = (scene: Phaser.Scene, x: number, y: number, w: number, h: number, trim: Trim = 'iron', fill = '#15111c'): Phaser.GameObjects.Image =>
   scene.add.image(x, y, frameKey(scene, w, h, trim, fill, true)).setOrigin(0).setScale(PX);
 
-/** Mała ramka na przedmiot, zaczepiona w środku. */
+/** Small item frame, anchored at the centre. */
 export const slot = (scene: Phaser.Scene, x: number, y: number, size: number, trim: Trim = 'dim'): Phaser.GameObjects.Image =>
   setTrim(scene.add.image(x, y, 'px').setScale(PX), size, trim);
 
 export const setTrim = (image: Phaser.GameObjects.Image, size: number, trim: Trim): Phaser.GameObjects.Image =>
   image.setTexture(frameKey(image.scene, size, size, trim, trim === 'dim' ? '#0e0b14' : '#1d1826', false));
 
-/** Pasek u góry ekranu: kamienne bloki i żelazna listwa z rowkiem na doświadczenie. */
+/** The bar at the top of the screen: stone blocks and an iron strip with a groove for experience. */
 export const XP_Y = HUD_H - 12, XP_H = 8;
 
 export function hudBar(scene: Phaser.Scene): Phaser.GameObjects.Image {

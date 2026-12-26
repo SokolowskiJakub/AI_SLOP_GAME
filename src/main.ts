@@ -7,17 +7,19 @@ import { loadImages } from './art/images';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
 import { TitleScene } from './scenes/TitleScene';
+import { loadLanguage } from './i18n';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from './view';
 
 declare global {
-  interface Window { podziemie?: Phaser.Game }
+  interface Window { __game?: Phaser.Game }
 }
 
 async function boot(): Promise<void> {
-  // Tekst na canvasie nie poczeka na czcionkę, więc ładujemy ją przed startem (z polskimi znakami), razem z obrazami.
+  loadLanguage();
+  // Canvas text does not wait for the font, so it is loaded before the start (with Polish letters), together with images.
   const sample = 'Aaąćęłńóśźż';
   await Promise.allSettled([document.fonts.load(`32px ${FONT}`, sample), document.fonts.load(`32px ${FONT_TITLE}`, sample), loadImages()]);
-  window.podziemie = new Phaser.Game({
+  window.__game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: VIEW_W,

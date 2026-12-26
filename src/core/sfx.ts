@@ -1,13 +1,13 @@
 /**
- * Efekty dźwiękowe z plików assets/sfx/<nazwa>.wav, wbudowanych w plik gry.
- * Żeby podmienić dźwięk, wystarczy zastąpić plik i zbudować grę.
+ * Sound effects from assets/sfx/<name>.wav, embedded in the game file.
+ * To swap a sound, replace the file and rebuild the game.
  */
 interface Sound {
-  /** Głośność 0-1. */
+  /** Volume 0-1. */
   volume: number;
-  /** Losowa zmiana wysokości, żeby częste dźwięki nie brzmiały identycznie. */
+  /** Random pitch change, so frequent sounds do not feel identical. */
   vary?: number;
-  /** Dźwięk zastępczy, dopóki w assets/sfx nie ma własnego pliku. */
+  /** Substitute sound used until assets/sfx has its own file. */
   fallback?: string;
 }
 
@@ -69,7 +69,7 @@ const SOUNDS = {
 type SoundName = keyof typeof SOUNDS;
 
 const MASTER = 0.7;
-/** Ten sam dźwięk nie nakłada się na siebie częściej niż co tyle sekund. */
+/** The same sound does not overlap itself more often than every this many seconds. */
 const MIN_GAP = 0.04;
 
 const files = import.meta.glob<string>('../../assets/sfx/*.wav', { eager: true, query: '?inline', import: 'default' });
@@ -83,21 +83,21 @@ const lastPlayed: Partial<Record<SoundName, number>> = {};
 function decode(audio: AudioContext, name: SoundName): void {
   const { fallback }: Sound = SOUNDS[name];
   const uri = files[`../../assets/sfx/${name}.wav`] ?? files[`../../assets/sfx/${fallback}.wav`];
-  if (!uri) return console.error(`Brak dźwięku assets/sfx/${name}.wav`);
+  if (!uri) return console.error(`Missing sound assets/sfx/${name}.wav`);
   const bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   audio.decodeAudioData(bytes.buffer).then(
     (buffer) => { buffers[name] = buffer; },
-    (e) => console.error(`Nie można odczytać dźwięku ${name}.wav`, e),
+    (e) => console.error(`Cannot decode sound ${name}.wav`, e),
   );
 }
 
-/** Przeglądarki pozwalają włączyć dźwięk dopiero po kliknięciu lub klawiszu. */
+/** Browsers allow sound only after a click or a key press. */
 export function unlockAudio(): void {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.gain.value = muted ? 0 : MASTER;
-    // Ogranicznik: kilka głośnych dźwięków naraz nie przesteruje głośników.
+    // Limiter: several loud sounds at once will not overdrive the speakers.
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -8;
     limiter.ratio.value = 12;

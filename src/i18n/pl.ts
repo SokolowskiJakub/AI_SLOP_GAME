@@ -1,16 +1,19 @@
-import { ART, type ArtifactId } from './artifacts';
-import type { BossId } from './bosses';
-import { SPELLS, type SpellId } from './spells';
-import { UP, type UpgradeId } from './upgrades';
-import { WEAPONS, type WeaponId } from './weapons';
+import { ART, type ArtifactId } from '../data/artifacts';
+import type { BossId } from '../data/bosses';
+import { SPELLS, type SpellId } from '../data/spells';
+import { UP, type UpgradeId } from '../data/upgrades';
+import { WEAPONS, type WeaponId } from '../data/weapons';
+import type { Texts } from './en';
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
-/** Koszt zaklęcia w komnatach. */
+/** The cost of a spell in rooms. */
 const cost = (id: SpellId): string => `Ładowanie: ${SPELLS[id].rooms} ${SPELLS[id].rooms === 1 ? 'komnata' : 'komnaty'}`;
 const dec = (v: number): string => String(v).replace('.', ',');
 
-/** Wszystkie teksty gry w jednym miejscu, żeby łatwo rozbudować fabułę lub dodać język. */
-export const T = {
+const FLOORS = ['Krypty', 'Gniazda', 'Pod dzwonem'];
+
+/** Polish. */
+export const pl: Texts = {
   title: 'Podziemie',
   intro: [
     'Dzwon pod miastem milczał od stu lat.',
@@ -41,8 +44,7 @@ export const T = {
     noBombs: 'Nie masz bomb',
   },
   stairsOpen: 'Zejście stoi otworem',
-  floors: ['Krypty', 'Gniazda', 'Pod dzwonem'],
-  floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${T.floors[floor]}`,
+  floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
   floor: 'Piętro',
   bosses: {
     ringer: ['Dzwonnik', 'Umarł sto lat temu i wciąż bije w dzwon'],
@@ -146,4 +148,5 @@ export const T = {
   } as Record<SpellId, [string, string]>,
   soundOn: 'Dźwięk włączony',
   soundOff: 'Dźwięk wyłączony',
+  number: dec,
 };

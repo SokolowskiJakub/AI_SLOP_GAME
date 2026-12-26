@@ -1,12 +1,12 @@
 import type { BossId } from '../data/bosses';
 
-/** Dorysowuje prawą połowę jako odbicie lewej; każdy wiersz ma 16 znaków. */
+/** Adds the right half as a mirror of the left; every row is 16 characters long. */
 const mirror = (rows: string[]): string[] => rows.map((row) => {
   const half = row.padEnd(16).slice(0, 16);
   return half + [...half].reverse().join('');
 });
 
-/** Rysunki bossów, znaki jak w sprites.ts. Plik PNG o tej samej nazwie w assets/gfx/bosses zastępuje rysunek. */
+/** Boss drawings, using the same characters as sprites.ts. A PNG of the same name in assets/gfx/bosses replaces the drawing. */
 export const BOSS_ART: Record<BossId, string[]> = {
   ringer: mirror([
     '',

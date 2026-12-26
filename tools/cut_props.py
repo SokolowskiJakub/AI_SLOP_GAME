@@ -1,18 +1,18 @@
-"""Wycina obiekty z arkusza Gemini (siatka 5x4 na różowym tle) i zmniejsza je do pikseli gry.
+"""Cuts objects out of a Gemini sheet (5x4 grid on pink) and shrinks them to game pixels.
 
-Użycie: python tools/wytnij-komnaty.py
-Wejście: assets/gfx/zrodla/komnaty.png   Wyjście: assets/gfx/props/*.png
-Wymaga biblioteki Pillow (pip install pillow).
+Usage: python tools/cut_props.py
+Input: assets/gfx/sources/props.png   Output: assets/gfx/props/*.png
+Needs Pillow (pip install pillow).
 """
 from PIL import Image, ImageDraw
 
-from arkusz import DENSITY, GFX, OUTLINE, cut, outlined, shrink
+from sheet import DENSITY, GFX, OUTLINE, cut, outlined, shrink
 
 COLS, ROWS = 5, 4
 OUT = GFX / 'props'
 
-# Kolejność jak w arkuszu; liczba to wielkość w pikselach świata: ('w', szerokość), ('h', wysokość) albo ('wh', szerokość, wysokość).
-# '=nazwa' oznacza tę samą skalę co wskazany obiekt.
+# Same order as on the sheet; the size is in world pixels: ('w', width), ('h', height) or ('wh', width, height).
+# '=name' means the same scale as that object.
 SHEET = [
     ('chest', ('w', 19)), ('chest-open', '=chest'), ('strongbox', ('w', 20)), ('strongbox-open', '=strongbox'), ('key', ('h', 13)),
     ('barrel', ('h', 20)), ('crate', ('w', 19)), ('jar', ('h', 17)), ('keg', '=barrel'), ('brazier', ('h', 25)),
@@ -22,10 +22,10 @@ SHEET = [
 
 
 def trap(sheet):
-    """Płyta z arkusza jest rombem, a kafel kwadratem, więc prostujemy ją i dorysowujemy kolce."""
+    """The plate on the sheet is a diamond while a tile is a square, so it is straightened and spikes are drawn on it."""
     plate = cut(sheet, [n for n, _ in SHEET].index('spikes'), COLS, ROWS)
     w, h, side = plate.width, plate.height, 16 * DENSITY
-    top = h * 0.93  # dolne kilka procent to grubość płyty
+    top = h * 0.93  # the lowest few percent is the thickness of the plate
     square = plate.transform((side * 4, side * 4), Image.QUAD, (6, top / 2, w / 2, top - 6, w - 6, top / 2, w / 2, 6), Image.BICUBIC)
     base = shrink(square, 0.25)
     rgb = base.convert('RGB').point(lambda v: int(v * 0.95))
@@ -46,14 +46,14 @@ def trap(sheet):
 
 
 def main():
-    sheet = Image.open(GFX / 'zrodla/komnaty.png').convert('RGB')
+    sheet = Image.open(GFX / 'sources/props.png').convert('RGB')
     OUT.mkdir(parents=True, exist_ok=True)
     scales = {}
     for i, (name, size) in enumerate(SHEET):
         if size is None:
             continue
         img = cut(sheet, i, COLS, ROWS)
-        if size[0] == 'wh':  # regał poszerzony tak, żeby wypełniał oba zajmowane kafle
+        if size[0] == 'wh':  # the shelf is widened to fill both tiles it takes
             img = img.resize((round(img.height * size[1] / size[2]), img.height))
             size = ('w', size[1])
         if isinstance(size, str):
@@ -62,7 +62,7 @@ def main():
             scale = size[1] * DENSITY / (img.width if size[0] == 'w' else img.height)
         scales[name] = scale
         small = shrink(img, scale)
-        if name == 'keg':  # czerwieńsza od zwykłej beczki, żeby dało się ją rozpoznać w mroku
+        if name == 'keg':  # redder than a regular barrel, so it can be told apart in the dark
             r, g, b, a = small.split()
             small = Image.merge('RGBA', (r.point(lambda v: min(255, int(v * 1.25 + 12))), g.point(lambda v: int(v * 0.62)), b.point(lambda v: int(v * 0.6)), a))
         out = outlined(small)

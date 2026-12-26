@@ -1,6 +1,6 @@
 /**
- * Wyposażenie komnat. Rysunki mają te same klucze (art/props.ts albo pliki z assets/gfx/props).
- * Rozmiar w kaflach; odległości w pikselach świata, czasy w sekundach.
+ * Room furnishings. Drawings use the same keys (art/props.ts or files in assets/gfx/props).
+ * Sizes in tiles; distances in world pixels, times in seconds.
  */
 export type PropKind =
   | 'pillar' | 'broken' | 'statue' | 'sarcophagus' | 'shelf' | 'altar' | 'brazier'
@@ -10,15 +10,15 @@ export type PropKind =
   | 'chest' | 'strongbox';
 
 export interface PropDef {
-  /** Szerokość w kaflach. */
+  /** Width in tiles. */
   w: number;
-  /** Zagradza drogę. */
+  /** Blocks the way. */
   solid: boolean;
-  /** Pęka od jednego ciosu. */
+  /** Breaks from a single hit. */
   breaks?: boolean;
-  /** Rozbija go tylko beczka prochu albo bomba. */
+  /** Broken only by a powder keg or a bomb. */
   mined?: boolean;
-  /** Świeci w mroku. */
+  /** Glows in the dark. */
   light?: 'torch' | 'small';
 }
 
@@ -44,15 +44,15 @@ export const PROPS: Record<PropKind, PropDef> = {
   strongbox: { w: 1, solid: true },
 };
 
-/** Beczka prochu: po trafieniu syczy, potem wybucha i rani wszystkich, także bohatera. Kruszy kamienie. */
+/** Powder keg: hisses when hit, then explodes and hurts everyone, the hero included. Crushes rocks. */
 export const KEG = { fuse: 0.65, radius: 46, damage: 36, playerDamage: 2 };
-/** Bomba spod nóg bohatera; wybucha tak samo jak beczka. */
+/** The bomb the hero drops; explodes just like a keg. */
 export const BOMB = { fuse: 1.3, radius: 46, damage: 45, playerDamage: 2 };
 export const START_BOMBS = 1;
-/** Kolce: ktoś staje na płycie, po chwili wyskakują. */
+/** Spikes: someone steps on the plate and they pop up a moment later. */
 export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage: 1 };
 
-/** Motyw komnaty: co stoi na polach „o” i „,” w planach z world/rooms.ts. */
+/** Room theme: what stands on "o" and "," tiles in the plans from world/rooms.ts. */
 export interface Theme { breakable: PropKind[]; floor: PropKind[] }
 
 export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin', Theme> = {
@@ -65,12 +65,12 @@ export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 
 };
 export type ThemeId = keyof typeof THEMES;
 
-/** Światło w komnacie: ile pochodni się pali, jak daleko widać i jak gęsta jest mgła. */
+/** Room light: how many torches burn, how far the hero sees and how dense the fog is. */
 export const MOODS = {
   lit: { torches: 1, vision: 1, fog: 1 },
   dark: { torches: 0, vision: 0.86, fog: 0.7 },
   misty: { torches: 0.5, vision: 0.94, fog: 2.1 },
-  /** Tylko arena bossa: widać więcej, żeby walka była uczciwa. */
+  /** Boss arenas only: more visibility keeps the fight fair. */
   arena: { torches: 1, vision: 1.35, fog: 0.5 },
 };
 export type Mood = keyof typeof MOODS;

@@ -3,18 +3,18 @@ import { sfx } from '../core/sfx';
 import type { GameScene } from '../scenes/GameScene';
 import type { Lighting } from './Lighting';
 
-/** Rozchodzący się krąg; rani, gdy jego krawędź mija bohatera. Unik w dobrej chwili przenosi przez niego. */
+/** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
 interface Ring { x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
-/** Koło na podłodze: najpierw zapowiedź, potem wybuch, a czasem jeszcze kałuża. */
+/** A circle on the floor: first a warning, then an eruption and sometimes a puddle. */
 interface Zone { x: number; y: number; radius: number; age: number; delay: number; damage: number; linger: number; color: number }
 
 const EDGE = 6;
 
-/** Groźne miejsca na podłodze, które zostawiają bossowie. */
+/** Dangerous spots on the floor left by bosses. */
 export class Hazards {
   private rings: Ring[] = [];
   private zones: Zone[] = [];
-  /** Kałuże leżą pod postaciami, a zapowiedzi świecą nad ciemnością. */
+  /** Puddles lie under the characters, warnings glow above the darkness. */
   private ground: Phaser.GameObjects.Graphics;
 
   constructor(private g: GameScene) {

@@ -1,19 +1,19 @@
-// Bot, który sam przechodzi wyprawy w przyspieszonym czasie. Używają go bot.mjs i balance.mjs.
+// A bot that plays runs on its own in accelerated time. Used by bot.mjs and balance.mjs.
 
 /**
- * skill: szansa na zauważenie ciosu i unik (0-1); first: pierwsze ziarno; budget: sekundy pracy; count: najwyżej tyle wypraw;
- * weapon: broń w dłoni; spells: zaklęcia znane od początku;
- * measure: bohater nie ginie i nie dostaje nagród, a wyprawa kończy się na pierwszym piętrze, więc wyniki da się porównać.
+ * skill: chance to notice an attack and dodge it (0-1); first: first seed; budget: seconds of work; count: at most this many runs;
+ * weapon: weapon in hand; spells: spells known from the start;
+ * measure: the hero cannot die, gets no rewards and the run ends on the first floor, so the results are comparable.
  */
 export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], measure = false }) => {
-  const game = window.podziemie;
+  const game = window.__game;
   game.loop.stop();
   const s = game.scene.getScene('game');
   let now = performance.now();
   const DT = 1000 / 60;
   const step = () => { now += DT; game.headlessStep(now, DT); };
   const until = performance.now() + budget * 1000;
-  const results = [];
+  const results = [], LIMIT = 60 * 2400;
   const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3 };
   const TARGET = { n: [240, 12], s: [240, 238], w: [4, 131], e: [476, 131] };
 
@@ -31,8 +31,8 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
 
     /**
-     * Rzuca na większą grupę albo na ostatnią falę, a poza finałem tylko wtedy, gdy zdąży naładować zaklęcie na finał.
-     * Zwraca numer miejsca i cel.
+     * Casts at a larger group or at the last wave, and outside the final only if the spell can recharge before the final.
+     * Returns the slot number and the target.
      */
     const spellToCast = (p) => {
       const n = s.enemies.length;
@@ -55,12 +55,12 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       return null;
     };
 
-    // Droga do najbliższej nieodwiedzonej komnaty; finał na końcu.
+    // The way to the nearest unvisited room; the final room comes last.
     const nextDoor = () => {
       const rooms = s.dungeon.rooms, from = { [s.room.id]: null }, q = [s.room.id], open = [];
       while (q.length) {
         const id = q.shift();
-        // Z kluczem wraca się do okutej skrzyni.
+        // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
         if (!rooms[id].cleared) { open.push(id); continue; }
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from)) { from[to] = [id, d]; q.push(to); }
@@ -99,7 +99,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0);
         if (d < best) { best = d; target = e; }
       }
-      // Zagrożenia: każde ocenia raz i zauważa z prawdopodobieństwem równym skuteczności.
+      // Threats: each one is judged once and noticed with a probability equal to the skill.
       const notice = (o, key) => { if (seen.get(o)?.key !== key) seen.set(o, { key, ok: Math.random() < skill }); return seen.get(o).ok; };
       let away = null;
       for (const e of s.enemies) {
@@ -117,7 +117,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const l = Math.hypot(o.vx, o.vy);
         away = [-o.vy / l, o.vx / l];
       }
-      // Bossowie: zamach, szarża, kręgi i koła na podłodze.
+      // Bosses: swing, charge, rings and circles on the floor.
       const boss = s.boss;
       if (boss) {
         const d = Math.hypot(boss.x - p.x, boss.cy - p.cy);
@@ -153,7 +153,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     };
 
     let steps = 0;
-    while (!s.finished && !(measure && s.floor) && steps < 60 * 2400 && performance.now() < until + 15000) {
+    while (!s.finished && !(measure && s.floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
       for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp; }
       steps += 60;
@@ -162,7 +162,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : 'zawieszenie'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)] });
     for (let i = 0; i < 80; i++) step();
   }
   return results;

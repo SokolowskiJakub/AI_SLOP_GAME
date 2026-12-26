@@ -11,7 +11,7 @@ import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } fr
 
 const dirs = Object.keys(DIRS) as Dir[];
 
-/** Wolne kafle, do których nie da się dojść od północnych drzwi, zebrane w odcięte schowki. */
+/** Free tiles that cannot be reached from the north door, grouped into sealed pockets. */
 function pockets(grid: Grid): number[][] {
   const flow = new FlowField(), seen = new Set<number>(), out: number[][] = [];
   flow.build(grid, ENTRY.n.x, ENTRY.n.y - 3);
@@ -26,7 +26,7 @@ function pockets(grid: Grid): number[][] {
     }
   return out;
 }
-/** Czy obok kafla da się stanąć, idąc od drzwi. */
+/** Whether one can stand next to a tile, coming from the doors. */
 function touchable(grid: Grid, c: number, r: number): boolean {
   const flow = new FlowField();
   flow.build(grid, ENTRY.n.x, ENTRY.n.y - 3);
@@ -34,8 +34,8 @@ function touchable(grid: Grid, c: number, r: number): boolean {
 }
 const tileOf = (x: number, y: number): number => Math.floor(y / TILE) * COLS + Math.floor(x / TILE);
 
-describe('generator lochu', () => {
-  it('daje poprawny, w pełni połączony loch dla 1000 ziaren', () => {
+describe('dungeon generator', () => {
+  it('builds a valid, fully connected dungeon for 1000 seeds', () => {
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       expect(rooms).toHaveLength(ROOM_COUNT);
@@ -57,7 +57,7 @@ describe('generator lochu', () => {
       expect(seen.size).toBe(ROOM_COUNT);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
-      // Brama bossa jest po obu stronach przejścia i nigdzie indziej
+      // The boss gate is on both sides of one passage and nowhere else
       const gates = rooms.filter((r) => r.bossDoor);
       expect(gates).toHaveLength(1);
       expect(gates[0].doors[gates[0].bossDoor!]).toBe(final.id);
@@ -73,7 +73,7 @@ describe('generator lochu', () => {
     }
   });
 
-  it('wyposażenie nie blokuje drogi, drzwi ani siebie nawzajem, a odcięte są tylko schowki z łupem', () => {
+  it('furnishings do not block the way, the doors or each other, and only stashes are sealed', () => {
     let boxes = 0, kinds = new Set<string>();
     for (let seed = 1; seed <= 400; seed++) {
       const { rooms } = generateDungeon(seed, seed % FLOORS.length);
@@ -88,13 +88,13 @@ describe('generator lochu', () => {
           for (let i = 0; i < PROPS[p.kind].w; i++) {
             expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
             used.add(`${p.c + i},${p.r}`);
-            // Beczki i skrzynki pękają od zwykłego ciosu, więc niczego nie odcinają
+            // Barrels and crates break from any hit, so they never seal anything
             if (PROPS[p.kind].solid && !PROPS[p.kind].breaks) grid.set(p.c + i, p.r, true);
           }
         }
         for (const tiles of pockets(grid)) {
           const loot = room.pickups.filter((p) => tiles.includes(tileOf(p.x, p.y)));
-          if (!loot.length) throw new Error(`ziarno ${seed}, komnata ${room.id} (${room.plan}): odcięty pusty kafel ${tiles[0] % COLS},${Math.floor(tiles[0] / COLS)}`);
+          if (!loot.length) throw new Error(`seed ${seed}, room ${room.id} (${room.plan}): sealed empty tile ${tiles[0] % COLS},${Math.floor(tiles[0] / COLS)}`);
           expect(loot.map((p) => p.kind)).not.toContain('key');
         }
         for (const p of room.props) if (p.kind === 'chest' || p.kind === 'strongbox') expect(touchable(grid, p.c, p.r)).toBe(true);
@@ -105,7 +105,7 @@ describe('generator lochu', () => {
     expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
-  it('w jednej wyprawie komnaty się nie powtarzają', () => {
+  it('rooms do not repeat within a run', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const plans: string[] = [];
       FLOORS.forEach((_, floor) => plans.push(...generateDungeon(seed + floor, floor, plans).rooms.filter((r) => r.kind === 'fight').map((r) => r.plan)));
@@ -114,20 +114,20 @@ describe('generator lochu', () => {
     }
   });
 
-  it('to samo ziarno daje ten sam loch', () => {
+  it('the same seed gives the same dungeon', () => {
     expect(generateDungeon(77)).toEqual(generateDungeon(77));
   });
 
-  it('pierwsze komnaty na pierwszym piętrze nie mają ghuli', () => {
+  it('the first rooms on the first floor have no ghouls', () => {
     for (let seed = 1; seed <= 300; seed++)
       for (const r of generateDungeon(seed).rooms)
         if (r.kind === 'fight' && r.depth === 1) expect(r.waves.flat()).not.toContain('ghoul');
   });
 });
 
-describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe komnaty, piętro %i', (_floor, plans) => {
+describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-made rooms, floor %i', (_floor, plans) => {
   const SOLID = '#PBSRFKTHAoC';
-  /** Najgorszy przypadek: stoi wszystko, co może stać, razem ze skrzynią na każdym możliwym miejscu. */
+  /** The worst case: everything that can stand is standing, with a chest on every possible spot. */
   const build = (map: string[]) => {
     const grid = new Grid();
     map.forEach((row, y) => [...row].forEach((ch, x) => { if (SOLID.includes(ch)) grid.set(FLOOR.c0 + x, FLOOR.r0 + y, true); }));
@@ -135,7 +135,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe ko
   };
   const at = (map: string[], i: number) => map[Math.floor(i / COLS) - FLOOR.r0][(i % COLS) - FLOOR.c0];
 
-  it('jest 30 różnych, po 5 na motyw', () => {
+  it('has 30 different plans, 5 per theme', () => {
     expect(plans).toHaveLength(30);
     expect(new Set(plans.map((p) => p.name)).size).toBe(30);
     for (const theme of new Set(plans.map((p) => p.theme))) expect(plans.filter((p) => p.theme === theme)).toHaveLength(5);
@@ -146,7 +146,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe ko
     }));
   });
 
-  it.each(plans.map((p) => [p.name, p] as const))('%s: da się przejść', (_name, plan) => {
+  it.each(plans.map((p) => [p.name, p] as const))('%s: can be walked through', (_name, plan) => {
     const map = expand(plan.map);
     expect(map).toHaveLength(PLAN_H);
     for (const row of map) {
@@ -165,13 +165,13 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe ko
       const vaults = m.join('').split('X').length - 1;
       expect(closed.flat().filter((i) => at(m, i) === 'X')).toHaveLength(vaults);
       m.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'C') expect(touchable(grid, FLOOR.c0 + x, FLOOR.r0 + y)).toBe(true); }));
-      // Po wysadzeniu kamieni wszystko jest dostępne
+      // Everything is reachable once the rocks are blown up
       const mined = build(m.map((row) => row.replaceAll('#', '.')));
       expect(pockets(mined)).toEqual([]);
     }
   });
 
-  it('wróg dowolnej szerokości dochodzi do bohatera, nawet wepchnięty rogiem w skałę', () => {
+  it('an enemy of any width reaches the hero, even when pushed into a rock corner', () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (const plan of plans) {
@@ -183,7 +183,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe ko
         const starts = open.filter((i) => flow.dist[i] >= 0);
         for (let k = 0; k < 40; k++) {
           const half = k % 2 ? 6 : 4, tile = starts[Math.floor(random() * starts.length)];
-          // Losowe miejsce w kaflu: przy krawędzi ciało zachodzi na sąsiednią skałę
+          // A random spot on the tile: near the edge the body overlaps the neighbouring rock
           const body = { x: ((tile % COLS) + 0.1 + random() * 0.8) * TILE, y: (Math.floor(tile / COLS) + 0.1 + random() * 0.8) * TILE };
           const from = `${plan.name}: ${body.x.toFixed(1)}, ${body.y.toFixed(1)} (${half})`;
           let n = 0;
@@ -198,8 +198,8 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe ko
   });
 });
 
-describe('kolizje', () => {
-  it('szybki ruch nie przenika przez ściany ani zamknięte drzwi', () => {
+describe('collisions', () => {
+  it('fast movement does not pass through walls or closed doors', () => {
     const grid = new Grid([]);
     const body = { x: 240, y: 128 };
     grid.move(body, 5000, 0, 4, 3);
@@ -209,7 +209,7 @@ describe('kolizje', () => {
     expect(body.x).toBeGreaterThan(472);
   });
 
-  it('ruch po skosie ślizga się po ścianie', () => {
+  it('diagonal movement slides along a wall', () => {
     const grid = new Grid([]);
     const body = { x: 240, y: 36 };
     expect(grid.move(body, 30, -30, 4, 3)).toBe(true);
@@ -217,11 +217,11 @@ describe('kolizje', () => {
   });
 });
 
-it('każdy wróg ma czytelną zapowiedź ataku', () => {
+it('every enemy attack has a readable warning', () => {
   for (const e of [...Object.values(ENEMIES), ...Object.values(ATTACKS)]) expect(e.windup).toBeGreaterThanOrEqual(0.4);
 });
 
-it('każda broń biała ma obrażenia na sekundę w rozsądnych widełkach', () => {
+it('every melee weapon has a sensible damage per second', () => {
   for (const w of Object.values(WEAPONS)) {
     if (w.kind !== 'melee') continue;
     const dps = w.combo.reduce((a, c) => a + c.damage, 0) / w.combo.reduce((a, c) => a + c.cooldown, 0);
@@ -230,19 +230,19 @@ it('każda broń biała ma obrażenia na sekundę w rozsądnych widełkach', () 
   }
 });
 
-describe('mapa', () => {
+describe('map', () => {
   const { rooms } = generateDungeon(7);
   const start = rooms[0];
   const cell = (id: number) => mapCells(rooms, start).find((c) => c.room.id === id);
 
-  it('pokazuje tylko odwiedzone komnaty i te za ich drzwiami', () => {
+  it('shows only visited rooms and the ones behind their doors', () => {
     start.visited = true;
     const near = Object.values(start.doors);
     expect(mapCells(rooms, start).map((c) => c.room.id).sort()).toEqual([start.id, ...near].sort());
     expect(cell(start.id)).toMatchObject({ here: true, mark: 'start' });
   });
 
-  it('zdradza rodzaj nagrody, a po oczyszczeniu to, co zostało', () => {
+  it('reveals the kind of reward, and after clearing what was left behind', () => {
     const room = rooms.find((r) => r.reward === 'artifact')!;
     room.visited = true;
     room.props = [{ kind: 'chest', c: 3, r: 3 }];
@@ -255,7 +255,7 @@ describe('mapa', () => {
     expect(cell(room.id)!.left).toEqual([]);
   });
 
-  it('komnata strażników zmienia się w zejście', () => {
+  it('the boss room turns into stairs', () => {
     const last = rooms.find((r) => r.kind === 'final')!;
     last.visited = true;
     expect(cell(last.id)!.mark).toBe('final');

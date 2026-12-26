@@ -1,19 +1,19 @@
-"""Wspólne funkcje do wycinania obiektów z arkuszy Gemini (siatka na różowym tle #FF00FF)."""
+"""Shared functions for cutting objects out of Gemini sheets (a grid on a pink #FF00FF background)."""
 from pathlib import Path
 
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 GFX = ROOT / 'assets/gfx'
-# Ile pikseli rysunku przypada na jeden piksel świata gry (kafel ma 16 pikseli świata).
+# Drawing pixels per world pixel (a tile is 16 world pixels).
 DENSITY = 2
 OUTLINE = (11, 9, 16, 255)
 
 
 def cut(sheet, index, cols, rows, keep_violet=False):
-    """Obiekt z podanego pola: przezroczyste tło, bez różowej obwódki, przycięty do zawartości.
+    """The object from the given cell: transparent background, no pink fringe, cropped to its content.
 
-    keep_violet: usuwa tylko prawie czysty róż, żeby nie wyciąć fioletowych części rysunku.
+    keep_violet: removes only almost pure pink, so violet parts of the drawing are not cut out.
     """
     w, h = sheet.width / cols, sheet.height / rows
     c, r = index % cols, index // cols
@@ -24,13 +24,13 @@ def cut(sheet, index, cols, rows, keep_violet=False):
             cr, cg, cb, _ = px[x, y]
             if min(cr, cb) - cg > (120 if keep_violet else 60):
                 px[x, y] = (0, 0, 0, 0)
-    if keep_violet:  # zdejmuje obwódkę, w której róż tła miesza się z rysunkiem
+    if keep_violet:  # removes the fringe where the pink background blends with the drawing
         cell.putalpha(cell.getchannel('A').filter(ImageFilter.MinFilter(7)))
     return cell.crop(cell.getbbox())
 
 
 def shrink(img, scale, colors=28):
-    """Uśrednia piksele z uwzględnieniem przezroczystości, a potem ogranicza liczbę kolorów."""
+    """Averages pixels with transparency taken into account, then limits the number of colours."""
     size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
     small = img.convert('RGBa').resize(size, Image.BOX).convert('RGBA')
     alpha = small.getchannel('A').point(lambda a: 255 if a > 120 else 0)

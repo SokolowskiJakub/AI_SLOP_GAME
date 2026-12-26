@@ -1,13 +1,13 @@
-/** Artefakty: każdy jest jeden na wyprawę. Nazwy i opisy są w texts.ts, rysunki w art/sprites.ts pod tym samym kluczem. */
+/** Artifacts: each appears once per run. Names and descriptions are in i18n, drawings use the same key. */
 export const ARTIFACT_IDS = [
   'fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
-/** Ile sztuk jest do wyboru. Liczba komnat z artefaktem jest w floors.ts. */
+/** How many are offered at once. The number of artifact rooms is in floors.ts. */
 export const ARTIFACT_CHOICES = 2;
 
-/** Liczby stojące za efektami. Opisy w texts.ts korzystają z tych samych wartości. */
+/** Numbers behind the effects. The descriptions in i18n use the same values. */
 export const ART = {
   fangKills: 10,
   emberDamage: 4, emberTime: 2.5,

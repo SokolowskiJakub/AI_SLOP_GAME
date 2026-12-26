@@ -1,12 +1,12 @@
 /**
- * Rysunki postaci i przedmiotów. Spacja = przezroczystość, znaki z palety = kolor.
- * Czarny kontur dorysowuje kod, więc każdy rysunek zostawia 1 piksel marginesu.
- * Wszystkie postacie patrzą w prawo.
+ * Drawings of characters and items. Space = transparent, palette characters = colour.
+ * The black outline is added by code, so every drawing leaves a 1-pixel margin.
+ * All characters face right.
  */
 export interface CharacterArt {
   w: number;
   body: string[];
-  /** Kolejne klatki nóg: stanie, krok A, krok B. */
+  /** Leg frames in order: standing, step A, step B. */
   legs: string[][];
 }
 
@@ -117,7 +117,7 @@ export const ITEMS: Record<string, string[]> = {
     ' RR       I',
     '',
   ],
-  // Ikona ulepszenia, której nie ma na arkuszu
+  // Upgrade icon that is not on the sheet
   cape: ['', '   RRRR', '   RRRRR', '  RRrRRR', '  RrRRrRR', ' RRrRRrRR', ' RrRRrRRR', ' Rr Rr RR', ''],
   alert: [
     '',
@@ -131,7 +131,7 @@ export const ITEMS: Record<string, string[]> = {
   ],
 };
 
-/** Znaki na mapie; rozmiar 9x9 razem z konturem. */
+/** Map glyphs; 9x9 including the outline. */
 export const MAP_GLYPHS: Record<string, string[]> = {
   start: ['', '  ggggg', ' gfffffg', ' gf   fg', ' gf   fg', ' gf   fg', ' gf   fg', ' gf   fg', ''],
   final: ['', '  wwwww', ' wwwwwww', ' wRRwRRw', ' wRRwRRw', ' wwwkwww', '  wwwww', '  wkwkw', ''],

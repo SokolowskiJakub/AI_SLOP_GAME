@@ -5,18 +5,18 @@ import { mapCells, type MapCell } from '../world/map';
 import { fitIcon } from './icons';
 
 export interface MapSize {
-  /** Pole komnaty i odstęp między polami. */
+  /** Size of a room and the gap between rooms. */
   w: number; h: number; gapX: number; gapY: number;
-  /** Skala znaków. */
+  /** Glyph scale. */
   glyph: number;
-  /** Czy zostawione rzeczy pokazać prawdziwymi rysunkami. */
+  /** Whether to show the things left behind with their real drawings. */
   icons: boolean;
 }
 export const MINI: MapSize = { w: 34, h: 23, gapX: 6, gapY: 5, glyph: 2, icons: false };
 export const MEDIUM: MapSize = { w: 58, h: 34, gapX: 11, gapY: 8, glyph: 3, icons: false };
 export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, glyph: 4, icons: true };
 
-/** Mapa piętra wyśrodkowana w podanym punkcie; przerysowuje się tylko wtedy, gdy coś się zmieniło. */
+/** Floor map centred on the given point; redrawn only when something has changed. */
 export class MapView {
   readonly root: Phaser.GameObjects.Container;
   private drawn = '';
@@ -64,7 +64,7 @@ export class MapView {
 
     const stamp = (key: string, sx: number, sy: number) => this.root.add(this.scene.add.image(sx, sy, `map-${key}`).setScale(glyph));
     if (!icons) {
-      // Na małym polu mieści się jeden znak, a kropka w rogu mówi, że jest tam coś jeszcze.
+      // A small cell fits one glyph; a dot in the corner says there is something more.
       const marks = [...(mark ? [mark] : []), ...left.map((l) => l.mark)];
       if (marks[0]) stamp(marks[0], x, y + 1);
       else if (!room.visited) stamp('unknown', x, y + 1);

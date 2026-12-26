@@ -1,4 +1,4 @@
-/** Generator losowy z ziarnem (mulberry32): to samo ziarno daje ten sam loch. */
+/** Seeded random generator (mulberry32): the same seed always gives the same dungeon. */
 export class Rng {
   private s: number;
 
@@ -18,7 +18,7 @@ export class Rng {
     return a + this.next() * (b - a);
   }
 
-  /** Liczba całkowita od a do b włącznie. */
+  /** An integer from a to b, inclusive. */
   int(a: number, b: number): number {
     return Math.floor(this.range(a, b + 1));
   }

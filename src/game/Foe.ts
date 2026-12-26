@@ -14,17 +14,17 @@ export interface FoeBody {
   hp: number;
   radius: number;
   xp: number;
-  /** Półszerokość przy kolizjach ze ścianami. */
+  /** Half width used for wall collisions. */
   half: number;
-  /** Jak mocno odrzucają go ciosy: 1 to lekki wróg. */
+  /** How hard hits push it back: 1 is a light enemy. */
   weight: number;
-  /** Wysokość środka ciała nad stopami. */
+  /** Height of the body centre above the feet. */
   tall: number;
   gore: 'bone' | 'violet' | 'ichor';
   decal: Decal['kind'];
 }
 
-/** Wspólna część zwykłych wrogów i bossów: życie, ruch z kolizją, ogień, trucizna, lód i trafienia. */
+/** The part shared by regular enemies and bosses: health, movement with collisions, fire, poison, ice and hits. */
 export abstract class Foe {
   hp: number;
   readonly maxHp: number;
@@ -58,10 +58,10 @@ export abstract class Foe {
   get vulnerable(): boolean { return !this.dead; }
   get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
   get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
-  /** Odsłonięty na cios sztyletów: szykuje atak, jest ogłuszony albo zamrożony. */
+  /** Open to a dagger strike: winding up, stunned or frozen. */
   get exposed(): boolean { return this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
-  /** Mnożnik obrażeń, gdy wróg się odsłonił; powyżej 1 to trafienie krytyczne. */
+  /** Damage multiplier while the enemy is exposed; above 1 it counts as a critical hit. */
   protected get weakness(): number { return 1; }
 
   protected enter(state: FoeState, t: number): void {
@@ -77,7 +77,7 @@ export abstract class Foe {
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
 
-  /** Ogień i trucizna: co pół sekundy, bez przerywania ruchu wroga. */
+  /** Fire and poison: every half second, without interrupting movement. */
   private updateStatus(dt: number): void {
     if (!this.afflicted) { this.statusT = ART.statusTick; return; }
     this.statusT -= dt;
@@ -118,19 +118,19 @@ export abstract class Foe {
     if (frozen && this.flashT <= 0) this.sprite.setTint(0x7fc4ff);
   }
 
-  /** Decyzje i ataki; dist to odległość od bohatera. */
+  /** Decisions and attacks; dist is the distance to the hero. */
   protected abstract think(dt: number, dist: number): void;
   protected abstract draw(dt: number): void;
-  /** To, co widać mimo ciemności: oczy, zapowiedzi ataków i paski. */
+  /** Everything visible despite the darkness: eyes, attack warnings and bars. */
   abstract drawOverlay(gfx: Phaser.GameObjects.Graphics): void;
-  /** Reakcja na trafienie, które nie zabiło. */
+  /** Reaction to a hit that did not kill. */
   protected flinch(_heavy: boolean): void {}
 
   protected angleToPlayer(): number {
     return Math.atan2(this.g.player.cy - this.cy, this.g.player.x - this.x);
   }
 
-  /** Przesuwa z kolizją. Także przy rozpychaniu przez innych: węższe pudełko wciskałoby szerokich wrogów w skały. */
+  /** Moves with collisions. Also used when others push: a narrower box would press wide enemies into rocks. */
   step(dx: number, dy: number): boolean {
     const b = { x: this.x, y: this.y - 3 };
     const hit = this.g.grid.move(b, dx, dy, this.body.half, 3);
@@ -139,7 +139,7 @@ export abstract class Foe {
     return hit;
   }
 
-  /** Idzie do gracza; prosto, gdy droga wolna, inaczej po mapie odległości. */
+  /** Walks towards the player; straight when the way is clear, otherwise along the distance map. */
   protected chase(dt: number, speed: number): void {
     const p = this.g.player;
     this.walk(dt, heading(this.g.grid, this.g.flow, this.x, this.y - 3, p.x, p.y - 3, Math.max(5, this.body.half)), speed);
@@ -186,14 +186,14 @@ export abstract class Foe {
     this.shadow.destroy();
   }
 
-  /** Zapowiedź zamachu: wycinek koła, q rośnie od 0 do 1. */
+  /** Swing warning: a slice of a circle, q grows from 0 to 1. */
   protected cone(gfx: Phaser.GameObjects.Graphics, range: number, halfArc: number, q: number): void {
     gfx.fillStyle(0xff4a3a, 0.12 + q * 0.2);
     gfx.slice(this.x, this.cy + 2, range, this.dir - halfArc, this.dir + halfArc, false);
     gfx.fillPath();
   }
 
-  /** Zapowiedź szarży: wydłużający się pas na podłodze. */
+  /** Charge warning: a strip on the floor that grows longer. */
   protected lane(gfx: Phaser.GameObjects.Graphics, length: number, half: number, q: number): void {
     const nx = -Math.sin(this.dir) * half, ny = Math.cos(this.dir) * half, y = this.y - 3;
     const ex = this.x + Math.cos(this.dir) * length * q, ey = y + Math.sin(this.dir) * length * q;

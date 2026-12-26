@@ -1,5 +1,5 @@
-// Mierzy trudność: bot przechodzi całe wyprawy, zbiera artefakty i zaklęcia.
-// Użycie: node tests/browser/bot.mjs [skuteczność uników 0-1] [pierwsze ziarno] [sekundy pracy] [broń]
+// Measures difficulty: a bot plays full runs and collects artifacts and spells.
+// Usage: node tests/browser/bot.mjs [dodge skill 0-1] [first seed] [seconds of work] [weapon]
 import { playRuns } from './botPlayer.mjs';
 import { finish, openGame } from './open.mjs';
 
@@ -10,9 +10,9 @@ await page.mouse.click(480, 400);
 await page.waitForTimeout(700);
 const runs = await playRuns(page, { skill, first, budget, weapon });
 
-const won = runs.filter((r) => r.end === 'won'), stuck = runs.filter((r) => r.end === 'zawieszenie');
+const won = runs.filter((r) => r.end === 'won'), stuck = runs.filter((r) => r.end === 'hung'), cut = runs.filter((r) => r.end === 'cut');
 const avg = (l, k) => (l.length ? (l.reduce((a, r) => a + r[k], 0) / l.length).toFixed(1) : '-');
-console.log(`${weapon}, uniki ${skill}: wypraw ${runs.length}, wygrane ${won.length}, zawieszone ${stuck.length} | śmierci na piętrach ${[1, 2, 3].map((f) => `${runs.filter((r) => r.end === 'dead' && r.floor === f).length} (boss ${runs.filter((r) => r.end === 'dead' && r.floor === f && r.boss).length})`).join(', ')} | czas wygranej ${avg(won, 'time')} s | komnaty ${avg(runs, 'rooms')} | stracone połówki ${avg(runs, 'lost')} | poziom ${avg(runs, 'level')} | otwarte skrzynie ${avg(runs, 'opened')}`);
+console.log(`${weapon}, dodge ${skill}: runs ${runs.length}, won ${won.length}, hung ${stuck.length}, out of time ${cut.length} | deaths per floor ${[1, 2, 3].map((f) => `${runs.filter((r) => r.end === 'dead' && r.floor === f).length} (boss ${runs.filter((r) => r.end === 'dead' && r.floor === f && r.boss).length})`).join(', ')} | winning time ${avg(won, 'time')} s | rooms ${avg(runs, 'rooms')} | half hearts lost ${avg(runs, 'lost')} | level ${avg(runs, 'level')} | chests opened ${avg(runs, 'opened')}`);
 if (stuck.length) console.log(JSON.stringify(stuck.slice(0, 4)));
-if (errors.length) console.log('błędy:', errors.slice(0, 3));
+if (errors.length) console.log('errors:', errors.slice(0, 3));
 await finish(browser, stuck.length || errors.length ? 1 : 0);

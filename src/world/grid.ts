@@ -4,7 +4,7 @@ export const ROWS = 15;
 export const ROOM_W = COLS * TILE;
 export const ROOM_H = ROWS * TILE;
 
-/** Zakres podłogi. Rzędy 0-1 to ściana północna (góra i lico), 14 to południowa. */
+/** Floor range. Rows 0-1 are the north wall (top and face), 14 is the south wall. */
 export const FLOOR = { c0: 1, c1: 28, r0: 2, r1: 13 };
 
 export type Dir = 'n' | 'e' | 's' | 'w';
@@ -15,7 +15,7 @@ export const DIRS: Record<Dir, { dx: number; dy: number; opposite: Dir }> = {
   w: { dx: -1, dy: 0, opposite: 'e' },
 };
 
-/** Kafle zajmowane przez drzwi, jako [kolumna, rząd]. */
+/** Tiles taken by doors, as [column, row]. */
 export const DOOR_TILES: Record<Dir, [number, number][]> = {
   n: [[14, 0], [15, 0], [14, 1], [15, 1]],
   s: [[14, 14], [15, 14]],
@@ -23,7 +23,7 @@ export const DOOR_TILES: Record<Dir, [number, number][]> = {
   e: [[29, 7], [29, 8]],
 };
 
-/** Gdzie staje gracz (punkt przy stopach) po wejściu danymi drzwiami. */
+/** Where the player stands (feet point) after entering through a given door. */
 export const ENTRY: Record<Dir, { x: number; y: number }> = {
   n: { x: 240, y: 46 },
   s: { x: 240, y: 216 },
@@ -57,7 +57,7 @@ export class Grid {
     return this.isSolid(Math.floor(x / TILE), Math.floor(y / TILE));
   }
 
-  /** Czy pudełko wokół punktu (szerokość 2*hw, wysokość 2*hh) dotyka ściany. */
+  /** Whether a box around a point (width 2*hw, height 2*hh) touches a wall. */
   boxHits(x: number, y: number, hw: number, hh: number): boolean {
     const e = 0.001;
     const c0 = Math.floor((x - hw) / TILE), c1 = Math.floor((x + hw - e) / TILE);
@@ -66,7 +66,7 @@ export class Grid {
     return false;
   }
 
-  /** Ruch z poślizgiem po ścianach. Zmienia pozycję body i mówi, w co uderzyło. */
+  /** Movement that slides along walls. Changes the body position and tells whether it hit something. */
   move(body: { x: number; y: number }, dx: number, dy: number, hw: number, hh: number): boolean {
     if (this.boxHits(body.x, body.y, hw, hh)) this.free(body, hw, hh);
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
@@ -85,7 +85,7 @@ export class Grid {
     return hit;
   }
 
-  /** Wypycha ciało wciśnięte w ścianę w najbliższe wolne miejsce. Bez tego utknęłoby na zawsze. */
+  /** Pushes a body stuck in a wall to the nearest free spot. Without it the body would be stuck forever. */
   free(body: { x: number; y: number }, hw: number, hh: number): boolean {
     for (let d = 0.5; d <= TILE; d += 0.5)
       for (let k = 0; k < 16; k++) {
@@ -98,7 +98,7 @@ export class Grid {
     return false;
   }
 
-  /** Czy da się przejść prosto między punktami z zapasem na szerokość ciała. */
+  /** Whether one can walk straight between two points with room for the body width. */
   lineClear(x0: number, y0: number, x1: number, y1: number, half = 5): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.max(1, Math.ceil(d / 4));
@@ -110,7 +110,7 @@ export class Grid {
   }
 }
 
-/** Mapa odległości do celu (BFS). Wrogowie schodzą po niej w dół, omijając przeszkody. */
+/** Distance map to a target (BFS). Enemies walk down it, avoiding obstacles. */
 export class FlowField {
   readonly dist = new Int16Array(COLS * ROWS);
   private queue = new Int16Array(COLS * ROWS);
@@ -139,7 +139,7 @@ export class FlowField {
     return c < 0 || r < 0 || c >= COLS || r >= ROWS ? -1 : this.dist[r * COLS + c];
   }
 
-  /** Środek sąsiedniego kafla najbliższego celu, bez ścinania rogów. */
+  /** Centre of the neighbouring tile closest to the target, without cutting corners. */
   next(x: number, y: number): { x: number; y: number } | null {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
     let best = this.at(c, r);
@@ -158,7 +158,7 @@ export class FlowField {
   }
 }
 
-/** Kąt marszu do celu: prosto, gdy droga wolna, inaczej po mapie odległości. */
+/** Walking angle to the target: straight when the way is clear, otherwise along the distance map. */
 export function heading(grid: Grid, flow: FlowField, x: number, y: number, tx: number, ty: number, half: number): number {
   const n = grid.lineClear(x, y, tx, ty, half) ? null : flow.next(x, y);
   return n ? Math.atan2(n.y - y, n.x - x) : Math.atan2(ty - y, tx - x);

@@ -5,7 +5,7 @@ import { PLAYER, VISION } from '../data/balance';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
-import { T } from '../data/texts';
+import { T } from '../i18n';
 import { WEAPONS, WEAPON_SLOTS, type BowWeapon, type MeleeWeapon, type StaffWeapon, type Swing, type WeaponId } from '../data/weapons';
 import type { Foe } from './Foe';
 import { castSpell } from './spells';
@@ -18,11 +18,11 @@ export interface PlayerInput {
   aimX: number; aimY: number;
   attackPressed: boolean; attackHeld: boolean;
   dodgePressed: boolean;
-  /** Numer wciśniętego miejsca na zaklęcie (0 = Q, 1 = E) albo null. */
+  /** Number of the pressed spell slot (0 = Q, 1 = E) or null. */
   spellPressed: number | null;
 }
 
-/** Pozycja (x, y) to punkt przy stopach; środek ciała leży 7 pikseli wyżej. */
+/** The position (x, y) is the point at the feet; the body centre is 7 pixels higher. */
 export class Player {
   x = 240;
   y = 132;
@@ -30,31 +30,31 @@ export class Player {
   hp = PLAYER.maxHp;
   level = 1;
   xp = 0;
-  /** Awanse czekające na wybór ulepszenia. */
+  /** Level-ups waiting for an upgrade choice. */
   pendingLevels = 0;
   readonly upgrades = new Map<UpgradeId, number>();
   readonly artifacts = new Set<ArtifactId>();
-  /** Czaszka strażnika: osłona na jeden cios. */
+  /** Guardian's Skull: protection from one hit. */
   shield = false;
   weapons: WeaponId[] = ['sword'];
   weapon: WeaponId = 'sword';
   readonly spells: (SpellId | null)[] = new Array(SPELL_SLOTS).fill(null);
-  /** Zebrane ładunki; pełny komplet to SPELLS[id].rooms. */
+  /** Collected charges; a full set is SPELLS[id].rooms. */
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
   keys = 0;
   bombs = START_BOMBS;
-  /** Zbroja w połówkach serc; przyjmuje ciosy przed zdrowiem. */
+  /** Armor in half hearts; takes hits before health does. */
   armor = 0;
-  /** Tarcza dusz: ile sekund jeszcze czeka na cios. */
+  /** Soul Ward: how many more seconds it waits for a hit. */
   wardT = 0;
   aim = 0;
   charge = 0;
   charging = false;
   dodgeCooldown = 0;
   dead = false;
-  /** Mnożniki z przedmiotów i ulepszeń; 1 = wartość bazowa. */
+  /** Multipliers from items and upgrades; 1 = base value. */
   readonly mods = { meleeDamage: 1, meleeSpeed: 1, rangedDamage: 1, rangedSpeed: 1, spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0,
-    /** Tyle połówek zbroi dostaje na początku każdego piętra. */
+    /** Armor halves received at the start of every floor. */
     floorArmor: 0 };
 
   private vx = 0; private vy = 0;
@@ -89,14 +89,14 @@ export class Player {
   }
 
   get cy(): number { return this.y - 7; }
-  /** Gotowość broni w dłoni: 0 tuż po ataku, 1 gdy można znów atakować. */
+  /** Readiness of the weapon in hand: 0 right after an attack, 1 when it can attack again. */
   get attackReady(): number { return Phaser.Math.Clamp(1 - this.attackCooldown / this.cooldownFull, 0, 1); }
-  /** Czy zaklęcie w tym miejscu ma komplet ładunków. */
+  /** Whether the spell in this slot has all its charges. */
   spellReady(slot: number): boolean {
     const id = this.spells[slot];
     return id !== null && this.spellCharge[slot] >= SPELLS[id].rooms;
   }
-  /** Moc zaklęć: ulepszenia i kostur trzymany w dłoni. */
+  /** Spell power: upgrades and the staff in hand. */
   get spellPower(): number { return this.mods.spellPower + (this.weapon === 'staff' ? WEAPONS.staff.spellPower : 0); }
   get dodgeReady(): number { return Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
   get visionRadius(): number { return VISION.radius * this.mods.vision * MOODS[this.g.room.mood].vision; }
@@ -105,7 +105,7 @@ export class Player {
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
 
   heal(halves: number): void { this.hp = Math.min(this.maxHp, this.hp + halves); }
-  /** Zbroi nie może być więcej niż serc. */
+  /** There can never be more armor than hearts. */
   addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
 
   gainXp(amount: number): void {
@@ -132,7 +132,7 @@ export class Player {
 
   private get haste(): number { return this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1; }
 
-  /** Pióro kruka wzmacnia jeden atak: cały zamach albo cały strzał. */
+  /** Raven Feather boosts one attack: the whole swing or the whole shot. */
   private spendFeather(): number {
     if (this.featherT <= 0) return 1;
     this.featherT = 0;
@@ -140,7 +140,7 @@ export class Player {
     return 2;
   }
 
-  /** Każde trafienie bohatera przechodzi tędy, więc tu działają artefakty. */
+  /** Every hit dealt by the hero goes through here, so this is where artifacts work. */
   strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy): void {
     let power = 1;
     if (this.vengeanceT > 0) power += ART.vengeanceBonus;
@@ -151,7 +151,7 @@ export class Player {
     if (this.has('spark') && ++this.hitCount % ART.sparkEvery === 0) this.g.chainSpark(e);
   }
 
-  /** Bierze broń. Gdy ręce są pełne, oddaje tę trzymaną, żeby mogła spaść na podłogę. */
+  /** Takes a weapon. With both hands full, returns the held one so it can drop to the floor. */
   equip(weapon: WeaponId): WeaponId | null {
     if (this.weapons.includes(weapon)) { this.select(weapon); return null; }
     let dropped: WeaponId | null = null;
@@ -171,7 +171,7 @@ export class Player {
     this.combo = 0;
   }
 
-  /** Uczy się zaklęcia w podanym miejscu i zwraca to, które tam było. Nowe zaklęcie jest od razu naładowane. */
+  /** Learns a spell in the given slot and returns the one that was there. A new spell comes fully charged. */
   learn(spell: SpellId, slot: number, charge: number = SPELLS[spell].rooms): SpellId | null {
     const old = this.spells[slot];
     this.spells[slot] = spell;
@@ -179,7 +179,7 @@ export class Player {
     return old;
   }
 
-  /** Oczyszczona komnata dodaje po jednym ładunku każdemu zaklęciu. */
+  /** A cleared room adds one charge to every spell. */
   chargeSpells(): void {
     let ready = false;
     this.spells.forEach((id, i) => {
@@ -300,7 +300,7 @@ export class Player {
     }
     if (!this.spellBuffer) return;
     const { slot } = this.spellBuffer, id = this.spells[slot];
-    // Bez wrogów zaklęcie nie działa, żeby nikt nie zmarnował ładunków zbieranych przez kilka komnat.
+    // Without enemies the spell does nothing, so nobody wastes charges collected over several rooms.
     if (id && this.spellReady(slot) && this.g.enemies.length) {
       this.spellBuffer = null;
       if (Math.random() < this.mods.freeCast) this.g.fx.burst('soul', this.x, this.cy, 24);
@@ -378,7 +378,7 @@ export class Player {
     }
   }
 
-  /** Wystrzeliwuje pocisk; Potrójna cięciwa dodaje dwa słabsze po bokach. */
+  /** Fires a shot; Triple String adds two weaker ones on the sides. */
   private volley(speed: number, damage: number, shot: Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot>): void {
     const total = damage * this.mods.rangedDamage * this.spendFeather();
     for (const side of this.has('split') ? [0, -1, 1] : [0]) {
@@ -427,7 +427,7 @@ export class Player {
     sfx.bow();
   }
 
-  /** Zwraca false, gdy cios nie wszedł (unik lub chwilowa nietykalność). */
+  /** Returns false when the hit did not land (dodge or brief invulnerability). */
   hurt(damage: number, fromX: number, fromY: number): boolean {
     if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
     if (this.wardT > 0 || this.shield) {
@@ -462,7 +462,7 @@ export class Player {
     return true;
   }
 
-  /** Tarcza dusz przyjmuje cios i odrzuca wrogów. */
+  /** Soul Ward takes the hit and pushes enemies away. */
   private burstWard(): void {
     const w = SPELLS.ward;
     this.g.fx.nova(this.x, this.cy, w.radius, 0x5fe0c4);
@@ -511,7 +511,7 @@ export class Player {
     const w: MeleeWeapon | BowWeapon | StaffWeapon = WEAPONS[this.weapon];
     const cos = Math.cos(this.aim), sin = Math.sin(this.aim);
     if (w.kind === 'melee' && w.thrust) {
-      // Włócznia celuje w kursor, cofa się przed pchnięciem i wystrzela do przodu
+      // The spear points at the cursor, pulls back before a thrust and shoots forward
       const push = this.swingT > 0 ? 15 : this.delayT > 0 ? -7 : 0;
       this.held.setOrigin(0.35, 0.5).setFlipY(false).setPosition(this.x + cos * (3 + push), this.cy + 3 + sin * (3 + push)).setRotation(this.aim);
       this.nocked.setVisible(false);

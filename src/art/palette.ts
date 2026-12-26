@@ -1,4 +1,4 @@
-/** Wspólna paleta. Znak w rysunku sprite'a = kolor. */
+/** Shared palette. One character in a sprite drawing = one colour. */
 export const PAL: Record<string, string> = {
   k: '#0b0910', a: '#1d1826', b: '#372d45', c: '#574a64', e: '#7d6c84', f: '#a596a0', g: '#c2b6ab', w: '#efe6d2',
   r: '#7a1f2b', R: '#c23a3a', o: '#d0702f', y: '#e8a93c', Y: '#ffe9a3',

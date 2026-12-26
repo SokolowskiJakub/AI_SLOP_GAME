@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 
 export type Ctx = CanvasRenderingContext2D;
 
-/** Tworzy teksturę i rysuje ją funkcją draw. */
+/** Creates a texture and paints it with the draw function. */
 export function make(scene: Phaser.Scene, key: string, w: number, h: number, draw: (ctx: Ctx) => void): Phaser.Textures.CanvasTexture {
   const tex = scene.textures.createCanvas(key, w, h)!;
   draw(tex.context);
@@ -10,7 +10,7 @@ export function make(scene: Phaser.Scene, key: string, w: number, h: number, dra
   return tex;
 }
 
-/** Kilka klatek obok siebie, nazwanych f0, f1... */
+/** Several frames side by side, named f0, f1... */
 export function sheet(scene: Phaser.Scene, key: string, w: number, h: number, count: number, draw: (ctx: Ctx, i: number) => void): void {
   const tex = make(scene, key, w * count, h, (ctx) => {
     for (let i = 0; i < count; i++) {

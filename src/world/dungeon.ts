@@ -12,23 +12,23 @@ import { expand, FLOOR_PLANS, flipX, flipY, type RoomPlan } from './rooms';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
-/** Rodzaj nagrody za oczyszczenie komnaty; za każdym razem do wyboru jest kilka sztuk. */
+/** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'weapon' | 'spell';
 export type ItemId = ArtifactId | WeaponId | SpellId;
-/** Rzecz stojąca w komnacie; c, r to jej lewy kafel. */
+/** A thing standing in a room; c, r is its left tile. */
 export interface PropSpot {
   kind: PropKind;
   c: number;
   r: number;
-  /** Rozbita. */
+  /** Broken. */
   gone?: boolean;
-  /** Otwarta skrzynia. */
+  /** An opened chest. */
   open?: boolean;
 }
 export type PickupSpot =
   | { kind: Loose; x: number; y: number }
-  /** offer: wzięcie jednego przedmiotu usuwa pozostałe z tej samej oferty. */
-  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Ładunki porzuconego zaklęcia. */ charge?: number };
+  /** offer: taking one item removes the others from the same offer. */
+  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Charges of a dropped spell. */ charge?: number };
 
 export type ItemSpot = Extract<PickupSpot, { id: ItemId }>;
 export const isItem = (spot: PickupSpot): spot is ItemSpot => 'id' in spot;
@@ -41,36 +41,36 @@ export interface Room {
   depth: number;
   seed: number;
   doors: Partial<Record<Dir, number>>;
-  /** Te drzwi prowadzą na arenę bossa. */
+  /** This door leads to the boss arena. */
   bossDoor?: Dir;
   theme: ThemeId;
-  /** Nazwa planu z rooms.ts. */
+  /** Name of the plan from rooms.ts. */
   plan: string;
   mood: Mood;
   props: PropSpot[];
   waves: EnemyKind[][];
   visited: boolean;
   cleared: boolean;
-  /** Ślady walki i leżące przedmioty zostają po wyjściu z komnaty. */
+  /** Traces of fighting and items on the floor stay after leaving the room. */
   decals: Decal[];
   pickups: PickupSpot[];
   reward: Reward | null;
-  /** Po oczyszczeniu na pewno wypadnie klucz. */
+  /** A key always drops after clearing it. */
   hasKey: boolean;
 }
 
 export interface Dungeon {
   seed: number;
-  /** Piętro liczone od zera. */
+  /** Floor number counted from zero. */
   floor: number;
   rooms: Room[];
 }
 
-/** Czy przejście z tej strony komnaty ma wygląd bramy bossa. */
+/** Whether the passage on this side of the room looks like a boss gate. */
 export const isBossDoor = (room: Room, dir: Dir): boolean => room.kind === 'final' || room.bossDoor === dir;
 
 const WEAPON_ROOM_CHANCE = 0.6;
-/** Szansa na drewnianą skrzynię w komnacie bez głównej nagrody. */
+/** Chance of a wooden chest in a room without a main reward. */
 const CHEST_CHANCE = 0.45;
 
 export function mirrorLayout(quarter: readonly [number, number][]): [number, number][] {
@@ -82,14 +82,14 @@ export function mirrorLayout(quarter: readonly [number, number][]): [number, num
 const SYMBOLS: Record<string, PropKind> = {
   '#': 'rock', P: 'pillar', B: 'broken', S: 'statue', R: 'rubble', F: 'brazier', K: 'keg', '^': 'spikes', T: 'sarcophagus', H: 'shelf', A: 'altar',
 };
-/** Szansa, że jeden z kamieni w komnacie kryje kryształy. */
+/** Chance that one of the rocks in the room hides crystals. */
 const ORE_CHANCE = 0.4;
 
-/** Ustawia komnatę według planu, czasem odbitego, i losuje drobne różnice. Wynik zależy tylko od ziarna. */
+/** Furnishes a room from a plan, sometimes mirrored, with small random differences. Depends only on the seed. */
 export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null): { props: PropSpot[]; pickups: PickupSpot[] } {
   let map = expand(plan.map);
   if (rng.chance(0.5)) map = flipX(map);
-  // Regały i ołtarze stoją przodem do gracza, więc komnaty z nimi nie odwracają się do góry nogami.
+  // Shelves and altars face the player, so rooms with them are never turned upside down.
   if (!/[HA]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
   const theme = THEMES[plan.theme], props: PropSpot[] = [], pickups: PickupSpot[] = [], chests: [number, number][] = [];
@@ -117,15 +117,15 @@ function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>
   return (all.find(([, w]) => (roll -= w) < 0) ?? all[0])[0];
 }
 
-/** Co stoi na arenie bossa; każda jest symetryczna. */
+/** What stands in each boss arena; all of them are symmetrical. */
 const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
   ringer: [['pillar', [[7, 5]]], ['brazier', [[2, 3], [11, 3]]], ['candles', [[4, 6]]]],
-  // Kamienie zatrzymują szarżę Matki ghuli, ale tylko raz.
+  // Rocks stop the Ghoul Mother's charge, but only once.
   matron: [['rock', [[6, 5], [10, 4]]], ['brazier', [[2, 3]]], ['jar', [[3, 6], [2, 6]]], ['bones', [[8, 7], [12, 3]]]],
   sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
 };
 
-/** Plany na piętro: bez powtórek w całej wyprawie i najwyżej dwa z tego samego motywu. */
+/** Plans for a floor: no repeats within a run and at most two of the same theme. */
 function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly string[]): RoomPlan[] {
   const used = new Map<ThemeId, number>(), out: RoomPlan[] = [];
   for (const plan of rng.shuffle([...FLOOR_PLANS[Math.min(floor, FLOOR_PLANS.length - 1)]])) {
@@ -170,7 +170,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
     const dir = rng.pick(['n', 'e', 's', 'w'] as const);
     const gx = from.gx + DIRS[dir].dx, gy = from.gy + DIRS[dir].dy;
     if (Math.abs(gx) > 3 || Math.abs(gy) > 2 || at(gx, gy)) continue;
-    // Najwyżej jeden sąsiad: loch jest drzewem, a mapa pozostaje czytelna.
+    // At most one neighbour: the dungeon is a tree and the map stays readable.
     const neighbours = Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length;
     if (neighbours > 1) continue;
     const room = add(gx, gy, from.depth + 1);
@@ -192,16 +192,16 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   const [entry, before] = Object.entries(last.doors)[0] as [Dir, number];
   rooms[before].bossDoor = DIRS[entry].opposite;
 
-  // Nagrody główne. Skarb leży najchętniej w ślepym zaułku, żeby opłacało się zbaczać z drogi.
+  // Main rewards. The treasure prefers dead ends, so leaving the main path pays off.
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   fights.sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
   for (const room of fights.splice(0, def.artifacts)) room.reward = 'artifact';
   const strongbox = fights.shift()!;
-  // Zaklęcia są blisko startu, żeby długo się nimi cieszyć.
+  // Spells are close to the start, so they can be enjoyed for longer.
   fights.sort((a, b) => a.depth - b.depth);
   for (const room of fights.splice(0, def.spells)) room.reward = 'spell';
   if (rng.chance(WEAPON_ROOM_CHANCE)) fights.pop()!.reward = 'weapon';
-  // Jedna z komnat bez głównej nagrody na pewno daje klucz do okutej skrzyni.
+  // One of the rooms without a main reward always gives the key to the iron chest.
   fights[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
@@ -221,7 +221,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   return { seed, floor, rooms };
 }
 
-/** avoid: nazwy planów, które były już na wyższych piętrach. */
+/** avoid: names of plans already used on higher floors. */
 export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = []): Dungeon {
   const rng = new Rng(seed);
   for (;;) {

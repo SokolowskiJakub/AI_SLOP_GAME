@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { heroStats } from '../data/stats';
-import { T } from '../data/texts';
+import { T } from '../i18n';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
@@ -19,7 +19,7 @@ function write(scene: Phaser.Scene, root: Root, x: number, y: number, text: stri
   return t;
 }
 
-/** Przyciemnione tło i tytuł. */
+/** Dimmed background and a title. */
 function backdrop(scene: Phaser.Scene, title: string, color: string, y: number, size: number, dim = 0.86): Root {
   const root = scene.add.container(0, 0);
   root.add(scene.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x07050b, dim).setOrigin(0));
@@ -27,7 +27,7 @@ function backdrop(scene: Phaser.Scene, title: string, color: string, y: number, 
   return root;
 }
 
-/** Ramka z nagłówkiem; zwraca lewy górny róg treści. */
+/** A frame with a heading. */
 function section(scene: Phaser.Scene, root: Root, x: number, y: number, w: number, h: number, title: string): void {
   root.add(panel(scene, x, y, w, h));
   write(scene, root, x + w / 2, y + 40, title, 38, GOLD).setOrigin(0.5);
@@ -49,7 +49,7 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
   });
 }
 
-/** Okno pauzy: statystyki, ulepszenia, broń, mapa i artefakty, a na dole sterowanie. */
+/** Pause window: statistics, upgrades, weapons, map and artifacts, with the controls at the bottom. */
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
   write(scene, root, 1880, 78, T.floorName(g.floor), 40, SOFT).setOrigin(1, 0.5);
@@ -96,7 +96,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   return root;
 }
 
-/** Duża mapa z legendą, widoczna przy przytrzymanym klawiszu. */
+/** Large map with a legend, visible while the key is held. */
 export class MapWindow {
   private root: Root;
   private map: MapView;
@@ -126,7 +126,7 @@ export class MapWindow {
   }
 }
 
-/** Karty ulepszeń po awansie albo mocy po bossie. */
+/** Upgrade cards after a level-up or boss boons. */
 export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: UpgradeId[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
   const boss = kind === 'boss';
   const root = backdrop(scene, boss ? T.boon : T.levelUp, boss ? '#e8655a' : GOLD, 250, boss ? 140 : 170);
@@ -145,13 +145,13 @@ export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', option
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
     write(scene, root, x, top + 262, name, 44, WHITE).setOrigin(0.5);
     write(scene, root, x, top + 296, about, 29, SOFT, { align: 'center', wordWrap: { width: w - 70 } }).setOrigin(0.5, 0);
-    // Kropki pokazują, ile razy ulepszenie już wzięto i ile razy jeszcze można
+    // Dots show how many times the upgrade was taken and how many times it still can be
     if (!boss) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
   });
   return root;
 }
 
-/** Podsumowanie wyprawy. */
+/** Run summary. */
 export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
   const { stats, player } = g, won = g.finished === 'won';
   const root = backdrop(scene, won ? T.won : T.dead, won ? '#5fe0c4' : '#c23a3a', 230, 170);
@@ -165,7 +165,7 @@ export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
     [T.stats.rooms, String(stats.rooms)],
     [T.stats.kills, String(stats.kills)],
     [T.level, String(player.level)],
-    [T.stats.damage, String(stats.damage / 2).replace('.', ',')],
+    [T.stats.damage, T.number(stats.damage / 2)],
   ];
   rows.forEach(([name, value], i) => {
     write(scene, root, x + 90, y + 38 + i * 50, name, 38, SOFT);

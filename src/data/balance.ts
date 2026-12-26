@@ -1,23 +1,23 @@
 /**
- * Liczby wpływające na trudność i tempo gry. Bronie są w weapons.ts, zaklęcia w spells.ts,
- * ulepszenia w upgrades.ts, a artefakty w artifacts.ts.
- * Odległości w pikselach świata (kafel = 16), czasy w sekundach.
- * Życie gracza liczone w połówkach serc: 10 = pięć serc.
+ * Numbers that drive difficulty and pace. Weapons are in weapons.ts, spells in spells.ts,
+ * upgrades in upgrades.ts and artifacts in artifacts.ts.
+ * Distances are in world pixels (tile = 16), times in seconds.
+ * Player health is counted in half hearts: 10 = five hearts.
  */
 export const PLAYER = {
   maxHp: 10,
   speed: 95,
   dodgeSpeed: 270,
   dodgeTime: 0.22,
-  /** Liczone od końca uniku. */
+  /** Counted from the end of the dodge. */
   dodgeCooldown: 1.2,
   hurtInvulnerable: 0.9,
 };
 
-/** Jak daleko sięga wzrok bohatera. Za tym promieniem jest mgła. */
+/** How far the hero can see. Beyond this radius there is only fog. */
 export const VISION = {
   radius: 82,
-  /** Z tej odległości widać już same oczy wrogów, a przed nią stopniowo gasną. */
+  /** From this distance only the eyes of enemies are visible; they fade out gradually before it. */
   eyes: 150,
 };
 
@@ -41,14 +41,14 @@ export const ENEMIES = {
   },
 } as const;
 
-/** Ilu wrogów naraz może szykować cios. Trzyma walkę w granicach uczciwości. */
+/** How many enemies may wind up an attack at once. Keeps fights fair. */
 export const MAX_ATTACKERS = 3;
 export const SPAWN_WARNING = 0.85;
 
-/** O ile rośnie życie wrogów z każdą komnatą dalej od startu. Równoważy awanse, artefakty i zaklęcia. */
+/** How much enemy health grows with every room further from the start. Balances upgrades, artifacts and spells. */
 export const HP_PER_DEPTH = 0.12;
 
 export const ROOM_COUNT = 9;
 
-/** Budżet na wrogów w zwykłej komnacie, zależnie od odległości od startu. */
+/** Enemy budget of a regular room, depending on the distance from the start. */
 export const waveBudget = (depth: number): number => 8 + depth * 2;

@@ -1,6 +1,6 @@
-// Wspólna arena testów: steruje czasem gry i ustawia czystą sytuację z manekinami. Działa w przeglądarce jako window.arena.
+// Shared test arena: controls game time and sets up a clean situation with dummies. Available in the browser as window.arena.
 export const installArena = (page) => page.evaluate(() => {
-  const game = window.podziemie, s = game.scene.getScene('game');
+  const game = window.__game, s = game.scene.getScene('game');
   game.loop.stop();
   let now = performance.now();
   const idle = { mx: 0, my: 0, aimX: 400, aimY: 127, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
@@ -9,7 +9,7 @@ export const installArena = (page) => page.evaluate(() => {
   const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
   let Enemy;
 
-  /** Pusta komnata, bohater po lewej (100, 134), nieruchome manekiny [x, y, życie = 1000]. */
+  /** An empty room, the hero on the left (100, 134), motionless dummies [x, y, health = 1000]. */
   const setup = ({ relics = [], dummies = [], weapon = 'sword', spells = [] } = {}) => {
     Object.assign(input, idle);
     game.scene.stop('game');
@@ -39,7 +39,7 @@ export const installArena = (page) => page.evaluate(() => {
   window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
-/** Oddaje sterowanie prawdziwej klawiaturze i zegarowi. */
+/** Gives control back to the real keyboard and clock. */
 export const releaseArena = (page) => page.evaluate(() => {
   const { game, s } = window.arena;
   delete s.readInput;
@@ -48,8 +48,8 @@ export const releaseArena = (page) => page.evaluate(() => {
 
 export function report(title, results, errors) {
   const bad = results.filter(([, ok]) => !ok);
-  for (const [name, , info] of bad) console.log('ŹLE:', name, JSON.stringify(info));
-  if (errors.length) console.log('błędy:', errors.slice(0, 3));
+  for (const [name, , info] of bad) console.log('FAILED:', name, JSON.stringify(info));
+  if (errors.length) console.log('errors:', errors.slice(0, 3));
   console.log(`${title}: ${results.length - bad.length} / ${results.length}`);
   return bad.length || errors.length ? 1 : 0;
 }

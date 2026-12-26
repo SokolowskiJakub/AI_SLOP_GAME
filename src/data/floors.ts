@@ -1,36 +1,36 @@
 import type { EnemyKind } from './balance';
 import type { BossId } from './bosses';
 
-/** Kolory podłogi i murów na piętrze. */
+/** Floor and wall colours of a dungeon floor. */
 export interface FloorLook {
   slabs: string[];
   light: string;
   dark: string;
   speck: string;
   crack: string;
-  /** Mech, żółć albo krew w szczelinach. */
+  /** Moss, bile or blood in the cracks. */
   growth: [string, string];
   growthChance: number;
   mortar: string;
   bricks: string[];
   brickLight: string;
   rim: string;
-  /** Kolor symbolu i sztandarów na arenie bossa: jasny, zwykły, ciemny. */
+  /** Colour of the emblem and banners in the boss arena: light, normal, dark. */
   accent: [string, string, string];
 }
 
 export interface FloorDef {
   boss: BossId;
   look: FloorLook;
-  /** Ile komnat z artefaktem i z zaklęciem; do tego dochodzi okuta skrzynia. */
+  /** Number of artifact and spell rooms; an iron chest comes on top of that. */
   artifacts: number;
   spells: number;
-  /** Wrogowie w pierwszych komnatach i dalej; powtórzenie zwiększa szansę. */
+  /** Enemies in the first rooms and further in; repeating a name raises its chance. */
   early: EnemyKind[];
   late: EnemyKind[];
-  /** Dodatkowy budżet na wrogów w każdej komnacie. */
+  /** Extra enemy budget in every room. */
   budget: number;
-  /** Pomocnicy, których woła boss. */
+  /** Helpers called by the boss. */
   helpers: EnemyKind[];
 }
 
@@ -67,7 +67,7 @@ export const FLOORS: FloorDef[] = [
   },
 ];
 
-/** Zejście na niższe piętro leczy tyle połówek serc. */
+/** Going down a floor heals this many half hearts. */
 export const DESCEND_HEAL = 4;
-/** O ile więcej życia mają zwykli wrogowie na każdym kolejnym piętrze. */
+/** How much more health regular enemies have on every next floor. */
 export const HP_PER_FLOOR = 0.65;

@@ -1,15 +1,15 @@
 import type { Player } from '../game/Player';
 import { PLAYER } from './balance';
+import { T } from '../i18n';
 import { CLEAR_CHANCE } from './loot';
-import { T } from './texts';
 import { WEAPONS, type BowWeapon, type MeleeWeapon, type StaffWeapon } from './weapons';
 
-export interface StatLine { label: string; value: string; /** Lepsza niż na początku wyprawy. */ better: boolean }
+export interface StatLine { label: string; value: string; /** Better than at the start of the run. */ better: boolean }
 
-const dec = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
+const dec = (v: number): string => T.number(Math.round(v * 10) / 10);
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 
-/** Statystyki bohatera na ekran pauzy; obrażenia i tempo dotyczą broni trzymanej w dłoni. */
+/** Hero statistics for the pause screen; damage and speed refer to the weapon in hand. */
 export function heroStats(p: Player): StatLine[] {
   const w: MeleeWeapon | BowWeapon | StaffWeapon = WEAPONS[p.weapon], m = p.mods, melee = w.kind === 'melee';
   const power = melee ? m.meleeDamage : m.rangedDamage, speed = melee ? m.meleeSpeed : m.rangedSpeed;

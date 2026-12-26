@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
 
-/** Rysunki z plików PNG; nazwa pliku to klucz tekstury i zastępuje rysunek z kodu o tym samym kluczu. */
+/** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
 const files = import.meta.glob<string>('../../assets/gfx/{props,items,bosses}/*.png', { eager: true, query: '?inline', import: 'default' });
-/** Tyle pikseli rysunku przypada na piksel świata (tak samo jak DENSITY w tools/arkusz.py). */
+/** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 const DENSITY = 2;
 const images = new Map<string, HTMLImageElement>();
 
-/** Dekoduje obrazy przed startem gry, żeby tekstury dało się potem utworzyć od razu. */
+/** Decodes the images before the game starts, so textures can be created synchronously later. */
 export async function loadImages(): Promise<void> {
   await Promise.all(Object.entries(files).map(async ([path, src]) => {
     const img = new Image();
@@ -20,5 +20,5 @@ export function addImages(scene: Phaser.Scene): void {
   for (const [key, img] of images) scene.textures.addImage(key, img);
 }
 
-/** Skala, w której rysunek ma właściwy rozmiar w świecie gry. */
+/** The scale at which a drawing has the right size in the game world. */
 export const scaleOf = (key: string): number => (images.has(key) ? 1 / DENSITY : 1);

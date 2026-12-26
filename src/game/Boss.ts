@@ -11,20 +11,20 @@ const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   matron: { gore: 'ichor', decal: 'ichor' },
   sleeper: { gore: 'violet', decal: 'scorch' },
 };
-/** Kolor pęknięć i kałuż. */
+/** Colour of rifts and puddles. */
 const BILE = 0xa6c062, RIFT = 0xc79bf0;
 
-/** Boss piętra. Każdy ma własny zestaw ataków, a poniżej połowy życia wpada w szał. */
+/** The boss of a floor. Each has its own set of attacks and goes into a rage below half health. */
 export class Boss extends Foe {
-  /** Życie na pasku, które z opóźnieniem dogania prawdziwe. */
+  /** Health shown on the bar, catching up with the real value after a delay. */
   barHp: number;
   private attack: BossAttack | 'call' = 'swing';
   private calls = [...BOSS_CALLS];
   private anim = 0;
   private struck = false;
-  /** Ile szarż zostało w serii. */
+  /** Charges left in the series. */
   private chain = 0;
-  /** Zegar kolejnych kul i pęknięć w trakcie ataku. */
+  /** Clock of consecutive orbs and rifts during an attack. */
   private beat = 0; private shots = 0; private spin = 0;
   private strafe = 1;
 
@@ -42,7 +42,7 @@ export class Boss extends Foe {
   get raging(): boolean { return this.hp < this.maxHp * BOSS_RAGE; }
   protected get weakness(): number { return this.state === 'stun' ? ATTACKS.charge.stunnedDamage : 1; }
 
-  /** Lód trzyma bossa krócej niż zwykłych wrogów. */
+  /** Frost holds a boss for less time than regular enemies. */
   freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * 0.4); }
 
   protected think(dt: number, dist: number): void {
@@ -69,11 +69,11 @@ export class Boss extends Foe {
     }
   }
 
-  /** Chodzenie między atakami. */
+  /** Movement between attacks. */
   private roam(dt: number, dist: number): void {
     const p = this.g.player, { speed } = BOSSES[this.kind], fast = speed * (this.raging ? 1.2 : 1);
     if (this.kind !== 'sleeper') { if (dist > 26) this.chase(dt, fast); return; }
-    // Śpiący krąży w bezpiecznej odległości.
+    // The Sleeper circles at a safe distance.
     const to = Math.atan2(p.y - this.y, p.x - this.x), turn = dist < 80 ? Math.PI - this.strafe * 0.6 : dist > 130 ? 0 : this.strafe * 1.5;
     if (this.walk(dt, to + turn, fast)) this.strafe *= -1;
   }
@@ -100,7 +100,7 @@ export class Boss extends Foe {
     if (attack === 'charge' || attack === 'call') sfx.roar(); else sfx.warn();
   }
 
-  /** Początek zapowiedzi jeszcze śledzi bohatera, koniec już nie, żeby dało się uciec. */
+  /** The start of the wind-up still tracks the hero, the end does not, so it can be escaped. */
   private track(): void {
     const windup = this.attack === 'call' ? 0.8 : ATTACKS[this.attack].windup;
     if (this.attack === 'fan' || this.t > windup * 0.45) this.dir = this.angleToPlayer();
@@ -163,7 +163,7 @@ export class Boss extends Foe {
       const c = ATTACKS.charge, wall = this.walk(dt, this.dir, c.speed);
       this.g.fx.burst('dust', this.x, this.y, 2);
       const ahead = { x: this.x + Math.cos(this.dir) * 14, y: this.y - 3 + Math.sin(this.dir) * 12 };
-      // Beczki i dzbany pękają po drodze, kamień kruszy się, ale zatrzymuje szarżę.
+      // Barrels and jars break on the way; a rock crumbles but stops the charge.
       if (wall && this.g.props.smashAt(ahead.x, ahead.y, 8)) return;
       if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
       if (wall) this.crash(ahead);
@@ -202,7 +202,7 @@ export class Boss extends Foe {
     this.enter('stun', ATTACKS.charge.stun);
   }
 
-  /** Po zaklęciu Śpiący zwykle znika i pojawia się gdzie indziej. */
+  /** After a spell the Sleeper usually vanishes and appears somewhere else. */
   private finishSpell(recover: number): void {
     this.enter('recover', recover);
     if (this.kind !== 'sleeper' || Math.random() < 0.3) return;
@@ -243,7 +243,7 @@ export class Boss extends Foe {
     this.anim += dt * (this.state === 'strike' && this.attack === 'charge' ? 20 : this.moving ? 7 : 2.4);
     if (this.barHp > this.hp) this.barHp = Math.max(this.hp, this.barHp - dt * this.maxHp * 0.22);
     const size = scaleOf(this.kind), floats = this.kind === 'sleeper';
-    // Oddech i krok to lekkie rozciąganie; przed ciosem postać się kuli.
+    // Breathing and steps are a slight stretch; before a hit the figure crouches.
     const crouch = still && this.state === 'windup' ? 0.07 : 0, squash = Math.sin(this.anim) * (this.moving ? 0.045 : 0.02) - crouch;
     const hop = floats ? 5 + Math.sin(this.anim * 0.8) * 2.5 : this.moving ? Math.abs(Math.sin(this.anim)) * 1.6 : 0;
     const shake = this.state === 'windup' ? Math.sin(this.t * 60) * 1.1 : 0;
@@ -266,7 +266,7 @@ export class Boss extends Foe {
     if (this.attack === 'swing') this.cone(gfx, ATTACKS.swing.range, ATTACKS.swing.halfArc, 1 - Math.max(0, this.t) / ATTACKS.swing.windup);
     else if (this.attack === 'charge') this.lane(gfx, 190, 12, 1 - Math.max(0, this.t) / ATTACKS.charge.windup);
     else {
-      // Zbieranie mocy: krąg zaciskający się na bossie.
+      // Gathering power: a ring closing in on the boss.
       const q = Math.max(0, this.t) / 0.8;
       gfx.lineStyle(2, this.kind === 'matron' ? BILE : this.kind === 'sleeper' ? RIFT : 0xffe9a3, 0.8 * (1 - q * 0.6)).strokeCircle(this.x, this.cy, 14 + q * 34);
     }

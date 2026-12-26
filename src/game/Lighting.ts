@@ -6,7 +6,7 @@ import { ROOM_H, ROOM_W } from '../world/grid';
 const RADII = { big: VISION.radius, torch: 58, small: 30 } as const;
 export type LightSize = keyof typeof RADII;
 
-/** Nieprzejrzysty mrok z płynącą mgłą, z którego wycinamy kręgi światła. Zasłania wszystko poza nimi. */
+/** Opaque darkness with drifting fog, with circles of light cut out of it. Hides everything outside them. */
 export class Lighting {
   private tex: Phaser.Textures.CanvasTexture;
   private lights = {} as Record<LightSize, HTMLCanvasElement>;
@@ -22,12 +22,12 @@ export class Lighting {
     this.image = scene.add.image(0, 0, 'darkness').setOrigin(0).setDepth(9000);
   }
 
-  /** Zmienia promień, w którym bohater widzi komnatę. */
+  /** Changes the radius in which the hero can see the room. */
   setVision(radius: number): void {
     this.lights.big = lightCanvas(Math.round(radius));
   }
 
-  /** mist: gęstość mgły w tej komnacie, 1 to zwykła. */
+  /** mist: fog density in this room, 1 is normal. */
   begin(time: number, mist = 1): void {
     const c = this.tex.context;
     c.globalCompositeOperation = 'source-over';
@@ -59,7 +59,7 @@ export class Lighting {
   }
 }
 
-/** Kopia tekstury w podanym kolorze, z zachowaną przezroczystością. */
+/** A copy of a texture in the given colour, keeping its transparency. */
 function tinted(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = src.width;

@@ -6,7 +6,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe, type FoeBody, type FoeState } from './Foe';
 
-/** eyes: kolumny oczu od lewej krawędzi rysunku o szerokości w, wysokość nad stopami i kolor. Świecą też w ciemności. */
+/** eyes: eye columns counted from the left edge of a drawing of width w, height above the feet and colour. They glow in the dark too. */
 interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight'> {
   rate: number;
   eyes: { w: number; cols: [number, number]; up: number; h: number; color: number };
@@ -18,14 +18,14 @@ const LOOK: Record<EnemyKind, Look> = {
   ghoul: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.35, rate: 8, eyes: { w: 22, cols: [15, 18], up: 9, h: 1, color: 0xff4a3a } },
 };
 
-/** Zwykli wrogowie: szkielet, kultysta i ghul. */
+/** Regular enemies: skeleton, cultist and ghoul. */
 export class Enemy extends Foe {
   private strafe = Math.random() < 0.5 ? 1 : -1;
   private strafeT = 0;
   private anim = Math.random() * 4;
   private frame = 0;
   private struck = false;
-  /** Życie sprzed ostatnich ciosów; pasek dogania je z opóźnieniem i pokazuje siłę ciosu. */
+  /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
   private barHp: number;
   private alert: Phaser.GameObjects.Image;
 
@@ -68,7 +68,7 @@ export class Enemy extends Foe {
         if (dist < c.attackRange && this.cooldown <= 0 && this.beginWindup(c.windup)) sfx.warn();
         break;
       case 'windup':
-        // Pierwsza połowa zamachu jeszcze śledzi gracza, druga już nie.
+        // The first half of the swing still tracks the player, the second does not.
         if (this.t > c.windup * 0.5) this.dir = this.angleToPlayer();
         if (this.t <= 0) {
           this.enter('strike', 0.12);
@@ -134,7 +134,7 @@ export class Enemy extends Foe {
         break;
       case 'strike': {
         let wall = this.walk(dt, this.dir, c.chargeSpeed);
-        // Beczki i skrzynki nie zatrzymują szarży, tylko pękają.
+        // Barrels and crates do not stop a charge, they just break.
         if (wall && this.g.props.smashAt(this.x + Math.cos(this.dir) * 10, this.y - 3 + Math.sin(this.dir) * 8, 5)) wall = false;
         this.g.fx.burst('dust', this.x, this.y, 1);
         if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
@@ -154,7 +154,7 @@ export class Enemy extends Foe {
     }
   }
 
-  /** Zwykły cios przerywa kultystę, ciężki także szkielet. Ghula nie zatrzyma nic poza ścianą. */
+  /** Any hit interrupts a cultist, a heavy one also a skeleton. Nothing but a wall stops a ghoul. */
   protected flinch(heavy: boolean): void {
     if (this.kind !== 'cultist' && !(this.kind === 'skeleton' && (heavy || this.state === 'move'))) return;
     this.cooldown = Math.max(this.cooldown, 0.35);
@@ -198,7 +198,7 @@ export class Enemy extends Foe {
     this.drawBar(gfx, away);
   }
 
-  /** Pasek życia: po trafieniu zawsze, a potem dopóki ranny wróg jest w zasięgu wzroku. */
+  /** Health bar: always after a hit, then for as long as the wounded enemy is within sight. */
   private drawBar(gfx: Phaser.GameObjects.Graphics, away: number): void {
     if (this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
     if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
@@ -212,7 +212,7 @@ export class Enemy extends Foe {
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(this.hp), h);
     gfx.fillStyle(0xe8655a, 1).fillRect(x, y, len(this.hp), 0.5);
     gfx.fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 0.5, len(this.hp), 0.5);
-    // Kolorowe punkty pod paskiem: ogień, trucizna, lód
+    // Coloured dots under the bar: fire, poison, ice
     const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
     marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }

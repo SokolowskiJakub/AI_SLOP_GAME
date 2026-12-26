@@ -1,0 +1,113 @@
+# Development
+
+The game is written in TypeScript on the Phaser 4 engine. Vite puts it together into a single file, `dist/index.html`, which works without a server. Walls, interface frames and some characters are drawn by code at startup; room furnishings and item icons come from PNG files. Images and sounds from `assets/` are embedded in the game file.
+
+## Commands
+
+Node.js 22 or newer is required. Tests in the browser use the installed Google Chrome and the built game, so run `npm run build` first.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | the game with live reload |
+| `npm run build` | checks types and builds the single file |
+| `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
+| `npm run test:controls` | real keyboard and mouse, language switch, sounds |
+| `npm run test:relics` | every artifact and upgrade |
+| `npm run test:gear` | every weapon and spell |
+| `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
+| `npm run test:bosses` | bosses, boons, stairs, end of the run |
+| `npm run test:balance` | compares the strength of spells or weapons |
+| `npm run test:bot` | a bot plays full runs and measures difficulty |
+
+## Where things are
+
+| Folder | Contents |
+|---|---|
+| `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
+| `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
+| `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
+| `src/game/` | hero, spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
+| `src/scenes/` | screens: title, game and the interface bar |
+| `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
+| `src/art/` | palette, character drawings, room painting |
+| `src/core/` | seeded random numbers and sound playback |
+| `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
+| `assets/gfx/` | `sources/` holds the original sheets, the other folders hold drawings cut out of them; the file name is the texture key |
+| `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow) |
+| `tests/unit/` | fast tests of the dungeon logic |
+| `tests/browser/` | tests of the built game in Chrome and the bot |
+
+## How it works
+
+1. `src/main.ts` loads fonts and images and starts Phaser.
+2. `TitleScene` creates all textures and waits for a click.
+3. `GameScene` generates the dungeon and runs the game. `HudScene` runs on top of it and only reads its state.
+4. Every frame `GameScene.simulate` moves the hero, enemies and projectiles, and `drawWorld` refreshes the light.
+
+The picture is 1920x1080: the top 120 pixels are the interface, and below them is a 480x240 room at 4x scale. The position of a character is the point at its feet.
+
+## How to change something
+
+**Difficulty:** change the numbers in `src/data/balance.ts`, build the game and run the bot.
+
+**Texts:** edit `src/i18n/en.ts` and the other languages. TypeScript reports any text missing from a translation.
+
+**New language:** copy `en.ts`, translate it and add it to `LANGUAGES` in `src/i18n/index.ts`. The fonts cover Latin letters only.
+
+**Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there.
+
+**Drawing in code:** change the characters in `src/art/sprites.ts`. Every character is a colour from `palette.ts`, a space is transparent, and the black outline is added on its own.
+
+**Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
+
+**Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
+
+**New room:** add a plan to `src/world/rooms.ts`. Every character is one tile, and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
+
+**New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). What happens when it is hit or stepped on is in `src/game/Props.ts`.
+
+**Loot:** chances and weights are in `src/data/loot.ts`.
+
+**New enemy:**
+1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
+2. a drawing
+3. behaviour and an entry in `LOOK` (`Enemy.ts`)
+4. a place in the enemy pools of a floor (`floors.ts`)
+
+**New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`.
+
+**New artifact:**
+1. an identifier and numbers in `artifacts.ts`, a name and description in `src/i18n/`, a drawing with the same key
+2. the effect: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`
+3. a check in `tests/browser/relics.mjs`
+
+**New upgrade:** an entry in `UPGRADES` (`upgrades.ts`) and a name and description in `src/i18n/`.
+
+**New weapon:**
+1. an identifier in `WeaponId` and numbers in `weapons.ts`; a melee weapon is only data, because swings and thrusts already work
+2. a name and description in `src/i18n/`, a drawing with the same key, a sound in `Player.releaseSwing`
+3. a completely new kind of attack: another `update...` method in `Player.ts`
+4. a check in `tests/browser/gear.mjs`
+
+**New spell:**
+1. numbers in `spells.ts`, including `rooms`, the number of rooms it recharges for; a name, a description and a drawing
+2. the effect in `castSpell` (`src/game/spells.ts`)
+3. a check in `gear.mjs` and a comparison in `balance.mjs`
+
+## Bot
+
+```
+npm run build
+npm run test:bot -- 0.4 1 20 sword
+```
+
+The values are: dodge skill (0 to 1), the first dungeon seed, seconds of work and a weapon (a name from `weapons.ts`). The bot aims perfectly, so a human will have a harder time than it does.
+
+## Balance of spells and weapons
+
+```
+npm run test:balance -- spells 100
+npm run test:balance -- weapons 60
+```
+
+The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy.

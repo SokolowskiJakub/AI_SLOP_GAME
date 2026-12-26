@@ -7,7 +7,7 @@ import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid
 type Ctx = CanvasRenderingContext2D;
 
 const VOID = '#100c17';
-/** Barwy bieżącego piętra, ustawiane na początku malowania komnaty. */
+/** Colours of the current floor, set at the start of painting a room. */
 let look: FloorLook = FLOORS[0].look;
 
 function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: number): void {
@@ -49,7 +49,7 @@ function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
   for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE, TILE, TILE);
   const x = tiles[0][0] * TILE, y = tiles[0][1] * TILE;
   const w = dir === 'n' || dir === 's' ? 32 : 16, h = dir === 'n' ? 32 : dir === 's' ? 16 : 32;
-  // Im głębiej w przejściu, tym ciemniej
+  // The deeper into the passage, the darker
   const grad = dir === 'n' ? ctx.createLinearGradient(0, y + h, 0, y)
     : dir === 's' ? ctx.createLinearGradient(0, y, 0, y + h)
     : dir === 'w' ? ctx.createLinearGradient(x + w, 0, x, 0)
@@ -79,7 +79,7 @@ function skull(ctx: Ctx, x: number, y: number): void {
   SKULL.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') rect(ctx, ch === 'w' ? '#efe6d2' : ch === 'R' ? '#c23a3a' : '#0b0910', x + c, y + r, 1, 1); }));
 }
 
-/** Brama bossa: czarny kamień ze złotym okuciem, czaszka i czerwona łuna w przejściu. */
+/** Boss gate: black stone with gold trim, a skull and a red glow in the passage. */
 function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
   const flat = dir === 'n' || dir === 's', w = flat ? 32 : 16, h = dir === 'n' ? 32 : dir === 's' ? 16 : 32;
   ctx.fillStyle = 'rgba(194,58,58,0.22)';
@@ -98,7 +98,7 @@ function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
     block(x - 9, y + 4, 8, 28);
     block(x + 33, y + 4, 8, 28);
     block(x - 11, y + 1, 54, 8);
-    // Kolce na szczycie
+    // Spikes on top
     for (const i of [-10, -3, 4, 25, 32, 39]) { rect(ctx, gold, x + i, y - 2, 3, 3); rect(ctx, shine, x + i + 1, y - 4, 1, 3); }
     skull(ctx, x + 12, y + 1);
   } else if (dir === 's') {
@@ -115,17 +115,17 @@ function bossGate(ctx: Ctx, dir: Dir, x: number, y: number): void {
   }
 }
 
-/** Znak bossa w kręgu na środku areny; połowa rysunku, druga to odbicie. */
+/** Boss emblem in the ring at the centre of the arena; half of the drawing, the other half is a mirror. */
 const SIGILS: Record<BossId, string[]> = {
-  // Dzwon
+  // Bell
   ringer: ['......##', '......##', '....####', '...#####', '..######', '..######', '..######', '..######', '.#######', '.#######', '########', '########', '........', '......##', '.....###', '......##'],
-  // Paszcza
+  // Maw
   matron: ['###.....', '#####...', '.######.', '..######', '#..#####', '##...###', '####....', '######..', '##.#####', '#..##.##', '...#..#.', '........', '...#..#.', '..##.###', '..######', '....####'],
-  // Oko
+  // Eye
   sleeper: ['.......#', '.......#', '..#....#', '...#....', '........', '....####', '..######', '.####...', '###...##', '.####...', '..######', '....####', '........', '...#....', '..#....#', '.......#'],
 };
 
-/** Podłoga areny: ciemna obwódka, dywan od bramy, krąg ze znakiem bossa i sztandary na murze. */
+/** Arena floor: dark border, carpet from the gate, ring with the boss emblem and banners on the wall. */
 function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
   const [light, mid, dark] = look.accent, x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE, cx = ROOM_W / 2, cy = (y0 + y1) / 2;
   ctx.fillStyle = 'rgba(8,5,12,0.3)';
@@ -137,7 +137,7 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
   frame(7, dark); frame(8, mid); frame(11, dark);
   for (let x = x0 + 14; x < x1 - 14; x += 12) for (const y of [y0 + 9, y1 - 11]) rect(ctx, rng.chance(0.8) ? mid : dark, x, y, 5, 1);
 
-  // Dywan od bramy do kręgu, wytarty i postrzępiony
+  // Carpet from the gate to the ring, worn and frayed
   const cloth = (x: number, y: number, w: number, h: number, wide: boolean) => {
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
       const across = wide ? j : i, size = wide ? h : w, edge = across === 0 || across === size - 1, trim = across === 2 || across === size - 3;
@@ -167,7 +167,7 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
     }
   }));
 
-  // Sztandary na północnym murze
+  // Banners on the north wall
   for (const x of [48, 128, 336, 416]) {
     rect(ctx, '#0b0910', x - 1, TILE, 18, 15);
     rect(ctx, dark, x, TILE + 1, 16, 11);
@@ -198,7 +198,7 @@ export function paintDecal(ctx: Ctx, d: Decal): void {
   }
 }
 
-/** Maluje całą komnatę: podłogę, ściany, przejścia i ślady walki. */
+/** Paints the whole room: floor, walls, passages and traces of fighting. */
 export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   look = FLOORS[floor].look;
   const rng = new Rng(room.seed);
@@ -214,12 +214,12 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
   bricks(ctx, rng, x0, TILE, x1 - x0, TILE);
   rect(ctx, '#241d2d', x0, y0 - 2, x1 - x0, 2);
-  // Cień pod ścianami
+  // Shadow under the walls
   rect(ctx, 'rgba(8,5,12,0.45)', x0, y0, x1 - x0, 4);
   rect(ctx, 'rgba(8,5,12,0.25)', x0, y0 + 4, x1 - x0, 4);
   rect(ctx, 'rgba(8,5,12,0.35)', x0, y0, 3, y1 - y0);
   rect(ctx, 'rgba(8,5,12,0.35)', x1 - 3, y0, 3, y1 - y0);
-  // Krawędź muru
+  // Edge of the wall
   const { rim } = look;
   rect(ctx, rim, x0 - 2, TILE - 2, x1 - x0 + 4, 2);
   rect(ctx, rim, x0 - 2, TILE - 2, 2, y1 - TILE + 4);
@@ -236,7 +236,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, isBossDoor(room, dir));
 
   if (room.kind === 'start') {
-    // Szyb studni, którym bohater zszedł na dół
+    // The well shaft the hero came down
     ctx.fillStyle = 'rgba(190,205,230,0.10)';
     ctx.beginPath(); ctx.ellipse(240, 132, 46, 26, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();

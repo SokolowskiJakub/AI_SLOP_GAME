@@ -1,18 +1,18 @@
 import type { ThemeId } from '../data/props';
 
 /**
- * Gotowe komnaty. Każdy znak to jeden kafel podłogi, pełny plan ma 28 kolumn i 12 rzędów.
+ * Ready-made rooms. Each character is one floor tile; a full plan has 28 columns and 12 rows.
  *
- *   .  wolne          #  kamień do wysadzenia     o  beczka, skrzynka albo dzban
- *   P  filar          B  złamany filar            K  beczka prochu
- *   S  posąg          R  gruz                     ^  kolce
- *   F  koksownik      TT sarkofag                 ,  drobiazg na podłodze
- *   HH regał          AA ołtarz                   C  możliwe miejsce skrzyni
- *   X  łup zamknięty w kamieniach, dostępny tylko po wybuchu
+ *   .  free           #  rock to blow up          o  barrel, crate or jar
+ *   P  pillar         B  broken pillar            K  powder keg
+ *   S  statue         R  rubble                   ^  spikes
+ *   F  brazier        TT sarcophagus              ,  small floor decoration
+ *   HH shelf          AA altar                    C  possible chest spot
+ *   X  loot sealed behind rocks, reachable only after an explosion
  *
- * Skróty: rzędy po 14 znaków odbijają się w prawo, a 6 rzędów odbija się w dół.
- * Drzwi są w kolumnach 13 i 14 oraz rzędach 5 i 6 (licząc od zera); ich progi muszą zostać wolne.
- * Test sprawdza, czy w każdym planie da się przejść między wszystkimi drzwiami bez bomby i czy nic nie jest odcięte poza polami X.
+ * Shortcuts: 14-character rows are mirrored to the right and 6 rows are mirrored downwards.
+ * Doors are in columns 13 and 14 and rows 5 and 6 (from zero); their thresholds must stay free.
+ * A test checks that every plan connects all doors without a bomb and that only X tiles are cut off.
  */
 export interface RoomPlan {
   name: string;
@@ -23,8 +23,8 @@ export interface RoomPlan {
 export const PLAN_W = 28, PLAN_H = 12;
 
 const FLOOR_1: RoomPlan[] = [
-  // --- Sala
-  { name: 'kolumnada', theme: 'hall', map: [
+  // --- Hall
+  { name: 'colonnade', theme: 'hall', map: [
     'C....oo.......',
     '.o............',
     '...P...P...P..',
@@ -32,7 +32,7 @@ const FLOOR_1: RoomPlan[] = [
     '......,.......',
     '..............',
   ] },
-  { name: 'kamienny krąg', theme: 'hall', map: [
+  { name: 'stone circle', theme: 'hall', map: [
     'oo......C.....',
     'o.............',
     '....P.........',
@@ -40,7 +40,7 @@ const FLOOR_1: RoomPlan[] = [
     '.........#....',
     '.........#....',
   ] },
-  { name: 'skos', theme: 'hall', map: [
+  { name: 'slant', theme: 'hall', map: [
     '......C.......',
     '..o##.........',
     '....##........',
@@ -48,7 +48,7 @@ const FLOOR_1: RoomPlan[] = [
     '........#.....',
     '..............',
   ] },
-  { name: 'szachownica', theme: 'hall', map: [
+  { name: 'chessboard', theme: 'hall', map: [
     '..#...#...#...',
     '....C.........',
     '#...#...#.....',
@@ -56,7 +56,7 @@ const FLOOR_1: RoomPlan[] = [
     '..#...P...#...',
     '..............',
   ] },
-  { name: 'dwie ściany', theme: 'hall', map: [
+  { name: 'two walls', theme: 'hall', map: [
     '....C..............o....oo..',
     '..........................o.',
     '.########..####....########.',
@@ -71,8 +71,8 @@ const FLOOR_1: RoomPlan[] = [
     '.oo......o............C.....',
   ] },
 
-  // --- Magazyn
-  { name: 'alejki', theme: 'store', map: [
+  // --- Store
+  { name: 'aisles', theme: 'store', map: [
     'HH.CHH..HH....',
     '..............',
     '..oo..oo..oo..',
@@ -80,7 +80,7 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
     '..............',
   ] },
-  { name: 'skład prochu', theme: 'store', map: [
+  { name: 'powder store', theme: 'store', map: [
     'oo.....C......',
     'o.....oo......',
     '....oK........',
@@ -88,7 +88,7 @@ const FLOOR_1: RoomPlan[] = [
     '.........K....',
     '..............',
   ] },
-  { name: 'skarbiec w rogu', theme: 'store', map: [
+  { name: 'corner vault', theme: 'store', map: [
     'X#.....HH..........HH...oooo',
     '##........K...............oo',
     '...K........................',
@@ -102,7 +102,7 @@ const FLOOR_1: RoomPlan[] = [
     'oo...............K..........',
     'oooo..C...................,.',
   ] },
-  { name: 'sterty', theme: 'store', map: [
+  { name: 'stacks', theme: 'store', map: [
     '.C............',
     '...ooo........',
     '...ooo...#....',
@@ -110,7 +110,7 @@ const FLOOR_1: RoomPlan[] = [
     '........#.....',
     '..............',
   ] },
-  { name: 'przepierzenia', theme: 'store', map: [
+  { name: 'partitions', theme: 'store', map: [
     '......o............o....C...',
     '......o............o........',
     '......o............o........',
@@ -125,8 +125,8 @@ const FLOOR_1: RoomPlan[] = [
     '...C....o............o......',
   ] },
 
-  // --- Biblioteka
-  { name: 'czytelnia', theme: 'library', map: [
+  // --- Library
+  { name: 'reading room', theme: 'library', map: [
     'HHCHH.HH.HH...',
     '..............',
     '..HH..HH..HH..',
@@ -134,7 +134,7 @@ const FLOOR_1: RoomPlan[] = [
     '......,.......',
     '..............',
   ] },
-  { name: 'regały', theme: 'library', map: [
+  { name: 'shelves', theme: 'library', map: [
     '.HHHH.HHHH......HHHH.HHHH.C.',
     '............................',
     '............................',
@@ -148,7 +148,7 @@ const FLOOR_1: RoomPlan[] = [
     '..o......................o..',
     '.oo..,................,..oo.',
   ] },
-  { name: 'schowek bibliotekarza', theme: 'library', map: [
+  { name: 'librarian stash', theme: 'library', map: [
     '..HH#X#HH.......HH..HH..C...',
     '....###.....................',
     '............................',
@@ -162,7 +162,7 @@ const FLOOR_1: RoomPlan[] = [
     '............K...............',
     'o.,...HH............HH...,.o',
   ] },
-  { name: 'krąg ksiąg', theme: 'library', map: [
+  { name: 'book circle', theme: 'library', map: [
     '.....C........',
     '......HHHH....',
     '...#..........',
@@ -170,7 +170,7 @@ const FLOOR_1: RoomPlan[] = [
     '...#..........',
     '..............',
   ] },
-  { name: 'zwalone półki', theme: 'library', map: [
+  { name: 'fallen shelves', theme: 'library', map: [
     'HHHH......o.......oo....HHHH',
     '............................',
     '....##.....HH...............',
@@ -185,8 +185,8 @@ const FLOOR_1: RoomPlan[] = [
     '.C....oo..........o.....HHHH',
   ] },
 
-  // --- Krypta
-  { name: 'rzędy sarkofagów', theme: 'crypt', map: [
+  // --- Crypt
+  { name: 'rows of sarcophagi', theme: 'crypt', map: [
     '....C.........',
     '..TT..TT..TT..',
     '..............',
@@ -194,7 +194,7 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
     '..............',
   ] },
-  { name: 'grobowiec', theme: 'crypt', map: [
+  { name: 'tomb', theme: 'crypt', map: [
     'o..........................o',
     '..S......................S..',
     '........K...................',
@@ -208,7 +208,7 @@ const FLOOR_1: RoomPlan[] = [
     '..S......................S..',
     'o.....C....................o',
   ] },
-  { name: 'aleja posągów', theme: 'crypt', map: [
+  { name: 'statue walk', theme: 'crypt', map: [
     'o......C......',
     '....^^....^^..',
     '..............',
@@ -216,7 +216,7 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
     '..............',
   ] },
-  { name: 'katakumby', theme: 'crypt', map: [
+  { name: 'catacombs', theme: 'crypt', map: [
     '....P......P....P......P....',
     '....P..TT..P....P..TT..P....',
     '....P......P....P......P....',
@@ -230,7 +230,7 @@ const FLOOR_1: RoomPlan[] = [
     '....P......P....P......P....',
     'C...P......P....P......P....',
   ] },
-  { name: 'rozkopane groby', theme: 'crypt', map: [
+  { name: 'dug-up graves', theme: 'crypt', map: [
     '..#.C.#.......',
     '..#...#.......',
     '..##.##.......',
@@ -239,8 +239,8 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
   ] },
 
-  // --- Kaplica
-  { name: 'ołtarz', theme: 'shrine', map: [
+  // --- Shrine
+  { name: 'altar', theme: 'shrine', map: [
     'C...........................',
     '....F..................F....',
     '............................',
@@ -254,7 +254,7 @@ const FLOOR_1: RoomPlan[] = [
     '....F..................F....',
     '..o......................o..',
   ] },
-  { name: 'ścieżka kolców', theme: 'shrine', map: [
+  { name: 'spike path', theme: 'shrine', map: [
     'F.....C.......',
     '..............',
     '....^^^^^^....',
@@ -262,7 +262,7 @@ const FLOOR_1: RoomPlan[] = [
     '....^....S....',
     '..............',
   ] },
-  { name: 'cztery kaplice', theme: 'shrine', map: [
+  { name: 'four chapels', theme: 'shrine', map: [
     'C.AA...S......',
     '..............',
     '.......S......',
@@ -270,7 +270,7 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
     '..............',
   ] },
-  { name: 'krąg ognia', theme: 'shrine', map: [
+  { name: 'ring of fire', theme: 'shrine', map: [
     'X#........................#X',
     '##........................##',
     '...........F....F...........',
@@ -284,7 +284,7 @@ const FLOOR_1: RoomPlan[] = [
     '............................',
     '...C...K............K.......',
   ] },
-  { name: 'kwatera kapłana', theme: 'shrine', map: [
+  { name: 'priest quarters', theme: 'shrine', map: [
     '..C....o......',
     '...S..........',
     '........^^^^..',
@@ -293,8 +293,8 @@ const FLOOR_1: RoomPlan[] = [
     '..............',
   ] },
 
-  // --- Ruiny
-  { name: 'zawalisko', theme: 'ruin', map: [
+  // --- Ruins
+  { name: 'cave-in', theme: 'ruin', map: [
     '##.......C.............###..',
     '#........................#..',
     '......#.....................',
@@ -308,7 +308,7 @@ const FLOOR_1: RoomPlan[] = [
     '.###.......o.........^^..K..',
     '####...o.o..............,...',
   ] },
-  { name: 'pęknięta sala', theme: 'ruin', map: [
+  { name: 'cracked hall', theme: 'ruin', map: [
     '....##.................C....',
     '.....##............B........',
     '......##....................',
@@ -322,7 +322,7 @@ const FLOOR_1: RoomPlan[] = [
     '..B..............##....^^...',
     '..................##........',
   ] },
-  { name: 'pole kolców', theme: 'ruin', map: [
+  { name: 'spike field', theme: 'ruin', map: [
     'C.............',
     '..B...^^......',
     '......^^......',
@@ -330,7 +330,7 @@ const FLOOR_1: RoomPlan[] = [
     '..^^......^^..',
     '..............',
   ] },
-  { name: 'rumowisko', theme: 'ruin', map: [
+  { name: 'rubble heap', theme: 'ruin', map: [
     '.....C......................',
     '................#####.......',
     '...............##X##........',
@@ -344,7 +344,7 @@ const FLOOR_1: RoomPlan[] = [
     '.....###....................',
     '..o......................oo.',
   ] },
-  { name: 'rozbite naroża', theme: 'ruin', map: [
+  { name: 'broken corners', theme: 'ruin', map: [
     'R......C......',
     '...###........',
     '...#....B.....',
@@ -354,10 +354,10 @@ const FLOOR_1: RoomPlan[] = [
   ] },
 ];
 
-/** Komnaty na kolejnych piętrach; każde piętro ma własne 30. */
+/** Rooms for each floor; every floor will have its own 30. */
 export const FLOOR_PLANS: RoomPlan[][] = [FLOOR_1];
 
-/** Rozwija skróty planu do pełnych 12 rzędów po 28 znaków. */
+/** Expands plan shortcuts to the full 12 rows of 28 characters. */
 export function expand(map: string[]): string[] {
   const wide = map.map((row) => (row.length === PLAN_W / 2 ? row + [...row].reverse().join('') : row));
   return wide.length === PLAN_H / 2 ? [...wide, ...[...wide].reverse()] : wide;

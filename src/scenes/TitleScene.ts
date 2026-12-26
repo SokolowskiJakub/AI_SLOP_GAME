@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { createTextures } from '../art/textures';
 import { unlockAudio } from '../core/sfx';
-import { T } from '../data/texts';
+import { LANGUAGES, language, setLanguage, T, type Language } from '../i18n';
 import { FONT, FONT_TITLE, VIEW_W } from '../view';
 
 export class TitleScene extends Phaser.Scene {
@@ -36,6 +36,17 @@ export class TitleScene extends Phaser.Scene {
       this.add.text(x, y, key, { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' });
       this.add.text(x, y + 34, what, { fontFamily: FONT, fontSize: '26px', color: '#7d6c84' });
     });
+
+    // Language switch: a click or the L key. The click must not start the game
+    const ids = Object.keys(LANGUAGES) as Language[];
+    const change = (id: Language) => { setLanguage(id); this.scene.restart(); };
+    ids.forEach((id, i) => {
+      const on = id === language;
+      const label = this.add.text(VIEW_W - 60 - (ids.length - 1 - i) * 150, 56, LANGUAGES[id].name, { fontFamily: FONT, fontSize: '34px', color: on ? '#e8a93c' : '#7d6c84', padding: { x: 14, y: 10 } })
+        .setOrigin(1, 0.5).setName(`language-${id}`).setInteractive({ useHandCursor: true });
+      label.on('pointerdown', (_p: unknown, _x: number, _y: number, event: Phaser.Types.Input.EventData) => { event.stopPropagation(); if (!on) change(id); });
+    });
+    this.input.keyboard!.on('keydown-L', () => change(ids[(ids.indexOf(language) + 1) % ids.length]));
 
     const begin = () => {
       unlockAudio();

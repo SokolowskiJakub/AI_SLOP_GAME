@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// Wszystko trafia do jednego dist/index.html, który działa po dwukliku (file://).
+// Everything goes into one dist/index.html that works after a double click (file://).
 export default defineConfig({
   base: './',
   plugins: [viteSingleFile()],

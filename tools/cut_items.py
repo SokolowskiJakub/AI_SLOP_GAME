@@ -1,18 +1,18 @@
-"""Wycina ikony z arkusza Gemini (siatka 6x5 na różowym tle): bronie, zaklęcia, artefakty, serca i ulepszenia.
-Z serca robi też zbroję: stalowe serce na podłogę i okucie nakładane na serca na pasku.
+"""Cuts icons out of a Gemini sheet (6x5 grid on pink): weapons, spells, artifacts, hearts and upgrades.
+Also turns the heart into armor: a steel heart for the floor and a trim laid over hearts on the bar.
 
-Użycie: python tools/wytnij-ikony.py
-Wejście: assets/gfx/zrodla/ikony.png   Wyjście: assets/gfx/items/*.png
-Wymaga biblioteki Pillow (pip install pillow).
+Usage: python tools/cut_items.py
+Input: assets/gfx/sources/items.png   Output: assets/gfx/items/*.png
+Needs Pillow (pip install pillow).
 """
 from PIL import Image, ImageFilter
 
-from arkusz import DENSITY, GFX, OUTLINE, cut, outlined, shrink
+from sheet import DENSITY, GFX, OUTLINE, cut, outlined, shrink
 
 COLS, ROWS = 6, 5
 OUT = GFX / 'items'
 
-# Kolejność jak w arkuszu; liczba to długość dłuższego boku w pikselach świata.
+# Same order as on the sheet; the number is the length of the longer side in world pixels.
 SHEET = [
     ('sword', 17), ('axe', 17), ('daggers', 12), ('spear', 23), ('bow', 17), ('staff', 19),
     ('fireball', 15), ('frost', 15), ('storm', 15), ('ward', 15), ('blink', 15), ('spirits', 15),
@@ -21,7 +21,7 @@ SHEET = [
     ('heart', 10), ('heartHalf', 10), ('heartEmpty', 10), ('boot', 15), ('lantern', 15), ('clover', 15),
 ]
 KEEP_VIOLET = {'eye', 'storm', 'blink'}
-# Ciemne rysunki zlewałyby się z tłem: mnożnik jasności, dodatek do każdego kanału i kolor obwódki.
+# Dark drawings would blend with the background: brightness factor, amount added to each channel and outline colour.
 LIFT = {
     'blink': (2.2, (38, 14, 62), (199, 155, 240, 255)),
     'eye': (1.35, (18, 6, 26), OUTLINE),
@@ -40,7 +40,7 @@ def lifted(img, gain, add):
 
 
 def armor(heart, empty):
-    """Stalowe serce, jego połówka i okucia (całe i lewe) o kształcie serca z arkusza."""
+    """A steel heart, its half and trims (full and left) shaped like the heart from the sheet."""
     w, h = heart.size
     inside = heart.getchannel('A')
     core = inside.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MinFilter(3))
@@ -58,7 +58,7 @@ def armor(heart, empty):
             shine = r + g * 1.4
             color = STEEL[3 if shine > 390 else 2 if shine > 215 else 1 if shine > 140 else 0]
             steel.putpixel((x, y), (*color, 255))
-            if c[x, y] == 0:  # brzeg serca: jasny u góry, ciemny u dołu
+            if c[x, y] == 0:  # edge of the heart: light at the top, dark at the bottom
                 tone = 3 if y < h * 0.3 else 2 if y < h * 0.62 else 1
                 rim.putpixel((x, y), (*STEEL[tone], 255))
     left = (0, 0, w // 2, h)
@@ -70,7 +70,7 @@ def armor(heart, empty):
 
 
 def main():
-    sheet = Image.open(GFX / 'zrodla/ikony.png').convert('RGB')
+    sheet = Image.open(GFX / 'sources/items.png').convert('RGB')
     OUT.mkdir(parents=True, exist_ok=True)
     done = {}
     for i, (name, size) in enumerate(SHEET):

@@ -1,6 +1,6 @@
 /**
- * Bossowie: jeden na piętro. Odległości w pikselach świata, czasy w sekundach, obrażenia w połówkach serc.
- * Zachowanie jest w game/Boss.ts, rysunki w art/bosses.ts albo w assets/gfx/bosses/<klucz>.png.
+ * Bosses: one per floor. Distances in world pixels, times in seconds, damage in half hearts.
+ * Behaviour is in game/Boss.ts, drawings in art/bosses.ts or assets/gfx/bosses/<key>.png.
  */
 export type BossId = 'ringer' | 'matron' | 'sleeper';
 export type BossAttack = 'swing' | 'toll' | 'fan' | 'charge' | 'spit' | 'spiral' | 'rift';
@@ -11,26 +11,26 @@ export const BOSSES = {
   sleeper: { hp: 2100, speed: 34, radius: 13, xp: 0, tall: 17 },
 } as const;
 
-/** Tyle trwa wejście bossa; w tym czasie stoi i nie da się go zranić. */
+/** Length of the boss entrance; the boss stands still and cannot be hurt. */
 export const BOSS_INTRO = 1.5;
-/** Poniżej tej części życia boss wpada w szał: ataki są szybsze i liczniejsze. */
+/** Below this share of health the boss goes into a rage: attacks get faster and bigger. */
 export const BOSS_RAGE = 0.5;
-/** Przy takiej części życia woła pomocników. */
+/** At these shares of health the boss calls helpers. */
 export const BOSS_CALLS = [0.7, 0.35];
 
 export const ATTACKS = {
-  /** Zamach z bliska. */
+  /** Close-range swing. */
   swing: { windup: 0.62, range: 50, halfArc: 1.15, damage: 2, recover: 0.75 },
-  /** Uderzenie w dzwon: krąg na podłodze, przez który trzeba przeskoczyć unikiem. Odstęp jest dłuższy niż przerwa między unikami. */
+  /** Bell strike: a ring on the floor that has to be dodged through. The gap is longer than the pause between dodges. */
   toll: { windup: 0.8, speed: 135, max: 260, damage: 1, gap: 1.6, recover: 0.8 },
-  /** Wachlarz kul. */
+  /** A fan of orbs. */
   fan: { windup: 0.5, orbs: 5, rageOrbs: 7, spread: 1, speed: 122, damage: 1, recover: 0.6 },
-  /** Szarża do pierwszej ściany; rozbija kamienie i kończy się ogłuszeniem. */
+  /** A charge up to the first wall; breaks rocks and ends in a stun. */
   charge: { windup: 0.7, speed: 255, time: 1.7, damage: 2, stun: 1.7, stunnedDamage: 1.5, recover: 0.6 },
-  /** Żółć spadająca wokół bohatera; zostają po niej kałuże. */
+  /** Bile falling around the hero; leaves puddles behind. */
   spit: { windup: 0.55, globs: 3, rageGlobs: 5, delay: 0.95, radius: 21, damage: 1, linger: 4.5, recover: 0.5 },
-  /** Spirala kul przez kilka sekund. */
+  /** A spiral of orbs for a few seconds. */
   spiral: { windup: 0.7, time: 2.4, every: 0.13, turn: 0.37, arms: 2, rageArms: 3, speed: 96, damage: 1, recover: 0.8 },
-  /** Kolejne pęknięcia podłogi pod nogami bohatera. */
+  /** A series of floor eruptions under the hero. */
   rift: { windup: 0.45, count: 5, rageCount: 8, every: 0.3, delay: 0.7, radius: 19, damage: 1, recover: 0.6 },
 } as const;

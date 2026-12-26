@@ -1,16 +1,16 @@
 import { LOOSE_ART } from '../data/loot';
 import { isItem, type PickupSpot, type Room } from './dungeon';
 
-/** Znak na mapie; rysunki są w art/sprites.ts w MAP_GLYPHS. */
+/** Map glyph; the drawings are in MAP_GLYPHS in art/sprites.ts. */
 export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'weapon' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb';
 
-/** Rzecz zostawiona w komnacie: znak na małej mapie i rysunek na dużej. */
+/** A thing left in a room: a glyph on the small map and a drawing on the large one. */
 export interface Left { mark: MapMark; icon: string }
 
 export interface MapCell {
   room: Room;
   here: boolean;
-  /** Rodzaj komnaty; nagroda jest znana, gdy widać do niej drzwi, i znika po oczyszczeniu. */
+  /** Room kind; the reward is known once its door has been seen and disappears after clearing. */
   mark: MapMark | null;
   left: Left[];
 }
@@ -24,7 +24,7 @@ function markOf(room: Room): MapMark | null {
   return room.cleared ? null : room.reward;
 }
 
-/** Komnaty, które gracz już widział: odwiedzone i te za ich drzwiami. */
+/** Rooms the player has already seen: visited ones and those behind their doors. */
 export function mapCells(rooms: Room[], here: Room): MapCell[] {
   const known = new Set<number>();
   for (const r of rooms) if (r.visited) { known.add(r.id); Object.values(r.doors).forEach((id) => known.add(id)); }

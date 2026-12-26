@@ -1,4 +1,4 @@
-// Otwiera zbudowany dist/index.html z dysku w zainstalowanym Chrome.
+// Opens the built dist/index.html from disk in the installed Chrome.
 import { chromium } from 'playwright-core';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -11,7 +11,7 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack ?? String(e)));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
-  // Zapisuje długości odtwarzanych dźwięków i liczbę odczytanych plików.
+  // Records the lengths of played sounds and the number of decoded files.
   await page.addInitScript(() => {
     window.audioLog = { decoded: 0, played: [] };
     const decode = AudioContext.prototype.decodeAudioData;
@@ -20,11 +20,11 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
     AudioBufferSourceNode.prototype.start = function (...a) { window.audioLog.played.push(+this.buffer.duration.toFixed(2)); return start.apply(this, a); };
   });
   await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
-  await page.waitForFunction(() => window.podziemie?.scene?.isActive('title'), null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__game?.scene?.isActive('title'), null, { timeout: 15000 });
   return { browser, page, errors };
 }
 
-/** Zamknięcie Chrome potrafi się zawiesić, więc czekamy najwyżej 3 sekundy. */
+/** Closing Chrome can hang, so wait at most 3 seconds. */
 export async function finish(browser, code = 0) {
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))]);
   process.exit(code);

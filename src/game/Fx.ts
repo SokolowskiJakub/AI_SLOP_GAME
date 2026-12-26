@@ -17,7 +17,7 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };
 
-/** Cząsteczki, liczby obrażeń i duchy uniku. */
+/** Particles, damage numbers and dodge afterimages. */
 export class Fx {
   private emitters = {} as Record<Burst, Phaser.GameObjects.Particles.ParticleEmitter>;
   private numbers: Phaser.GameObjects.Text[] = [];
@@ -61,7 +61,7 @@ export class Fx {
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
   }
 
-  /** Poszarpana błyskawica między dwoma punktami. */
+  /** A jagged lightning bolt between two points. */
   zap(x0: number, y0: number, x1: number, y1: number): void {
     const g = this.scene.add.graphics().setDepth(9060);
     const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
@@ -85,7 +85,7 @@ export class Fx {
     this.burst('spark', x, y, 10);
   }
 
-  /** Rozchodzący się krąg o podanym promieniu. */
+  /** An expanding ring with the given radius. */
   nova(x: number, y: number, radius: number, color: number): void {
     const g = this.scene.add.graphics().setDepth(9045);
     const state = { q: 0 };
@@ -114,7 +114,7 @@ export class Fx {
   }
 }
 
-/** Krótkie zabarwienie całego sprite'a po trafieniu lub przed ciosem. */
+/** Briefly tints the whole sprite after a hit or before an attack. */
 export function flash(img: Phaser.GameObjects.Image, color: number | null): void {
   if (color === null) img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
   else img.setTint(color).setTintMode(Phaser.TintModes.FILL);

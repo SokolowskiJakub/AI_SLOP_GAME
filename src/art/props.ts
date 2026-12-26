@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { make, type Ctx } from './canvas';
 import { OUTLINE } from './palette';
 
-/** Rysunki wyposażenia komnat. Każdy stoi na dolnej krawędzi, a kafel ma 16 pikseli. */
+/** Room furnishings. Each stands on its bottom edge; a tile is 16 pixels. */
 type Draw = (r: (color: string, x: number, y: number, w: number, h: number) => void, ctx: Ctx) => void;
 
 const STONE = { base: '#5d536a', light: '#857a90', dark: '#3f374a', line: '#332b3e' };
@@ -10,7 +10,7 @@ const WOOD = { base: '#7b4f36', light: '#9a6a48', dark: '#4a2f26', line: '#2f1d1
 const IRON = { base: '#4b5a6b', light: '#8799a6', dark: '#2f3845' };
 const GOLD = '#e8a93c';
 
-/** Prostokąt z konturem, jasną górą i ciemnym dołem. */
+/** A rectangle with an outline, a light top and a dark bottom. */
 const block = (r: Parameters<Draw>[0], x: number, y: number, w: number, h: number, c: { base: string; light: string; dark: string }) => {
   r(OUTLINE, x, y, w, h);
   r(c.base, x + 1, y + 1, w - 2, h - 2);

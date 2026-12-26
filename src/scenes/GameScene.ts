@@ -8,7 +8,7 @@ import { DESCEND_HEAL, FLOORS } from '../data/floors';
 import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
-import { T } from '../data/texts';
+import { T } from '../i18n';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
 import { isMelee, WEAPON_CHOICES, WEAPON_IDS, WEAPON_SLOTS, type WeaponId } from '../data/weapons';
 import { Boss } from '../game/Boss';
@@ -23,19 +23,19 @@ import { FONT, HUD_H, ZOOM } from '../view';
 import { generateDungeon, isBossDoor, isItem, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
-/** Środki krat w drzwiach. */
+/** Centres of the door bars. */
 const GATE_AT: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
 
 export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
-  /** Tekstura; domyślnie strzała gracza albo kula kultysty. */
+  /** Texture; by default the player's arrow or a cultist's orb. */
   look?: 'shot-bolt' | 'shot-fireball' | 'shot-spirit';
-  /** Szybkość skręcania do celu, w radianach na sekundę. */
+  /** How fast it turns towards its target, in radians per second. */
   homing?: number;
-  /** Przenika przez ściany i filary. */
+  /** Passes through walls and pillars. */
   ghost?: boolean;
-  /** Czas lotu w sekundach. */
+  /** Flight time in seconds. */
   life?: number;
   ignites?: boolean;
   explode?: { damage: number; radius: number; knockback: number };
@@ -50,7 +50,7 @@ interface Projectile extends Shot {
 
 interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Container }
 
-/** Z tej odległości można wziąć przedmiot. */
+/** An item can be taken from this distance. */
 const REACH = 24;
 const CHEST_REACH = 30;
 
@@ -76,25 +76,25 @@ export class GameScene extends Phaser.Scene {
   enemies: Foe[] = [];
   boss: Boss | null = null;
   hazards!: Hazards;
-  /** Piętro liczone od zera. */
+  /** Floor number counted from zero. */
   floor = 0;
   projectiles: Projectile[] = [];
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
   finished: 'dead' | 'won' | null = null;
-  /** Ulepszenia czekające na wybór; dopóki są, świat stoi. */
+  /** Upgrades waiting to be chosen; the world stands still while they are here. */
   choice: UpgradeId[] | null = null;
   choiceKind: 'level' | 'boss' = 'level';
 
   private seed = 0;
-  /** Plany komnat z poprzednich pięter, żeby się nie powtórzyły. */
+  /** Room plans from earlier floors, so they do not repeat. */
   private seenPlans: string[] = [];
-  /** Moc pokonanego bossa czeka na wybór. */
+  /** The power of the defeated boss waits to be chosen. */
   private boonReady = false;
   private lighting!: Lighting;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
   private fog: Phaser.GameObjects.TileSprite[] = [];
-  /** Obiekty należące do bieżącej komnaty, usuwane przy przejściu. */
+  /** Objects that belong to the current room, removed when leaving it. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   private gates: Phaser.GameObjects.Image[] = [];
   private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
@@ -105,7 +105,7 @@ export class GameScene extends Phaser.Scene {
   private souls: Soul[] = [];
   private blasts: { x: number; y: number; t: number }[] = [];
   private bombs: { x: number; y: number; t: number; image: Phaser.GameObjects.Image }[] = [];
-  /** Zaklęcia trwające w komnacie: ile sekund zostało mrozowi i burzy. */
+  /** Spells lasting in the room: seconds left for frost and storm. */
   private frostLeft = 0;
   private storm = { left: 0, next: 0, damage: 0 };
   private levelDelay = 0;
@@ -163,7 +163,7 @@ export class GameScene extends Phaser.Scene {
       ? (this.textures.get('room') as Phaser.Textures.CanvasTexture)
       : this.textures.createCanvas('room', ROOM_W, ROOM_H)!;
     this.add.image(0, 0, 'room').setOrigin(0).setDepth(0);
-    // Dwie warstwy mgły płynące w różne strony; leżą pod ciemnością, więc widać je tylko w świetle.
+    // Two fog layers drift in different directions; they lie under the darkness, so they show only in the light.
     this.fog = [0.2, 0.15].map((alpha) =>
       this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));
     this.lighting = new Lighting(this);
@@ -188,7 +188,7 @@ export class GameScene extends Phaser.Scene {
     cam.fadeIn(500, 7, 5, 11);
   }
 
-  // --- Piętra --------------------------------------------------------------
+  // --- Floors --------------------------------------------------------------
 
   private startFloor(): void {
     this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans);
@@ -200,7 +200,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
   }
 
-  /** Schody z areny: niższe piętro albo koniec wyprawy. */
+  /** Stairs in the arena: a lower floor or the end of the run. */
   private takeStairs(): void {
     if (this.floor === FLOORS.length - 1) return this.win();
     this.transitioning = true;
@@ -224,12 +224,12 @@ export class GameScene extends Phaser.Scene {
     return !!this.stairs && this.stairsDelay <= 0 && !this.boonReady && Math.hypot(this.player.x - 240, (this.player.y - 130) * 1.2) < 26;
   }
 
-  /** Boss woła zwykłych wrogów na pomoc. */
+  /** The boss calls regular enemies for help. */
   callHelpers(): void {
     this.summon(FLOORS[this.floor].helpers);
   }
 
-  /** Bez bossa jego słudzy rozsypują się w proch. */
+  /** Without the boss its servants crumble to dust. */
   onBossDead(): void {
     this.boss = null;
     this.hazards.clear();
@@ -238,7 +238,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) if (!e.dead) { e.hp = 0; e.hurt(1, Math.random() * 6.28, 0, false); }
   }
 
-  // --- Komnaty -------------------------------------------------------------
+  // --- Rooms ---------------------------------------------------------------
 
   private enterRoom(room: Room, from: Dir | null): void {
     this.collectSouls();
@@ -271,7 +271,7 @@ export class GameScene extends Phaser.Scene {
     this.roomTex.refresh();
 
     this.props.build(room.props);
-    // W ciemnej komnacie pochodnie zgasły, w zamglonej pali się co druga.
+    // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
     (room.kind === 'final' ? [104, 184, 296, 376] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
     this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.24, 0.18][i] * mood.fog)));
@@ -294,7 +294,7 @@ export class GameScene extends Phaser.Scene {
     if (room.kind === 'start') this.startHints();
   }
 
-  /** Boss czeka na środku areny, a gdy bohater wchodzi od góry lub dołu, trochę dalej od wejścia. */
+  /** The boss waits at the centre of the arena, or a bit further away when the hero enters from the top or bottom. */
   private wakeBoss(entry: { x: number; y: number }): void {
     const id = FLOORS[this.floor].boss;
     this.boss = new Boss(this, id, 240, entry.x === 240 ? (entry.y < 134 ? 178 : 92) : 134);
@@ -348,7 +348,7 @@ export class GameScene extends Phaser.Scene {
     if (wave) this.summon(wave);
   }
 
-  /** Kręgi przywołania w wolnych miejscach z dala od bohatera; po chwili wychodzą z nich wrogowie. */
+  /** Summoning circles in free spots away from the hero; enemies step out of them after a moment. */
   private summon(wave: EnemyKind[]): void {
     const taken: { x: number; y: number }[] = [];
     for (const kind of wave) {
@@ -413,7 +413,7 @@ export class GameScene extends Phaser.Scene {
     else this.dropLoose(loot, x, y);
   }
 
-  /** Serce, zbroja albo klucz na podłodze; podnosi się samo. */
+  /** A heart, armor or key on the floor; picked up by walking over it. */
   dropLoose(kind: Loose, x0: number, y0: number): void {
     const { x, y } = this.freeSpot(x0, y0);
     const spot = { kind, x, y };
@@ -426,12 +426,12 @@ export class GameScene extends Phaser.Scene {
     this.dropLoot(weighted(ORE_LOOT), x, y, ORE_SOULS);
   }
 
-  /** Czy bohater może dojść w to miejsce; pola zamknięte w kamieniach odpadają. */
+  /** Whether the hero can get to this place; tiles sealed behind rocks do not count. */
   reachable(x: number, y: number): boolean {
     return this.flow.at(Math.floor(x / TILE), Math.floor((y - 3) / TILE)) >= 0;
   }
 
-  /** Najbliższe miejsce, do którego bohater może dojść, żeby nic nie wypadło w filar ani za kamienie. */
+  /** The nearest spot the hero can reach, so nothing drops inside a pillar or behind rocks. */
   private freeSpot(x: number, y: number): { x: number; y: number } {
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
     for (let d = 0; d < 160; d += 6)
@@ -442,7 +442,7 @@ export class GameScene extends Phaser.Scene {
     return { x: this.player.x, y: this.player.y };
   }
 
-  /** Otwiera skrzynię: drewnianą zawsze, okutą za klucz. */
+  /** Opens a chest: a wooden one always, an iron one with a key. */
   private openChest(spot: PropSpot): void {
     const p = this.player;
     if (spot.kind === 'strongbox') {
@@ -465,7 +465,7 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('hint', T.chest[loot]);
   }
 
-  /** Kładzie na podłodze kilka przedmiotów do wyboru, takich, których bohater jeszcze nie ma. */
+  /** Puts a few items on the floor to choose from, only ones the hero does not have yet. */
   private offer(kind: Reward): void {
     const p = this.player;
     const pool: ItemId[] = kind === 'artifact' ? ARTIFACT_IDS.filter((id) => !p.has(id) && (id !== 'split' || p.weapons.some((w) => !isMelee(w))))
@@ -523,7 +523,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // --- Awanse i artefakty --------------------------------------------------
+  // --- Level-ups and artifacts ---------------------------------------------
 
   onEnemyKilled(e: Foe): void {
     this.spawnSouls(e.x, e.cy, e.body.xp);
@@ -544,7 +544,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Dusze najpierw rozpryskują się na boki, potem przyspieszają do bohatera. */
+  /** Souls first burst sideways, then speed up towards the hero. */
   private updateSouls(dt: number): void {
     const p = this.player;
     this.souls = this.souls.filter((s) => {
@@ -572,13 +572,13 @@ export class GameScene extends Phaser.Scene {
     this.souls = [];
   }
 
-  /** Żywi wrogowie w promieniu, od najbliższego. */
+  /** Living enemies within a radius, nearest first. */
   enemiesNear(x: number, y: number, radius: number): Foe[] {
     const d = (e: Foe) => Math.hypot(e.x - x, e.cy - y);
     return this.enemies.filter((e) => !e.dead && d(e) < radius + e.radius).sort((a, b) => d(a) - d(b));
   }
 
-  /** Wybuch zaklęcia: rani i podpala. */
+  /** Spell explosion: hurts and ignites. */
   private explode(x: number, y: number, blast: NonNullable<Shot['explode']>): void {
     sfx.explosion();
     this.fx.blast(x, y, blast.radius);
@@ -590,7 +590,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Beczka prochu albo bomba: rani każdego, także bohatera, odpala sąsiednie beczki i kruszy kamienie. */
+  /** A powder keg or a bomb: hurts everyone, the hero included, sets off nearby kegs and crushes rocks. */
   mineBlast(x: number, y: number, blast: typeof KEG | typeof BOMB): void {
     sfx.explosion();
     this.fx.blast(x, y, blast.radius);
@@ -602,7 +602,7 @@ export class GameScene extends Phaser.Scene {
     this.props.blast(x, y, blast.radius, true);
   }
 
-  /** Klawisz R: bomba pod nogami bohatera. */
+  /** The R key: a bomb at the hero's feet. */
   placeBomb(): void {
     const p = this.player;
     if (this.finished || this.transitioning) return;
@@ -616,7 +616,7 @@ export class GameScene extends Phaser.Scene {
   private updateBombs(dt: number): void {
     for (const b of [...this.bombs]) {
       b.t -= dt;
-      // Im bliżej wybuchu, tym szybciej pulsuje.
+      // The closer to the explosion, the faster it pulses.
       const beat = Math.sin((BOMB.fuse - b.t) * (10 + 22 * (1 - b.t / BOMB.fuse)));
       b.image.setScale(scaleOf('bomb') * (1 + beat * 0.1)).setTint(beat > 0.4 ? 0xff9a6a : 0xffffff);
       if (Math.random() < 0.25) this.fx.burst('ember', b.x + 4, b.y - 13, 1);
@@ -637,7 +637,7 @@ export class GameScene extends Phaser.Scene {
     this.shake(0.006, 300);
   }
 
-  /** Mróz i burza działają aż do końca, także na kolejną falę wrogów. */
+  /** Frost and storm last until their end, also for the next wave of enemies. */
   private updateWeather(dt: number): void {
     this.frostLeft -= dt;
     const storm = this.storm;
@@ -668,7 +668,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Wybuchy Trupiego dzbana; opóźnienie sprawia, że łańcuch reakcji widać. */
+  /** Corpse Urn explosions; the delay makes the chain reaction visible. */
   private updateBlasts(dt: number): void {
     const ready = this.blasts.filter((b) => (b.t -= dt) <= 0);
     this.blasts = this.blasts.filter((b) => b.t > 0);
@@ -682,7 +682,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Karty do wyboru: zwykłe ulepszenia po awansie albo moce bossa. */
+  /** Cards to choose from: regular upgrades after a level-up or boss boons. */
   private offerUpgrades(kind: 'level' | 'boss'): void {
     const p = this.player;
     const pool = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
@@ -693,7 +693,7 @@ export class GameScene extends Phaser.Scene {
     this.choice = Phaser.Utils.Array.Shuffle(pool).slice(0, 3);
   }
 
-  /** Wybór z ekranu awansu. */
+  /** A choice from the upgrade screen. */
   pick(index: number): void {
     const id = this.choice?.[index];
     if (!id) return;
@@ -711,13 +711,13 @@ export class GameScene extends Phaser.Scene {
     this.armed = false;
   }
 
-  // --- Usługi dla postaci --------------------------------------------------
+  // --- Services for characters ---------------------------------------------
 
   canAttack(): boolean {
     return this.enemies.filter((e) => e.attacking).length < MAX_ATTACKERS;
   }
 
-  /** Krótkie zatrzymanie świata, które daje ciosom ciężar. */
+  /** A brief freeze of the world that gives hits their weight. */
   freeze(t: number): void {
     this.frozen = Math.max(this.frozen, t);
   }
@@ -756,12 +756,12 @@ export class GameScene extends Phaser.Scene {
     this.player.select(w[(w.indexOf(this.player.weapon) + 1) % w.length]);
   }
 
-  // --- Pętla gry -----------------------------------------------------------
+  // --- Game loop -----------------------------------------------------------
 
   private readInput(): PlayerInput {
     const k = this.keys, ptr = this.input.activePointer;
     if (this.dropKeys) {
-      // Klawisz wciśnięty w menu nie może zadziałać w grze.
+      // A key pressed in a menu must not act in the game.
       this.dropKeys = false;
       [k.ONE, k.TWO, k.SPACE, k.Q, k.E, k.F, k.R].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
     }
@@ -784,7 +784,7 @@ export class GameScene extends Phaser.Scene {
     return input;
   }
 
-  /** Q i E rzucają zaklęcia, ale przy leżącym zaklęciu i pełnych miejscach wybierają, które zamienić. */
+  /** Q and E cast spells, but next to a spell on the floor with both slots full they choose which one to swap. */
   private readSpellKey(): number | null {
     const slot = Phaser.Input.Keyboard.JustDown(this.keys.Q) ? 0 : Phaser.Input.Keyboard.JustDown(this.keys.E) ? 1 : null;
     if (slot === null) return null;
@@ -799,7 +799,7 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.clock += dt;
-    if (this.choice) { /* świat czeka na wybór ulepszenia */ }
+    if (this.choice) { /* the world waits for an upgrade choice */ }
     else if (this.frozen > 0) this.frozen -= dt;
     else if (!this.transitioning) this.simulate(dt);
     this.drawWorld();
@@ -838,7 +838,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Wrogowie nie wchodzą na siebie nawzajem. */
+  /** Keeps enemies from walking into each other. */
   private separate(): void {
     for (let i = 0; i < this.enemies.length; i++)
       for (let j = i + 1; j < this.enemies.length; j++) {
@@ -847,7 +847,7 @@ export class GameScene extends Phaser.Scene {
         const push = (a.radius + b.radius - d) / 2;
         if (push <= 0) continue;
         const ax = (dx / d) * push * 0.35, ay = (dy / d) * push * 0.35;
-        // Bossa nikt nie przesunie.
+        // Nobody can push a boss.
         if (a !== this.boss) a.step(-ax, -ay);
         if (b !== this.boss) b.step(ax, ay);
       }
@@ -893,7 +893,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Skręca pocisk w stronę najbliższego wroga, najwyżej o podany kąt. */
+  /** Turns a shot towards the nearest enemy by at most the given angle. */
   private steer(p: Projectile, maxTurn: number): void {
     const target = this.enemiesNear(p.x, p.y, p.ghost ? 400 : 110)[0];
     if (!target) return;
@@ -904,7 +904,7 @@ export class GameScene extends Phaser.Scene {
     p.vy = Math.sin(a) * speed;
   }
 
-  // --- Przedmioty na podłodze ----------------------------------------------
+  // --- Items on the floor --------------------------------------------------
 
   private distanceTo(p: Pickup): number {
     return Math.hypot(p.spot.x - this.player.x, p.spot.y - this.player.y);
@@ -915,7 +915,7 @@ export class GameScene extends Phaser.Scene {
       .sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
   }
 
-  /** Zamknięta skrzynia pod ręką; w trakcie walki nie ma czasu jej otwierać. */
+  /** A closed chest at hand; there is no time to open it during a fight. */
   private nearestChest(): PropSpot | null {
     return this.room.cleared ? this.props.chestNear(this.player.x, this.player.y - 3, CHEST_REACH) : null;
   }
@@ -948,7 +948,7 @@ export class GameScene extends Phaser.Scene {
     else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
-  /** Klawisz F: bierze najbliższy przedmiot albo otwiera skrzynię. */
+  /** The F key: takes the nearest item or opens a chest. */
   interact(): void {
     const p = this.nearestItem();
     if (!p) {
@@ -997,7 +997,7 @@ export class GameScene extends Phaser.Scene {
     const L = this.lighting, t = this.clock;
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
     L.begin(t, MOODS[this.room.mood].fog);
-    // Lampa bohatera lekko drży.
+    // The hero's lamp trembles slightly.
     L.add(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, 'big', 0.95 + Math.sin(t * 13) * 0.03);
     this.props.light(L, t);
     for (const torch of this.torches) {
@@ -1010,9 +1010,9 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.pickups) L.add(p.spot.x, p.spot.y - 6, 'small', 0.9);
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
-    // Wróg w mroku zdradza się dopiero wtedy, gdy szykuje cios albo skuje go lód.
+    // An enemy in the dark gives itself away only when it winds up or is trapped in ice.
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
-    // Otwarte przejścia lekko świecą, żeby dało się je znaleźć po ciemku.
+    // Open passages glow faintly, so they can be found in the dark.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], isBossDoor(this.room, d) ? 'torch' : 'small', 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
