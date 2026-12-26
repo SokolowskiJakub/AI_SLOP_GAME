@@ -11,12 +11,12 @@ from arkusz import DENSITY, GFX, OUTLINE, cut, outlined, shrink
 COLS, ROWS = 5, 4
 OUT = GFX / 'props'
 
-# Kolejność jak w arkuszu; liczba to wielkość w pikselach świata: ('w', szerokość) albo ('h', wysokość).
+# Kolejność jak w arkuszu; liczba to wielkość w pikselach świata: ('w', szerokość), ('h', wysokość) albo ('wh', szerokość, wysokość).
 # '=nazwa' oznacza tę samą skalę co wskazany obiekt.
 SHEET = [
     ('chest', ('w', 19)), ('chest-open', '=chest'), ('strongbox', ('w', 20)), ('strongbox-open', '=strongbox'), ('key', ('h', 13)),
     ('barrel', ('h', 20)), ('crate', ('w', 19)), ('jar', ('h', 17)), ('keg', '=barrel'), ('brazier', ('h', 25)),
-    ('broken', ('h', 27)), ('statue', ('h', 33)), ('sarcophagus', ('w', 33)), ('shelf', ('h', 36)), ('altar', ('w', 32)),
+    ('broken', ('h', 27)), ('statue', ('h', 33)), ('sarcophagus', ('w', 33)), ('shelf', ('wh', 31, 36)), ('altar', ('w', 32)),
     ('bones', ('w', 18)), ('candles', ('h', 15)), ('rubble', ('w', 20)), ('spikes', None), ('spikes-up', None),
 ]
 
@@ -53,6 +53,9 @@ def main():
         if size is None:
             continue
         img = cut(sheet, i, COLS, ROWS)
+        if size[0] == 'wh':  # regał poszerzony tak, żeby wypełniał oba zajmowane kafle
+            img = img.resize((round(img.height * size[1] / size[2]), img.height))
+            size = ('w', size[1])
         if isinstance(size, str):
             scale = scales[size[1:]]
         else:

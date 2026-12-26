@@ -4,6 +4,7 @@ import { ART } from '../data/artifacts';
 import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
 import { SPELLS } from '../data/spells';
 import type { Decal } from '../world/dungeon';
+import { heading } from '../world/grid';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 
@@ -142,7 +143,8 @@ export class Enemy {
     return Math.atan2(this.g.player.cy - this.cy, this.g.player.x - this.x);
   }
 
-  private step(dx: number, dy: number): boolean {
+  /** Przesuwa z kolizją. Także przy rozpychaniu przez innych: węższe pudełko wciskałoby ghula w skały. */
+  step(dx: number, dy: number): boolean {
     const half = this.kind === 'ghoul' ? 6 : 4;
     const b = { x: this.x, y: this.y - 3 };
     const hit = this.g.grid.move(b, dx, dy, half, 3);
@@ -154,12 +156,7 @@ export class Enemy {
   /** Idzie do gracza; prosto, gdy droga wolna, inaczej po mapie odległości. */
   private chase(dt: number, speed: number): void {
     const p = this.g.player;
-    let tx = p.x, ty = p.y - 3;
-    if (!this.g.grid.lineClear(this.x, this.y - 3, tx, ty, this.kind === 'ghoul' ? 6 : 5)) {
-      const n = this.g.flow.next(this.x, this.y - 3);
-      if (n) { tx = n.x; ty = n.y; }
-    }
-    this.walk(dt, Math.atan2(ty - (this.y - 3), tx - this.x), speed);
+    this.walk(dt, heading(this.g.grid, this.g.flow, this.x, this.y - 3, p.x, p.y - 3, this.kind === 'ghoul' ? 6 : 5), speed);
   }
 
   private walk(dt: number, angle: number, speed: number): boolean {

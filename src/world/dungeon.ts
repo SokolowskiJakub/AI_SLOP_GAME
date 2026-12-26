@@ -1,11 +1,12 @@
 import { Rng } from '../core/rng';
 import { ENEMIES, FINAL_WAVES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
 import { ARTIFACT_ROOMS, type ArtifactId } from '../data/artifacts';
-import type { Loose } from '../data/loot';
+import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
 import { START_WEAPONS, WEAPON_IDS, type WeaponId } from '../data/weapons';
-import { COLS, DIRS, FLOOR, FlowField, Grid, ROWS, TILE, type Dir } from './grid';
+import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
+import { expand, FLOOR_PLANS, flipX, flipY, type RoomPlan } from './rooms';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
@@ -39,6 +40,8 @@ export interface Room {
   seed: number;
   doors: Partial<Record<Dir, number>>;
   theme: ThemeId;
+  /** Nazwa planu z rooms.ts. */
+  plan: string;
   mood: Mood;
   props: PropSpot[];
   waves: EnemyKind[][];
@@ -62,97 +65,60 @@ const WEAPON_ROOM_CHANCE = 0.6;
 /** Szansa na drewnianą skrzynię w komnacie bez głównej nagrody. */
 const CHEST_CHANCE = 0.45;
 
-/** Lewa górna ćwiartka układu; reszta powstaje przez odbicie. Kolumny do 13, rzędy do 6. */
-const LAYOUTS: [number, number][][] = [
-  [],
-  [[7, 5]],
-  [[5, 4], [10, 6]],
-  [[9, 5], [10, 5], [9, 6]],
-  [[4, 5], [8, 5], [12, 5]],
-  [[6, 4], [6, 5], [6, 6]],
-  [[4, 4], [11, 5]],
-  [[7, 4], [8, 4], [11, 6]],
-  [[4, 4], [5, 4], [4, 5]],
-  [[7, 4], [7, 5], [11, 4], [11, 5]],
-  [[3, 6], [6, 4], [9, 6]],
-  [[8, 3], [8, 4], [8, 5]],
-  [[5, 5], [6, 5], [7, 5], [8, 5]],
-  [[10, 4], [11, 4], [6, 6]],
-  [[3, 4], [7, 6], [11, 4]],
-  [[5, 3], [5, 6], [10, 3], [10, 6]],
-];
-
 export function mirrorLayout(quarter: readonly [number, number][]): [number, number][] {
   return quarter.flatMap(([c, r]): [number, number][] => [
     [c, r], [COLS - 1 - c, r], [c, ROWS - r], [COLS - 1 - c, ROWS - r],
   ]);
 }
 
-/** Czy z każdego wolnego kafla da się dojść wszędzie. */
-function connected(grid: Grid, flow: FlowField): boolean {
-  flow.build(grid, 15.5 * TILE, 8 * TILE);
-  for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
-    for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!grid.isSolid(c, r) && flow.at(c, r) < 0) return false;
-  return true;
+const SYMBOLS: Record<string, PropKind> = {
+  '#': 'rock', P: 'pillar', B: 'broken', S: 'statue', R: 'rubble', F: 'brazier', K: 'keg', '^': 'spikes', T: 'sarcophagus', H: 'shelf', A: 'altar',
+};
+/** Szansa, że jeden z kamieni w komnacie kryje kryształy. */
+const ORE_CHANCE = 0.4;
+
+/** Ustawia komnatę według planu, czasem odbitego, i losuje drobne różnice. Wynik zależy tylko od ziarna. */
+export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null): { props: PropSpot[]; pickups: PickupSpot[] } {
+  let map = expand(plan.map);
+  if (rng.chance(0.5)) map = flipX(map);
+  // Regały i ołtarze stoją przodem do gracza, więc komnaty z nimi nie odwracają się do góry nogami.
+  if (!/[HA]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
+
+  const theme = THEMES[plan.theme], props: PropSpot[] = [], pickups: PickupSpot[] = [], chests: [number, number][] = [];
+  map.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = SYMBOLS[row[x]];
+      if (kind) {
+        props.push({ kind, c, r });
+        x += PROPS[kind].w - 1;
+      } else if (row[x] === 'o') { if (rng.chance(0.85)) props.push({ kind: rng.pick(theme.breakable), c, r }); }
+      else if (row[x] === ',') { if (rng.chance(0.7)) props.push({ kind: rng.pick(theme.floor), c, r }); }
+      else if (row[x] === 'C') chests.push([c, r]);
+      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_LOOT), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
+    }
+  });
+  if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
+  const rocks = props.filter((p) => p.kind === 'rock');
+  if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
+  return { props, pickups };
 }
 
-/** Pasy między drzwiami i środek komnaty zostają wolne: tędy się wchodzi i tu leżą nagrody. */
-const inLane = (c: number, r: number): boolean => (c >= 12 && c <= 17) || (r >= 6 && r <= 9);
+function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>>): K {
+  const all = Object.entries(weights) as [K, number][];
+  let roll = rng.next() * all.reduce((a, [, w]) => a + w, 0);
+  return (all.find(([, w]) => (roll -= w) < 0) ?? all[0])[0];
+}
 
-/** Stawia przeszkody z układu, a potem meble, rzeczy do rozbicia i drobiazgi zależnie od motywu. */
-export function furnish(rng: Rng, themeId: ThemeId, layout: readonly [number, number][], chest: 'chest' | 'strongbox' | null): PropSpot[] {
-  const theme = THEMES[themeId], props: PropSpot[] = [];
-  const grid = new Grid([]), flow = new FlowField();
-  const taken = new Set<number>();
-  const free = (c: number, r: number, w: number) => {
-    for (let i = 0; i < w; i++)
-      if (c + i < FLOOR.c0 || c + i > FLOOR.c1 || r < FLOOR.r0 || r > FLOOR.r1 || taken.has(r * COLS + c + i)) return false;
-    return true;
-  };
-  const put = (kind: PropKind, c: number, r: number, lanes = false): boolean => {
-    const { w, solid } = PROPS[kind];
-    if (!free(c, r, w)) return false;
-    for (let i = 0; i < w; i++) if (!lanes && inLane(c + i, r)) return false;
-    if (solid) {
-      for (let i = 0; i < w; i++) grid.set(c + i, r, true);
-      if (!connected(grid, flow)) {
-        for (let i = 0; i < w; i++) grid.set(c + i, r, false);
-        return false;
-      }
-    }
-    for (let i = 0; i < w; i++) taken.add(r * COLS + c + i);
-    props.push({ kind, c, r });
-    return true;
-  };
-  /** Kilka prób postawienia w losowym miejscu; zwraca kafel albo null. */
-  const scatter = (kind: PropKind, pick: () => [number, number]): [number, number] | null => {
-    for (let i = 0; i < 12; i++) { const [c, r] = pick(); if (put(kind, c, r)) return [c, r]; }
-    return null;
-  };
-  const anywhere = (): [number, number] => [rng.int(FLOOR.c0, FLOOR.c1), rng.int(FLOOR.r0, FLOOR.r1)];
-  const byWall = (): [number, number] => rng.chance(0.5)
-    ? [rng.int(FLOOR.c0, FLOOR.c1), rng.pick([FLOOR.r0, FLOOR.r1])]
-    : [rng.pick([FLOOR.c0, FLOOR.c1]), rng.int(FLOOR.r0, FLOOR.r1)];
-
-  const block = rng.pick(theme.blocks);
-  for (const [c, r] of layout) put(rng.chance(0.75) ? block : rng.pick(theme.blocks), c, r, true);
-  // Skrzynia stoi przy ścianie, w rogu komnaty.
-  if (chest) scatter(chest, () => [rng.pick([rng.int(2, 9), rng.int(20, 27)]), FLOOR.r0]);
-  for (const kind of theme.wall) scatter(kind, () => [rng.int(FLOOR.c0, FLOOR.c1 - 1), FLOOR.r0]);
-  for (const kind of theme.big) scatter(kind, anywhere);
-  for (let n = rng.int(...theme.groups); n > 0; n--) {
-    const at = scatter(rng.pick(theme.breakable), byWall);
-    if (!at) continue;
-    for (let i = rng.int(0, 3); i > 0; i--) put(rng.pick(theme.breakable), at[0] + rng.int(-1, 1), at[1] + rng.int(-1, 1));
+/** Plany na piętro: bez powtórek i najwyżej dwa z tego samego motywu. */
+function pickPlans(rng: Rng, floor: number, count: number): RoomPlan[] {
+  const used = new Map<ThemeId, number>(), out: RoomPlan[] = [];
+  for (const plan of rng.shuffle([...FLOOR_PLANS[Math.min(floor, FLOOR_PLANS.length - 1)]])) {
+    const n = used.get(plan.theme) ?? 0;
+    if (out.length === count || n >= 2) continue;
+    used.set(plan.theme, n + 1);
+    out.push(plan);
   }
-  if (rng.chance(theme.kegs)) for (let n = rng.int(1, 2); n > 0; n--) scatter('keg', anywhere);
-  if (rng.chance(theme.spikes))
-    for (let n = rng.int(2, 3); n > 0; n--) {
-      const at = scatter('spikes', anywhere);
-      if (at) { put('spikes', at[0] + 1, at[1]); if (rng.chance(0.5)) { put('spikes', at[0], at[1] + 1); put('spikes', at[0] + 1, at[1] + 1); } }
-    }
-  for (let n = rng.int(3, 6); n > 0; n--) scatter(rng.pick(theme.floor), anywhere);
-  return props;
+  return out;
 }
 
 function makeWaves(rng: Rng, depth: number): EnemyKind[][] {
@@ -175,7 +141,7 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', mood: 'lit', props: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
+      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
     };
     rooms.push(room);
     return room;
@@ -222,13 +188,16 @@ function tryGenerate(rng: Rng, seed: number): Dungeon | null {
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
-  const layouts = rng.shuffle(LAYOUTS.map((_, i) => i));
-  const themes = rng.shuffle(Object.keys(THEMES) as ThemeId[]);
+  const plans = pickPlans(rng, 0, rooms.length);
   for (const room of rooms) {
     if (room.kind !== 'fight') continue;
-    room.theme = themes[room.id % themes.length];
+    const plan = plans.pop()!;
+    room.theme = plan.theme;
+    room.plan = plan.name;
     room.mood = rng.pick(['lit', 'lit', 'dark', 'dark', 'misty']);
-    room.props = furnish(rng, room.theme, mirrorLayout(LAYOUTS[layouts[room.id % layouts.length]]), chests.get(room) ?? null);
+    const { props, pickups } = furnish(rng, plan, chests.get(room) ?? null);
+    room.props = props;
+    room.pickups = pickups;
     room.waves = makeWaves(rng, room.depth);
   }
   return { seed, rooms };
@@ -241,5 +210,3 @@ export function generateDungeon(seed: number): Dungeon {
     if (d) return d;
   }
 }
-
-export { LAYOUTS };

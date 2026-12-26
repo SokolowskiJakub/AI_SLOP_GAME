@@ -22,6 +22,7 @@ npm run build
 | F | weź przedmiot, otwórz skrzynię |
 | 1 / 2 lub kółko | zmiana broni |
 | Esc lub P | pauza |
+| R | bomba |
 | Tab | mapa (przytrzymaj) |
 | O / M | pełny ekran / dźwięk |
 
@@ -31,11 +32,11 @@ npm run build
 |---|---|
 | `npm run dev` | gra z podglądem zmian na żywo |
 | `npm run build` | sprawdza typy i składa grę do jednego pliku |
-| `npm test` | testy generatora lochu, mapy, kolizji i szukania drogi |
+| `npm test` | testy lochu, gotowych komnat, mapy, kolizji i szukania drogi |
 | `npm run test:controls` | test klawiaturą i myszą w Chrome (po `build`) |
 | `npm run test:relics` | sprawdza każdy artefakt i ulepszenie (po `build`) |
 | `npm run test:gear` | sprawdza każdą broń i zaklęcie (po `build`) |
-| `npm run test:rooms` | sprawdza beczki, kolce, skrzynie, klucze, łupy i zbroję (po `build`) |
+| `npm run test:rooms` | sprawdza beczki, bomby, kamienie, kolce, skrzynie, łupy i zbroję (po `build`) |
 | `npm run test:balance` | porównuje siłę zaklęć albo broni (po `build`) |
 | `npm run test:bot` | bot gra całe wyprawy i mierzy trudność (po `build`) |
 

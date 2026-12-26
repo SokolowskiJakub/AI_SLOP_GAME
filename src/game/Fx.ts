@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../view';
 
-type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay';
+type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone';
 
 const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
   blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },
@@ -12,6 +12,7 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   dust: { tint: [0x7d6c84, 0x574a64], speed: 35, life: 350, gravity: -15 },
   wood: { tint: [0x9a6a48, 0x4a2f26], speed: 110, life: 420, gravity: 220 },
   clay: { tint: [0xc98a5c, 0x6b3a28], speed: 100, life: 380, gravity: 220 },
+  stone: { tint: [0xa596a0, 0x574a64, 0x372d45], speed: 125, life: 480, gravity: 260 },
   soul: { tint: [0x8ff0dc, 0x1f6f6b], speed: 30, life: 380, gravity: -20 },
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };

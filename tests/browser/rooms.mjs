@@ -1,4 +1,4 @@
-// Sprawdza wyposażenie komnat: rozbijanie, beczki prochu, kolce, skrzynie i klucze.
+// Sprawdza wyposażenie komnat: rozbijanie, beczki prochu, bomby, kamienie, kolce, skrzynie, łupy i zbroję.
 import { installArena, report } from './arena.mjs';
 import { finish, openGame } from './open.mjs';
 
@@ -90,7 +90,7 @@ const results = await page.evaluate(() => {
     seen[got] = (seen[got] ?? 0) + 1;
     s.souls.forEach((q) => q.image.destroy()); s.souls = [];
   }
-  check('po walce wypada każdy rodzaj łupu, a czasem nic', Object.keys(seen).length === 7 && seen.nic > 180 && seen.nic < 300, seen);
+  check('po walce wypada każdy rodzaj łupu, a czasem nic', Object.keys(seen).length === 8 && seen.nic > 180 && seen.nic < 300, seen);
   p.hp = 2; s.pickups = []; s.room.pickups = []; s.clearRoom();
   check('ranny bohater na pewno dostaje serce', s.pickups[0]?.spot.kind === 'heart', s.pickups.length);
 
@@ -104,6 +104,52 @@ const results = await page.evaluate(() => {
   check('zbroja przyjmuje cios pierwsza, reszta idzie w serce', mid.join() === '8,1' && p.hp === 7 && p.armor === 0, [mid, p.hp, p.armor]);
   p.armor = p.maxHp; s.pickups = []; s.room.pickups = []; pick('armor');
   check('pełna zbroja zostaje na podłodze', s.pickups.length === 1 && p.armor === p.maxHp, [s.pickups.length, p.armor]);
+
+  // Kamienie: zwykła broń i zaklęcia są za słabe, proch je kruszy
+  const gone = (list) => list.map((q) => !!q.gone).join();
+  props = [{ kind: 'rock', c: 7, r: 8 }, { kind: 'rock', c: 8, r: 8 }];
+  p = furnish(props, { weapon: 'axe', spells: ['fireball'], dummies: [[400, 40]] });
+  attack(1.5); window.arena.cast(0, 1);
+  check('topór i kula ognia nie kruszą kamieni', gone(props) === 'false,false', props);
+
+  props = [{ kind: 'rock', c: 8, r: 8 }, { kind: 'rock', c: 14, r: 8 }, { kind: 'keg', c: 9, r: 7 }];
+  p = furnish(props);
+  s.props.smashAt(152, 120); step(1);
+  check('beczka prochu kruszy pobliski kamień', gone(props) === 'true,false,true' && !s.grid.isSolid(8, 8), props);
+
+  props = [{ kind: 'rock', c: 7, r: 8 }, { kind: 'rock', c: 14, r: 8 }];
+  p = furnish(props, { dummies: [[130, 160]] });
+  p.bombs = 1; s.placeBomb(); s.placeBomb();
+  const placed = [p.bombs, s.bombs.length];
+  p.placeAt(100, 40); step(1); const before = gone(props); step(0.5);
+  check('bomba wybucha po chwili i kruszy tylko bliskie kamienie', placed.join() === '0,1' && before === 'false,false' && gone(props) === 'true,false', [placed, before, props]);
+  check('bomba rani wrogów, a bohater, który odszedł, jest cały', lost(s.enemies[0]) > 30 && p.hp === p.maxHp, [lost(s.enemies[0]), p.hp]);
+  p = furnish([]); p.bombs = 1; s.placeBomb(); step(1.6);
+  check('stanie przy bombie boli', p.hp === p.maxHp - 2, p.hp);
+
+  let ore = 0;
+  for (let i = 0; i < 20; i++) {
+    props = [{ kind: 'ore', c: 9, r: 8 }]; p = furnish(props);
+    s.mineBlast(152, 134, { radius: 20, damage: 0, playerDamage: 0 });
+    if (props[0].gone && s.pickups.length + s.souls.length > 0) ore++;
+  }
+  check('z kryształów zawsze coś wypada', ore === 20, ore);
+
+  // Schowek w kamieniach na środku komnaty
+  const ring = [];
+  for (let c = 13; c <= 16; c++) for (let r = 7; r <= 9; r++) if (c === 13 || c === 16 || r !== 8) ring.push({ kind: 'rock', c, r });
+  p = furnish(ring, { spells: ['blink'], dummies: [[400, 40]] });
+  step(0.2);
+  check('do schowka nie da się dojść', !s.reachable(240, 139), '');
+  p.placeAt(190, 139); step(0.05); Object.assign(input, { aimX: 240, aimY: 132 }); window.arena.cast(0, 0.1);
+  check('Krok cienia nie wskakuje do schowka', !(p.x > 224 && p.x < 256 && p.y > 128 && p.y < 146), [p.x, p.y]);
+  s.pickups = []; s.room.pickups = []; s.dropLoose('key', 240, 139);
+  check('łup nie wypada za kamieniami', s.reachable(s.pickups[0].spot.x, s.pickups[0].spot.y), s.pickups[0].spot);
+  s.offer('artifact');
+  const offers = s.pickups.filter((k) => k.spot.offer);
+  check('nagrody też leżą w zasięgu', offers.length === 2 && offers.every((k) => s.reachable(k.spot.x, k.spot.y)), offers.map((k) => k.spot));
+  s.mineBlast(240, 132, { radius: 46, damage: 0, playerDamage: 0 }); step(0.3);
+  check('wybuch otwiera schowek', s.reachable(240, 139), '');
 
   s.room.mood = 'dark'; s.enterRoom(s.room, null); step(0.05);
   const dark = p.visionRadius; s.room.mood = 'lit';

@@ -4,8 +4,8 @@ import { paintDecal, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
-import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, PITY_HP, type Loose } from '../data/loot';
-import { KEG, MOODS } from '../data/props';
+import { ARMORS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SOULS, HEALS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose } from '../data/loot';
+import { BOMB, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../data/texts';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -50,10 +50,10 @@ interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Ph
 const REACH = 24;
 const CHEST_REACH = 30;
 
-const weighted = <K extends string>(weights: Record<K, number>, allowed: (k: K) => boolean = () => true): K => {
+const weighted = <K extends string>(weights: Partial<Record<K, number>>, allowed: (k: K) => boolean = () => true): K => {
   const keys = (Object.keys(weights) as K[]).filter(allowed);
-  let roll = Math.random() * keys.reduce((a, k) => a + weights[k], 0);
-  return keys.find((k) => (roll -= weights[k]) < 0) ?? keys[0];
+  let roll = Math.random() * keys.reduce((a, k) => a + weights[k]!, 0);
+  return keys.find((k) => (roll -= weights[k]!) < 0) ?? keys[0];
 };
 
 const describe = (kind: Reward, id: ItemId): [string, string] =>
@@ -90,6 +90,7 @@ export class GameScene extends Phaser.Scene {
   private waves: EnemyKind[][] = [];
   private souls: Soul[] = [];
   private blasts: { x: number; y: number; t: number }[] = [];
+  private bombs: { x: number; y: number; t: number; image: Phaser.GameObjects.Image }[] = [];
   /** Zaklęcia trwające w komnacie: ile sekund zostało mrozowi i burzy. */
   private frostLeft = 0;
   private storm = { left: 0, next: 0, damage: 0 };
@@ -104,7 +105,7 @@ export class GameScene extends Phaser.Scene {
   private attackPressed = false;
   private armed = false;
   private dropKeys = false;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'ONE' | 'TWO' | 'Q' | 'E' | 'F', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'ONE' | 'TWO' | 'Q' | 'E' | 'F' | 'R', Phaser.Input.Keyboard.Key>;
 
   constructor() {
     super('game');
@@ -121,6 +122,7 @@ export class GameScene extends Phaser.Scene {
     this.waves = [];
     this.souls = [];
     this.blasts = [];
+    this.bombs = [];
     this.choice = null;
     this.levelDelay = 0;
     this.vision = 0;
@@ -153,7 +155,7 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this);
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ONE,TWO,Q,E,F') as typeof this.keys;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ONE,TWO,Q,E,F,R') as typeof this.keys;
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) { this.armed = true; this.attackPressed = true; }
@@ -172,6 +174,8 @@ export class GameScene extends Phaser.Scene {
   private enterRoom(room: Room, from: Dir | null): void {
     this.collectSouls();
     this.blasts = [];
+    this.bombs.forEach((b) => b.image.destroy());
+    this.bombs = [];
     this.frostLeft = 0;
     this.storm.left = 0;
     this.roomObjects.forEach((o) => o.destroy());
@@ -266,7 +270,7 @@ export class GameScene extends Phaser.Scene {
       for (let i = 0; i < 60; i++) {
         const c = Phaser.Math.Between(FLOOR.c0 + 1, FLOOR.c1 - 1), r = Phaser.Math.Between(FLOOR.r0 + 1, FLOOR.r1 - 1);
         const x = c * TILE + 8, y = r * TILE + 11;
-        if (this.grid.boxHits(x, y - 3, 7, 4)) continue;
+        if (this.grid.boxHits(x, y - 3, 7, 4) || !this.reachable(x, y)) continue;
         const away = Math.min(110, Math.hypot(x - this.player.x, y - this.player.y));
         const apart = Math.min(50, ...taken.map((t) => Math.hypot(t.x - x, t.y - y)));
         const score = away * 2 + apart + Math.random() * 25;
@@ -333,14 +337,24 @@ export class GameScene extends Phaser.Scene {
     this.fx.burst('spark', x, y - 5, 10);
   }
 
-  /** Najbliższe miejsce, w którym zmieści się bohater, żeby nic nie wypadło w filar. */
+  dropOre(x: number, y: number): void {
+    this.dropLoot(weighted(ORE_LOOT), x, y, ORE_SOULS);
+  }
+
+  /** Czy bohater może dojść w to miejsce; pola zamknięte w kamieniach odpadają. */
+  reachable(x: number, y: number): boolean {
+    return this.flow.at(Math.floor(x / TILE), Math.floor((y - 3) / TILE)) >= 0;
+  }
+
+  /** Najbliższe miejsce, do którego bohater może dojść, żeby nic nie wypadło w filar ani za kamienie. */
   private freeSpot(x: number, y: number): { x: number; y: number } {
-    for (let d = 0; d < 80; d += 6)
+    this.flow.build(this.grid, this.player.x, this.player.y - 3);
+    for (let d = 0; d < 160; d += 6)
       for (let a = 0; a < 6.28; a += 0.785) {
         const at = { x: x + Math.cos(a + 1.57) * d, y: y + Math.sin(a + 1.57) * d };
-        if (!this.grid.boxHits(at.x, at.y - 3, 5, 4)) return at;
+        if (!this.grid.boxHits(at.x, at.y - 3, 5, 4) && this.reachable(at.x, at.y)) return at;
       }
-    return { x: 240, y: 134 };
+    return { x: this.player.x, y: this.player.y };
   }
 
   /** Otwiera skrzynię: drewnianą zawsze, okutą za klucz. */
@@ -360,6 +374,7 @@ export class GameScene extends Phaser.Scene {
       k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true);
     if (loot === 'souls') this.spawnSouls(x, y, CHEST_SOULS);
     else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
+    else if (loot === 'bombs') { this.dropLoose('bomb', x - 9, y + 20); this.dropLoose('bomb', x + 9, y + 22); }
     else if (loot === 'charge') { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
     else this.dropLoose(loot, x, y + 20);
     this.events.emit('hint', T.chest[loot]);
@@ -373,7 +388,7 @@ export class GameScene extends Phaser.Scene {
       : SPELL_IDS.filter((id) => !p.spells.includes(id));
     const count = { artifact: ARTIFACT_CHOICES, weapon: WEAPON_CHOICES, spell: SPELL_CHOICES }[kind];
     Phaser.Utils.Array.Shuffle(pool).slice(0, count).forEach((id, i) => {
-      const spot = { kind, id, offer: true, x: 160 + i * 160, y: 134 };
+      const spot = { kind, id, offer: true, ...this.freeSpot(160 + i * 160, 134) };
       this.room.pickups.push(spot);
       this.showPickup(spot);
       this.fx.burst('spark', spot.x, spot.y - 6, 14);
@@ -489,16 +504,41 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Beczka prochu rani każdego, także bohatera, i odpala sąsiednie. */
-  kegBlast(x: number, y: number): void {
+  /** Beczka prochu albo bomba: rani każdego, także bohatera, odpala sąsiednie beczki i kruszy kamienie. */
+  mineBlast(x: number, y: number, blast: typeof KEG | typeof BOMB): void {
     sfx.explosion();
-    this.fx.blast(x, y, KEG.radius);
+    this.fx.blast(x, y, blast.radius);
     this.fx.burst('ember', x, y, 30);
     this.shake(0.009, 220);
     this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
-    for (const e of this.enemiesNear(x, y, KEG.radius)) e.hurt(KEG.damage, Math.atan2(e.cy - y, e.x - x), 260, true);
-    if (Math.hypot(this.player.x - x, this.player.cy - y) < KEG.radius) this.player.hurt(KEG.playerDamage, x, y);
-    this.props.blast(x, y, KEG.radius);
+    for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage, Math.atan2(e.cy - y, e.x - x), 260, true);
+    if (Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
+    this.props.blast(x, y, blast.radius, true);
+  }
+
+  /** Klawisz R: bomba pod nogami bohatera. */
+  placeBomb(): void {
+    const p = this.player;
+    if (this.finished || this.transitioning) return;
+    if (!p.bombs) { this.events.emit('hint', T.hints.noBombs); return; }
+    p.bombs--;
+    sfx.fuse();
+    const image = this.add.image(p.x, p.y + 1, 'bomb').setOrigin(0.5, 1).setDepth(p.y - 0.1);
+    this.bombs.push({ x: p.x, y: p.y, t: BOMB.fuse, image });
+  }
+
+  private updateBombs(dt: number): void {
+    for (const b of [...this.bombs]) {
+      b.t -= dt;
+      // Im bliżej wybuchu, tym szybciej pulsuje.
+      const beat = Math.sin((BOMB.fuse - b.t) * (10 + 22 * (1 - b.t / BOMB.fuse)));
+      b.image.setScale(scaleOf('bomb') * (1 + beat * 0.1)).setTint(beat > 0.4 ? 0xff9a6a : 0xffffff);
+      if (Math.random() < 0.25) this.fx.burst('ember', b.x + 4, b.y - 13, 1);
+      if (b.t > 0) continue;
+      b.image.destroy();
+      this.bombs = this.bombs.filter((q) => q !== b);
+      this.mineBlast(b.x, b.y - 4, BOMB);
+    }
   }
 
   freezeRoom(time: number): void {
@@ -634,7 +674,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dropKeys) {
       // Klawisz wciśnięty w menu nie może zadziałać w grze.
       this.dropKeys = false;
-      [k.ONE, k.TWO, k.SPACE, k.Q, k.E, k.F].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
+      [k.ONE, k.TWO, k.SPACE, k.Q, k.E, k.F, k.R].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
     }
     const at = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
     const down = (...keys: Phaser.Input.Keyboard.Key[]) => (keys.some((key) => key.isDown) ? 1 : 0);
@@ -651,6 +691,7 @@ export class GameScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(k.ONE)) this.player.select(this.player.weapons[0]);
     if (Phaser.Input.Keyboard.JustDown(k.TWO)) this.player.select(this.player.weapons[1]);
     if (Phaser.Input.Keyboard.JustDown(k.F)) this.interact();
+    if (Phaser.Input.Keyboard.JustDown(k.R)) this.placeBomb();
     return input;
   }
 
@@ -691,6 +732,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateProjectiles(dt);
     this.updateBlasts(dt);
+    this.updateBombs(dt);
     this.props.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
@@ -713,11 +755,8 @@ export class GameScene extends Phaser.Scene {
         const push = (a.radius + b.radius - d) / 2;
         if (push <= 0) continue;
         const ax = (dx / d) * push * 0.35, ay = (dy / d) * push * 0.35;
-        const pa = { x: a.x, y: a.y - 3 }, pb = { x: b.x, y: b.y - 3 };
-        this.grid.move(pa, -ax, -ay, 4, 3);
-        this.grid.move(pb, ax, ay, 4, 3);
-        a.x = pa.x; a.y = pa.y + 3;
-        b.x = pb.x; b.y = pb.y + 3;
+        a.step(-ax, -ay);
+        b.step(ax, ay);
       }
   }
 
@@ -799,6 +838,7 @@ export class GameScene extends Phaser.Scene {
       if ((heal && me.hp >= me.maxHp) || (armor && me.armor >= me.maxHp)) continue;
       if (heal) { me.heal(heal); sfx.pickup(); }
       else if (armor) { me.armor = Math.min(me.maxHp, me.armor + armor); sfx.armorUp(); }
+      else if (p.spot.kind === 'bomb') { me.bombs++; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
       else { me.keys++; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
       this.removePickup(p, 'spark');
     }
@@ -873,6 +913,7 @@ export class GameScene extends Phaser.Scene {
     }
     for (const p of this.projectiles) if (!p.fromPlayer || p.look) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
     for (const p of this.pickups) L.add(p.spot.x, p.spot.y - 6, 'small', 0.9);
+    for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
     // Wróg w mroku zdradza się dopiero wtedy, gdy szykuje cios albo skuje go lód.
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);

@@ -3,11 +3,35 @@ import { ARTIFACT_ROOMS } from '../../src/data/artifacts';
 import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
 import { PROPS } from '../../src/data/props';
 import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
-import { generateDungeon, LAYOUTS, mirrorLayout, SPELL_ROOMS } from '../../src/world/dungeon';
+import { generateDungeon, SPELL_ROOMS } from '../../src/world/dungeon';
+import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
-import { DIRS, ENTRY, FlowField, FLOOR, Grid, TILE, type Dir } from '../../src/world/grid';
+import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
+
+/** Wolne kafle, do których nie da się dojść od północnych drzwi, zebrane w odcięte schowki. */
+function pockets(grid: Grid): number[][] {
+  const flow = new FlowField(), seen = new Set<number>(), out: number[][] = [];
+  flow.build(grid, ENTRY.n.x, ENTRY.n.y - 3);
+  for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
+    for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
+      if (grid.isSolid(c, r) || flow.at(c, r) >= 0 || seen.has(r * COLS + c)) continue;
+      const inside = new FlowField();
+      inside.build(grid, (c + 0.5) * TILE, (r + 0.5) * TILE);
+      const tiles = [...inside.dist.keys()].filter((i) => inside.dist[i] >= 0);
+      tiles.forEach((i) => seen.add(i));
+      out.push(tiles);
+    }
+  return out;
+}
+/** Czy obok kafla da się stanąć, idąc od drzwi. */
+function touchable(grid: Grid, c: number, r: number): boolean {
+  const flow = new FlowField();
+  flow.build(grid, ENTRY.n.x, ENTRY.n.y - 3);
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => flow.at(c + dc, r + dr) >= 0);
+}
+const tileOf = (x: number, y: number): number => Math.floor(y / TILE) * COLS + Math.floor(x / TILE);
 
 describe('generator lochu', () => {
   it('daje poprawny, w pełni połączony loch dla 1000 ziaren', () => {
@@ -44,8 +68,7 @@ describe('generator lochu', () => {
     }
   });
 
-  it('wyposażenie nie blokuje drogi, drzwi, nagród ani siebie nawzajem', () => {
-    const flow = new FlowField();
+  it('wyposażenie nie blokuje drogi, drzwi ani siebie nawzajem, a odcięte są tylko schowki z łupem', () => {
     let boxes = 0, kinds = new Set<string>();
     for (let seed = 1; seed <= 400; seed++) {
       const { rooms } = generateDungeon(seed);
@@ -60,18 +83,28 @@ describe('generator lochu', () => {
           for (let i = 0; i < PROPS[p.kind].w; i++) {
             expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
             used.add(`${p.c + i},${p.r}`);
-            if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
+            // Beczki i skrzynki pękają od zwykłego ciosu, więc niczego nie odcinają
+            if (PROPS[p.kind].solid && !PROPS[p.kind].breaks) grid.set(p.c + i, p.r, true);
           }
         }
-        flow.build(grid, 248, 132);
-        for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
-          for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!grid.isSolid(c, r) && flow.at(c, r) < 0) throw new Error(`ziarno ${seed}, komnata ${room.id}: odcięty kafel ${c},${r}`);
+        for (const tiles of pockets(grid)) {
+          const loot = room.pickups.filter((p) => tiles.includes(tileOf(p.x, p.y)));
+          if (!loot.length) throw new Error(`ziarno ${seed}, komnata ${room.id} (${room.plan}): odcięty pusty kafel ${tiles[0] % COLS},${Math.floor(tiles[0] / COLS)}`);
+          expect(loot.map((p) => p.kind)).not.toContain('key');
+        }
+        for (const p of room.props) if (p.kind === 'chest' || p.kind === 'strongbox') expect(touchable(grid, p.c, p.r)).toBe(true);
         for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
-        for (const x of [160, 216, 240, 264, 320]) expect(grid.boxHits(x, 131, 4, 3)).toBe(false);
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
     expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
+  });
+
+  it('w jednym lochu komnaty się nie powtarzają', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const plans = generateDungeon(seed).rooms.filter((r) => r.kind === 'fight').map((r) => r.plan);
+      expect(new Set(plans).size).toBe(plans.length);
+    }
   });
 
   it('to samo ziarno daje ten sam loch', () => {
@@ -85,29 +118,75 @@ describe('generator lochu', () => {
   });
 });
 
-describe('układy komnat', () => {
-  it.each(LAYOUTS.map((l, i) => [i, l] as const))('układ %i: każdy wolny kafel i wejście są osiągalne', (_i, layout) => {
-    const grid = new Grid(mirrorLayout(layout));
-    const flow = new FlowField();
-    flow.build(grid, 240, 132);
-    for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
-      for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!grid.isSolid(c, r)) expect(flow.at(c, r)).toBeGreaterThanOrEqual(0);
-    for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('gotowe komnaty, piętro %i', (_floor, plans) => {
+  const SOLID = '#PBSRFKTHAoC';
+  /** Najgorszy przypadek: stoi wszystko, co może stać, razem ze skrzynią na każdym możliwym miejscu. */
+  const build = (map: string[]) => {
+    const grid = new Grid();
+    map.forEach((row, y) => [...row].forEach((ch, x) => { if (SOLID.includes(ch)) grid.set(FLOOR.c0 + x, FLOOR.r0 + y, true); }));
+    return grid;
+  };
+  const at = (map: string[], i: number) => map[Math.floor(i / COLS) - FLOOR.r0][(i % COLS) - FLOOR.c0];
+
+  it('jest 30 różnych, po 5 na motyw', () => {
+    expect(plans).toHaveLength(30);
+    expect(new Set(plans.map((p) => p.name)).size).toBe(30);
+    for (const theme of new Set(plans.map((p) => p.theme))) expect(plans.filter((p) => p.theme === theme)).toHaveLength(5);
+    const full = plans.map((p) => expand(p.map).join(''));
+    full.forEach((a, i) => full.slice(i + 1).forEach((b, k) => {
+      const differs = [...a].filter((ch, n) => ch !== b[n]).length;
+      expect(differs, `${plans[i].name} i ${plans[i + 1 + k].name}`).toBeGreaterThan(20);
+    }));
   });
 
-  it('wróg idący po mapie odległości dociera do celu z każdego kafla', () => {
-    for (const layout of LAYOUTS) {
-      const grid = new Grid(mirrorLayout(layout));
-      const flow = new FlowField();
-      flow.build(grid, 30, 40);
-      for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
-        for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
-          if (grid.isSolid(c, r)) continue;
-          let p = { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE };
-          let steps = 0;
-          for (let n = flow.next(p.x, p.y); n && steps < 100; n = flow.next(p.x, p.y), steps++) p = n;
-          expect(flow.at(Math.floor(p.x / TILE), Math.floor(p.y / TILE))).toBe(0);
+  it.each(plans.map((p) => [p.name, p] as const))('%s: da się przejść', (_name, plan) => {
+    const map = expand(plan.map);
+    expect(map).toHaveLength(PLAN_H);
+    for (const row of map) {
+      expect(row).toHaveLength(PLAN_W);
+      expect(row).toMatch(/^[.,oCX#PBSRFK^THA]*$/);
+      for (const wide of row.match(/T+|H+|A+/g) ?? []) expect(wide.length % 2).toBe(0);
+    }
+    expect(map.join('')).toContain('C');
+    for (const m of [map, flipX(map), flipY(map), flipX(flipY(map))]) {
+      const grid = build(m), flow = new FlowField();
+      for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      flow.build(grid, ENTRY.n.x, ENTRY.n.y - 3);
+      for (const d of dirs) expect(flow.at(Math.floor(ENTRY[d].x / TILE), Math.floor((ENTRY[d].y - 3) / TILE))).toBeGreaterThanOrEqual(0);
+      const closed = pockets(grid);
+      for (const tiles of closed) expect(tiles.some((i) => at(m, i) === 'X')).toBe(true);
+      const vaults = m.join('').split('X').length - 1;
+      expect(closed.flat().filter((i) => at(m, i) === 'X')).toHaveLength(vaults);
+      m.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'C') expect(touchable(grid, FLOOR.c0 + x, FLOOR.r0 + y)).toBe(true); }));
+      // Po wysadzeniu kamieni wszystko jest dostępne
+      const mined = build(m.map((row) => row.replaceAll('#', '.')));
+      expect(pockets(mined)).toEqual([]);
+    }
+  });
+
+  it('wróg dowolnej szerokości dochodzi do bohatera, nawet wepchnięty rogiem w skałę', () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const plan of plans) {
+      const grid = build(expand(plan.map)), flow = new FlowField();
+      const open = [...grid.solid.keys()].filter((i) => !grid.solid[i]);
+      for (const goal of [ENTRY.w, ENTRY.n, ENTRY.e]) {
+        const tx = goal.x, ty = goal.y - 3;
+        flow.build(grid, tx, ty);
+        const starts = open.filter((i) => flow.dist[i] >= 0);
+        for (let k = 0; k < 40; k++) {
+          const half = k % 2 ? 6 : 4, tile = starts[Math.floor(random() * starts.length)];
+          // Losowe miejsce w kaflu: przy krawędzi ciało zachodzi na sąsiednią skałę
+          const body = { x: ((tile % COLS) + 0.1 + random() * 0.8) * TILE, y: (Math.floor(tile / COLS) + 0.1 + random() * 0.8) * TILE };
+          const from = `${plan.name}: ${body.x.toFixed(1)}, ${body.y.toFixed(1)} (${half})`;
+          let n = 0;
+          for (; n < 3000 && Math.hypot(tx - body.x, ty - body.y) > 12; n++) {
+            const a = heading(grid, flow, body.x, body.y, tx, ty, half);
+            grid.move(body, Math.cos(a) * 0.8, Math.sin(a) * 0.8, half, 3);
+          }
+          expect(n, from).toBeLessThan(3000);
         }
+      }
     }
   });
 });

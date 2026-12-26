@@ -39,7 +39,8 @@ export function castSpell(g: GameScene, id: SpellId, cursor: { x: number; y: num
       // Szuka najdalszego wolnego miejsca na drodze do kursora; przeszkody można przeskoczyć.
       for (let d = Math.min(len, s.distance); d > 0; d -= 3) {
         const x = p.x + (dx / len) * d, y = p.y + (dy / len) * d;
-        if (g.grid.boxHits(x, y - 3, 4, 3)) continue;
+        // Skok za kamienie mógłby uwięzić bohatera.
+        if (g.grid.boxHits(x, y - 3, 4, 3) || !g.reachable(x, y)) continue;
         p.blinkTo(x, y, s.invulnerable);
         break;
       }

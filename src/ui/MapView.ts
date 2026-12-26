@@ -13,7 +13,7 @@ export interface MapSize {
   icons: boolean;
 }
 export const MINI: MapSize = { w: 34, h: 23, gapX: 6, gapY: 5, glyph: 2, icons: false };
-export const MEDIUM: MapSize = { w: 66, h: 46, gapX: 13, gapY: 11, glyph: 3, icons: false };
+export const MEDIUM: MapSize = { w: 58, h: 34, gapX: 11, gapY: 8, glyph: 3, icons: false };
 export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, glyph: 4, icons: true };
 
 /** Mapa piętra wyśrodkowana w podanym punkcie; przerysowuje się tylko wtedy, gdy coś się zmieniło. */

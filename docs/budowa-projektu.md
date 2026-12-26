@@ -7,7 +7,7 @@ Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jedneg
 | Folder | Zawartość |
 |---|---|
 | `src/data/` | liczby (`balance.ts`), teksty (`texts.ts`), bronie (`weapons.ts`), zaklęcia (`spells.ts`), ulepszenia (`upgrades.ts`) i artefakty (`artifacts.ts`), łupy (`loot.ts`), wyposażenie i motywy komnat (`props.ts`). Tu zmienia się grę bez programowania |
-| `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, kolizje i szukanie drogi (`grid.ts`), stan mapy (`map.ts`). Bez grafiki, więc łatwo to testować |
+| `src/world/` | generator lochu (`dungeon.ts`), siatka komnaty, gotowe komnaty (`rooms.ts`), kolizje i szukanie drogi (`grid.ts`), stan mapy (`map.ts`). Bez grafiki, więc łatwo to testować |
 | `src/game/` | gracz, zaklęcia, wrogowie, wyposażenie komnat, światło, cząsteczki |
 | `src/scenes/` | ekrany: tytułowy, gra i pasek interfejsu (`HudScene.ts`) |
 | `src/ui/` | ramki (`frames.ts`), dopasowanie ikon (`icons.ts`), mapa (`MapView.ts`) i okna: pauza, awans, duża mapa, koniec wyprawy (`windows.ts`) |
@@ -15,7 +15,7 @@ Gra jest napisana w TypeScripcie na silniku Phaser 4. Vite składa ją do jedneg
 | `src/core/` | generator losowy z ziarnem i odtwarzanie dźwięków |
 | `assets/sfx/` | dźwięki WAV; nazwa pliku to nazwa dźwięku w kodzie |
 | `assets/gfx/` | `zrodla/` to arkusze z Gemini, `props/` (wyposażenie) i `items/` (przedmioty, serca, ulepszenia) to wycięte z nich rysunki; nazwa pliku to klucz tekstury |
-| `tools/` | `wytnij-komnaty.py` robi `props/`, a `wytnij-ikony.py` robi `items/`; wspólne funkcje są w `arkusz.py` (Python z biblioteką Pillow) |
+| `tools/` | `wytnij-komnaty.py` robi `props/`, a `wytnij-ikony.py` robi `items/`; `rysuj-kamienie.py` rysuje kamienie i bombę; wspólne funkcje są w `arkusz.py` (Python z biblioteką Pillow) |
 | `tests/unit/` | szybkie testy logiki lochu |
 | `tests/browser/` | testy gotowej gry w Chrome i bot mierzący trudność |
 
@@ -40,9 +40,11 @@ Obraz ma 1920x1080: górne 120 pikseli to interfejs, pod nim komnata 480x240 w s
 
 **Dźwięk:** zastąp plik w `assets/sfx/`, zachowując nazwę, i zbuduj grę. Głośność poszczególnych dźwięków jest w `src/core/sfx.ts`. Dźwięki z polem `fallback` czekają na własny plik i do tego czasu używają zastępczego.
 
-**Układ komnaty:** dopisz pozycję do `LAYOUTS` w `src/world/dungeon.ts`. Podajesz lewą górną ćwiartkę, reszta powstaje przez odbicie. Testy sprawdzą, czy da się wszędzie dojść.
+**Nowa komnata:** dopisz plan w `src/world/rooms.ts`. Każdy znak to jeden kafel, a legenda jest na górze pliku. `npm test` sprawdzi, czy da się przejść między wszystkimi drzwiami, czy nic nie jest odcięte i czy plan różni się od pozostałych.
 
-**Nowa rzecz w komnacie:** wpis w `PropKind` i `PROPS` (`props.ts`), rysunek, a potem dodanie do motywu w `THEMES`. Generator sam pilnuje, żeby nic nie zagrodziło drogi. Zachowanie przy trafieniu i nadepnięciu jest w `src/game/Props.ts`.
+**Nowa rzecz w komnacie:** wpis w `PropKind` i `PROPS` (`props.ts`), rysunek i znak w `SYMBOLS` (`dungeon.ts`). Zachowanie przy trafieniu i nadepnięciu jest w `src/game/Props.ts`.
+
+**Łupy:** szanse i wagi są w `src/data/loot.ts`.
 
 **Nowy wróg:**
 1. nazwa w `EnemyKind` i liczby w `ENEMIES` (`balance.ts`)

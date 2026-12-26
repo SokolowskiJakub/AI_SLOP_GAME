@@ -5,6 +5,7 @@
 export type PropKind =
   | 'pillar' | 'broken' | 'statue' | 'sarcophagus' | 'shelf' | 'altar' | 'brazier'
   | 'barrel' | 'crate' | 'jar' | 'keg'
+  | 'rock' | 'ore'
   | 'bones' | 'candles' | 'rubble' | 'spikes'
   | 'chest' | 'strongbox';
 
@@ -15,6 +16,8 @@ export interface PropDef {
   solid: boolean;
   /** Pęka od jednego ciosu. */
   breaks?: boolean;
+  /** Rozbija go tylko beczka prochu albo bomba. */
+  mined?: boolean;
   /** Świeci w mroku. */
   light?: 'torch' | 'small';
 }
@@ -31,6 +34,8 @@ export const PROPS: Record<PropKind, PropDef> = {
   crate: { w: 1, solid: true, breaks: true },
   jar: { w: 1, solid: true, breaks: true },
   keg: { w: 1, solid: true, breaks: true },
+  rock: { w: 1, solid: true, mined: true },
+  ore: { w: 1, solid: true, mined: true },
   bones: { w: 1, solid: false },
   candles: { w: 1, solid: false, light: 'small' },
   rubble: { w: 1, solid: true },
@@ -39,36 +44,24 @@ export const PROPS: Record<PropKind, PropDef> = {
   strongbox: { w: 1, solid: true },
 };
 
-/** Beczka prochu: po trafieniu syczy, potem wybucha i rani wszystkich, także bohatera. */
+/** Beczka prochu: po trafieniu syczy, potem wybucha i rani wszystkich, także bohatera. Kruszy kamienie. */
 export const KEG = { fuse: 0.65, radius: 46, damage: 36, playerDamage: 2 };
+/** Bomba spod nóg bohatera; wybucha tak samo jak beczka. */
+export const BOMB = { fuse: 1.3, radius: 46, damage: 45, playerDamage: 2 };
+export const START_BOMBS = 1;
 /** Kolce: ktoś staje na płycie, po chwili wyskakują. */
 export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage: 1 };
 
-/** Motyw decyduje, co stoi w komnacie. */
-export interface Theme {
-  /** Czym są przeszkody z układu komnaty. */
-  blocks: PropKind[];
-  /** Duże meble przy ścianie północnej. */
-  wall: PropKind[];
-  /** Duże meble na podłodze. */
-  big: PropKind[];
-  /** Grupki rzeczy do rozbicia. */
-  breakable: PropKind[];
-  groups: [number, number];
-  /** Drobiazgi, przez które się przechodzi. */
-  floor: PropKind[];
-  /** Szansa na kolce i na beczki prochu. */
-  spikes: number;
-  kegs: number;
-}
+/** Motyw komnaty: co stoi na polach „o” i „,” w planach z world/rooms.ts. */
+export interface Theme { breakable: PropKind[]; floor: PropKind[] }
 
 export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin', Theme> = {
-  hall: { blocks: ['pillar'], wall: [], big: [], breakable: ['barrel', 'jar'], groups: [1, 3], floor: ['bones', 'rubble'], spikes: 0.25, kegs: 0.25 },
-  store: { blocks: ['crate', 'barrel'], wall: ['shelf'], big: [], breakable: ['barrel', 'crate', 'crate'], groups: [3, 5], floor: ['rubble'], spikes: 0, kegs: 0.8 },
-  library: { blocks: ['pillar'], wall: ['shelf', 'shelf', 'shelf'], big: [], breakable: ['jar', 'crate'], groups: [1, 2], floor: ['candles', 'candles', 'rubble'], spikes: 0, kegs: 0 },
-  crypt: { blocks: ['pillar', 'statue'], wall: [], big: ['sarcophagus', 'sarcophagus', 'sarcophagus'], breakable: ['jar'], groups: [2, 3], floor: ['bones', 'bones', 'candles'], spikes: 0.3, kegs: 0 },
-  shrine: { blocks: ['statue'], wall: ['altar'], big: ['brazier', 'brazier'], breakable: ['jar'], groups: [1, 2], floor: ['candles', 'candles'], spikes: 0.4, kegs: 0 },
-  ruin: { blocks: ['broken', 'broken', 'rubble'], wall: [], big: [], breakable: ['jar', 'barrel'], groups: [1, 2], floor: ['rubble', 'rubble', 'bones'], spikes: 0.6, kegs: 0.3 },
+  hall: { breakable: ['barrel', 'jar'], floor: ['bones'] },
+  store: { breakable: ['barrel', 'crate', 'crate'], floor: ['candles'] },
+  library: { breakable: ['jar', 'crate'], floor: ['candles'] },
+  crypt: { breakable: ['jar'], floor: ['bones', 'bones', 'candles'] },
+  shrine: { breakable: ['jar'], floor: ['candles'] },
+  ruin: { breakable: ['jar', 'barrel'], floor: ['bones'] },
 };
 export type ThemeId = keyof typeof THEMES;
 

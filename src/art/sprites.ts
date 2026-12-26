@@ -144,6 +144,7 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   heart: ['', '', '  RR RR', ' RoRRRRR', ' RRRRRRr', '  RRRRr', '   RRr', '    r', ''],
   armor: ['', '', '  JJ JJ', ' JwJIIII', ' JJIIIIi', '  IIIIi', '   IIi', '    i', ''],
   key: ['', '   yYy', '   y y', '   yyy', '    y', '    yy', '    y', '    yy', ''],
+  bomb: ['', '     oY', '    g', '   iii', '  iJiii', '  iiiii', '  iiiii', '   iii', ''],
   unknown: ['', '   ccc', '  c   c', '      c', '     c', '    c', '', '    c', ''],
 };
 

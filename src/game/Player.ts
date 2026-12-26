@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, type ArtifactId } from '../data/artifacts';
 import { PLAYER, VISION } from '../data/balance';
-import { MOODS } from '../data/props';
+import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
 import { T } from '../data/texts';
@@ -42,6 +42,7 @@ export class Player {
   /** Zebrane ładunki; pełny komplet to SPELLS[id].rooms. */
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
   keys = 0;
+  bombs = START_BOMBS;
   /** Zbroja w połówkach serc; przyjmuje ciosy przed zdrowiem. */
   armor = 0;
   /** Tarcza dusz: ile sekund jeszcze czeka na cios. */

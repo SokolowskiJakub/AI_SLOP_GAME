@@ -21,7 +21,7 @@ const FRAME = 88, FRAME_Y = 53;
 const HEART_X = 46, HEART_Y = 34;
 const DODGE = { x: 64, y: 72, w: 176, h: 16 };
 /** Artefakty: do tylu sztuk w dużych rysunkach, potem w dwóch rzędach małych. */
-const RELICS_X = 1062, RELICS_BIG = 7;
+const RELICS_X = 1090, RELICS_BIG = 7;
 /** Mapa wisi w rogu i wystaje poniżej paska na mur komnaty. */
 const MAP = { x: 1610, y: 4, w: 300, h: 160 };
 
@@ -48,6 +48,8 @@ export class HudScene extends Phaser.Scene {
   private relics: Phaser.GameObjects.Image[] = [];
   private keys!: Phaser.GameObjects.Text;
   private keyIcon!: Phaser.GameObjects.Image;
+  private bombs!: Phaser.GameObjects.Text;
+  private bombIcon!: Phaser.GameObjects.Image;
   private map!: MapView;
   private bigMap!: MapWindow;
   private mapKey!: Phaser.Input.Keyboard.Key;
@@ -71,8 +73,11 @@ export class HudScene extends Phaser.Scene {
     this.level = this.add.text(262, 80, '', { fontFamily: FONT, fontSize: '28px', color: '#c2b6ab' }).setOrigin(0, 0.5);
     this.relics = ARTIFACT_IDS.map(() => this.add.image(0, 0, 'fang').setVisible(false));
 
-    this.keyIcon = fitIcon(this.add.image(980, 40, 'px'), 'key', 60);
-    this.keys = this.add.text(980, 84, '', { fontFamily: FONT, fontSize: '30px', color: '#efe6d2' }).setOrigin(0.5);
+    const counter = (y: number) => this.add.text(1004, y, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2' }).setOrigin(0, 0.5);
+    this.keyIcon = fitIcon(this.add.image(976, 32, 'px'), 'key', 32);
+    this.keys = counter(32);
+    this.bombIcon = fitIcon(this.add.image(976, 77, 'px'), 'bomb', 32);
+    this.bombs = counter(77);
 
     this.slots = FRAMES.map(({ x }) => ({ frame: slot(this, x, FRAME_Y, FRAME), icon: this.add.image(x, FRAME_Y, 'px') }));
     this.shade = this.add.graphics();
@@ -192,6 +197,8 @@ export class HudScene extends Phaser.Scene {
     this.gfx.fillStyle(0x2f8f86, 1).fillRect(0, XP_Y, xp, XP_H).fillStyle(0x5fe0c4, 1).fillRect(0, XP_Y, xp, XP_H / 2);
     this.keys.setText(String(p.keys)).setAlpha(p.keys ? 1 : 0.45);
     this.keyIcon.setAlpha(p.keys ? 1 : 0.3);
+    this.bombs.setText(String(p.bombs)).setAlpha(p.bombs ? 1 : 0.45);
+    this.bombIcon.setAlpha(p.bombs ? 1 : 0.3);
     this.drawRelics();
     this.map.update(this.g.dungeon.rooms, this.g.room);
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);

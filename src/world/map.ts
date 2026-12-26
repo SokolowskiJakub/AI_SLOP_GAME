@@ -2,7 +2,7 @@ import { LOOSE_ART } from '../data/loot';
 import { isItem, type PickupSpot, type Room } from './dungeon';
 
 /** Znak na mapie; rysunki są w art/sprites.ts w MAP_GLYPHS. */
-export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'weapon' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key';
+export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'weapon' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb';
 
 /** Rzecz zostawiona w komnacie: znak na małej mapie i rysunek na dużej. */
 export interface Left { mark: MapMark; icon: string }
@@ -15,7 +15,7 @@ export interface MapCell {
   left: Left[];
 }
 
-const LOOSE_MARK = { heart: 'heart', halfHeart: 'heart', armor: 'armor', halfArmor: 'armor', key: 'key' } as const;
+const LOOSE_MARK = { heart: 'heart', halfHeart: 'heart', armor: 'armor', halfArmor: 'armor', key: 'key', bomb: 'bomb' } as const;
 const leftover = (s: PickupSpot): Left => (isItem(s) ? { mark: s.kind, icon: s.id } : { mark: LOOSE_MARK[s.kind], icon: LOOSE_ART[s.kind] ?? s.kind });
 
 function markOf(room: Room): MapMark | null {

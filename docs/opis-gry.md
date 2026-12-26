@@ -31,16 +31,16 @@ Każdy atak wroga jest zapowiedziany wykrzyknikiem. Komnatę zasłania mgła: bo
 
 ## Komnaty
 
-Każda komnata losuje układ przeszkód, motyw i światło, więc rzadko trafiają się dwie takie same.
+Każde piętro ma 30 gotowych komnat, po pięć na motyw. W jednej wyprawie żadna się nie powtarza, a gra odbija je w poziomie lub pionie i losuje drobne różnice. Do wszystkich drzwi zawsze da się dojść bez bomby.
 
 | Motyw | Co w nim stoi |
 |---|---|
-| Sala | filary, beczki, dzbany |
-| Magazyn | dużo skrzynek i beczek, często beczki prochu |
-| Biblioteka | regały, świece |
+| Sala | filary i kamienne kręgi, beczki, dzbany |
+| Magazyn | sterty skrzynek, regały, beczki prochu |
+| Biblioteka | alejki regałów, świece |
 | Krypta | sarkofagi, posągi, kości |
-| Kaplica | ołtarz, posągi, koksowniki |
-| Ruiny | złamane filary, gruz, kolce |
+| Kaplica | ołtarze, posągi, koksowniki, ścieżki kolców |
+| Ruiny | złamane filary, rumowiska, kolce |
 
 | Światło | Jak wpływa na walkę |
 |---|---|
@@ -48,10 +48,13 @@ Każda komnata losuje układ przeszkód, motyw i światło, więc rzadko trafiaj
 | Ciemna | pochodnie zgasły, a bohater widzi bliżej |
 | Zamglona | pali się co druga pochodnia, a gęsta mgła zasłania także to, co blisko |
 
-- **Do rozbicia:** beczki, skrzynki i dzbany pękają od jednego ciosu. Czasem wypadają z nich dusze, pół serca, pół zbroi lub klucz.
+- **Do rozbicia:** beczki, skrzynki i dzbany pękają od jednego ciosu. Czasem wypadają z nich dusze, pół serca, pół zbroi, bomba lub klucz.
 - **Beczka prochu:** po trafieniu syczy, a potem wybucha. Rani wszystkich, także bohatera, i odpala sąsiednie.
+- **Kamienie:** kruszy je tylko wybuch beczki prochu albo bomby. W głazach z turkusowymi kryształami zawsze coś jest.
+- **Schowki:** w niektórych komnatach widać łup zamknięty w kamieniach. Bez wybuchu się do niego nie dojdzie.
+- **Bomba (R):** wybucha po chwili pod nogami i rani każdego, także bohatera. Wyprawę zaczyna się z jedną.
 - **Kolce:** wyskakują chwilę po nadepnięciu. Można po nich przebiec albo zwabić na nie wrogów.
-- **Drewniana skrzynia:** otwiera się po walce bez klucza. W środku są dusze, serca, zbroja, klucz albo ładunek dla zaklęć.
+- **Drewniana skrzynia:** otwiera się po walce bez klucza. W środku są dusze, serca, zbroja, bomby, klucz albo ładunek dla zaklęć.
 - **Okuta skrzynia:** jedna na piętro, wymaga klucza i daje wybór artefaktu. Jeden klucz na piętrze jest zawsze do zdobycia.
 
 ### Łupy po walce
@@ -63,6 +66,7 @@ Po oczyszczeniu komnaty w około 60% przypadków wypada jedna rzecz. Ulepszenie 
 | Pół serca, serce | leczy; przy pełnym zdrowiu zostaje na podłodze |
 | Pół zbroi, zbroja | okuwa serca na pasku i pierwsza przyjmuje obrażenia; nie leczy i nie może jej być więcej niż serc |
 | Klucz | do okutej skrzyni |
+| Bomba | do kamieni, schowków i wrogów |
 | Dusze | doświadczenie |
 
 ## Mapa
@@ -130,18 +134,20 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
 - [ ] **Etap 2, pełna wyprawa**
   - [x] awanse z wyborem 1 z 3 ulepszeń i 12 artefaktów
   - [x] 6 broni i 6 zaklęć ładowanych za oczyszczone komnaty
-  - [x] komnaty: 16 układów, 6 motywów, 3 rodzaje światła, skrzynie, klucze, beczki prochu i kolce
+  - [x] komnaty: 30 gotowych na 1. piętro, 6 motywów, 3 rodzaje światła, skrzynie, klucze, beczki prochu i kolce
   - [x] łupy po walce: połówki serc i zbroja nakładana na serca
-  - [x] interfejs: pasek, okno pauzy, paski zdrowia wrogów, mapa z rodzajami komnat i zostawionymi rzeczami
+  - [x] bomby, kamienie do wysadzenia i schowki
+  - [x] interfejs: pasek, okno pauzy ze statystykami i ulepszeniami, paski zdrowia wrogów, mapa z rodzajami komnat i zostawionymi rzeczami
   - [ ] **3 piętra z bossami**
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni
     - 17 przemian opisanych niżej
     - nowi wrogowie, kolejne artefakty
+    - po 30 nowych komnat na 2. i 3. piętro
+    - **ukryte komnaty:** wejście odsłania bomba (propozycja)
     - **sklep:** kupowanie serc, zbroi, kluczy i przedmiotów; do ustalenia waluta (propozycja: złote monety, bo dusze to doświadczenie)
     - **wiedźma:** losowa szansa na jej komnatę po bossie, najwcześniej na 2. piętrze. Daje silne przedmioty za utratę serc albo przykre klątwy. Można wziąć wszystkie
     - **kleryk:** ta sama szansa zamiast wiedźmy. Pokazuje kilka darmowych przedmiotów, można wziąć tylko jeden
-    - **bomba (do przemyślenia):** łup jednorazowy; propozycja: rozbija przeszkody i odsłania ukryte komnaty, więc ma sens dopiero razem z nimi
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
 - [ ] **Etap 4, wydanie**
   - dopracowana grafika: nowy wygląd bohatera i pełne animacje (bieg, atak, unik, trafienie, śmierć)

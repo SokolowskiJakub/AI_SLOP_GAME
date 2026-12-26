@@ -22,6 +22,9 @@ interface Prop {
   cycle: number;
 }
 
+/** Warianty rysunku kamienia; miejsce decyduje który, więc po powrocie do komnaty nic się nie zmienia. */
+const ROCKS = ['rock', 'rock-2', 'rock-3'];
+
 /** Wyposażenie bieżącej komnaty: rozbijanie, wybuchy beczek, kolce, skrzynie i światło koksowników. */
 export class Props {
   private list: Prop[] = [];
@@ -35,7 +38,7 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid;
-      const key = spot.open ? `${spot.kind}-open` : spot.kind;
+      const key = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
       const image = this.g.add.image(x, y, key).setOrigin(0.5, 1).setScale(scaleOf(key)).setDepth(flat ? 5 : y - 1);
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light) p.glow = this.g.add.image(x, y - 10, 'glow').setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
@@ -61,8 +64,23 @@ export class Props {
     return !!hit;
   }
 
-  blast(x: number, y: number, radius: number): void {
-    for (const p of [...this.list]) if (PROPS[p.spot.kind].breaks && Math.hypot(p.x - x, p.y - y) < radius + 6) this.smash(p);
+  /** Wybuch; kamienie kruszy tylko proch, zaklęcia są na to za słabe. */
+  blast(x: number, y: number, radius: number, mining = false): void {
+    for (const p of [...this.list]) {
+      const { breaks, mined } = PROPS[p.spot.kind];
+      if (Math.hypot(p.x - x, p.y - y) >= radius + 6) continue;
+      if (breaks) this.smash(p);
+      else if (mined && mining) this.crush(p);
+    }
+  }
+
+  private crush(p: Prop): void {
+    this.remove(p);
+    sfx.crumble();
+    this.g.fx.burst('stone', p.x, p.y, 22);
+    if (p.spot.kind !== 'ore') return;
+    this.g.fx.burst('soul', p.x, p.y, 16);
+    this.g.dropOre(p.x, p.y + 4);
   }
 
   private smash(p: Prop): void {
@@ -101,7 +119,7 @@ export class Props {
     this.g.fx.burst('ember', p.x, p.y - 12, 1);
     if (p.fuse! > 0) return;
     this.remove(p);
-    this.g.kegBlast(p.x, p.y);
+    this.g.mineBlast(p.x, p.y, KEG);
   }
 
   private updateSpikes(p: Prop, dt: number): void {

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { heroStats } from '../data/stats';
 import { T } from '../data/texts';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { GameScene } from '../scenes/GameScene';
@@ -8,7 +9,7 @@ import { fitIcon } from './icons';
 import { LARGE, MapView, MEDIUM } from './MapView';
 import type { MapMark } from '../world/map';
 
-const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84';
+const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84', GREEN = '#5fe0c4';
 
 type Root = Phaser.GameObjects.Container;
 
@@ -48,43 +49,49 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
   });
 }
 
-/** Okno pauzy: mapa, sterowanie, broń, ulepszenia i artefakty. */
+/** Okno pauzy: statystyki, ulepszenia, broń, mapa i artefakty, a na dole sterowanie. */
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
-  const root = backdrop(scene, T.paused, WHITE, 78, 110, 0.9), p = g.player;
-  write(scene, root, VIEW_W / 2, 1044, T.pausedHint, 34, GOLD).setOrigin(0.5);
+  const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
 
-  section(scene, root, 40, 150, 600, 410, T.mapTitle);
-  const map = new MapView(scene, 340, 386, MEDIUM);
+  section(scene, root, 40, top, 600, 416, T.statsTitle);
+  heroStats(p).forEach(({ label, value, better }, i) => {
+    const y = top + 96 + i * 32;
+    write(scene, root, 76, y, label, 27, SOFT).setOrigin(0, 0.5);
+    write(scene, root, 604, y, value, 27, better ? GREEN : WHITE).setOrigin(1, 0.5);
+  });
+
+  section(scene, root, 40, top + 430, 600, 330, T.upgradesTitle);
+  const taken = [...p.upgrades];
+  if (!taken.length) write(scene, root, 340, top + 620, T.noUpgrades, 28, FAINT).setOrigin(0.5);
+  taken.forEach(([id, count], i) => {
+    const x = 68 + (i % 2) * 280, y = top + 528 + Math.floor(i / 2) * 39;
+    root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34));
+    write(scene, root, x + 44, y, T.upgrades[id][0], 26, WHITE).setOrigin(0, 0.5);
+    write(scene, root, x + 264, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
+  });
+
+  section(scene, root, 660, top, 600, 456, T.gearTitle);
+  list(scene, root, 690, top + 74, 540, [
+    ...p.weapons.map((id) => ({ icon: id, name: T.weapons[id][0], about: T.weapons[id][1] })),
+    ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
+  ], 92);
+
+  section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
+  const map = new MapView(scene, 960, top + 650, MEDIUM);
   map.update(g.dungeon.rooms, g.room);
   root.add(map.root);
 
-  section(scene, root, 40, 576, 600, 424, T.controlsTitle);
-  T.controls.forEach(([key, what], i) => {
-    const y = 652 + i * 30;
-    write(scene, root, 300, y, key, 26, WHITE).setOrigin(1, 0);
-    write(scene, root, 324, y, what, 26, DIM);
-  });
-
-  section(scene, root, 660, 150, 600, 490, T.gearTitle);
-  list(scene, root, 690, 226, 540, [
-    ...p.weapons.map((id) => ({ icon: id, name: T.weapons[id][0], about: T.weapons[id][1] })),
-    ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
-  ], 99);
-
-  section(scene, root, 660, 656, 600, 344, T.upgradesTitle);
-  const taken = [...p.upgrades];
-  if (!taken.length) write(scene, root, 960, 830, T.noUpgrades, 28, FAINT).setOrigin(0.5);
-  taken.forEach(([id, count], i) => {
-    const x = 690 + (i % 2) * 280, y = 754 + Math.floor(i / 2) * 41;
-    root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34));
-    write(scene, root, x + 44, y, T.upgrades[id][0], 26, WHITE).setOrigin(0, 0.5);
-    write(scene, root, x + 262, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
-  });
-
-  section(scene, root, 1280, 150, 600, 850, T.artifactsTitle);
+  section(scene, root, 1280, top, 600, 760, T.artifactsTitle);
   const owned = [...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] }));
-  if (owned.length) list(scene, root, 1310, 226, 540, owned, Math.min(99, 756 / owned.length));
-  else write(scene, root, 1580, 580, T.noArtifacts, 28, FAINT).setOrigin(0.5);
+  if (owned.length) list(scene, root, 1310, top + 74, 540, owned, Math.min(92, 672 / owned.length));
+  else write(scene, root, 1580, top + 390, T.noArtifacts, 28, FAINT).setOrigin(0.5);
+
+  T.controls.forEach(([key, what], i) => {
+    const x = 60 + (i % 6) * 308, y = 908 + Math.floor(i / 6) * 48;
+    const name = write(scene, root, x, y, key, 25, WHITE);
+    write(scene, root, x + name.width + 12, y, what, 25, DIM);
+  });
+  write(scene, root, VIEW_W / 2, 1040, T.pausedHint, 34, GOLD).setOrigin(0.5);
   return root;
 }
 

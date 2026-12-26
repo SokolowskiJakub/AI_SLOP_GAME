@@ -68,6 +68,7 @@ export class Grid {
 
   /** Ruch z poślizgiem po ścianach. Zmienia pozycję body i mówi, w co uderzyło. */
   move(body: { x: number; y: number }, dx: number, dy: number, hw: number, hh: number): boolean {
+    if (this.boxHits(body.x, body.y, hw, hh)) this.free(body, hw, hh);
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
     const sx = dx / steps, sy = dy / steps;
     let hit = false;
@@ -82,6 +83,19 @@ export class Grid {
       }
     }
     return hit;
+  }
+
+  /** Wypycha ciało wciśnięte w ścianę w najbliższe wolne miejsce. Bez tego utknęłoby na zawsze. */
+  free(body: { x: number; y: number }, hw: number, hh: number): boolean {
+    for (let d = 0.5; d <= TILE; d += 0.5)
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8, x = body.x + Math.cos(a) * d, y = body.y + Math.sin(a) * d;
+        if (this.boxHits(x, y, hw, hh)) continue;
+        body.x = x;
+        body.y = y;
+        return true;
+      }
+    return false;
   }
 
   /** Czy da się przejść prosto między punktami z zapasem na szerokość ciała. */
@@ -142,4 +156,10 @@ export class FlowField {
       }
     return out;
   }
+}
+
+/** Kąt marszu do celu: prosto, gdy droga wolna, inaczej po mapie odległości. */
+export function heading(grid: Grid, flow: FlowField, x: number, y: number, tx: number, ty: number, half: number): number {
+  const n = grid.lineClear(x, y, tx, ty, half) ? null : flow.next(x, y);
+  return n ? Math.atan2(n.y - y, n.x - x) : Math.atan2(ty - y, tx - x);
 }
