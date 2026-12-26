@@ -6,7 +6,7 @@ import { playMusic, prepareMusic } from '../core/music';
 import { MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, ARTIFACT_CHOICES, ARTIFACT_IDS, type ArtifactId } from '../data/artifacts';
 import { DESCEND_HEAL, FLOORS } from '../data/floors';
-import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_COINS, CLEAR_LOOT, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
+import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
@@ -420,12 +420,14 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('banner', T.stairsOpen);
       return;
     }
-    if (this.room.reward) this.offer(this.room.reward);
-    const p = this.player;
-    if (this.room.hasKey) this.dropLoose('key', 240, 134);
-    if (p.hp + p.armor <= PITY_HP) this.dropLoose('heart', 216, 134);
-    else if (!this.room.hasKey && Math.random() < CLEAR_CHANCE + p.mods.dropChance) this.dropLoot(weighted(CLEAR_LOOT), 240, 134, CLEAR_SOULS);
-    if (Math.random() < CLEAR_COINS) this.dropLoot('coins', 262, 138, 0);
+    // One thing per room: an offer, the key, a heart in need or a random drop. A second one is a rare treat.
+    const p = this.player, { reward, hasKey } = this.room, weak = p.hp + p.armor <= PITY_HP;
+    if (reward) this.offer(reward);
+    if (hasKey) this.dropLoose('key', 240, 134);
+    if (weak) this.dropLoose('heart', 216, 134);
+    const lucky = !reward && !hasKey && !weak && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
+    if (lucky) this.dropLoot(weighted(CLEAR_LOOT), 240, 134, CLEAR_SOULS);
+    if ((lucky || reward || hasKey || weak) && Math.random() < CLEAR_SECOND) this.dropLoot(weighted(CLEAR_LOOT), 264, 138, CLEAR_SOULS);
   }
 
   /** A random drop: this is where two of the same thing can happen. */

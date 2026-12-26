@@ -81,7 +81,7 @@ There are 30 ready-made rooms, five per theme. None repeats within a run, and th
 
 ### Loot after a fight
 
-Clearing a room drops one thing in about 60% of cases. The clover upgrade raises that chance. With one and a half hearts or less, armor included, a full heart always drops.
+Clearing a room drops one thing in about 60% of cases, and only about 1 drop in 17 comes with a second one. The clover upgrade raises the first chance. A room with an artifact, a spell or the key counts as having dropped something already. With one and a half hearts or less, armor included, a full heart always drops.
 
 | Loot | Effect |
 |---|---|
@@ -92,7 +92,7 @@ Clearing a room drops one thing in about 60% of cases. The clover upgrade raises
 | Souls | experience |
 | Coins | silver 1, gold 5, a pile 10, a gold bar 20; the more valuable, the rarer. They wait for the shop and have no use yet |
 
-Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins drop on their own: in about 45% of cleared rooms, and from chests, jars and crystals.
+Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins also come from chests, jars and crystals.
 
 ## Map
 
@@ -123,7 +123,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. Heroes who start with a spell get to that choice a floor earlier.
 
-Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to both spells. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted.
+Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to both spells. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
 
 | Spell | Rooms | Effect |
 |---|---|---|

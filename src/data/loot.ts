@@ -26,15 +26,15 @@ export const COINS: Record<Coin, number> = { silver: 60, gold: 26, coinPile: 10,
 
 /** Drop after clearing a room: first the chance that anything drops, then a weighted pick. */
 export const CLEAR_CHANCE = 0.6;
-export const CLEAR_LOOT: Partial<Record<Loot, number>> = { halfHeart: 5, heart: 2, halfArmor: 3, armor: 1, key: 2, bomb: 3, souls: 3 };
+export const CLEAR_LOOT: Partial<Record<Loot, number>> = { halfHeart: 5, heart: 2, halfArmor: 3, armor: 1, key: 2, bomb: 3, souls: 3, coins: 6 };
 export const CLEAR_SOULS = 4;
-/** Coins drop separately, so they never take the place of something else. */
-export const CLEAR_COINS = 0.45;
+/** Chance of a second thing next to the first one. */
+export const CLEAR_SECOND = 0.06;
 /** With this many half hearts and armor halves or fewer after a fight, a full heart always drops. */
 export const PITY_HP = 3;
 
 /** From a broken barrel, crate or jar. The remaining chance is nothing. */
-export const BREAK_LOOT: Partial<Record<Loot, number>> = { souls: 0.14, coins: 0.1, halfHeart: 0.05, key: 0.03, bomb: 0.03, halfArmor: 0.02 };
+export const BREAK_LOOT: Partial<Record<Loot, number>> = { souls: 0.14, coins: 0.07, halfHeart: 0.05, key: 0.02, bomb: 0.02, halfArmor: 0.02 };
 /** A crystal rock always drops something. */
 export const ORE_LOOT: Partial<Record<Loot, number>> = { souls: 3, coins: 3, heart: 2, armor: 2, key: 2, bomb: 2 };
 export const ORE_SOULS = 6;

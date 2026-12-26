@@ -85,20 +85,29 @@ const results = await page.evaluate(() => {
   // Drops after clearing: not always, and over time every kind appears
   p = furnish([]);
   p.hp = 7;
-  const seen = {}, single = { twoHearts: 'heart', twoArmors: 'armor', twoKeys: 'key', twoBombs: 'bomb' };
-  let coins = 0;
-  for (let i = 0; i < 600; i++) {
+  const seen = {}, single = { twoHearts: 'heart', twoArmors: 'armor', twoKeys: 'key', twoBombs: 'bomb', silver: 'coins', gold: 'coins', coinPile: 'coins', goldBar: 'coins' };
+  const clear = () => {
     const souls = s.souls.length;
     s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = [];
     s.clearRoom();
-    const kinds = s.pickups.map((k) => k.spot.kind), coin = kinds.find((k) => /silver|gold|coin/i.test(k)), thing = kinds.find((k) => k !== coin);
-    if (coin) coins++;
-    const got = single[thing] ?? thing ?? (s.souls.length > souls ? 'souls' : 'nothing');
-    seen[got] = (seen[got] ?? 0) + 1;
+    const got = s.pickups.filter((k) => !k.spot.offer).map((k) => single[k.spot.kind] ?? k.spot.kind);
+    if (s.souls.length > souls) got.push('souls');
     s.souls.forEach((q) => q.image.destroy()); s.souls = [];
+    return got;
+  };
+  let pairs = 0;
+  for (let i = 0; i < 600; i++) {
+    const got = clear();
+    if (got.length > 1) pairs++;
+    for (const kind of got.length ? got : ['nothing']) seen[kind] = (seen[kind] ?? 0) + 1;
   }
-  check('every kind of loot drops after a fight, and sometimes nothing', Object.keys(seen).length === 8 && seen.nothing > 180 && seen.nothing < 300, seen);
-  check('coins drop now and then on top of that', coins > 210 && coins < 330, coins);
+  check('every kind of loot drops after a fight, and sometimes nothing', Object.keys(seen).length === 9 && seen.nothing > 180 && seen.nothing < 300, seen);
+  check('two things at once are rare', pairs > 3 && pairs < 45, pairs);
+  s.room.reward = 'artifact';
+  let extra = 0;
+  for (let i = 0; i < 200; i++) if (clear().length) extra++;
+  s.room.reward = null;
+  check('next to an offer hardly anything else drops', extra < 30, extra);
   const wallet = (value) => { p = furnish([]); roll(value, () => s.dropLoot('coins', p.x, p.y, 0)); const { kind } = s.pickups[0].spot; step(0.05); return [kind, p.coins]; };
   const worth = [0.1, 0.7, 0.9, 0.99].map(wallet);
   check('the more valuable a coin, the rarer it is', worth.join() === 'silver,1,gold,5,coinPile,10,goldBar,20', worth);
