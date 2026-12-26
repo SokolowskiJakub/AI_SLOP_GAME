@@ -101,7 +101,7 @@ Najmocniejsze są połączenia, np. Fiolka żółci z Trupim dzbanem albo Cierni
   - [ ] **3 piętra z bossami**
     - arena bossa z własnym wyglądem i inną bramą
     - po bossie losowe nagrody do wyboru: ulepszenia wyraźnie mocniejsze niż z awansów oraz przemiany broni
-    - 16 przemian broni opisanych niżej
+    - 17 przemian opisanych niżej
     - nowi wrogowie, sklep, kolejne artefakty
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
 - [ ] **Etap 4, wydanie**
@@ -129,6 +129,7 @@ Losowe do wyboru, każda z zaletą i wadą. Liczby są wyjściowe, do sprawdzeni
 | Szklana kosa | każda | podwójne obrażenia | najwyżej 3 serca |
 | Łańcuch piorunów | każda | trafienia przeskakują na sąsiednich wrogów | broń nie odrzuca wrogów |
 | Tnący unik | każda | unik zadaje pełne obrażenia broni po drodze | przerwa między unikami dłuższa o 40% |
+| Krok przez pustkę | każda | unik to natychmiastowy teleport | krótszy dystans, 1/2 do 3/4 zwykłego uniku |
 | Ognisty ślad | każda | unik zostawia płonącą ścieżkę | ogień rani też bohatera |
 | Głodna magia | każda | co 20 trafień oddaje ładunek zaklęciom | broń zadaje o 15% mniej |
 | Szał | każda | każdy zabity przyspiesza ataki o 10% do końca komnaty | każda komnata zaczyna się o 20% wolniej |
