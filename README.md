@@ -12,7 +12,7 @@
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/AI_SLOP_GAME/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5a4a78?labelColor=1b1622" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-noncommercial-5a4a78?labelColor=1b1622" alt="License: noncommercial"></a>
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Polish-8a6a2f?labelColor=1b1622" alt="Languages: English and Polish">
 </p>
 
@@ -137,4 +137,11 @@ Built with [Phaser](https://phaser.io/) and [Vite](https://vite.dev/).
 
 ## License
 
-The code is under the [MIT License](LICENSE). The fonts Jersey 20 and Jacquard 24 are under the SIL Open Font License.
+Slop & Sorcery, with its code, drawings, sounds and texts, is free for noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **You may** download it, play it, change it and share it for free.
+- **You may not** sell it or earn money from it in any other way. Only the author may do that.
+
+If you have a commercial use in mind, open an [issue](../../issues/new/choose) and ask.
+
+The game includes work of others under their own licenses: Phaser (MIT), and the fonts Jersey 20 and Jacquard 24 (SIL Open Font License). Their full texts are inside the game file.

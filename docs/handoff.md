@@ -100,4 +100,5 @@ The browser tests use the built file, so build first. After that they are indepe
 - **A bot run once hung** (sword, dungeon seed 304). 74 later runs did not repeat it, and the cause is unknown. The bot now reports where it stands (`stuck`), so if a run is marked as hung, start there.
 - **Closing Chrome from the tests hangs**, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits. It is not a fault of the game.
 - **The tests in the cloud** (`.github/workflows/ci.yml`) run the unit tests and the build after every push. The browser tests run only on the computer of whoever makes the change.
-- **Licence:** the code is under MIT. The README does not say what applies to the drawings and sounds, and the owner has not decided it.
+- **License:** the owner wants people to download and play for free, and to be the only one who may earn from the game. Everything is under PolyForm Noncommercial 1.0.0. One earlier commit had the MIT License for a short time. New packages and assets have to allow commercial use, and their licenses go to `NOTICES` in `vite.config.ts` if they end up in the game file.
+- **Stores:** itch.io takes the game file as it is. Steam needs a desktop wrapper such as Electron, and a description of what AI made.

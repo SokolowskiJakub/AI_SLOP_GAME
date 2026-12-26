@@ -16,3 +16,5 @@ Look at the [plan](docs/game-design.md#plan) first, because the idea may already
 2. Keep code, file names and commits in English. Every text of the game needs an English and a Polish version.
 3. Before a pull request run `npm run build` and `npm test`, and the browser tests of the part you changed.
 4. For anything bigger than a fix, open an issue first, so that nobody works in vain.
+
+The game is free for noncommercial use, and only its author may earn money from it. By opening a pull request you confirm that the work is yours, and you let the author use it in the game under any terms, including selling the game.

@@ -4,7 +4,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
-- Added the MIT License
+- Added a license: the game is free for noncommercial use
+- The game file now includes the licenses of Phaser and the fonts
 - Fixed: the ball of web shown for a moment with a wrong picture just before it opened
 
 ## v0.1.0: Baby's First Slop (26 December 2026)
