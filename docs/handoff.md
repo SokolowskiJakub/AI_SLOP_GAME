@@ -100,4 +100,4 @@ The browser tests use the built file, so build first. After that they are indepe
 - **A bot run once hung** (sword, dungeon seed 304). 74 later runs did not repeat it, and the cause is unknown. The bot now reports where it stands (`stuck`), so if a run is marked as hung, start there.
 - **Closing Chrome from the tests hangs**, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits. It is not a fault of the game.
 - **The tests in the cloud** (`.github/workflows/ci.yml`) run the unit tests and the build after every push. The browser tests run only on the computer of whoever makes the change.
-- **There is no licence yet.** The owner has to choose one before the repository goes public.
+- **Licence:** the code is under MIT. The README does not say what applies to the drawings and sounds, and the owner has not decided it.

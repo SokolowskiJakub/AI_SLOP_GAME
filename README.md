@@ -12,6 +12,7 @@
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/AI_SLOP_GAME/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5a4a78?labelColor=1b1622" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/languages-English%20%7C%20Polish-8a6a2f?labelColor=1b1622" alt="Languages: English and Polish">
 </p>
 
@@ -132,4 +133,8 @@ npm test         # fast tests of the dungeon logic
 
 The game was made mostly by AI. [Claude](https://claude.com/) wrote the code, the texts, the music and the rooms, and [Gemini](https://gemini.google.com/) made the drawings and sounds. A human came up with the idea, made the choices and played it.
 
-Built with [Phaser](https://phaser.io/) and [Vite](https://vite.dev/). The fonts Jersey 20 and Jacquard 24 are under the SIL Open Font License.
+Built with [Phaser](https://phaser.io/) and [Vite](https://vite.dev/).
+
+## License
+
+The code is under the [MIT License](LICENSE). The fonts Jersey 20 and Jacquard 24 are under the SIL Open Font License.
