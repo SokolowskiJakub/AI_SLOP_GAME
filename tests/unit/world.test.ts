@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
+import { ENEMIES } from '../../src/data/balance';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
 import { PROPS } from '../../src/data/props';
@@ -36,11 +36,19 @@ const tileOf = (x: number, y: number): number => Math.floor(y / TILE) * COLS + M
 
 describe('dungeon generator', () => {
   it('builds a valid, fully connected dungeon for 1000 seeds', () => {
+    const sizes = FLOORS.map(() => new Set<number>());
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
-      expect(rooms).toHaveLength(ROOM_COUNT);
+      const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
+      expect(rooms).toHaveLength(fights + 2);
+      expect(fights >= fewest && fights <= most).toBe(true);
+      sizes[floor].add(fights);
+      // The map window has room for seven columns and five rows
+      const span = (all: number[]) => Math.max(...all) - Math.min(...all) + 1;
+      expect(span(rooms.map((r) => r.gx))).toBeLessThanOrEqual(7);
+      expect(span(rooms.map((r) => r.gy))).toBeLessThanOrEqual(5);
       expect(rooms.filter((r) => r.kind === 'final')).toHaveLength(1);
-      expect(new Set(rooms.map((r) => `${r.gx},${r.gy}`)).size).toBe(ROOM_COUNT);
+      expect(new Set(rooms.map((r) => `${r.gx},${r.gy}`)).size).toBe(rooms.length);
       const seen = new Set([0]);
       const queue = [0];
       while (queue.length) {
@@ -54,7 +62,7 @@ describe('dungeon generator', () => {
           if (!seen.has(to)) { seen.add(to); queue.push(to); }
         }
       }
-      expect(seen.size).toBe(ROOM_COUNT);
+      expect(seen.size).toBe(rooms.length);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
       // The boss gate is on both sides of one passage and nowhere else
@@ -71,6 +79,8 @@ describe('dungeon generator', () => {
       expect(rooms[0].pickups).toEqual([]);
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
+    // Every size from the range comes up
+    FLOORS.forEach(({ rooms: [fewest, most] }, floor) => expect(sizes[floor].size).toBe(most - fewest + 1));
   });
 
   it('furnishings do not block the way, the doors or each other, and only stashes are sealed', () => {
@@ -106,11 +116,23 @@ describe('dungeon generator', () => {
     expect([...kinds].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
+  it('the lower floors have rooms and things found only there', () => {
+    const things = FLOORS.map(() => new Set<string>()), own = FLOORS.map(() => 0);
+    for (let seed = 1; seed <= 150; seed++) FLOORS.forEach((def, floor) => {
+      const { rooms } = generateDungeon(seed, floor);
+      for (const p of rooms.flatMap((r) => r.props)) things[floor].add(p.kind);
+      own[floor] += rooms.filter((r) => r.theme === def.own).length;
+    });
+    for (const kind of ['cocoon', 'hive', 'web']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
+    for (const kind of ['crystal', 'wreck', 'weeds']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, false, true]);
+    expect(own[1] / 150).toBeGreaterThan(3);
+    expect(own[2] / 150).toBeGreaterThan(3);
+  });
+
   it('rooms do not repeat within a run', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const plans: string[] = [];
       FLOORS.forEach((_, floor) => plans.push(...generateDungeon(seed + floor, floor, plans).rooms.filter((r) => r.kind === 'fight').map((r) => r.plan)));
-      expect(plans).toHaveLength(FLOORS.length * (ROOM_COUNT - 2));
       expect(new Set(plans).size).toBe(plans.length);
     }
   });
@@ -127,7 +149,7 @@ describe('dungeon generator', () => {
 });
 
 describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-made rooms, floor %i', (_floor, plans) => {
-  const SOLID = '#PBSRFKTHAoC~';
+  const SOLID = '#PBSRFKTHAMYoC~';
   /** The worst case: everything that can stand is standing, with a chest on every possible spot. */
   const build = (map: string[]) => {
     const grid = new Grid();
@@ -136,10 +158,10 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
   };
   const at = (map: string[], i: number) => map[Math.floor(i / COLS) - FLOOR.r0][(i % COLS) - FLOOR.c0];
 
-  it('has 30 different plans, 5 per theme', () => {
-    expect(plans).toHaveLength(30);
-    expect(new Set(plans.map((p) => p.name)).size).toBe(30);
-    for (const theme of new Set(plans.map((p) => p.theme))) expect(plans.filter((p) => p.theme === theme)).toHaveLength(5);
+  it('has at least 30 different plans, 5 or more per theme', () => {
+    expect(plans.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(plans.map((p) => p.name)).size).toBe(plans.length);
+    for (const theme of new Set(plans.map((p) => p.theme))) expect(plans.filter((p) => p.theme === theme).length).toBeGreaterThanOrEqual(5);
     const full = plans.map((p) => expand(p.map).join(''));
     full.forEach((a, i) => full.slice(i + 1).forEach((b, k) => {
       const differs = [...a].filter((ch, n) => ch !== b[n]).length;
@@ -152,8 +174,8 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
     expect(map).toHaveLength(PLAN_H);
     for (const row of map) {
       expect(row).toHaveLength(PLAN_W);
-      expect(row).toMatch(/^[.,oCX#PBSRFK^THA~]*$/);
-      for (const wide of row.match(/T+|H+|A+/g) ?? []) expect(wide.length % 2).toBe(0);
+      expect(row).toMatch(/^[.,oCX#PBSRFK^THAMY~]*$/);
+      for (const wide of row.match(/T+|H+|A+|M+/g) ?? []) expect(wide.length % 2).toBe(0);
     }
     expect(map.join('')).toContain('C');
     for (const m of [map, flipX(map), flipY(map), flipX(flipY(map))]) {

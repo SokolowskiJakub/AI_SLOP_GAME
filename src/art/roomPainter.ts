@@ -2,6 +2,7 @@ import { Rng } from '../core/rng';
 import type { BossId } from '../data/bosses';
 import { FLOORS, type FloorLook } from '../data/floors';
 import { isBossDoor, type Decal, type Room } from '../world/dungeon';
+import { paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
@@ -202,6 +203,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
 
   for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
     for (let c = FLOOR.c0; c <= FLOOR.c1; c++) slab(ctx, rng, c * TILE, r * TILE);
+  paintGround(ctx, room, floorNo);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
   bricks(ctx, rng, x0, y0 - 18, x1 - x0);
@@ -233,6 +235,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     ctx.beginPath(); ctx.ellipse(240, 132, 46, 26, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();
   }
+  paintWallDamage(ctx, room, floorNo);
   for (const d of room.decals) paintDecal(ctx, d);
   paintPits(ctx, room);
 }

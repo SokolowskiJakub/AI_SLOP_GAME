@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from '../view';
 
-type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone';
+export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone';
 
 const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
   blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },

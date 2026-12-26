@@ -69,7 +69,9 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
 
-**New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). What happens when it is hit or stepped on is in `src/game/Props.ts`.
+**Floors:** `src/data/floors.ts` holds the range of fight rooms, the theme found only there (`own`), the chance that ruins stand in place of a pillar (`decay`, `ruins`), small things scattered around (`litter`), and the colours of walls and fog. Moss, water and damaged walls are painted by `src/art/decay.ts`, which also makes the weathered versions of common furnishings; rings on the water and spores are in `src/game/Ambience.ts`.
+
+**New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). A theme can also give its own meaning to `MM` (a landmark two tiles wide) and `Y` (a growth) in room plans. What happens when it is hit or stepped on is in `src/game/Props.ts`.
 
 **Loot:** chances, weights and coin values are in `src/data/loot.ts`. Drawings of pairs and coins come from `tools/draw_stand_ins.py` until there is a sheet.
 

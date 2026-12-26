@@ -9,6 +9,8 @@ import type { ThemeId } from '../data/props';
  *   F  brazier        TT sarcophagus              ,  small floor decoration
  *   HH shelf          AA altar                    C  possible chest spot
  *   X  loot sealed behind rocks, reachable only after an explosion
+ *   MM landmark of the floor: a hive or a piece of a bell
+ *   Y  growth of the floor: a giant mushroom or a crystal
  *   ~  pit: nobody walks over it, but shots fly across
  *
  * Shortcuts: 14-character rows are mirrored to the right and 6 rows are mirrored downwards.
@@ -355,8 +357,126 @@ const FLOOR_1: RoomPlan[] = [
   ] },
 ];
 
-/** Rooms for each floor; every floor will have its own 30. */
-export const FLOOR_PLANS: RoomPlan[][] = [FLOOR_1];
+/** Only in the Nests. */
+const FLOOR_2: RoomPlan[] = [
+  { name: 'hatchery', theme: 'nest', map: [
+    'C....oo...MM..',
+    '.oo...........',
+    '......,...Y...',
+    '..MM..........',
+    '......o.......',
+    '..............',
+  ] },
+  { name: 'hive heart', theme: 'nest', map: [
+    'Y......C......',
+    '..oo..........',
+    '....~~........',
+    '...~~~~...MM..',
+    '...~~~........',
+    '......,.......',
+  ] },
+  { name: 'spawning pits', theme: 'nest', map: [
+    '..C......o........o.......Y.',
+    '.....~~~.............~~~....',
+    '..MM.~~~.....,.......~~~.MM.',
+    '.....~~~.............~~~....',
+    '............................',
+    '...........o....o...........',
+    '............................',
+    '......,.........,...........',
+    '.....~~~......MM.....~~~....',
+    '.....~~~.............~~~.MM.',
+    '.....~~~..o..........~~~....',
+    '.Y........o...........o...C.',
+  ] },
+  { name: 'web tunnels', theme: 'nest', map: [
+    '....#.....C...',
+    '.oo.#...,.....',
+    '....##.....Y..',
+    '.,............',
+    '.....MM.......',
+    '..............',
+  ] },
+  { name: 'nursery', theme: 'nest', map: [
+    'o.o.o......C..',
+    '..............',
+    '..MM...MM.....',
+    '..............',
+    '....Y....,....',
+    '..............',
+  ] },
+  { name: 'overgrown graves', theme: 'nest', map: [
+    '..TT....C.....',
+    '.......Y......',
+    '..TT......o...',
+    '......,...o...',
+    'Y.............',
+    '..............',
+  ] },
+];
+
+/** Only Under the Bell. */
+const FLOOR_3: RoomPlan[] = [
+  { name: 'sunken bell', theme: 'flood', map: [
+    'C........R....',
+    '..P.......B...',
+    '......#.......',
+    '....,....MM...',
+    '..o...........',
+    '..............',
+  ] },
+  { name: 'crystal cave', theme: 'flood', map: [
+    'Y.....C..Y....',
+    '...YY.........',
+    '..........##..',
+    '..,......#....',
+    '......Y.......',
+    '..............',
+  ] },
+  { name: 'collapsed bridge', theme: 'flood', map: [
+    '......C..............o.....Y',
+    '...o........................',
+    '............................',
+    '~~~~~~~~~~........~~~~~~~~~~',
+    '~~~~~~~~~~........~~~~~~~~~~',
+    '............................',
+    '............................',
+    '......,.....................',
+    '~~~~~....~~~~~~~~~~....~~~~~',
+    '~~~~~....~~~~~~~~~~....~~~~~',
+    '..........................Y.',
+    '.o...R..................C...',
+  ] },
+  { name: 'drowned pillars', theme: 'flood', map: [
+    '.....C........',
+    '..B...B...B...',
+    '........o.....',
+    '..B...Y...B...',
+    '..............',
+    '..............',
+  ] },
+  { name: 'wreckage', theme: 'flood', map: [
+    '..MM......C...',
+    '......R.......',
+    '...#.......o..',
+    '...##....Y....',
+    '.......,......',
+    '..............',
+  ] },
+  { name: 'flooded archive', theme: 'flood', map: [
+    'HH....HH......',
+    '.......C......',
+    '..HH......Y...',
+    '......,.......',
+    '....o.........',
+    '..............',
+  ] },
+];
+
+/** Rooms for each floor: the common ones and its own. */
+export const FLOOR_PLANS: RoomPlan[][] = [FLOOR_1, [...FLOOR_1, ...FLOOR_2], [...FLOOR_1, ...FLOOR_3]];
+/** How many of the plans at the end of each list belong to that floor only. */
+export const OWN_PLANS = [0, FLOOR_2.length, FLOOR_3.length];
 
 /** Expands plan shortcuts to the full 12 rows of 28 characters. */
 export function expand(map: string[]): string[] {

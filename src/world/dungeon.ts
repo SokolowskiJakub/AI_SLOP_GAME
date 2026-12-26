@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import { ENEMIES, ROOM_COUNT, waveBudget, type EnemyKind } from '../data/balance';
+import { ENEMIES, waveBudget, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { FLOORS } from '../data/floors';
@@ -7,7 +7,7 @@ import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
 import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
-import { expand, FLOOR_PLANS, flipX, flipY, type RoomPlan } from './rooms';
+import { expand, FLOOR_PLANS, flipX, flipY, OWN_PLANS, type RoomPlan } from './rooms';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
@@ -85,28 +85,36 @@ const SYMBOLS: Record<string, PropKind> = {
 /** Chance that one of the rocks in the room hides crystals. */
 const ORE_CHANCE = 0.4;
 
+/** Chance that a breakable thing comes from the floor's own theme. */
+const OWN_CHANCE = 0.45;
+/** Small things scattered around a room of a ruined floor. */
+const LITTER: [number, number] = [5, 9];
+
 /** Furnishes a room from a plan, sometimes mirrored, with small random differences. Depends only on the seed. */
-export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null): Pick<Room, 'props' | 'pickups' | 'pits'> {
+export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null, floor = 0): Pick<Room, 'props' | 'pickups' | 'pits'> {
   let map = expand(plan.map);
   if (rng.chance(0.5)) map = flipX(map);
   // Shelves and altars face the player, so rooms with them are never turned upside down.
   if (!/[HA]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
-  const theme = THEMES[plan.theme], props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
+  const theme = THEMES[plan.theme], { own, decay, ruins, litter } = FLOORS[floor], free: [number, number][] = [];
+  const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = SYMBOLS[row[x]];
+      const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = row[x] === 'M' ? theme.landmark : row[x] === 'Y' ? theme.growth : SYMBOLS[row[x]];
       if (kind) {
-        props.push({ kind, c, r });
+        props.push({ kind: kind === 'pillar' && rng.chance(decay) ? rng.pick(ruins) : kind, c, r });
         x += PROPS[kind].w - 1;
-      } else if (row[x] === 'o') { if (rng.chance(0.85)) props.push({ kind: rng.pick(theme.breakable), c, r }); }
+      } else if (row[x] === 'o') { if (rng.chance(0.85)) props.push({ kind: rng.pick((own && rng.chance(OWN_CHANCE) ? THEMES[own] : theme).breakable), c, r }); }
       else if (row[x] === ',') { if (rng.chance(0.7)) props.push({ kind: rng.pick(theme.floor), c, r }); }
+      else if (row[x] === '.') free.push([c, r]);
       else if (row[x] === '~') pits.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
       else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_LOOT), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
   });
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
+  if (litter.length) for (const [c, r] of rng.shuffle(free).slice(0, rng.int(...LITTER))) props.push({ kind: rng.pick(litter), c, r });
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
   return { props, pickups, pits };
@@ -126,16 +134,17 @@ const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
   sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
 };
 
-/** Plans for a floor: no repeats within a run and at most two of the same theme. */
+/** How many rooms of a floor may come from its own plans. */
+const OWN_ROOMS = 4;
+
+/** Plans for a floor: no repeats within a run, some rooms found only there and, while possible, at most two of the same theme. */
 function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly string[]): RoomPlan[] {
-  const used = new Map<ThemeId, number>(), out: RoomPlan[] = [];
-  for (const plan of rng.shuffle([...FLOOR_PLANS[Math.min(floor, FLOOR_PLANS.length - 1)]])) {
-    const n = used.get(plan.theme) ?? 0;
-    if (out.length === count || n >= 2 || avoid.includes(plan.name)) continue;
-    used.set(plan.theme, n + 1);
-    out.push(plan);
-  }
-  return out;
+  const all = FLOOR_PLANS[floor], common = all.length - OWN_PLANS[floor];
+  const out = rng.shuffle(all.slice(common)).slice(0, Math.min(OWN_ROOMS, Math.ceil(count / 2)));
+  const pool = rng.shuffle(all.slice(0, common)).filter((p) => !avoid.includes(p.name));
+  for (let most = 2; out.length < count && most <= pool.length; most++)
+    for (const plan of pool) if (out.length < count && !out.includes(plan) && out.filter((p) => p.theme === plan.theme).length < most) out.push(plan);
+  return rng.shuffle(out);
 }
 
 function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
@@ -152,7 +161,10 @@ function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
   return [all.slice(0, half), all.slice(half)];
 }
 
-function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly string[]): Dungeon | null {
+/** The map window fits this many rooms across and down. */
+const MAP_W = 7, MAP_H = 5;
+
+function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid: readonly string[]): Dungeon | null {
   const def = FLOORS[floor];
   const rooms: Room[] = [];
   const at = (gx: number, gy: number) => rooms.find((r) => r.gx === gx && r.gy === gy);
@@ -165,12 +177,13 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
     return room;
   };
   add(0, 0, 0);
-  for (let tries = 0; rooms.length < ROOM_COUNT; tries++) {
-    if (tries > 300) return null;
+  for (let tries = 0; rooms.length < count; tries++) {
+    if (tries > 400) return null;
     const from = rng.pick(rooms);
     const dir = rng.pick(['n', 'e', 's', 'w'] as const);
     const gx = from.gx + DIRS[dir].dx, gy = from.gy + DIRS[dir].dy;
-    if (Math.abs(gx) > 3 || Math.abs(gy) > 2 || at(gx, gy)) continue;
+    const span = (all: number[]) => Math.max(...all) - Math.min(...all) + 1;
+    if (at(gx, gy) || span([gx, ...rooms.map((r) => r.gx)]) > MAP_W || span([gy, ...rooms.map((r) => r.gy)]) > MAP_H) continue;
     // At most one neighbour: the dungeon is a tree and the map stays readable.
     const neighbours = Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length;
     if (neighbours > 1) continue;
@@ -206,14 +219,14 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
-  const plans = pickPlans(rng, floor, rooms.length, avoid);
+  const plans = pickPlans(rng, floor, fights.length, avoid);
   for (const room of rooms) {
     if (room.kind !== 'fight') continue;
     const plan = plans.pop()!;
     room.theme = plan.theme;
     room.plan = plan.name;
     room.mood = rng.pick(def.moods);
-    Object.assign(room, furnish(rng, plan, chests.get(room) ?? null));
+    Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, floor));
     room.waves = makeWaves(rng, room.depth, floor);
   }
   return { seed, floor, rooms };
@@ -221,9 +234,9 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
 
 /** avoid: names of plans already used on higher floors. */
 export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = []): Dungeon {
-  const rng = new Rng(seed);
+  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 2;
   for (;;) {
-    const d = tryGenerate(rng, seed, floor, avoid);
+    const d = tryGenerate(rng, seed, floor, count, avoid);
     if (d) return d;
   }
 }

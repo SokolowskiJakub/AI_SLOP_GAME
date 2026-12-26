@@ -7,7 +7,11 @@ export type PropKind =
   | 'barrel' | 'crate' | 'jar' | 'keg'
   | 'rock' | 'ore'
   | 'bones' | 'candles' | 'rubble' | 'spikes'
-  | 'chest' | 'strongbox';
+  | 'chest' | 'strongbox'
+  // The Nests
+  | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms'
+  // Under the Bell
+  | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned';
 
 export interface PropDef {
   /** Width in tiles. */
@@ -20,8 +24,12 @@ export interface PropDef {
   mined?: boolean;
   /** Throws a shadow in the light of the hero's lamp. */
   tall?: boolean;
+  /** Stands up although it does not block the way: the hero can walk behind it. */
+  upright?: boolean;
   /** Glows in the dark. */
   light?: 'torch' | 'small';
+  /** Colour of the glow, that of fire if not given. */
+  glow?: number;
 }
 
 export const PROPS: Record<PropKind, PropDef> = {
@@ -44,6 +52,20 @@ export const PROPS: Record<PropKind, PropDef> = {
   spikes: { w: 1, solid: false },
   chest: { w: 1, solid: true },
   strongbox: { w: 1, solid: true },
+  hive: { w: 2, solid: true, tall: true },
+  stalk: { w: 1, solid: true, light: 'small', glow: 0x86d84a },
+  cocoon: { w: 1, solid: true, breaks: true },
+  eggs: { w: 1, solid: true, breaks: true },
+  web: { w: 1, solid: false },
+  roots: { w: 1, solid: true },
+  mushrooms: { w: 1, solid: false, upright: true, light: 'small', glow: 0x86d84a },
+  wreck: { w: 2, solid: true, tall: true },
+  crystal: { w: 1, solid: true, light: 'small', glow: 0x7c78ff },
+  weeds: { w: 1, solid: false, upright: true },
+  debris: { w: 1, solid: false },
+  chains: { w: 1, solid: false },
+  shards: { w: 1, solid: false, upright: true, light: 'small', glow: 0x7c78ff },
+  drowned: { w: 1, solid: false },
 };
 
 /** Powder keg: hisses when hit, then explodes and hurts everyone, the hero included. Crushes rocks. */
@@ -54,16 +76,18 @@ export const START_BOMBS = 1;
 /** Spikes: someone steps on the plate and they pop up a moment later. */
 export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage: 1 };
 
-/** Room theme: what stands on "o" and "," tiles in the plans from world/rooms.ts. */
-export interface Theme { breakable: PropKind[]; floor: PropKind[] }
+/** Room theme: what stands on "o", ",", "MM" and "Y" tiles in the plans from world/rooms.ts. */
+export interface Theme { breakable: PropKind[]; floor: PropKind[]; landmark?: PropKind; growth?: PropKind }
 
-export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin', Theme> = {
+export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin' | 'nest' | 'flood', Theme> = {
   hall: { breakable: ['barrel', 'jar'], floor: ['bones'] },
   store: { breakable: ['barrel', 'crate', 'crate'], floor: ['candles'] },
   library: { breakable: ['jar', 'crate'], floor: ['candles'] },
   crypt: { breakable: ['jar'], floor: ['bones', 'bones', 'candles'] },
   shrine: { breakable: ['jar'], floor: ['candles'] },
   ruin: { breakable: ['jar', 'barrel'], floor: ['bones'] },
+  nest: { breakable: ['cocoon', 'eggs', 'eggs'], floor: ['web', 'mushrooms'], landmark: 'hive', growth: 'stalk' },
+  flood: { breakable: ['barrel', 'crate', 'jar'], floor: ['weeds', 'debris'], landmark: 'wreck', growth: 'crystal' },
 };
 export type ThemeId = keyof typeof THEMES;
 

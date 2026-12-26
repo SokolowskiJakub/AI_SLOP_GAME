@@ -17,7 +17,17 @@
 
 ## A run
 
-Three floors, each with seven fight rooms and a boss. Doors close for the time of a fight, and sometimes something drops after it (see "Loot after a fight"). Killing a boss opens the stairs; F takes you down and heals two hearts.
+Three floors, each with a boss at the end. The deeper, the longer: the number of fight rooms is drawn anew in every run.
+
+| Floor | Fight rooms | State |
+|---|---|---|
+| I. The Crypts | 5 to 8 | old but whole |
+| II. The Nests | 7 to 10 | rotten: moss, dried slime, vines and webs, half of the pillars broken or overgrown |
+| III. Under the Bell | 8 to 13 | flooded: pools of water, algae, holes in the walls, most pillars broken |
+
+The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them.
+
+Doors close for the time of a fight, and sometimes something drops after it (see "Loot after a fight"). Killing a boss opens the stairs; F takes you down and heals two hearts.
 
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
@@ -51,7 +61,7 @@ After a boss you choose one of three **boons**: much stronger versions of regula
 
 ## Rooms
 
-There are 30 ready-made rooms, five per theme. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
+There are 42 ready-made rooms: 30 in six themes for every floor, and six more for each of the lower two. A lower floor has up to four rooms of its own, and its things also turn up in the other rooms. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
 
 | Theme | What is inside |
 |---|---|
@@ -61,6 +71,8 @@ There are 30 ready-made rooms, five per theme. None repeats within a run, and th
 | Crypt | sarcophagi, statues, bones |
 | Chapel | altars, statues, braziers, paths of spikes |
 | Ruins | broken pillars, rubble, spikes |
+| Nest (floor 2) | hives, giant glowing mushrooms, cocoons and eggs that break from one hit |
+| Flood (floor 3) | pieces of broken bells, glowing crystals, reeds, chains |
 
 | Light | How it changes the fight |
 |---|---|
@@ -68,7 +80,7 @@ There are 30 ready-made rooms, five per theme. None repeats within a run, and th
 | Dark | torches are out and the hero sees less far |
 | Foggy | every other torch burns, and thick fog hides even what is close |
 
-- **Breakable:** barrels, crates and jars break from one hit. Sometimes they hold souls, half a heart, half an armor, a bomb or a key.
+- **Breakable:** barrels, crates, jars, cocoons and eggs break from one hit. Sometimes they hold souls, half a heart, half an armor, a bomb or a key.
 - **Powder keg:** hisses after a hit, then explodes. It hurts everyone, the hero included, and sets off its neighbours.
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
 - **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast.
@@ -190,6 +202,11 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon
   - [x] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
   - [ ] 17 weapon transformations after bosses (table below)
+  - [x] more rooms per floor, a random number that grows with depth
+  - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
+  - [ ] weaker circling orbs: less damage and a longer way back after being sent, because now they can be spammed
+  - [ ] more enemies for floors 2 and 3, a few melee and a few ranged
+  - [ ] bile of the spitter with animations of firing and flight
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in
   - [ ] **shop:** hearts, armor, keys and items for coins

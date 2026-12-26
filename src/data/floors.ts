@@ -1,6 +1,6 @@
 import type { EnemyKind } from './balance';
 import type { BossId } from './bosses';
-import type { Mood } from './props';
+import type { Mood, PropKind, ThemeId } from './props';
 
 /** Colours of a dungeon floor; the floor and wall textures are in assets/gfx/dungeon. */
 export interface FloorLook {
@@ -8,11 +8,15 @@ export interface FloorLook {
   rim: string;
   /** Colour of the ring in the boss arena: light, normal, dark. */
   accent: [string, string, string];
+  /** Colour of the fog. */
+  fog: string;
 }
 
 export interface FloorDef {
   boss: BossId;
   look: FloorLook;
+  /** Fewest and most rooms with a fight; the entrance and the boss come on top of that. */
+  rooms: [number, number];
   /** Number of artifact and spell rooms; an iron chest comes on top of that. */
   artifacts: number;
   spells: number;
@@ -23,25 +27,32 @@ export interface FloorDef {
   moods: Mood[];
   /** Extra enemy budget in every room. */
   budget: number;
+  /** Theme of the rooms found only here; its things also turn up in other rooms of the floor. */
+  own?: ThemeId;
+  /** How ruined the floor is: the chance that something from ruins stands in place of a pillar. */
+  decay: number;
+  ruins: PropKind[];
+  /** Small things lying around in every room, on top of what the room plan has. */
+  litter: PropKind[];
   /** Helpers called by the boss. */
   helpers: EnemyKind[];
 }
 
 export const FLOORS: FloorDef[] = [
   {
-    boss: 'ringer', artifacts: 1, spells: 1, budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
+    boss: 'ringer', artifacts: 1, spells: 1, rooms: [5, 8], decay: 0, ruins: ['broken'], litter: [], budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
     early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: ['skeleton', 'skeleton'],
-    look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'] },
+    look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'], fog: '#28324a' },
   },
   {
-    boss: 'matron', artifacts: 1, spells: 1, budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
+    boss: 'matron', artifacts: 1, spells: 1, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones'], budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
     early: ['skeleton', 'cultist', 'ghoul'], late: ['skeleton', 'cultist', 'ghoul', 'ghoul', 'spitter', 'spitter'], helpers: ['ghoul', 'skeleton'],
-    look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'] },
+    look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'], fog: '#2c3d28' },
   },
   {
-    boss: 'sleeper', artifacts: 1, spells: 1, budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
+    boss: 'sleeper', artifacts: 1, spells: 1, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'weeds', 'debris', 'debris', 'chains', 'shards', 'drowned'], budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
     early: ['skeleton', 'cultist', 'ghoul', 'knight'], late: ['skeleton', 'cultist', 'cultist', 'ghoul', 'spitter', 'knight', 'knight'], helpers: ['cultist', 'cultist'],
-    look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'] },
+    look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
   },
 ];
 

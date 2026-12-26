@@ -23,23 +23,27 @@ export class Lighting {
   /** Holes in the veil, one for each light. */
   private holes = {} as Record<LightSize, HTMLCanvasElement>;
   private clear = CLEAR.normal;
-  private fog: HTMLCanvasElement;
+  private fog!: HTMLCanvasElement;
   private veil = canvas(ROOM_W, ROOM_H);
   private beam = canvas(ROOM_W, ROOM_H);
   readonly image: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene) {
     this.tex = scene.textures.exists('darkness')
       ? (scene.textures.get('darkness') as Phaser.Textures.CanvasTexture)
       : scene.textures.createCanvas('darkness', ROOM_W, ROOM_H)!;
     for (const k of Object.keys(RADII) as LightSize[]) this.resize(k, RADII[k]);
-    this.fog = tinted(scene.textures.get('fog').getSourceImage() as HTMLCanvasElement, '#28324a');
     this.image = scene.add.image(0, 0, 'darkness').setOrigin(0).setDepth(9000);
   }
 
   private resize(size: LightSize, radius: number): void {
     this.lights[size] = lightCanvas(Math.round(radius));
     this.holes[size] = lightCanvas(Math.round(radius * this.clear));
+  }
+
+  /** Fog has another colour on every floor. */
+  setFog(color: string): void {
+    this.fog = tinted(this.scene.textures.get('fog').getSourceImage() as HTMLCanvasElement, color);
   }
 
   /** Changes the radius in which the hero can see the room. */

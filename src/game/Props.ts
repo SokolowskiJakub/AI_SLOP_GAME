@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
-import { scaleOf } from '../art/images';
+import { weathered } from '../art/decay';
+import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
 import { BREAK_LOOT, type Loot } from '../data/loot';
-import { KEG, PROPS, SPIKES } from '../data/props';
+import { KEG, PROPS, SPIKES, type PropKind } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
 import { COLS, TILE } from '../world/grid';
+import type { Burst } from './Fx';
 import type { Blocker, Lighting } from './Lighting';
 
 interface Prop {
@@ -22,6 +24,9 @@ interface Prop {
   cycle: number;
 }
 
+const FIRE = 0xd0702f;
+/** What flies out of broken things other than wood. */
+const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor' };
 /** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
@@ -43,11 +48,11 @@ export class Props {
       if (spot.gone) continue;
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
-      const flat = !def.solid;
-      const key = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
-      const image = this.g.add.image(x, y, key).setOrigin(0.5, 1).setScale(scaleOf(key)).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
+      const flat = !def.solid && !def.upright;
+      const name = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
+      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1)).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
-      if (def.light) p.glow = this.g.add.image(x, y - 10, 'glow').setTint(0xd0702f).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
+      if (def.light) p.glow = this.g.add.image(x, y - 10, 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
@@ -98,7 +103,7 @@ export class Props {
     if (p.spot.kind === 'keg') { p.fuse ??= KEG.fuse; return; }
     this.remove(p);
     sfx.smash();
-    this.g.fx.burst(p.spot.kind === 'jar' ? 'clay' : 'wood', p.x, p.y - 2, 16);
+    this.g.fx.burst(SPLINTERS[p.spot.kind] ?? 'wood', p.x, p.y - 2, 16);
     let roll = Math.random();
     for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loot, p.x, p.y + 4, 1);
   }

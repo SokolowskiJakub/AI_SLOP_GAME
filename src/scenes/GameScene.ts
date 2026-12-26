@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
+import { torchSpots } from '../art/decay';
 import { paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
@@ -19,6 +20,7 @@ import type { Foe } from '../game/Foe';
 import { Fx } from '../game/Fx';
 import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
+import { Ambience } from '../game/Ambience';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { FONT, HUD_H, ZOOM } from '../view';
@@ -103,6 +105,7 @@ export class GameScene extends Phaser.Scene {
   /** The power of the defeated boss waits to be chosen. */
   private boonReady = false;
   private lighting!: Lighting;
+  private ambience!: Ambience;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
   private fog: Phaser.GameObjects.TileSprite[] = [];
@@ -184,6 +187,7 @@ export class GameScene extends Phaser.Scene {
       this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));
     this.lampGlow = this.add.image(0, 0, 'glow').setTint(0xe08a45).setBlendMode(Phaser.BlendModes.ADD).setDepth(8995);
     this.lighting = new Lighting(this);
+    this.ambience = new Ambience(this);
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
     this.props = new Props(this);
@@ -207,6 +211,7 @@ export class GameScene extends Phaser.Scene {
   // --- Floors --------------------------------------------------------------
 
   private startFloor(): void {
+    this.lighting.setFog(FLOORS[this.floor].look.fog);
     this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans);
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.enterRoom(this.dungeon.rooms[0], null);
@@ -292,7 +297,7 @@ export class GameScene extends Phaser.Scene {
     this.props.build(room.props);
     // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
-    (room.kind === 'final' ? [104, 184, 296, 376] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392]).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
+    torchSpots(room).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
     this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.1, 0.07][i] * mood.fog)));
     for (const p of room.pickups) this.showPickup(p);
 
@@ -852,6 +857,7 @@ export class GameScene extends Phaser.Scene {
     this.updateBombs(dt);
     this.hazards.update(dt);
     this.props.update(dt);
+    this.ambience.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
     this.updatePickups();

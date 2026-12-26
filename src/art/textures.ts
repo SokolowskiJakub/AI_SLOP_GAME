@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Rng } from '../core/rng';
 import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
+import { addWeathered } from './decay';
 import { addImages } from './images';
 import { ALERT, MAP_GLYPHS } from './sprites';
 
@@ -118,6 +119,14 @@ function props(scene: Phaser.Scene): void {
         if (d <= 1) { ctx.fillStyle = `rgba(3,2,6,${d > 0.72 ? 0.4 : 0.75})`; ctx.fillRect(x, y, 1, 1); }
       }
   });
+  // A ring on the water
+  make(scene, 'ripple', 26, 14, (ctx) => {
+    for (let y = 0; y < 14; y++)
+      for (let x = 0; x < 26; x++) {
+        const d = Math.hypot((x - 12.5) / 13, (y - 6.5) / 7);
+        if (d < 1 && d > 0.84) { ctx.fillStyle = d > 0.92 ? '#8fc0d8' : '#5a90ae'; ctx.fillRect(x, y, 1, 1); }
+      }
+  });
   make(scene, 'px', 2, 2, (ctx) => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 2, 2); });
   make(scene, 'star', 5, 5, (ctx) => {
     ctx.fillStyle = '#ffe9a3'; ctx.fillRect(2, 0, 1, 5); ctx.fillRect(0, 2, 5, 1);
@@ -164,6 +173,7 @@ function fog(scene: Phaser.Scene): void {
 
 export function createTextures(scene: Phaser.Scene): void {
   addImages(scene);
+  addWeathered(scene);
   item(scene, 'alert', ALERT);
   for (const [key, rows] of Object.entries(MAP_GLYPHS)) item(scene, `map-${key}`, rows);
   slash(scene, 'slash', 1.15);

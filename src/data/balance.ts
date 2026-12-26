@@ -63,7 +63,5 @@ export const SPAWN_WARNING = 0.85;
 /** How much enemy health grows with every room further from the start. Balances upgrades, artifacts and spells. */
 export const HP_PER_DEPTH = 0.12;
 
-export const ROOM_COUNT = 9;
-
 /** Enemy budget of a regular room, depending on the distance from the start. */
 export const waveBudget = (depth: number): number => 8 + depth * 2;
