@@ -148,7 +148,12 @@ export class HudScene extends Phaser.Scene {
       [s.icon, s.key, s.name].forEach((o) => o.setVisible(owned));
       s.icon.setAlpha(active ? 1 : 0.4);
       s.name.setAlpha(active ? 1 : 0.4);
-      if (active) this.gfx.fillStyle(0xe8a93c, 1).fillRect(s.name.x, 96, s.name.width, 4);
+      if (active) {
+        // Pod łukiem pasek wypełnia się, gdy bohater zakłada kolejną strzałę
+        const ready = SLOTS[i] === 'bow' ? Phaser.Math.Clamp(p.bowReady, 0, 1) : 1;
+        this.gfx.fillStyle(0x2a2234, 1).fillRect(s.name.x, 96, s.name.width, 4);
+        this.gfx.fillStyle(ready >= 1 ? 0xe8a93c : 0x7b4f36, 1).fillRect(s.name.x, 96, s.name.width * ready, 4);
+      }
     });
     // Gotowość uniku
     const total = PLAYER.dodgeTime + PLAYER.dodgeCooldown;

@@ -449,7 +449,7 @@ export class GameScene extends Phaser.Scene {
 
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
-    L.begin();
+    L.begin(t);
     L.add(this.player.x, this.player.cy, 'big', 0.96);
     for (const torch of this.torches) {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;
@@ -460,7 +460,8 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.projectiles) if (!p.fromPlayer) L.add(p.x, p.y, 'small', 0.9);
     for (const p of this.pickups) L.add(p.x, p.y - 6, 'small', 0.9);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
-    for (const e of this.enemies) L.add(e.x, e.cy, 'small', e.state === 'windup' ? 0.75 : 0.12);
+    // Wróg w mroku zdradza się dopiero wtedy, gdy szykuje cios.
+    for (const e of this.enemies) if (e.state === 'windup') L.add(e.x, e.cy, 'small', 0.6);
     // Otwarte przejścia lekko świecą, żeby dało się je znaleźć po ciemku.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], 'small', 0.8);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);

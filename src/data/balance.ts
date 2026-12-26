@@ -8,8 +8,16 @@ export const PLAYER = {
   speed: 95,
   dodgeSpeed: 270,
   dodgeTime: 0.22,
-  dodgeCooldown: 0.55,
+  /** Liczone od końca uniku. */
+  dodgeCooldown: 1.2,
   hurtInvulnerable: 0.9,
+};
+
+/** Jak daleko sięga wzrok bohatera. Za tym promieniem jest mgła. */
+export const VISION = {
+  radius: 88,
+  /** Z tej odległości widać już same oczy wrogów, a przed nią stopniowo gasną. */
+  eyes: 150,
 };
 
 export const SWORD = {
@@ -27,7 +35,8 @@ export const SWORD = {
 
 export const BOW = {
   chargeTime: 0.85,
-  cooldown: 0.3,
+  /** Zakładanie kolejnej strzały. Przedmioty skrócą je mnożnikiem bowSpeed gracza. */
+  cooldown: 0.85,
   minDamage: 5,
   maxDamage: 24,
   minSpeed: 230,

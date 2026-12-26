@@ -25,6 +25,8 @@ export class Player {
   charging = false;
   dodgeCooldown = 0;
   dead = false;
+  /** Mnożniki z przedmiotów i ulepszeń; 1 = wartość bazowa. */
+  readonly mods = { bowSpeed: 1 };
 
   private vx = 0; private vy = 0;
   private kx = 0; private ky = 0;
@@ -50,6 +52,8 @@ export class Player {
   }
 
   get cy(): number { return this.y - 7; }
+  /** Gotowość kolejnej strzały: 0 tuż po strzale, 1 gdy można znów napinać. */
+  get bowReady(): number { return this.weapon === 'bow' ? Math.min(1, 1 - (this.attackCooldown * this.mods.bowSpeed) / BOW.cooldown) : 1; }
   get dodging(): boolean { return this.dodgeT > 0; }
 
   give(weapon: WeaponId): void {
@@ -183,7 +187,7 @@ export class Player {
     }
     if (input.attackHeld) {
       const before = this.charge;
-      this.charge = Math.min(1, this.charge + dt / BOW.chargeTime);
+      this.charge = Math.min(1, this.charge + (dt * this.mods.bowSpeed) / BOW.chargeTime);
       if (this.charge === 1 && before < 1) {
         sfx.charged();
         this.g.fx.burst('spark', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 5);
@@ -200,7 +204,7 @@ export class Player {
     this.ky -= sin * 40 * q;
     this.charging = false;
     this.charge = 0;
-    this.attackCooldown = BOW.cooldown;
+    this.attackCooldown = BOW.cooldown / this.mods.bowSpeed;
     sfx.bow();
   }
 

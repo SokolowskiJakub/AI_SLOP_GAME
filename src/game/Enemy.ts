@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
-import { ENEMIES, type EnemyKind } from '../data/balance';
+import { ENEMIES, VISION, type EnemyKind } from '../data/balance';
 import type { Decal } from '../world/dungeon';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -273,10 +273,12 @@ export class Enemy {
 
   /** To, co widać mimo ciemności: oczy, zapowiedź ataku na podłodze i pasek życia po trafieniu. */
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
-    if (this.state !== 'stun') {
+    const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
+    const glow = this.attacking ? 1 : Phaser.Math.Clamp((VISION.eyes - away) / 40, 0, 1);
+    if (this.state !== 'stun' && glow > 0) {
       const { w, cols, up, h, color } = LOOK[this.kind].eyes;
       const bob = this.frame === 1 ? 1 : this.frame === 3 || this.frame === 5 ? -1 : 0;
-      gfx.fillStyle(color, 0.95);
+      gfx.fillStyle(color, 0.95 * glow);
       for (const c of cols) gfx.fillRect(this.sprite.x - w / 2 + (this.faceLeft ? w - 1 - c : c), this.y - up + bob, 1, h);
     }
     if (this.state === 'windup' && this.kind !== 'cultist') {

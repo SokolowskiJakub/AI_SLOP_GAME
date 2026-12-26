@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 import { lightCanvas } from '../art/textures';
+import { VISION } from '../data/balance';
 import { ROOM_H, ROOM_W } from '../world/grid';
 
-const RADII = { big: 104, torch: 66, small: 30 } as const;
+const RADII = { big: VISION.radius, torch: 58, small: 30 } as const;
 export type LightSize = keyof typeof RADII;
 
-/** Ciemność jako półprzezroczysta warstwa, z której wycinamy kręgi światła. */
+/** Nieprzejrzysty mrok z płynącą mgłą, z którego wycinamy kręgi światła. Zasłania wszystko poza nimi. */
 export class Lighting {
   private tex: Phaser.Textures.CanvasTexture;
   private lights = {} as Record<LightSize, HTMLCanvasElement>;
+  private fog: HTMLCanvasElement;
   readonly image: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
@@ -16,17 +18,28 @@ export class Lighting {
       ? (scene.textures.get('darkness') as Phaser.Textures.CanvasTexture)
       : scene.textures.createCanvas('darkness', ROOM_W, ROOM_H)!;
     for (const k of Object.keys(RADII) as LightSize[]) this.lights[k] = lightCanvas(RADII[k]);
+    this.fog = tinted(scene.textures.get('fog').getSourceImage() as HTMLCanvasElement, '#39435a');
     this.image = scene.add.image(0, 0, 'darkness').setOrigin(0).setDepth(9000);
   }
 
-  begin(): void {
+  begin(time: number): void {
     const c = this.tex.context;
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
     c.clearRect(0, 0, ROOM_W, ROOM_H);
-    c.fillStyle = 'rgba(5,3,10,0.88)';
+    c.fillStyle = 'rgba(8,8,15,0.975)';
     c.fillRect(0, 0, ROOM_W, ROOM_H);
+    this.drift(time * 6, Math.sin(time * 0.2) * 14, 0.42);
+    this.drift(90 - time * 10, 70 + time * 3, 0.3);
+    c.globalAlpha = 1;
     c.globalCompositeOperation = 'destination-out';
+  }
+
+  private drift(ox: number, oy: number, alpha: number): void {
+    const s = this.fog.width;
+    const x0 = Math.round(((ox % s) + s) % s) - s, y0 = Math.round(((oy % s) + s) % s) - s;
+    this.tex.context.globalAlpha = alpha;
+    for (let y = y0; y < ROOM_H; y += s) for (let x = x0; x < ROOM_W; x += s) this.tex.context.drawImage(this.fog, x, y);
   }
 
   add(x: number, y: number, size: LightSize, strength = 1): void {
@@ -38,4 +51,17 @@ export class Lighting {
   end(): void {
     this.tex.refresh();
   }
+}
+
+/** Kopia tekstury w podanym kolorze, z zachowaną przezroczystością. */
+function tinted(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width;
+  canvas.height = src.height;
+  const c = canvas.getContext('2d')!;
+  c.drawImage(src, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = color;
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
 }

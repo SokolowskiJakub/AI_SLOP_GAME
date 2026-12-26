@@ -20,8 +20,8 @@
 - Jedno piętro: start, pięć komnat z walką i komnata strażników ze schodami w dół.
 - Drzwi zamykają się na czas walki. Po niej czasem wypada serce.
 - **Miecz:** kombinacja trzech ciosów. Trzeci jest ciężki i ogłusza. Cięcie niszczy pociski wrogów.
-- **Łuk:** im dłużej napięty, tym mocniejszy. W pełni napięty przebija wrogów na wylot.
-- **Unik:** w jego trakcie nic nie rani bohatera.
+- **Łuk:** im dłużej napięty, tym mocniejszy. W pełni napięty przebija wrogów na wylot. Zakładanie kolejnej strzały trwa; przedmioty z etapu 2 mają je przyspieszać.
+- **Unik:** w jego trakcie nic nie rani bohatera. Kolejny dopiero po ponad sekundzie, więc trzeba go oszczędzać.
 
 | Wróg | Jak walczy | Jak go pokonać |
 |---|---|---|
@@ -29,7 +29,7 @@
 | Kultysta | trzyma dystans i rzuca kulami | każde trafienie przerywa mu zaklęcie |
 | Ghul | szarżuje po linii prostej | zwab go w ścianę: ogłuszony dostaje o połowę więcej obrażeń |
 
-Każdy atak wroga jest zapowiedziany wykrzyknikiem. Poza kręgiem światła widać tylko świecące oczy.
+Każdy atak wroga jest zapowiedziany wykrzyknikiem. Komnatę zasłania mgła: bohater widzi tylko najbliższe otoczenie i miejsca przy pochodniach, a dalej co najwyżej świecące oczy.
 
 ## Plan
 
