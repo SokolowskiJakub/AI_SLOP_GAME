@@ -254,6 +254,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
 - [ ] **Next up: a better hero selection screen,** in the style of the new main menu
 - [ ] **Stage 4, release:** balance, remaining sounds
   - [x] main menu, logo, icon and cover
+  - [x] first release: v0.1.0 "Baby's First Slop"
 
 ### Weapon transformations (reward after a boss)
 

@@ -28,6 +28,8 @@ const LIGHTS = [
 /** Somebody keeps looking out of the dark. */
 const EYES = [[74, 600, 0xe8655a], [128, 770, 0xe8a93c], [48, 930, 0x5fe0c4], [812, 640, 0xe8a93c], [872, 540, 0xe8655a], [206, 1030, 0xe8655a], [800, 1012, 0x5fe0c4]] as const;
 const EMBERS = 46;
+/** From package.json, filled in by Vite. */
+declare const __VERSION__: string;
 
 interface Ember { image: Phaser.GameObjects.Image; x: number; y: number; v: number; phase: number; life: number }
 
@@ -56,6 +58,8 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: logo, y: 262, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.text(MENU.x, 508, T.credit, { fontFamily: FONT, fontSize: '30px', color: '#5fe0c4' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 4);
     this.add.text(MENU.x, 1044, T.menu.hint, { fontFamily: FONT, fontSize: '28px', color: '#a596a0' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 4);
+
+    this.add.text(VIEW_W - 24, 1044, `v${__VERSION__}`, { fontFamily: FONT, fontSize: '28px', color: '#a596a0' }).setOrigin(1, 0.5).setShadow(0, 2, '#07050b', 4);
 
     this.buttons = ITEMS.map((item, i) => {
       const y = MENU.y + i * MENU.step;

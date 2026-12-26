@@ -14,7 +14,20 @@ A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath
 - an armory on every floor, plus barrels, powder kegs, bombs, stashes and chests in dozens of hand-made rooms
 - English and Polish
 
-The game is in active development, so expect changes in every version.
+| | |
+|---|---|
+| ![The Bell Ringer, boss of the first floor](docs/images/boss.jpg) | ![A fight in the Nests, among glowing mushrooms](docs/images/nests.jpg) |
+| ![The armory with items on pedestals](docs/images/armory.jpg) | ![Under the Bell: a prism fires its beam](docs/images/depths.jpg) |
+
+## Download and play
+
+1. Open the [latest release](../../releases/latest).
+2. Under **Assets**, download `slop-and-sorcery-….html`.
+3. Double-click it. The game opens in your browser.
+
+That one file is the whole game. There is nothing to install and it works offline. It needs a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
+
+The game is in active development, so expect changes in every version. Runs are not saved: death, or closing the tab, means a new start.
 
 ## Controls
 
@@ -40,11 +53,12 @@ npm install
 npm run build
 ```
 
-Then open `dist/index.html` in a browser. It is a single file and needs no server or internet connection.
+Then open `dist/index.html` in a browser. It is the same single file as in the releases.
 
 More:
 - [Game design and plan](docs/game-design.md)
 - [Development: project structure, tests, how to change things](docs/development.md)
+- [Handoff: where the work stands and what comes next](docs/handoff.md)
 
 ## Credits
 

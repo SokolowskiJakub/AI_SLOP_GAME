@@ -11,6 +11,7 @@ const inlineIcon: Plugin = {
 // Everything goes into one dist/index.html that works after a double click (file://).
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   plugins: [inlineIcon, viteSingleFile()],
   build: { chunkSizeWarningLimit: 4000 },
 });
