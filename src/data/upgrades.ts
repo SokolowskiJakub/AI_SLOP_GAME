@@ -34,7 +34,7 @@ export const UP = {
   cape: 0.18,
   lantern: 0.25,
   clover: 0.2,
-  focus: 0.25,
+  focus: 0.2,
   power: 0.25,
   // Boss boons
   bellHearts: 4,
@@ -42,10 +42,15 @@ export const UP = {
   frenzy: 0.3,
   galeRun: 0.15, galeDodge: 0.35,
   archmage: 0.7,
-  wellspring: 0.35,
+  wellspring: 0.25,
   plunder: 0.35, plunderItems: 2,
   bulwark: 6, bulwarkFloor: 4,
 };
+
+/** Chances of a free spell do not add up: each one works only when the others failed. */
+function luckier(p: Player, chance: number): void {
+  p.mods.freeCast = 1 - (1 - p.mods.freeCast) * (1 - chance);
+}
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
   vigor: { icon: 'heart', max: 3, apply: (p) => { p.maxHp += UP.vigorHp; p.heal(UP.vigorHp); } },
@@ -62,7 +67,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   cape: { icon: 'cape', max: 3, apply: (p) => { p.mods.dodgeWait *= 1 - UP.cape; } },
   lantern: { icon: 'lantern', max: 3, apply: (p) => { p.mods.vision += UP.lantern; } },
   clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.dropChance += UP.clover; } },
-  focus: { icon: 'spirits', max: 2, apply: (p) => { p.mods.freeCast += UP.focus; } },
+  focus: { icon: 'spirits', max: 2, apply: (p) => { luckier(p, UP.focus); } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
 
   bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.maxHp += UP.bellHearts; p.heal(p.maxHp); } },
@@ -70,7 +75,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   frenzy: { icon: 'haste', max: 1, boss: true, apply: (p) => { p.mods.attackSpeed += UP.frenzy; } },
   gale: { icon: 'boot', max: 1, boss: true, apply: (p) => { p.mods.moveSpeed += UP.galeRun; p.mods.dodgeWait *= 1 - UP.galeDodge; } },
   archmage: { icon: 'storm', max: 1, boss: true, apply: (p) => { p.mods.spellPower += UP.archmage; } },
-  wellspring: { icon: 'spirits', max: 1, boss: true, apply: (p) => { p.mods.freeCast += UP.wellspring; } },
+  wellspring: { icon: 'spirits', max: 1, boss: true, apply: (p) => { luckier(p, UP.wellspring); } },
   plunder: { icon: 'key', max: 1, boss: true, apply: (p) => { p.mods.dropChance += UP.plunder; p.keys += UP.plunderItems; p.bombs += UP.plunderItems; } },
   bulwark: { icon: 'armor', max: 1, boss: true, apply: (p) => { p.addArmor(UP.bulwark); p.mods.floorArmor += UP.bulwarkFloor; } },
 };

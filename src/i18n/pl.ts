@@ -139,7 +139,7 @@ export const pl: Texts = {
     cape: ['Krótszy płaszcz', `Przerwa między unikami krótsza o ${pct(UP.cape)}`],
     lantern: ['Jaśniejsza lampa', `Mgła odsuwa się o ${pct(UP.lantern)} dalej`],
     clover: ['Łut szczęścia', `Szansa na łup po walce większa o ${pct(UP.clover)}`],
-    focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków`],
+    focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków, ale nigdy dwa razy z rzędu`],
     power: ['Potęga', `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń`],
     bellHeart: ['Serce dzwonu', `${UP.bellHearts / 2} serca więcej i pełne zdrowie`],
     wrath: ['Gniew pokonanych', `Każda broń zadaje o ${pct(UP.wrath)} więcej obrażeń`],

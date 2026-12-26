@@ -178,9 +178,15 @@ const results = await page.evaluate(() => {
   cast(0, 0.1);
   check('outside a fight a spell does not waste charges', (s.enemies = [], cast(0, 0.3), p.spellCharge[1] === 3), p.spellCharge[1]);
   p = setup({ spells: ['spirits'], dummies: [[130, 134]] }); p.takeUpgrade('focus'); p.takeUpgrade('focus');
-  let free = 0;
-  for (let i = 0; i < 400; i++) { p.spellCharge[0] = 1; cast(0, 1 / 60); free += p.spellCharge[0]; s.projectiles.forEach((q) => { q.dead = true; }); }
-  check('two Focus upgrades: about half of the casts are free', free > 150 && free < 250, free);
+  check('two Focus upgrades do not simply add up', near(p.mods.freeCast, 0.36), p.mods.freeCast);
+  p.takeUpgrade('wellspring');
+  let free = 0, streak = 0, longest = 0;
+  for (let i = 0; i < 400; i++) {
+    p.spellCharge[0] = 1; cast(0, 1 / 60); free += p.spellCharge[0];
+    longest = Math.max(longest, streak = p.spellCharge[0] ? streak + 1 : 0);
+    s.projectiles.forEach((q) => { q.dead = true; });
+  }
+  check('with every upgrade about a third of the casts are free, never two in a row', free > 100 && free < 170 && longest === 1, [free, longest]);
 
   p = setup({ spells: ['storm'], dummies: [[130, 134]] }); cast(0, 0.05); const weak = lost(s.enemies[0]);
   p = setup({ spells: ['storm'], dummies: [[130, 134]] }); p.takeUpgrade('power'); cast(0, 0.05);

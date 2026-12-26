@@ -73,6 +73,8 @@ export class Player {
   private delayT = 0;
   private cursor = { x: 0, y: 0 };
   private spellBuffer: { slot: number; t: number } | null = null;
+  /** Spells whose last cast was free: the next one always uses charges. */
+  private wasFree = [false, false];
   private swingPower = 1;
   private hitCount = 0;
   /** Staff bolts since the last heavy one. */
@@ -179,6 +181,7 @@ export class Player {
   learn(spell: SpellId, slot: number, charge: number = SPELLS[spell].rooms): SpellId | null {
     const old = this.spells[slot];
     this.spells[slot] = spell;
+    this.wasFree[slot] = false;
     this.spellCharge[slot] = charge;
     return old;
   }
@@ -325,7 +328,9 @@ export class Player {
     // Without enemies the spell does nothing, so nobody wastes charges collected over several rooms.
     if (id && this.spellReady(slot) && this.g.enemies.length) {
       this.spellBuffer = null;
-      if (Math.random() < this.mods.freeCast) this.g.fx.burst('soul', this.x, this.cy, 24);
+      const free = !this.wasFree[slot] && Math.random() < this.mods.freeCast;
+      this.wasFree[slot] = free;
+      if (free) this.g.fx.burst('soul', this.x, this.cy, 24);
       else this.spellCharge[slot] = 0;
       castSpell(this.g, id, this.cursor);
     } else if ((this.spellBuffer.t -= dt) <= 0) this.spellBuffer = null;

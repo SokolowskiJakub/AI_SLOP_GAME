@@ -137,7 +137,7 @@ export const en = {
     cape: ['Shorter Cloak', `Dodge cooldown ${pct(UP.cape)} shorter`],
     lantern: ['Brighter Lamp', `The fog keeps ${pct(UP.lantern)} further away`],
     clover: ['Stroke of Luck', `Loot chance after a fight up by ${pct(UP.clover)}`],
-    focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges`],
+    focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges, but never twice in a row`],
     power: ['Might', `Spells deal ${pct(UP.power)} more damage`],
     bellHeart: ['Heart of the Bell', `${UP.bellHearts / 2} more hearts and full health`],
     wrath: ['Wrath of the Fallen', `Every weapon deals ${pct(UP.wrath)} more damage`],
