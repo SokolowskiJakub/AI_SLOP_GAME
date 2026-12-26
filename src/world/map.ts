@@ -2,7 +2,7 @@ import { LOOSE_ART } from '../data/loot';
 import { isItem, type PickupSpot, type Room } from './dungeon';
 
 /** Map glyph; the drawings are in MAP_GLYPHS in art/sprites.ts. */
-export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'weapon' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb';
+export type MapMark = 'start' | 'final' | 'stairs' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb';
 
 /** A thing left in a room: a glyph on the small map and a drawing on the large one. */
 export interface Left { mark: MapMark; icon: string }

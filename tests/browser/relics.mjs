@@ -1,11 +1,10 @@
 // Checks every artifact and upgrade separately. Optional argument: folder for screenshots.
 import { installArena, releaseArena, report } from './arena.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const shots = process.argv[2];
 const { browser, page, errors } = await openGame();
-await page.mouse.click(960, 800);
-await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3);
+await startRun(page);
 
 await installArena(page);
 const results = await page.evaluate(() => {
@@ -85,15 +84,15 @@ const results = await page.evaluate(() => {
 
   p = setup([], [[120, 134]]);
   p.takeUpgrade('blade'); attack(0.2);
-  check('Sharper Steel +15%', near(lost(s.enemies[0]), 11.5), lost(s.enemies[0]));
+  check('Strong Arm +15%', near(lost(s.enemies[0]), 11.5), lost(s.enemies[0]));
   p = setup([], []);
   p.hp = 9; p.takeUpgrade('vigor');
   check('Vigor: one more heart', p.maxHp === 12 && p.hp === 11, [p.hp, p.maxHp]);
-  const shotsIn = (prep) => { p = setup([], [], 'bow'); prep?.(p); let n = 0; const shoot = s.shoot; s.shoot = () => n++; for (let i = 0; i < 120; i++) { input.attackHeld = p.charge < 1; step(1 / 15); } s.shoot = shoot; return n; };
+  const shotsIn = (prep) => { p = setup([], [], 'bow'); prep?.(p); let n = 0; const shoot = s.shoot; s.shoot = () => n++; for (let i = 0; i < 360; i++) { input.attackHeld = p.charge < 1; step(1 / 15); } s.shoot = shoot; return n; };
   const slow = shotsIn(), quick = shotsIn((q) => { q.takeUpgrade('grip'); q.takeUpgrade('grip'); });
-  check('Steady Hand: faster bow', quick > slow * 1.3, [slow, quick]);
+  check('Steady Hand: faster bow', quick > slow * 1.25, [slow, quick]);
   p = setup([], [], 'bow'); p.takeUpgrade('tip'); attack(1.1);
-  check('Keen Aim +20%', near(s.projectiles[0].damage, 28.8), s.projectiles[0].damage);
+  check('Keen Aim +18%', near(s.projectiles[0].damage, 34 * 1.18), s.projectiles[0].damage);
   const run = (prep) => { p = setup([], []); prep?.(p); input.mx = 1; step(1); return p.x - 100; };
   const walk = run(), jog = run((q) => q.takeUpgrade('boots'));
   check('Soft Boots +8%', Math.abs(jog / walk - 1.08) < 0.02, [walk, jog]);
@@ -120,7 +119,7 @@ await page.waitForTimeout(500);
 results.push(...await page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player;
   return [
-    ['the 2 key picks a card and does not switch weapons', p.upgrades.size === 1 && !s.choice && p.weapon === 'sword', p.weapon],
+    ['the 2 key picks a card', p.upgrades.size === 1 && !s.choice, [...p.upgrades]],
     ['skarb: dwa artefakty do wyboru', s.pickups.filter((k) => k.spot.kind === 'artifact').length === 2, ''],
   ];
 }));

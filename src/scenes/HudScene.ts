@@ -5,7 +5,6 @@ import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
-import { WEAPON_SLOTS } from '../data/weapons';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
@@ -13,9 +12,9 @@ import { choiceWindow, endWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import type { GameScene } from './GameScene';
 
-/** Four frames on the bar: two weapons and two spells. */
+/** Frames on the bar: the weapon and two spells. */
 const FRAMES = [
-  ...Array.from({ length: WEAPON_SLOTS }, (_, i) => ({ x: 520 + i * 98, key: String(i + 1) })),
+  { x: 610, key: '' },
   ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: 'QE'[i] })),
 ];
 const FRAME = 88, FRAME_Y = 53;
@@ -118,6 +117,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-M', () => this.show(this.hint, toggleMute() ? T.soundOff : T.soundOn, 900));
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     kb.on('keydown-ENTER', () => this.restart());
+    kb.on('keydown-H', () => this.changeHero());
     ['ONE', 'TWO', 'THREE'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
     const blur = () => { if (!this.panel) this.togglePause(); };
@@ -174,10 +174,17 @@ export class HudScene extends Phaser.Scene {
 
   private restart(): void {
     if (!this.ended) return;
+    const hero = this.g.player.weapon;
     this.scene.stop('game');
-    this.scene.launch('game');
+    this.scene.launch('game', { hero });
     this.scene.restart();
     this.scene.bringToTop('hud');
+  }
+
+  private changeHero(): void {
+    if (!this.ended) return;
+    this.scene.stop('game');
+    this.scene.start('heroes');
   }
 
   update(_time: number, deltaMs: number): void {
@@ -249,18 +256,17 @@ export class HudScene extends Phaser.Scene {
   private drawSlots(): void {
     const p = this.g.player, half = FRAME / 2;
     this.slots.forEach(({ frame, icon }, i) => {
-      const weapon = p.weapons[i], n = i - WEAPON_SLOTS, isSpell = n >= 0;
-      const id = isSpell ? p.spells[n] : weapon;
+      const n = i - 1, isSpell = n >= 0, id = isSpell ? p.spells[n] : p.weapon;
       const { x } = FRAMES[i];
       let trim: Trim = 'dim';
       icon.setVisible(!!id);
       if (id) {
-        const active = !isSpell && weapon === p.weapon, ready = isSpell && p.spellReady(n);
+        const ready = !isSpell || p.spellReady(n);
         if (icon.texture.key !== id) fitIcon(icon, id, 66);
-        icon.setAlpha(isSpell ? (ready ? 1 : 0.35) : active ? 1 : 0.5);
+        icon.setAlpha(ready ? 1 : 0.35);
         if (isSpell) this.drawCharge(x, id as SpellId, p.spellCharge[n]);
-        else if (active && p.attackReady < 1) this.shade.fillStyle(0x07050b, 0.55).fillRect(x - half + 8, FRAME_Y - half + 8, FRAME - 16, (FRAME - 16) * (1 - p.attackReady));
-        trim = active ? 'gold' : ready ? 'violet' : 'stone';
+        else if (p.attackReady < 1) this.shade.fillStyle(0x07050b, 0.55).fillRect(x - half + 8, FRAME_Y - half + 8, FRAME - 16, (FRAME - 16) * (1 - p.attackReady));
+        trim = !isSpell ? 'gold' : ready ? 'violet' : 'stone';
       }
       setTrim(frame, FRAME, trim);
     });

@@ -10,7 +10,7 @@ import { BOMB, KEG, MOODS } from '../data/props';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
 import { isUseful, UPGRADES, type UpgradeId } from '../data/upgrades';
-import { isMelee, WEAPON_CHOICES, WEAPON_IDS, WEAPON_SLOTS, type WeaponId } from '../data/weapons';
+import { schoolOf, type WeaponId } from '../data/weapons';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
 import type { Foe } from '../game/Foe';
@@ -30,7 +30,9 @@ export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'shot-bolt' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  /** Staggers and breaks a guard; by default only piercing shots do. */
+  heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
   homing?: number;
   /** Passes through walls and pillars. */
@@ -40,6 +42,9 @@ export interface Shot {
   ignites?: boolean;
   explode?: { damage: number; radius: number; knockback: number };
 }
+
+/** Arrows and crossbow bolts, unlike glowing magic shots. */
+const isSolid = (s: Shot): boolean => s.fromPlayer && (!s.look || s.look === 'bolt');
 
 interface Projectile extends Shot {
   dead: boolean;
@@ -61,7 +66,7 @@ const weighted = <K extends string>(weights: Partial<Record<K, number>>, allowed
 };
 
 const describe = (kind: Reward, id: ItemId): [string, string] =>
-  kind === 'artifact' ? T.artifacts[id as ArtifactId] : kind === 'weapon' ? T.weapons[id as WeaponId] : T.spells[id as SpellId];
+  kind === 'artifact' ? T.artifacts[id as ArtifactId] : T.spells[id as SpellId];
 
 interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; image: Phaser.GameObjects.Image }
 
@@ -119,13 +124,14 @@ export class GameScene extends Phaser.Scene {
   private attackPressed = false;
   private armed = false;
   private dropKeys = false;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'ONE' | 'TWO' | 'Q' | 'E' | 'F' | 'R', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'Q' | 'E' | 'F' | 'R', Phaser.Input.Keyboard.Key>;
 
   constructor() {
     super('game');
   }
 
-  create(data: { seed?: number }): void {
+  /** hero: the weapon chosen on the selection screen. */
+  create(data: { seed?: number; hero?: WeaponId }): void {
     this.enemies = [];
     this.projectiles = [];
     this.pickups = [];
@@ -172,15 +178,14 @@ export class GameScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.props = new Props(this);
     this.hazards = new Hazards(this);
-    this.player = new Player(this);
+    this.player = new Player(this, data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,ONE,TWO,Q,E,F,R') as typeof this.keys;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,Q,E,F,R') as typeof this.keys;
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) { this.armed = true; this.attackPressed = true; }
     });
-    this.input.on('wheel', () => this.cycleWeapon());
     const onResume = () => this.releaseInput();
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => this.events.off('resume', onResume));
@@ -313,7 +318,7 @@ export class GameScene extends Phaser.Scene {
     const label = (x: number, y: number, text: string) =>
       this.own(this.add.text(x, y, text, { fontFamily: FONT, fontSize: '9px', color: '#c2b6ab', resolution: 4 }).setOrigin(0.5).setDepth(9020).setAlpha(0.85));
     label(240, 172, T.hints.move);
-    if (this.room.pickups.length) label(240, 192, T.chooseOne).setName('choose-one');
+    label(240, 184, T.hints.weapon[this.player.weapon]);
   }
 
   private addTorch(x: number, y: number, lit: boolean): void {
@@ -469,11 +474,10 @@ export class GameScene extends Phaser.Scene {
   /** Puts a few items on the floor to choose from, only ones the hero does not have yet. */
   private offer(kind: Reward): void {
     const p = this.player;
-    const pool: ItemId[] = kind === 'artifact' ? ARTIFACT_IDS.filter((id) => !p.has(id) && (id !== 'split' || p.weapons.some((w) => !isMelee(w))))
-      : kind === 'weapon' ? WEAPON_IDS.filter((id) => !p.weapons.includes(id))
+    const pool: ItemId[] = kind === 'artifact' ? ARTIFACT_IDS.filter((id) => !p.has(id) && (id !== 'split' || schoolOf(p.weapon) !== 'melee'))
       : SPELL_IDS.filter((id) => !p.spells.includes(id));
     if (!pool.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
-    const count = { artifact: ARTIFACT_CHOICES, weapon: WEAPON_CHOICES, spell: SPELL_CHOICES }[kind];
+    const count = { artifact: ARTIFACT_CHOICES, spell: SPELL_CHOICES }[kind];
     Phaser.Utils.Array.Shuffle(pool).slice(0, count).forEach((id, i) => {
       const spot = { kind, id, offer: true, ...this.freeSpot(160 + i * 160, 134) };
       this.room.pickups.push(spot);
@@ -493,7 +497,7 @@ export class GameScene extends Phaser.Scene {
   private itemLabel(kind: Reward, id: ItemId, x: number, y: number): Phaser.GameObjects.Container {
     const [name, about] = describe(kind, id);
     const style = { fontFamily: FONT, resolution: 4, stroke: '#0b0910', strokeThickness: 2 };
-    const color = { artifact: '#5fe0c4', weapon: '#e8a93c', spell: '#c79bf0' }[kind];
+    const color = { artifact: '#5fe0c4', spell: '#c79bf0' }[kind];
     const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap: { width: 126 } }).setOrigin(0.5, 1);
     const title = this.add.text(0, -desc.height - 1, name, { ...style, fontSize: '11px', color }).setOrigin(0.5, 1);
     return this.add.container(x, y - 25, [desc, title]).setDepth(9020);
@@ -503,7 +507,6 @@ export class GameScene extends Phaser.Scene {
     const shadow = this.add.image(spot.x, spot.y, 'shadow').setDepth(6).setScale(0.7);
     const image = this.add.image(spot.x, spot.y - 10, isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
-    if (spot.kind === 'weapon') image.setAngle(-45);
     const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y) : undefined;
     this.pickups.push({ spot, image, shadow, label });
   }
@@ -735,7 +738,7 @@ export class GameScene extends Phaser.Scene {
 
   shoot(s: Shot): void {
     const key = s.look ?? (s.fromPlayer ? 'arrow' : 'orb'), image = this.add.image(s.x, s.y, key).setScale(scaleOf(key)).setDepth(9004);
-    if (s.fromPlayer && !s.look) image.setRotation(Math.atan2(s.vy, s.vx));
+    if (isSolid(s)) image.setRotation(Math.atan2(s.vy, s.vx));
     this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
   }
 
@@ -752,11 +755,6 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(950, () => this.events.emit('finished'));
   }
 
-  private cycleWeapon(): void {
-    const w = this.player.weapons;
-    this.player.select(w[(w.indexOf(this.player.weapon) + 1) % w.length]);
-  }
-
   // --- Game loop -----------------------------------------------------------
 
   private readInput(): PlayerInput {
@@ -764,7 +762,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dropKeys) {
       // A key pressed in a menu must not act in the game.
       this.dropKeys = false;
-      [k.ONE, k.TWO, k.SPACE, k.Q, k.E, k.F, k.R].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
+      [k.SPACE, k.Q, k.E, k.F, k.R].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
     }
     const at = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
     const down = (...keys: Phaser.Input.Keyboard.Key[]) => (keys.some((key) => key.isDown) ? 1 : 0);
@@ -778,8 +776,6 @@ export class GameScene extends Phaser.Scene {
       spellPressed: this.readSpellKey(),
     };
     this.attackPressed = false;
-    if (Phaser.Input.Keyboard.JustDown(k.ONE)) this.player.select(this.player.weapons[0]);
-    if (Phaser.Input.Keyboard.JustDown(k.TWO)) this.player.select(this.player.weapons[1]);
     if (Phaser.Input.Keyboard.JustDown(k.F)) this.interact();
     if (Phaser.Input.Keyboard.JustDown(k.R)) this.placeBomb();
     return input;
@@ -867,7 +863,7 @@ export class GameScene extends Phaser.Scene {
           if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : 'violet', p.x, p.y, 6);
-          if (p.fromPlayer && !p.look) sfx.thud();
+          if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) this.hitEnemies(p);
         else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y)) {
           p.dead = true;
@@ -876,7 +872,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
       p.image.setPosition(p.x, p.y);
-      if (p.look || !p.fromPlayer) {
+      if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
       }
@@ -889,9 +885,25 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) {
       if (e.dead || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.look ? 5 : 3)) continue;
       p.hits.add(e);
-      if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.pierce, p.ignites ?? p.pierce);
+      if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
       if (!p.pierce) { p.dead = true; return; }
     }
+  }
+
+  /** Destroys enemy shots inside a swing or near a blade. */
+  parry(inside: (x: number, y: number) => boolean): void {
+    for (const p of this.projectiles) {
+      if (p.fromPlayer || p.dead || !inside(p.x, p.y)) continue;
+      p.dead = true;
+      sfx.parry();
+      this.fx.burst('violet', p.x, p.y, 8);
+      this.fx.burst('spark', p.x, p.y, 5);
+      this.freeze(0.03);
+    }
+  }
+
+  parryAt(x: number, y: number, radius: number): void {
+    this.parry((px, py) => Math.hypot(px - x, py - y) < radius);
   }
 
   /** Turns a shot towards the nearest enemy by at most the given angle. */
@@ -940,9 +952,7 @@ export class GameScene extends Phaser.Scene {
     this.prompt.setVisible(!!near || !!chest || this.onStairs);
     if (near) {
       const { kind, x, y } = near.spot;
-      this.prompt.setPosition(x, y + 6).setText(
-        kind === 'weapon' && me.weapons.length >= WEAPON_SLOTS ? T.swapWeapon(T.weapons[me.weapon][0])
-          : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+      this.prompt.setPosition(x, y + 6).setText(kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
     } else if (chest)
       this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4)
         .setText(chest.kind === 'chest' ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
@@ -967,7 +977,6 @@ export class GameScene extends Phaser.Scene {
     const { kind, id, x, y, offer } = p.spot;
     let dropped: ItemId | null = null, charge: number | undefined;
     if (kind === 'artifact') this.player.takeArtifact(id as ArtifactId);
-    else if (kind === 'weapon') dropped = this.player.equip(id as WeaponId);
     else {
       charge = this.player.spellCharge[spellSlot];
       dropped = this.player.learn(id as SpellId, spellSlot, p.spot.charge);
@@ -976,9 +985,8 @@ export class GameScene extends Phaser.Scene {
     if (kind === 'artifact') sfx.artifact(); else sfx.equip();
     this.fx.ring(this.player.x, this.player.cy);
     this.events.emit('banner', describe(kind, id)[0]);
-    this.events.emit('hint', kind === 'artifact' ? describe(kind, id)[1] : kind === 'weapon' ? T.hints.weapon : T.hints.spell('QE'[spellSlot]));
+    this.events.emit('hint', kind === 'artifact' ? describe(kind, id)[1] : T.hints.spell('QE'[spellSlot]));
     this.removePickup(p, 'spark');
-    if (offer) this.roomObjects.find((o) => o.name === 'choose-one')?.destroy();
     if (offer) for (const o of [...this.pickups]) if (isItem(o.spot) && o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
     if (dropped) {
       const spot = { kind, id: dropped, offer: false, x, y, charge };
@@ -1007,7 +1015,7 @@ export class GameScene extends Phaser.Scene {
       torch.glow.setAlpha(flicker * 0.34);
       L.add(torch.sprite.x, torch.sprite.y + 5, 'torch', flicker);
     }
-    for (const p of this.projectiles) if (!p.fromPlayer || p.look) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
+    for (const p of this.projectiles) if (!isSolid(p)) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
     for (const p of this.pickups) L.add(p.spot.x, p.spot.y - 6, 'small', 0.9);
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
@@ -1017,6 +1025,7 @@ export class GameScene extends Phaser.Scene {
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], isBossDoor(this.room, d) ? 'torch' : 'small', 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
+    this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));
     for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
     L.end();

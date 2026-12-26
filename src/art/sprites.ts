@@ -12,7 +12,6 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   stairs: ['', ' JJ', ' IJ', ' IIJJ', ' iIIJ', ' iiIIJJ', ' iiiIIJ', ' iiiiIIJ', ''],
   artifact: ['', '  TTTTT', ' TwwTTTT', ' TwTTTTt', ' TTTTTTt', '  TTTTt', '   TTt', '    t', ''],
   spell: ['', '    W', '    W', '   WwW', ' WWwwwWW', '   WwW', '    W', '    W', ''],
-  weapon: ['', '      YY', '     YYy', '    YYy', ' y YYy', '  yYy', '  Nyy', ' N   y', ''],
   chest: ['', '', '  NNNNN', ' NyNNNyN', ' NyNNNyN', ' yyyYyyy', ' NyNYNyN', ' NyNNNyN', ''],
   strongbox: ['', '', '  IIIII', ' IyIIIyI', ' IyIIIyI', ' yyyYyyy', ' IyIkIyI', ' IyIIIyI', ''],
   heart: ['', '', '  RR RR', ' RoRRRRR', ' RRRRRRr', '  RRRRr', '   RRr', '    r', ''],

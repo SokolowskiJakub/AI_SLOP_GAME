@@ -3,7 +3,7 @@
 A dark fantasy roguelike in pixel art that runs in the browser. The bell beneath the city rang again after a hundred years, the wells ran dry, and someone has to go down and see what woke up.
 
 - three floors, each with its own boss
-- real-time combat with six weapons and six spells
+- ten heroes, each with a weapon that plays differently, and six spells
 - artifacts, level-ups and boss boons that combine
 - barrels, powder kegs, bombs, stashes and chests in 30 hand-made rooms
 - English and Polish
@@ -20,7 +20,6 @@ The game is in active development, so expect changes in every version.
 | Q / E | spells; they recharge as you clear rooms |
 | F | take an item, open a chest, use the stairs |
 | R | bomb |
-| 1 / 2 or wheel | switch weapons |
 | Tab | map (hold) |
 | Esc or P | pause |
 | O / M | full screen / sound |

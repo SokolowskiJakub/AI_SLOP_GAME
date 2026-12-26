@@ -8,7 +8,7 @@ const { browser, page, errors } = await openGame();
 const state = () => page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player;
   return {
-    x: p.x, y: p.y, hp: p.hp, weapon: p.weapon, weapons: [...p.weapons], dodging: p.dodging, room: s.room.id, seed: s.dungeon.seed,
+    x: p.x, y: p.y, hp: p.hp, weapon: p.weapon, spells: p.spells.filter(Boolean), dodging: p.dodging, room: s.room.id, seed: s.dungeon.seed,
     enemies: s.enemies.length, kills: s.stats.kills, shots: s.projectiles.length, finished: s.finished, items: s.pickups.length,
     paused: window.__game.scene.isPaused('game'),
   };
@@ -38,7 +38,19 @@ try {
   assert.equal(await lang(), 'en Hollow Toll', 'a click switches to English');
   assert(await page.evaluate(() => window.__game.scene.isActive('title')), 'choosing a language does not start the game');
 
+  // The choice of the hero: pointing shows the details, a click starts the run
   await page.mouse.click(960, 800);
+  const chosen = () => page.evaluate(() => window.__game.scene.getScene('heroes').chosen);
+  const tile = (id) => page.evaluate((name) => { const b = window.__game.scene.getScene('heroes').children.getByName(`hero-${name}`).getBounds(); return [b.centerX, b.centerY]; }, id);
+  await page.waitForFunction(() => window.__game.scene.isActive('heroes'), null, { timeout: 15000 });
+  await wait(400);
+  assert.equal(await chosen(), 'sword', 'the sword is highlighted at first');
+  await page.keyboard.press('d'); await wait(80);
+  assert.equal(await chosen(), 'axe', 'D highlights the next hero');
+  await page.mouse.move(...await tile('bow')); await wait(120);
+  assert.equal(await chosen(), 'bow', 'pointing shows the hero');
+  await shot('heroes');
+  await page.mouse.down(); await page.mouse.up();
   // Starting takes longer on a busy computer, so wait for the game and not for the clock.
   await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.4, null, { timeout: 15000 });
 
@@ -54,24 +66,20 @@ try {
   await page.keyboard.up('a'); await wait(300);
 
   a = await state();
-  // The starting weapons are random, so replace the middle one with a bow.
-  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.pickups[1].spot.id = 'bow'; s.player.placeAt(240, 112); });
+  assert.equal(a.weapon, 'bow', 'the chosen hero brings their weapon');
+  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); for (const [i, id] of ['frost', 'storm'].entries()) { const spot = { kind: 'spell', id, offer: true, x: 200 + i * 80, y: 104 }; s.room.pickups.push(spot); s.showPickup(spot); } s.player.placeAt(200, 108); });
   await wait(150);
-  assert.deepEqual((await state()).weapons, ['sword'], 'walking over a weapon does not take it');
+  assert.deepEqual((await state()).spells, [], 'walking over a spell does not take it');
   await page.keyboard.press('f', { delay: 60 }); await wait(100);
   b = await state();
-  assert.deepEqual(b.weapons, ['sword', 'bow'], 'F takes the weapon');
-  assert.equal(b.items, 0, 'the other weapons disappear');
+  assert.deepEqual(b.spells, ['frost'], 'F takes the spell');
+  assert.equal(b.items, 0, 'the other spell disappears');
   await wait(300);
   await shot('bow');
 
   await aim(100, 130);
   await page.mouse.down(); await wait(750); await shot('bow-charged'); await page.mouse.up(); await wait(60);
   assert((await state()).shots >= 1, 'releasing the button looses an arrow');
-  await page.keyboard.press('1', { delay: 40 }); await wait(40);
-  assert.equal((await state()).weapon, 'sword');
-  await page.mouse.wheel(0, 100); await wait(60);
-  assert.equal((await state()).weapon, 'bow', 'the wheel switches weapons');
 
   const mapShown = () => page.evaluate(() => window.__game.scene.getScene('hud').bigMap.root.visible);
   await page.keyboard.down('Tab'); await wait(120);
@@ -89,7 +97,6 @@ try {
 
   // Walking through a door and fighting
   const dir = await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.placeAt(240, 134); return Object.keys(s.room.doors)[0]; });
-  await page.keyboard.press('1', { delay: 40 });
   await page.keyboard.down({ n: 'w', s: 's', w: 'a', e: 'd' }[dir]);
   for (let i = 0; i < 60 && (await state()).room === 0; i++) await wait(80);
   await page.keyboard.up({ n: 'w', s: 's', w: 'a', e: 'd' }[dir]);
@@ -99,9 +106,9 @@ try {
   for (let i = 0; i < 40 && !(await state()).kills; i++) {
     const t = await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.hp = 10; const e = s.enemies[0]; if (!e) return null; s.player.placeAt(Math.max(30, Math.min(450, e.x + (e.x > 240 ? -18 : 18))), e.y); return { x: e.x, y: e.cy }; });
     if (t) await aim(t.x, t.y);
-    await page.mouse.down(); await wait(120); if (i === 1) await shot('sword'); await page.mouse.up(); await wait(60);
+    await page.mouse.down(); await wait(500); if (i === 1) await shot('sword'); await page.mouse.up(); await wait(60);
   }
-  assert((await state()).kills > 0, 'the sword kills');
+  assert((await state()).kills > 0, 'the bow kills');
 
   // Death and a new run
   await page.evaluate(() => { const s = window.__game.scene.getScene('game'); for (let i = 0; i < 1; i++) { s.player.invulnerable = 0; s.player.dodgeT = 0; s.player.hp = 1; s.player.hurt(1, 0, 0); } });
@@ -112,10 +119,16 @@ try {
   b = await state();
   assert.equal(b.finished, null);
   assert.equal(b.hp, 10);
+  assert.equal(b.weapon, 'bow', 'Enter starts another run with the same hero');
   assert.equal(b.room, 0);
-  assert.deepEqual(b.weapons, ['sword'], 'a new run starts from scratch');
+  assert.deepEqual(b.spells, [], 'a new run starts from scratch');
   await hold('a', 200);
   assert((await state()).x < 235, 'controls work after a restart');
+  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.invulnerable = 0; s.player.hp = 1; s.player.hurt(1, 0, 0); });
+  await wait(2000);
+  await page.keyboard.press('h');
+  await page.waitForFunction(() => window.__game.scene.isActive('heroes') && !window.__game.scene.isActive('game'), null, { timeout: 5000 });
+  assert.equal(await chosen(), 'bow', 'H goes back to the choice and the last hero is highlighted');
   const audio = await page.evaluate(() => window.audioLog);
   assert.equal(audio.decoded, readFileSync(new URL('../../src/core/sfx.ts', import.meta.url), 'utf8').match(/\{ volume:/g).length, 'all sound files load');
   for (const [name, length] of [['dodge', 0.25], ['bow', 0.3], ['gate', 0.8], ['swing', 0.2], ['death', 3]])

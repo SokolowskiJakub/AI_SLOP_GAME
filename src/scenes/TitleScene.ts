@@ -24,7 +24,7 @@ export class TitleScene extends Phaser.Scene {
     this.add.text(cx, 220, T.title, { fontFamily: FONT_TITLE, fontSize: '230px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 10, '#7a1f2b', 0, true, true);
     this.add.text(cx, 460, T.intro.join('\n'), { fontFamily: FONT, fontSize: '36px', color: '#a596a0', align: 'center', lineSpacing: 14 }).setOrigin(0.5);
 
-    const hero = this.add.image(cx, 740, 'hero', 'f0').setOrigin(0.5, 1).setScale(4);
+    const hero = this.add.image(cx, 740, 'hero-sword', 'f0').setOrigin(0.5, 1).setScale(4);
     this.tweens.add({ targets: hero, scaleY: 4.08, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const start = this.add.text(cx, 800, T.start, { fontFamily: FONT, fontSize: '50px', color: '#e8a93c' }).setOrigin(0.5);
@@ -49,8 +49,7 @@ export class TitleScene extends Phaser.Scene {
 
     const begin = () => {
       unlockAudio();
-      this.scene.start('game');
-      this.scene.launch('hud');
+      this.scene.start('heroes');
     };
     this.input.once('pointerdown', begin);
     this.input.keyboard!.once('keydown-ENTER', begin);

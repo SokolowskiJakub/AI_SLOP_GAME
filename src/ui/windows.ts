@@ -53,10 +53,11 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
   write(scene, root, 1880, 78, T.floorName(g.floor), 40, SOFT).setOrigin(1, 0.5);
+  write(scene, root, 40, 78, T.heroNames[p.weapon][0], 40, SOFT).setOrigin(0, 0.5);
 
   section(scene, root, 40, top, 600, 416, T.statsTitle);
   heroStats(p).forEach(({ label, value, better }, i) => {
-    const y = top + 96 + i * 32;
+    const y = top + 90 + i * 29;
     write(scene, root, 76, y, label, 27, SOFT).setOrigin(0, 0.5);
     write(scene, root, 604, y, value, 27, better ? GREEN : WHITE).setOrigin(1, 0.5);
   });
@@ -73,9 +74,9 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
 
   section(scene, root, 660, top, 600, 456, T.gearTitle);
   list(scene, root, 690, top + 74, 540, [
-    ...p.weapons.map((id) => ({ icon: id, name: T.weapons[id][0], about: T.weapons[id][1] })),
+    { icon: p.weapon, name: T.weapons[p.weapon][0], about: T.weapons[p.weapon][1] },
     ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
-  ], 92);
+  ], 122);
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
   const map = new MapView(scene, 960, top + 650, MEDIUM);
@@ -171,8 +172,9 @@ export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
     write(scene, root, x + 90, y + 38 + i * 50, name, 38, SOFT);
     write(scene, root, x + w - 90, y + 38 + i * 50, value, 38, WHITE).setOrigin(1, 0);
   });
-  const items = [...player.weapons, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
+  const items = [player.weapon, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
   items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 74, 'px'), id, step < 66 ? 40 : 64)));
-  write(scene, root, VIEW_W / 2, 960, T.again, 46, GOLD).setOrigin(0.5);
+  write(scene, root, VIEW_W / 2, 950, T.again, 46, GOLD).setOrigin(0.5);
+  write(scene, root, VIEW_W / 2, 1005, T.changeHero, 34, SOFT).setOrigin(0.5);
   return root;
 }

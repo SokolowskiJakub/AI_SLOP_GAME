@@ -2,7 +2,8 @@ import { ART, type ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
 import { UP, type UpgradeId } from '../data/upgrades';
-import { WEAPONS, type WeaponId } from '../data/weapons';
+import { HEROES } from '../data/heroes';
+import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 /** The cost of a spell in rooms. */
@@ -26,7 +27,6 @@ export const en = {
     ['Q / E', 'spells'],
     ['F', 'take, open'],
     ['R', 'bomb'],
-    ['1 / 2 or wheel', 'switch weapon'],
     ['Tab', 'hold: map'],
     ['Esc or P', 'pause'],
     ['O', 'full screen'],
@@ -34,7 +34,18 @@ export const en = {
   ],
   hints: {
     move: 'WASD: move     Space: dodge',
-    weapon: 'Switch weapons: 1, 2 or the mouse wheel',
+    weapon: {
+      sword: 'Hold the left button to attack',
+      axe: 'Hold the left button to attack',
+      daggers: 'Hold the left button to attack',
+      spear: 'Hold the left button to attack',
+      bow: 'Hold the left button to draw, release to shoot',
+      crossbow: 'Left button: shoot, then wait for the reload',
+      chakram: 'Left button: throw, then catch it on its way back',
+      staff: 'Hold the left button to attack',
+      tome: 'Left button: lay a rune under the cursor',
+      orbs: 'Left button: send an orb to the cursor',
+    } as Record<WeaponId, string>,
     spell: (key: string) => `Cast in a fight with ${key}. Charges return as you clear rooms`,
     spellInFight: 'Spells only work in a fight',
     bomb: 'R: drop a bomb and step away. The blast breaks rocks and hurts everyone',
@@ -56,6 +67,15 @@ export const en = {
   won: 'The bell fell silent',
   wonNote: 'The wells are filling again. For how long?',
   again: 'Enter: another run',
+  changeHero: 'H: choose another hero',
+  heroes: {
+    title: 'Who goes down?',
+    hint: 'Click or Enter: go down     A / D: choose     Esc: back',
+    strong: 'Good against',
+    weak: 'Bad against',
+    perk: 'From the start',
+  },
+  schools: { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' } as Record<School, string>,
   stats: { time: 'Time', kills: 'Kills', rooms: 'Rooms', damage: 'Hearts lost' },
   level: 'Level',
   levelUp: 'Level up',
@@ -77,15 +97,14 @@ export const en = {
     key: 'There was a key in the chest',
     charge: 'Power crystal: your spells gained a charge',
   },
-  swapWeapon: (name: string) => `F: swap, you will leave: ${name}`,
   swapSpell: 'Q or E: replace that spell',
   mapTitle: 'Map',
-  legend: { start: 'entrance', final: 'boss', artifact: 'artifact', spell: 'spell', weapon: 'weapon', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
+  legend: { start: 'entrance', final: 'boss', artifact: 'artifact', spell: 'spell', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   controlsTitle: 'Controls',
-  gearTitle: 'Weapons and spells',
+  gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',
   heroStats: {
-    hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', spellPower: 'Spell power', freeCast: 'Free spell chance',
+    hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
     moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight',
   },
   upgradesTitle: 'Upgrades',
@@ -94,10 +113,15 @@ export const en = {
   noArtifacts: 'None yet',
   upgrades: {
     vigor: ['Vigor', 'One more heart, already full'],
-    blade: ['Sharper Steel', `Melee weapons deal ${pct(UP.blade)} more damage`],
-    swift: ['Light Blade', `Melee weapons strike ${pct(UP.swift)} faster`],
-    grip: ['Steady Hand', `Bow and staff shoot ${pct(UP.grip)} faster`],
-    tip: ['Keen Aim', `Bow and staff deal ${pct(UP.tip)} more damage`],
+    blade: ['Strong Arm', `Your weapon deals ${pct(UP.blade)} more damage`],
+    swift: ['Quick Wrists', `You strike ${pct(UP.swift)} faster`],
+    length: ['Long Reach', `Swings and thrusts reach ${pct(UP.length)} further`],
+    tip: ['Keen Aim', `Your weapon deals ${pct(UP.tip)} more damage`],
+    grip: ['Steady Hand', `You are ready for the next shot ${pct(UP.grip)} faster`],
+    flight: ['Tailwind', `Arrows and bolts fly ${pct(UP.flight)} faster, the chakram also flies further`],
+    will: ['Strong Will', `Your weapon deals ${pct(UP.will)} more damage`],
+    chant: ['Quick Chant', `Your weapon works ${pct(UP.chant)} faster`],
+    circle: ['Wide Circle', `Bolts, runes and orbs reach ${pct(UP.circle)} further`],
     boots: ['Soft Boots', `Run ${pct(UP.boots)} faster`],
     cape: ['Shorter Cloak', `Dodge cooldown ${pct(UP.cape)} shorter`],
     lantern: ['Brighter Lamp', `The fog keeps ${pct(UP.lantern)} further away`],
@@ -115,10 +139,10 @@ export const en = {
   } as Record<UpgradeId, [string, string]>,
   artifacts: {
     fang: ['Ghoul Fang', `Every ${ART.fangKills} kills heal half a heart`],
-    ember: ['Lamp Ash', 'Heavy hits, full bow draws and attack spells set enemies on fire'],
+    ember: ['Lamp Ash', 'The strongest hits of every weapon and attack spells set enemies on fire'],
     spark: ['Bell Spark', `Every ${ART.sparkEvery}th hit strikes nearby enemies with lightning`],
     thorns: ['Thorn Cloak', 'Dodging through enemies hurts them'],
-    split: ['Triple String', 'Bow and staff fire two extra, weaker shots'],
+    split: ['Triple String', 'Two extra, weaker shots, runes or orbs'],
     guard: ['Guardian Skull', 'The first hit in every room does you no harm'],
     eye: ['Cultist Eye', `You see enemy eyes from afar. Enemies hidden in the fog take ${pct(ART.eyeBonus)} more damage`],
     bile: ['Bile Vial', 'Every hit poisons'],
@@ -127,13 +151,31 @@ export const en = {
     feather: ['Raven Feather', `The first attack within ${ART.featherTime} s of a dodge deals double damage`],
     breath: ['Last Breath', `With one heart or less you attack ${pct(ART.breathSpeed)} faster`],
   } as Record<ArtifactId, [string, string]>,
+  /** Name, how it works, what it is good and bad at. */
   weapons: {
-    sword: ['Sword', 'The third hit of a combo stuns'],
-    axe: ['Axe', 'A slow, wide swing. Every hit stuns'],
-    daggers: ['Daggers', `Fast and short. ${WEAPONS.daggers.ambush}x damage while an enemy winds up`],
-    spear: ['Spear', 'A long thrust that pierces everyone in line'],
-    bow: ['Bow', 'Hold the attack. A full draw pierces enemies'],
-    staff: ['Staff', `Bolts turn towards the target. Held in hand it makes spells ${pct(WEAPONS.staff.spellPower)} stronger`],
+    sword: ['Sword', 'Three quick cuts. The third one stuns', 'a bit of everything', 'nothing in particular, but it excels at nothing'],
+    axe: ['Axe', 'A slow, very wide swing. Every hit stuns', 'groups, knights and enemies about to strike', 'fast enemies: a missed swing leaves you open'],
+    daggers: ['Daggers', `Fast and short. ${WEAPONS.daggers.ambush}x damage while an enemy winds up, and the third cut slips past a shield`, 'single enemies and bosses, if you strike at the right moment', 'groups: you must stand very close and stun nobody'],
+    spear: ['Spear', 'A long thrust that pierces everyone in line', 'enemies in a line, from a safe distance', 'enemies at your sides: the thrust is very narrow'],
+    bow: ['Bow', 'Hold the attack to draw. A full draw pierces enemies', 'anything far away, with quick or strong shots', 'enemies up close: drawing slows you down'],
+    crossbow: ['Crossbow', 'One great bolt at once, then a long reload. It pierces everyone and breaks shields', 'bosses, big enemies and enemies in a line', 'groups from several sides, and every miss hurts'],
+    chakram: ['Chakram', 'Flies out and comes back, cutting both ways. You throw again once it returns', 'groups and enemies between you and the blade', 'a single distant enemy and tight rooms'],
+    staff: ['Staff', `Bolts turn towards the target, every fourth one stuns. Spells are ${pct(WEAPONS.staff.spellPower)} stronger`, 'moving targets, and any fight with a charged spell', 'distant enemies, and long fights without spells'],
+    tome: ['Rune Book', `Lays runes under the cursor. They explode when an enemy steps on them, and ${WEAPONS.tome.limit} can lie at once`, 'charging ghouls, narrow passages and groups', 'enemies that shoot from afar'],
+    orbs: ['Star Orbs', 'Three orbs circle around you, hurt by touch and stop shots. A click sends one to the cursor', 'being surrounded, and cultists', 'distant enemies: a sent orb leaves you without cover'],
+  } as Record<WeaponId, [string, string, string, string]>,
+  /** Name and what makes the hero special. */
+  heroNames: {
+    sword: ['The Wanderer', `Loot chance after a fight up by ${pct(HEROES.sword.dropChance!)}, and a key`],
+    axe: ['The Executioner', 'One more heart, but a slightly slower run'],
+    daggers: ['The Shade', 'Faster run and more frequent dodges, but one heart fewer'],
+    spear: ['The Warden', `${HEROES.spear.armor! / 2} pieces of armor`],
+    bow: ['The Hunter', `Sees ${pct(HEROES.bow.vision! - 1)} further in the fog`],
+    crossbow: ['The Sapper', `${HEROES.crossbow.bombs} bombs`],
+    chakram: ['The Dancer', 'Much more frequent dodges, but one heart fewer'],
+    staff: ['The Medium', 'Knows Call of the Dead, but has one heart fewer'],
+    tome: ['The Scribe', 'Knows Winter Breath, but has one heart fewer'],
+    orbs: ['The Stargazer', 'Knows Soul Shield'],
   } as Record<WeaponId, [string, string]>,
   spells: {
     fireball: ['Fireball', `A great blast that sets everyone around on fire.\n${cost('fireball')}`],

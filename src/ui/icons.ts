@@ -1,8 +1,7 @@
 import type Phaser from 'phaser';
-import { WEAPON_IDS } from '../data/weapons';
 
 /** These drawings lie flat, so inside frames they are turned diagonally. */
-const SLANTED = new Set<string>([...WEAPON_IDS, 'arrow']);
+const SLANTED = new Set(['sword', 'axe', 'daggers', 'spear', 'bow', 'crossbow', 'staff']);
 
 /** The corners of a rotated drawing are empty, so it may stick out of the box a little. */
 const SLANT = Math.SQRT2 * 1.2;

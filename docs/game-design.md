@@ -8,7 +8,7 @@
 | Setting | dark fantasy, a dungeon beneath a city |
 | View and style | top-down pixel art |
 | Combat | real time, aimed with the mouse |
-| Hero | one; the play style comes from the weapons you find |
+| Hero | one of ten, each with a different weapon and play style |
 | Dungeon | randomly connected rooms |
 | Length of a winning run | 20 to 30 minutes in the end |
 | After death | the run is lost, permanent upgrades stay (planned) |
@@ -89,22 +89,28 @@ Clearing a room drops one thing in about 60% of cases. The clover upgrade raises
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, and rooms with an artifact, a spell or a weapon. Visited rooms also show closed chests and things left on the floor.
+A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, and rooms with an artifact or a spell. Visited rooms also show closed chests and things left on the floor.
 
-## Weapons
+## Heroes and weapons
 
-The hero starts with a sword and picks a second weapon out of three random ones in the first room. Two can be carried: a third one replaces the one in hand, which stays on the floor. Another weapon is sometimes a room reward.
+Before a run the player picks one of ten heroes. Each owns a single weapon for the whole run, so every run feels different. Upgrades follow the weapon: melee, ranged and magic heroes each get their own set.
 
-| Weapon | Play style |
-|---|---|
-| Sword | a combo of three hits, the third one stuns |
-| Axe | a slow, very wide swing; every hit stuns |
-| Daggers | fast and short; double damage while an enemy winds up, is stunned or frozen |
-| Spear | a long thrust that pierces everyone in line |
-| Bow | the longer the draw, the stronger the arrow; a full draw pierces enemies |
-| Staff | bolts turn towards the target, and spells cast with the staff in hand are stronger |
+| Hero | Weapon | How it works | Good against | Bad against | From the start |
+|---|---|---|---|---|---|
+| Wanderer | Sword | three quick cuts, the third one stuns | a bit of everything | excels at nothing | better loot chance and a key |
+| Executioner | Axe | a slow, very wide swing; every hit stuns | groups, knights | fast enemies: a missed swing leaves you open | one more heart, slower run |
+| Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, one heart fewer |
+| Warden | Spear | a long thrust that pierces everyone in line | lines of enemies | enemies at your sides | two pieces of armor |
+| Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces | anything far away | enemies up close: drawing slows you down | sees further |
+| Sapper | Crossbow | one great piercing bolt at once, then a long reload; breaks shields | bosses, big enemies | groups from several sides, every miss | three bombs |
+| Dancer | Chakram | flies out and comes back, cutting both ways; no next throw until it returns | groups, enemies between you and the blade | a single distant enemy, tight rooms | much more frequent dodges, one heart fewer |
+| Medium | Staff | bolts turn towards the target, every fourth one stuns; spells are 40% stronger | moving targets | distant enemies, long fights without spells | Call of the Dead, one heart fewer |
+| Scribe | Rune Book | runes under the cursor explode when stepped on, four at once | charging ghouls, narrow passages | enemies that shoot from afar | Winter Breath, one heart fewer |
+| Stargazer | Star Orbs | three orbs circle around the hero, hurt by touch and stop shots; a click sends one away | being surrounded, cultists | distant enemies | Soul Shield |
 
-Slashes and thrusts destroy enemy projectiles.
+Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
+
+**Balance:** with the same bot in the same dungeons, melee weapons clear the first floor in about 135 s, ranged and magic ones need 150 to 200 s but lose fewer hearts. Heroes with safer weapons have fewer hearts to make up for it. Check with `npm run test:balance weapons`.
 
 ## Spells
 
@@ -123,7 +129,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 ## Level-ups
 
-Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger or faster weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells or a chance to cast for free. The game only offers what the hero can use.
+Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells or a chance to cast for free. The game only offers what the hero can use.
 
 ## Artifacts
 
@@ -132,10 +138,10 @@ A treasure room offers one of two artifacts after the fight. Another choice like
 | Artifact | Effect |
 |---|---|
 | Ghoul Fang | every 10 kills heal half a heart |
-| Lamp Ash | heavy hits, full draws and spells set enemies on fire |
+| Lamp Ash | the strongest hits of every weapon and attack spells set enemies on fire |
 | Bell Spark | every 5th hit strikes nearby enemies with lightning |
 | Thorn Cloak | dodging through enemies hurts them |
-| Triple String | bow and staff fire two extra, weaker shots |
+| Triple String | two extra, weaker shots, runes or orbs; never offered to melee heroes |
 | Guardian Skull | the first hit in a room does no harm |
 | Cultist Eye | enemy eyes are visible from afar, and enemies hidden in the fog take more damage |
 | Bile Vial | every hit poisons |
@@ -151,7 +157,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
 - [x] **Stage 1, prototype:** movement, dodge, 2 weapons, 3 kinds of enemies, connected rooms
 - [ ] **Stage 2, a full run**
   - [x] level-ups with a choice of 1 out of 3 upgrades, and 12 artifacts
-  - [x] 6 weapons and 6 spells recharged by clearing rooms
+  - [x] 10 heroes with one weapon each (4 melee, 3 ranged, 3 magic), separate upgrades for each kind of weapon
+  - [x] 6 spells recharged by clearing rooms
   - [x] 30 ready-made rooms, 6 themes, 3 kinds of light, chests, keys, powder kegs and spikes
   - [x] loot after a fight: half hearts and armor laid over hearts
   - [x] bombs, breakable rocks and stashes
@@ -164,7 +171,12 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] hero, enemies, bosses and floors with new drawings; poses for walking, attacks, stuns and the roll
   - [x] new enemies for the lower floors: bloated spitter and hollow knight
   - [ ] pits in rooms: nobody falls in, they only block the way; shots fly over them, and some items will let the hero cross
-  - [ ] **heroes:** six characters with one weapon each instead of carrying two weapons; upgrades only for that kind of weapon, with neutral icons (proposal)
+  - [ ] own drawings for the other nine heroes, the new weapons and upgrade icons (stand-ins for now)
+  - [ ] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
+  - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
+  - [ ] furnishings facing different directions, not always the same way
+  - [ ] rooms with an artifact, a spell or an iron chest have a single entrance and are never on the way to other rooms
+  - [ ] **music:** its own track for every floor and every boss fight
   - [ ] 17 weapon transformations after bosses (table below)
   - [ ] 30 rooms each for floors 2 and 3, more artifacts
   - [ ] **hidden rooms:** a bomb opens the way in
@@ -184,10 +196,10 @@ Offered at random, each with an advantage and a drawback. The numbers are a star
 | Giant's Edge | melee | swing and reach 40% bigger | hits 20% slower |
 | Shockwave | melee | a heavy hit sends a wave across the room | the hit itself deals 30% less |
 | Blood Steel | melee | 60% more damage | every hit taken costs another half heart |
-| Soul Hunters | bow, staff | shots turn towards enemies on their own | shooting 35% slower |
-| Ricochet | bow, staff | shots bounce 3 times off walls and enemies | 25% less damage |
-| Blast Tips | bow, staff | every shot explodes and hurts everyone around | a close blast hurts the hero too |
-| Fan | bow, staff | 5 shots at once | short range only |
+| Soul Hunters | bow, crossbow | shots turn towards enemies on their own | shooting 35% slower |
+| Ricochet | bow, crossbow, staff | shots bounce 3 times off walls and enemies | 25% less damage |
+| Blast Tips | bow, crossbow, staff | every shot explodes and hurts everyone around | a close blast hurts the hero too |
+| Fan | bow, crossbow, staff | 5 shots at once | short range only |
 | Vampirism | any | every 15 hits heal half a heart | no hearts drop after fights |
 | Echo | any | a ghost repeats every attack for half the damage | attacks 20% slower |
 | Glass Scythe | any | double damage | 3 hearts at most |

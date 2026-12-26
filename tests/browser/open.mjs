@@ -24,6 +24,16 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
   return { browser, page, errors };
 }
 
+/** From the title screen through the choice of the hero into a run. */
+export async function startRun(page, hero = 'sword') {
+  await page.evaluate((id) => localStorage.setItem('hollow-toll.hero', id), hero);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.scene.isActive('heroes'), null, { timeout: 15000 });
+  await page.keyboard.press('Enter');
+  // Starting takes longer on a busy computer, so wait for the game and not for the clock.
+  await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3, null, { timeout: 30000 });
+}
+
 /** Closing Chrome can hang, so wait at most 3 seconds. */
 export async function finish(browser, code = 0) {
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))]);

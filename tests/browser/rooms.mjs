@@ -1,10 +1,9 @@
 // Checks room furnishings: breaking things, powder kegs, bombs, rocks, spikes, chests, loot and armor.
 import { installArena, report } from './arena.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const { browser, page, errors } = await openGame();
-await page.mouse.click(960, 800);
-await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3);
+await startRun(page);
 await installArena(page);
 const results = await page.evaluate(() => {
   const { s, input, step, attack, setup, lost, near } = window.arena;
@@ -13,6 +12,9 @@ const results = await page.evaluate(() => {
   /** The hero stands on tile (6, 8), that is at x = 100. */
   const furnish = (props, options) => {
     const p = setup(options);
+    // The Wanderer's luck and key would change the counts
+    p.keys = 0;
+    p.mods.dropChance = 0;
     s.room.props = props;
     s.grid = new s.grid.constructor();
     s.props.build(props);

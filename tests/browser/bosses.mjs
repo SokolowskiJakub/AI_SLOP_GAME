@@ -1,10 +1,9 @@
 // Checks bosses and floors: attacks, charging into a rock, helpers, the boon after the fight, stairs and the end of the run.
 import { installArena, report } from './arena.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const { browser, page, errors } = await openGame();
-await page.mouse.click(960, 800);
-await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3);
+await startRun(page);
 await installArena(page);
 const results = await page.evaluate(() => {
   const { s, input, step, setup } = window.arena;

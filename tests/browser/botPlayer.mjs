@@ -19,14 +19,15 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
 
   for (let seed = first; performance.now() < until && seed < first + count; seed++) {
     game.scene.stop('game');
-    game.scene.start('game', { seed });
+    game.scene.start('game', { seed, hero: weapon });
     for (let i = 0; i < 5; i++) step();
     const field = new s.flow.constructor();
     const seen = new WeakMap();
     let spaceWas = false, stuck = 0, fight = 0, casts = 0;
-    const hero = s.player, melee = weapon !== 'bow' && weapon !== 'staff';
-    const extra = () => (s.boss ? 8 : 0), reach = { sword: 26, axe: 28, daggers: 17, spear: 44 }[weapon];
-    if (weapon !== 'sword') hero.equip(weapon);
+    const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
+    const extra = () => (s.boss ? 8 : 0);
+    // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
+    if (measure) { hero.spells.fill(null); hero.maxHp = hero.hp = 10; hero.armor = 0; hero.mods.moveSpeed = hero.mods.dodgeWait = hero.mods.vision = 1; }
     spells.forEach((id, i) => hero.learn(id, i));
     if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
 
@@ -81,7 +82,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const p = s.player;
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
-        const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)) && k.spot.kind !== 'weapon');
+        const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)));
         const loose = s.pickups.find((k) => s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (k.spot.kind === 'key' || k.spot.kind === 'bomb' || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
         const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
         const item = loose || (!measure && items[0]);
@@ -93,7 +94,6 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
       }
-      p.select(weapon);
       let target = null, best = 1e9;
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0);
@@ -138,6 +138,18 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (melee) {
           if (d > reach + extra()) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = d < reach + 10 + extra();
+          // Orbs hurt on their own up close, so they are sent only when nobody is near.
+          if (weapon === 'orbs') input.attackHeld = d > 45 && d < 95;
+        } else if (weapon === 'tome') {
+          // Lays runes in front of the target, on the way it is going to walk, and backs away.
+          const lead = Math.min(d - 12, (target.kind === 'cultist' || target.kind === 'spitter' ? 0 : 0.6) * 50), a = Math.atan2(p.cy - target.cy, p.x - target.x);
+          input.aimX = target.x + Math.cos(a) * Math.max(0, lead); input.aimY = target.y - 3 + Math.sin(a) * Math.max(0, lead);
+          if (d < 80) { input.mx = Math.cos(a + 0.6); input.my = Math.sin(a + 0.6); } else if (d > 120) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          input.attackHeld = d < 135;
+        } else if (weapon === 'chakram') {
+          const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.7;
+          if (d < 50) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          input.attackHeld = d < 115;
         } else {
           if (d < 75) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
           else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3)) [input.mx, input.my] = goTo(target.x, target.y - 3);

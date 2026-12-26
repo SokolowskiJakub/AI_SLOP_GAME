@@ -5,6 +5,7 @@ import '@fontsource/jacquard-24/latin-ext-400.css';
 import Phaser from 'phaser';
 import { loadImages } from './art/images';
 import { GameScene } from './scenes/GameScene';
+import { HeroScene } from './scenes/HeroScene';
 import { HudScene } from './scenes/HudScene';
 import { TitleScene } from './scenes/TitleScene';
 import { loadLanguage } from './i18n';
@@ -28,7 +29,7 @@ async function boot(): Promise<void> {
     pixelArt: true,
     audio: { noAudio: true },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [TitleScene, GameScene, HudScene],
+    scene: [TitleScene, HeroScene, GameScene, HudScene],
   });
 }
 

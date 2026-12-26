@@ -1,8 +1,10 @@
 import type { Player } from '../game/Player';
-import { isMelee } from './weapons';
+import { schoolOf, type School } from './weapons';
 
 /** Upgrades offered on level-up. Names and descriptions are in i18n. */
-export type UpgradeId = 'vigor' | 'blade' | 'swift' | 'grip' | 'tip' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | BoonId;
+export type UpgradeId = WeaponUpgradeId | 'vigor' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | BoonId;
+/** Damage, speed and reach; every school of weapons has its own set. */
+type WeaponUpgradeId = 'blade' | 'swift' | 'length' | 'tip' | 'grip' | 'flight' | 'will' | 'chant' | 'circle';
 /** The power of a defeated boss: clearly stronger than a level-up upgrade, each at most once per run. */
 export type BoonId = 'bellHeart' | 'wrath' | 'frenzy' | 'gale' | 'archmage' | 'wellspring' | 'plunder' | 'bulwark';
 
@@ -11,6 +13,8 @@ export interface Upgrade {
   /** How many times it can be taken in one run. */
   max: number;
   apply(p: Player): void;
+  /** Only for heroes with this kind of weapon. */
+  school?: School;
   /** Boss reward only. */
   boss?: boolean;
 }
@@ -20,10 +24,12 @@ export const xpToNext = (level: number): number => 12 + (level - 1) * 3;
 
 export const UP = {
   vigorHp: 2,
-  blade: 0.15,
-  swift: 0.12,
-  grip: 0.25,
-  tip: 0.2,
+  // Melee
+  blade: 0.15, swift: 0.12, length: 0.15,
+  // Ranged
+  tip: 0.18, grip: 0.18, flight: 0.2,
+  // Magic
+  will: 0.18, chant: 0.15, circle: 0.15,
   boots: 0.08,
   cape: 0.18,
   lantern: 0.18,
@@ -43,10 +49,15 @@ export const UP = {
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
   vigor: { icon: 'heart', max: 3, apply: (p) => { p.maxHp += UP.vigorHp; p.heal(UP.vigorHp); } },
-  blade: { icon: 'sword', max: 4, apply: (p) => { p.mods.meleeDamage += UP.blade; } },
-  swift: { icon: 'sword', max: 3, apply: (p) => { p.mods.meleeSpeed += UP.swift; } },
-  grip: { icon: 'bow', max: 3, apply: (p) => { p.mods.rangedSpeed += UP.grip; } },
-  tip: { icon: 'arrow', max: 4, apply: (p) => { p.mods.rangedDamage += UP.tip; } },
+  blade: { icon: 'might', school: 'melee', max: 4, apply: (p) => { p.mods.damage += UP.blade; } },
+  swift: { icon: 'haste', school: 'melee', max: 3, apply: (p) => { p.mods.attackSpeed += UP.swift; } },
+  length: { icon: 'reach', school: 'melee', max: 2, apply: (p) => { p.mods.reach += UP.length; } },
+  tip: { icon: 'might', school: 'ranged', max: 4, apply: (p) => { p.mods.damage += UP.tip; } },
+  grip: { icon: 'haste', school: 'ranged', max: 3, apply: (p) => { p.mods.attackSpeed += UP.grip; } },
+  flight: { icon: 'reach', school: 'ranged', max: 2, apply: (p) => { p.mods.reach += UP.flight; } },
+  will: { icon: 'might', school: 'magic', max: 4, apply: (p) => { p.mods.damage += UP.will; } },
+  chant: { icon: 'haste', school: 'magic', max: 3, apply: (p) => { p.mods.attackSpeed += UP.chant; } },
+  circle: { icon: 'reach', school: 'magic', max: 2, apply: (p) => { p.mods.reach += UP.circle; } },
   boots: { icon: 'boot', max: 3, apply: (p) => { p.mods.moveSpeed += UP.boots; } },
   cape: { icon: 'cape', max: 3, apply: (p) => { p.mods.dodgeWait *= 1 - UP.cape; } },
   lantern: { icon: 'lantern', max: 3, apply: (p) => { p.mods.vision += UP.lantern; } },
@@ -55,8 +66,8 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
 
   bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.maxHp += UP.bellHearts; p.heal(p.maxHp); } },
-  wrath: { icon: 'axe', max: 1, boss: true, apply: (p) => { p.mods.meleeDamage += UP.wrath; p.mods.rangedDamage += UP.wrath; } },
-  frenzy: { icon: 'daggers', max: 1, boss: true, apply: (p) => { p.mods.meleeSpeed += UP.frenzy; p.mods.rangedSpeed += UP.frenzy; } },
+  wrath: { icon: 'might', max: 1, boss: true, apply: (p) => { p.mods.damage += UP.wrath; } },
+  frenzy: { icon: 'haste', max: 1, boss: true, apply: (p) => { p.mods.attackSpeed += UP.frenzy; } },
   gale: { icon: 'boot', max: 1, boss: true, apply: (p) => { p.mods.moveSpeed += UP.galeRun; p.mods.dodgeWait *= 1 - UP.galeDodge; } },
   archmage: { icon: 'storm', max: 1, boss: true, apply: (p) => { p.mods.spellPower += UP.archmage; } },
   wellspring: { icon: 'spirits', max: 1, boss: true, apply: (p) => { p.mods.freeCast += UP.wellspring; } },
@@ -66,8 +77,8 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 
 /** These upgrades appear only when the hero can make use of them. */
 export function isUseful(id: UpgradeId, p: Player): boolean {
-  if (id === 'blade' || id === 'swift') return p.weapons.some(isMelee);
-  if (id === 'grip' || id === 'tip') return p.weapons.some((w) => !isMelee(w));
+  const { school } = UPGRADES[id];
+  if (school) return school === schoolOf(p.weapon);
   if (id === 'focus' || id === 'power' || id === 'archmage' || id === 'wellspring') return p.spells.some((s) => s !== null);
   return true;
 }

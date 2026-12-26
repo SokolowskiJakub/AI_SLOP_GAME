@@ -1,13 +1,12 @@
 // Measures difficulty: a bot plays full runs and collects artifacts and spells.
 // Usage: node tests/browser/bot.mjs [dodge skill 0-1] [first seed] [seconds of work] [weapon]
 import { playRuns } from './botPlayer.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const [skill = 0.7, first = 1, budget = 35] = process.argv.slice(2, 5).map(Number);
 const weapon = process.argv[5] ?? 'sword';
 const { browser, page, errors } = await openGame({ width: 960, height: 540 });
-await page.mouse.click(480, 400);
-await page.waitForTimeout(700);
+await startRun(page);
 const runs = await playRuns(page, { skill, first, budget, weapon });
 
 const won = runs.filter((r) => r.end === 'won'), stuck = runs.filter((r) => r.end === 'hung'), cut = runs.filter((r) => r.end === 'cut');

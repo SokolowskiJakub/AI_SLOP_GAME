@@ -3,7 +3,7 @@ import { ENEMIES, ROOM_COUNT } from '../../src/data/balance';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
 import { PROPS } from '../../src/data/props';
-import { START_WEAPONS, WEAPONS } from '../../src/data/weapons';
+import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { generateDungeon } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
@@ -64,11 +64,8 @@ describe('dungeon generator', () => {
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);
       expect(rewards('artifact')).toHaveLength(FLOORS[floor].artifacts);
       expect(rewards('spell')).toHaveLength(FLOORS[floor].spells);
-      expect(rewards('weapon').length).toBeLessThanOrEqual(1);
       expect(rooms.filter((r) => r.reward).every((r) => r.kind === 'fight')).toBe(true);
-      const start = rooms[0].pickups.map((p) => (p.kind === 'weapon' ? p.id : ''));
-      expect(new Set(start).size).toBe(floor ? 0 : START_WEAPONS);
-      expect(start).not.toContain('sword');
+      expect(rooms[0].pickups).toEqual([]);
       for (const r of rooms) if (r.kind === 'fight') expect(r.waves.flat().length).toBeGreaterThan(1);
     }
   });
@@ -230,6 +227,10 @@ it('every melee weapon has a sensible damage per second', () => {
   }
 });
 
+it('every weapon belongs to exactly one school', () => {
+  expect(Object.values(SCHOOLS).flat().sort()).toEqual([...WEAPON_IDS].sort());
+});
+
 describe('map', () => {
   const { rooms } = generateDungeon(7);
   const start = rooms[0];
@@ -248,8 +249,8 @@ describe('map', () => {
     room.props = [{ kind: 'chest', c: 3, r: 3 }];
     expect(cell(room.id)!.mark).toBe('artifact');
     room.cleared = true;
-    room.pickups = [{ kind: 'halfHeart', x: 0, y: 0 }, { kind: 'weapon', id: 'spear', offer: false, x: 0, y: 0 }];
-    expect(cell(room.id)).toMatchObject({ mark: null, left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'weapon', icon: 'spear' }] });
+    room.pickups = [{ kind: 'halfHeart', x: 0, y: 0 }, { kind: 'spell', id: 'storm', offer: false, x: 0, y: 0 }];
+    expect(cell(room.id)).toMatchObject({ mark: null, left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'spell', icon: 'storm' }] });
     room.props[0].open = true;
     room.pickups = [];
     expect(cell(room.id)!.left).toEqual([]);

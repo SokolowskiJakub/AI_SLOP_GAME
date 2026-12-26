@@ -1,0 +1,36 @@
+import type { SpellId } from './spells';
+import type { WeaponId } from './weapons';
+
+/**
+ * Heroes. Each one owns a single weapon for the whole run and shares its key.
+ * Names and descriptions are in i18n, drawings are in assets/gfx/characters/hero-<weapon>.png.
+ * Values left out are the same for everybody (see PLAYER in balance.ts).
+ */
+export interface Hero {
+  /** Health and armor in half hearts. */
+  hp: number;
+  armor?: number;
+  /** Multipliers; 1 is normal. */
+  moveSpeed?: number;
+  dodgeWait?: number;
+  vision?: number;
+  /** Added to the chance of loot after a fight. */
+  dropChance?: number;
+  keys?: number;
+  bombs?: number;
+  /** A spell known from the start. */
+  spell?: SpellId;
+}
+
+export const HEROES: Record<WeaponId, Hero> = {
+  sword: { hp: 10, dropChance: 0.15, keys: 1 },
+  axe: { hp: 12, moveSpeed: 0.94 },
+  daggers: { hp: 8, moveSpeed: 1.1, dodgeWait: 0.75 },
+  spear: { hp: 10, armor: 4 },
+  bow: { hp: 10, vision: 1.25 },
+  crossbow: { hp: 10, bombs: 3 },
+  chakram: { hp: 8, dodgeWait: 0.6 },
+  staff: { hp: 8, spell: 'spirits' },
+  tome: { hp: 8, spell: 'frost' },
+  orbs: { hp: 10, spell: 'ward' },
+};

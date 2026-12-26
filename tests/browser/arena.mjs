@@ -9,11 +9,11 @@ export const installArena = (page) => page.evaluate(() => {
   const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
   let Enemy;
 
-  /** An empty room, the hero on the left (100, 134), motionless dummies [x, y, health = 1000, kind = skeleton]. */
+  /** An empty room, the hero with the given weapon on the left (100, 134), motionless dummies [x, y, health = 1000, kind = skeleton]. */
   const setup = ({ relics = [], dummies = [], weapon = 'sword', spells = [] } = {}) => {
     Object.assign(input, idle);
     game.scene.stop('game');
-    game.scene.start('game', { seed: 5 });
+    game.scene.start('game', { seed: 5, hero: weapon });
     step(0.1);
     const p = s.player, room = s.dungeon.rooms.find((r) => r.kind === 'fight' && r.depth === 1);
     room.props = []; room.mood = 'lit'; room.waves = [['skeleton']]; room.reward = null; room.hasKey = false;
@@ -23,7 +23,6 @@ export const installArena = (page) => page.evaluate(() => {
     s.enemies.forEach((e) => e.destroy());
     s.enemies = [];
     p.placeAt(100, 134);
-    if (weapon !== 'sword') p.equip(weapon);
     spells.forEach((id, i) => p.learn(id, i));
     relics.forEach((r) => p.takeArtifact(r));
     for (const [x, y, hp = 1000, kind = 'skeleton'] of dummies) {

@@ -94,6 +94,7 @@ function props(scene: Phaser.Scene): void {
     disc(ctx, r + 0.5, r + 0.5, r * 0.42, colors[2]);
   });
   ball('shot-bolt', 4, ['#1f6f6b', '#5fe0c4', '#ffffff']);
+  ball('shot-surge', 6, ['#1f6f6b', '#8ff0dc', '#ffffff']);
   ball('shot-fireball', 7, ['#7a1f2b', '#e8752f', '#ffe9a3']);
   ball('shot-spirit', 5, ['#1f6f6b', '#8ff0dc', '#efe6d2']);
   // Spear thrust streak

@@ -10,7 +10,7 @@ from PIL import Image, ImageFilter
 from sheet import DENSITY, GFX, cut, outlined, shrink
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
-CHARACTERS = [('hero', 21), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
+CHARACTERS = [('hero-sword', 21), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
 BOSSES = [('ringer', 36), ('matron', 32), ('sleeper', 38)]
 # Four-legged ones are aligned by the middle of the body, because their feet are spread unevenly.
 QUADRUPEDS = {'ghoul', 'matron'}
@@ -22,7 +22,7 @@ def red(r, g, b):
 
 # How to find the glowing eyes: pixel test, range of height (0 is the top) and of width to look in, and the colour to draw.
 EYES = {
-    'hero': (lambda r, g, b: r > 200 and g > 180 and b < 110, 0.1, 0.42, 0, (255, 226, 90)),
+    'hero-sword': (lambda r, g, b: r > 200 and g > 180 and b < 110, 0.1, 0.42, 0, (255, 226, 90)),
     'skeleton': (red, 0.05, 0.3, 0, (255, 74, 58)),
     'cultist': (lambda r, g, b: g > 170 and b > 150 and r < 170, 0.1, 0.33, 0, (95, 240, 210)),
     'ghoul': (red, 0.08, 0.5, 0.55, (255, 74, 58)),
@@ -161,7 +161,7 @@ def run(source, rows, cols, folder, share):
             frames.append((done, x))
         half = max(max(x, img.width - x) for img, x in frames)
         strip(frames, half).save(out / f'{name}.png')
-        if name != 'hero':
+        if name != 'hero-sword':
             strip(glow, half).save(out / f'{name}-eyes.png')
         print(name, strip(frames, half).size, [round(x) for _, x in frames])
 

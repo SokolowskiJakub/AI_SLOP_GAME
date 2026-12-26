@@ -1,11 +1,10 @@
 // Checks every weapon and spell and how they are swapped. Optional argument: folder for screenshots.
 import { installArena, releaseArena, report } from './arena.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const shots = process.argv[2];
 const { browser, page, errors } = await openGame();
-await page.mouse.click(960, 800);
-await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3);
+await startRun(page);
 if (shots) await page.screenshot({ path: `${shots}/start.png` });
 await installArena(page);
 
@@ -30,7 +29,7 @@ const results = await page.evaluate(() => {
   const plain = lost(s.enemies[0]);
   p = setup({ weapon: 'daggers', dummies: [[116, 134]] });
   s.enemies[0].state = 'windup'; attack(0.15);
-  check('daggers: double damage to an exposed enemy', near(plain, 6) && near(lost(s.enemies[0]), 12), [plain, lost(s.enemies[0])]);
+  check('daggers: double damage to an exposed enemy', near(plain, 7) && near(lost(s.enemies[0]), 14), [plain, lost(s.enemies[0])]);
 
   p = setup({ weapon: 'spear', dummies: [...row, [130, 160]] });
   attack(0.25);
@@ -38,7 +37,96 @@ const results = await page.evaluate(() => {
 
   p = setup({ weapon: 'staff', dummies: [[230, 160]] });
   attack(0.1); step(1.2);
-  check('staff bolts turn towards the target', near(lost(s.enemies[0]), 9), lost(s.enemies[0]));
+  check('staff bolts turn towards the target', near(lost(s.enemies[0]), 11), lost(s.enemies[0]));
+  p = setup({ weapon: 'staff', dummies: [[150, 134, 1000, 'knight']] });
+  s.enemies[0].dir = Math.PI;
+  attack(2.2); step(0.8);
+  const guarded = lost(s.enemies[0]), stillUp = s.enemies[0].state === 'move';
+  attack(0.1); step(0.5);
+  check('every fourth staff bolt breaks a guard', stillUp && guarded < 11 && s.enemies[0].state === 'stun', [guarded, stillUp, s.enemies[0].state]);
+
+  p = setup({ weapon: 'daggers', dummies: [[116, 134, 1000, 'knight']] });
+  s.enemies[0].dir = Math.PI;
+  attack(0.35);
+  const twoCuts = lost(s.enemies[0]);
+  attack(0.3);
+  check('the third dagger cut slips past a shield', near(twoCuts, 2.8) && near(lost(s.enemies[0]) - twoCuts, 10), [twoCuts, lost(s.enemies[0])]);
+
+  // New weapons
+  p = setup({ weapon: 'crossbow', dummies: [[150, 134], [200, 134], [260, 134, 1000, 'knight']] });
+  s.enemies[2].dir = Math.PI;
+  attack(0.1); step(0.6);
+  const bolt = s.enemies.map(lost);
+  attack(0.3);
+  const early2 = lost(s.enemies[0]);
+  step(1.3); attack(0.1); step(0.4);
+  check('the crossbow pierces everyone, breaks a guard and needs a reload', near(bolt[0], 34) && near(bolt[1], 34) && bolt[2] > 20 && early2 === bolt[0] && near(lost(s.enemies[0]), 68), [bolt, early2, lost(s.enemies[0])]);
+
+  p = setup({ weapon: 'chakram', dummies: [[160, 134]] });
+  attack(0.1); step(0.4);
+  const outward = lost(s.enemies[0]), busy = p.attackReady;
+  step(1);
+  check('the chakram cuts on the way out and back', near(outward, 10) && near(lost(s.enemies[0]), 20) && busy === 0 && p.attackReady === 1, [outward, lost(s.enemies[0]), busy, p.attackReady]);
+  p = setup({ weapon: 'chakram' });
+  attack(0.1); step(0.35);
+  p.placeAt(100, 134);
+  check('a chakram in flight does not survive a change of room', p.attackReady === 1, p.attackReady);
+  p = setup({ weapon: 'chakram' });
+  p.placeAt(440, 134); input.aimX = 470;
+  attack(0.1); step(0.25);
+  const stuckAt = p.arm.discs[0]?.state;
+  step(1.2);
+  check('the chakram gets stuck in a wall for a moment', stuckAt === 'stuck' && p.attackReady === 1, [stuckAt, p.attackReady]);
+  p = setup({ weapon: 'chakram', dummies: [[180, 134]] });
+  s.shoot({ x: 150, y: 127, vx: -1, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
+  attack(0.1); step(0.5);
+  check('the chakram cuts orbs', s.projectiles.length === 0, s.projectiles.length);
+
+  p = setup({ weapon: 'tome', dummies: [[180, 134]] });
+  input.aimX = 180; input.aimY = 131;
+  attack(0.1);
+  step(0.3);
+  const unarmed = lost(s.enemies[0]);
+  step(0.3);
+  check('a rune arms first, then explodes under an enemy', unarmed === 0 && near(lost(s.enemies[0]), 17) && p.arm.count === 0, [unarmed, lost(s.enemies[0]), p.arm.count]);
+  p = setup({ weapon: 'tome', dummies: [[100, 60]] });
+  for (let i = 0; i < 5; i++) { input.aimX = 130 + i * 20; input.aimY = 180; input.attackHeld = true; step(0.1); input.attackHeld = false; step(0.95); }
+  check('a fifth rune sets off the oldest', p.arm.count === 4, p.arm.count);
+  input.aimX = 900; input.aimY = 131; attack(0.1);
+  const far = p.arm.runes.at(-1);
+  check('runes have a limited range', far.x > 200 && far.x < 225, far.x);
+  p.placeAt(445, 134); step(1); input.aimX = 900; attack(0.1);
+  check('a rune never lies inside a wall', p.arm.runes.every((r) => !s.grid.boxHits(r.x, r.y, 5, 3)), p.arm.runes.map((r) => r.x));
+
+  p = setup({ weapon: 'orbs', dummies: [[124, 134], [230, 134]] });
+  s.shoot({ x: 100, y: 105, vx: 0, vy: 1, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
+  step(2);
+  const touched = lost(s.enemies[0]);
+  check('circling orbs hurt by touch and stop shots', touched >= 14 && touched <= 35 && lost(s.enemies[1]) === 0 && !s.projectiles.length, [touched, s.projectiles.length]);
+  p = setup({ weapon: 'orbs', dummies: [[104, 134]] });
+  step(2);
+  check('an enemy inside the circle is not safe', lost(s.enemies[0]) >= 16, lost(s.enemies[0]));
+  p = setup({ weapon: 'orbs', dummies: [[185, 134]] });
+  input.aimX = 185; attack(0.05);
+  const left = p.attackReady;
+  step(0.5);
+  const sent = lost(s.enemies[0]);
+  step(1.5);
+  check('a sent orb hurts once and comes back', near(sent, 9) && near(lost(s.enemies[0]), 9) && left < 0.7 && p.attackReady === 1, [sent, lost(s.enemies[0]), left, p.attackReady]);
+  for (const [weapon, count] of [['chakram', () => s.player.arm.discs.length], ['tome', () => s.player.arm.runes.length], ['orbs', () => s.player.arm.orbs.length]]) {
+    p = setup({ weapon, relics: ['split'], dummies: [[300, 60]] });
+    input.aimX = 170; attack(0.1);
+    check(`Triple String works with ${weapon}`, count() === (weapon === 'orbs' ? 5 : 3), count());
+  }
+  p = setup({ weapon: 'axe' }); const sturdy = p.maxHp;
+  p = setup({ weapon: 'daggers' });
+  check('heroes differ in health and speed', sturdy === 12 && p.maxHp === 8 && p.mods.moveSpeed > 1, [sturdy, p.maxHp]);
+  p = setup({ weapon: 'spear' }); const plated = p.armor;
+  p = setup({ weapon: 'tome' });
+  check('heroes start with their extras', plated === 4 && p.spells[0] === 'frost' && p.spellReady(0), [plated, p.spells]);
+  const offered = (weapon) => { const q = setup({ weapon }), seen = new Set(); for (let i = 0; i < 60; i++) { q.pendingLevels = 1; s.offerUpgrades('level'); s.choice.forEach((id) => seen.add(id)); s.choice = null; } return seen; };
+  const byHero = ['axe', 'bow', 'tome'].map(offered), own = [['blade', 'swift', 'length'], ['tip', 'grip', 'flight'], ['will', 'chant', 'circle']];
+  check('every hero is offered only upgrades for their weapon', byHero.every((seen, i) => own.every((set, k) => set.every((id) => seen.has(id) === (i === k)))), byHero.map((x) => [...x]));
 
   p = setup({ spells: ['fireball'], dummies: [[200, 134], [235, 134], [330, 134]] });
   cast(0, 0.7);
@@ -98,12 +186,12 @@ const results = await page.evaluate(() => {
   p = setup({ spells: ['storm'], dummies: [[130, 134]] }); p.takeUpgrade('power'); cast(0, 0.05);
   check('Might +25%', near(lost(s.enemies[0]), weak * 1.25), [weak, lost(s.enemies[0])]);
   p = setup({ spells: ['storm'], dummies: [[130, 134]], weapon: 'staff' }); cast(0, 0.05);
-  check('staff in hand +40%', near(lost(s.enemies[0]), weak * 1.4), [weak, lost(s.enemies[0])]);
+  check('staff +40%', near(lost(s.enemies[0]), weak * 1.4), [weak, lost(s.enemies[0])]);
 
   // Picking up and swapping
-  setup({ weapon: 'bow', spells: ['frost', 'storm'] });
+  setup({ spells: ['frost', 'storm'] });
   s.waves = []; s.room.cleared = true;
-  s.room.pickups = [{ kind: 'spell', id: 'ward', offer: true, x: 100, y: 134 }, { kind: 'spell', id: 'blink', offer: true, x: 200, y: 134 }, { kind: 'weapon', id: 'axe', offer: false, x: 300, y: 134 }];
+  s.room.pickups = [{ kind: 'spell', id: 'ward', offer: true, x: 100, y: 134 }, { kind: 'spell', id: 'blink', offer: true, x: 200, y: 134 }];
   s.enterRoom(s.room, null);
   p = s.player; p.placeAt(100, 138); p.spellCharge[1] = 1; step(0.1);
   s.interact();
@@ -118,15 +206,9 @@ results.push(...await page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player, spells = s.pickups.filter((k) => k.spot.kind === 'spell').map((k) => k.spot.id);
   const out = [['E swaps the second spell, the old one drops, the other offer disappears', p.spells.join() === 'frost,ward' && spells.join() === 'storm' && p.spellCharge[1] === 2, [p.spells, spells, p.spellCharge]],
     ['a dropped spell remembers its charge', s.pickups.find((k) => k.spot.kind === 'spell')?.spot.charge === 1, '']];
+  // Next to a spell on the floor Q would swap instead of casting
   p.placeAt(300, 138);
   return out;
-}));
-await page.waitForTimeout(150);
-await page.keyboard.press('f', { delay: 60 });
-await page.waitForTimeout(200);
-results.push(...await page.evaluate(() => {
-  const s = window.__game.scene.getScene('game'), p = s.player;
-  return [['a third weapon replaces the held one', p.weapons.join() === 'sword,axe' && p.weapon === 'axe' && s.pickups.some((k) => k.spot.id === 'bow'), [p.weapons, p.weapon]]];
 }));
 await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.room.cleared = false; s.waves = [['skeleton', 'skeleton', 'ghoul']]; s.spawnWave(); });
 await page.waitForFunction(() => window.__game.scene.getScene('game').enemies.length === 3);
@@ -138,4 +220,4 @@ if (shots) {
   await page.keyboard.press('p'); await page.waitForTimeout(200);
   await page.screenshot({ path: `${shots}/pause.png` });
 }
-await finish(browser, report('Weapons and spells', results, errors));
+await finish(browser, report('Weapons, heroes and spells', results, errors));

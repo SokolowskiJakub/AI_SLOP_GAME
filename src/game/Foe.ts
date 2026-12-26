@@ -156,7 +156,8 @@ export abstract class Foe {
     return this.step(Math.cos(angle) * speed * dt, Math.sin(angle) * speed * dt);
   }
 
-  hurt(damage: number, angle: number, knockback: number, heavy: boolean): void {
+  /** sly: slips past a shield. */
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean, _sly = false): void {
     if (this.dead || !this.vulnerable) return;
     const crit = this.weakness > 1;
     const dealt = damage * this.weakness * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1);

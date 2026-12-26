@@ -1,10 +1,9 @@
 // Checks enemies that need more than running up and hitting: the knight's shield and the spitter's bile, plus poses and eyes of all enemies.
 import { installArena, report } from './arena.mjs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const { browser, page, errors } = await openGame();
-await page.mouse.click(960, 800);
-await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.3);
+await startRun(page);
 await installArena(page);
 const results = await page.evaluate(() => {
   const { s, input, step, setup, attack, lost, near } = window.arena;

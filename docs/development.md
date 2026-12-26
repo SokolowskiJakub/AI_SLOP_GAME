@@ -13,7 +13,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
 | `npm run test:controls` | real keyboard and mouse, language switch, sounds |
 | `npm run test:relics` | every artifact and upgrade |
-| `npm run test:gear` | every weapon and spell |
+| `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:foes` | shield of the knight, bile of the spitter, poses and glowing eyes |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
@@ -27,7 +27,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
-| `src/game/` | hero, spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
+| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
 | `src/scenes/` | screens: title, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
@@ -84,11 +84,12 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New upgrade:** an entry in `UPGRADES` (`upgrades.ts`) and a name and description in `src/i18n/`.
 
-**New weapon:**
-1. an identifier in `WeaponId` and numbers in `weapons.ts`; a melee weapon is only data, because swings and thrusts already work
-2. a name and description in `src/i18n/`, a drawing with the same key, a sound in `Player.releaseSwing`
-3. a completely new kind of attack: another `update...` method in `Player.ts`
-4. a check in `tests/browser/gear.mjs`
+**New weapon and its hero** (every hero owns one weapon and shares its key):
+1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
+2. health and extras of the hero in `heroes.ts`
+3. texts in `weapons`, `heroNames` and `hints.weapon` in every language
+4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`; `tools/draw_stand_ins.py` can recolour the Wanderer until there is a sheet
+5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
 **New spell:**
 1. numbers in `spells.ts`, including `rooms`, the number of rooms it recharges for; a name, a description and a drawing

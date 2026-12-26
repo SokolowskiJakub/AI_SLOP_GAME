@@ -6,15 +6,14 @@ import { FLOORS } from '../data/floors';
 import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
-import { START_WEAPONS, WEAPON_IDS, type WeaponId } from '../data/weapons';
 import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
 import { expand, FLOOR_PLANS, flipX, flipY, type RoomPlan } from './rooms';
 
 export type RoomKind = 'start' | 'fight' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
-export type Reward = 'artifact' | 'weapon' | 'spell';
-export type ItemId = ArtifactId | WeaponId | SpellId;
+export type Reward = 'artifact' | 'spell';
+export type ItemId = ArtifactId | SpellId;
 /** A thing standing in a room; c, r is its left tile. */
 export interface PropSpot {
   kind: PropKind;
@@ -69,7 +68,6 @@ export interface Dungeon {
 /** Whether the passage on this side of the room looks like a boss gate. */
 export const isBossDoor = (room: Room, dir: Dir): boolean => room.kind === 'final' || room.bossDoor === dir;
 
-const WEAPON_ROOM_CHANCE = 0.6;
 /** Chance of a wooden chest in a room without a main reward. */
 const CHEST_CHANCE = 0.45;
 
@@ -183,8 +181,6 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
 
   rooms[0].kind = 'start';
   rooms[0].cleared = true;
-  if (floor === 0) rng.shuffle(WEAPON_IDS.filter((id) => id !== 'sword')).slice(0, START_WEAPONS)
-    .forEach((id, i) => rooms[0].pickups.push({ kind: 'weapon', id, offer: true, x: 100 + i * 140, y: 104 }));
   last.kind = 'final';
   last.theme = 'shrine';
   last.mood = 'arena';
@@ -200,7 +196,6 @@ function tryGenerate(rng: Rng, seed: number, floor: number, avoid: readonly stri
   // Spells are close to the start, so they can be enjoyed for longer.
   fights.sort((a, b) => a.depth - b.depth);
   for (const room of fights.splice(0, def.spells)) room.reward = 'spell';
-  if (rng.chance(WEAPON_ROOM_CHANCE)) fights.pop()!.reward = 'weapon';
   // One of the rooms without a main reward always gives the key to the iron chest.
   fights[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
