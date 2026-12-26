@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Rng } from '../core/rng';
 import { OUTLINE, PAL } from './palette';
 import { CULTIST, GHOUL, HERO, ITEMS, SKELETON, TORCH, type CharacterArt } from './sprites';
 
@@ -183,6 +184,37 @@ function props(scene: Phaser.Scene): void {
   });
 }
 
+/** Kafelkująca się mgła: suma szumów o okresie równym rozmiarowi tekstury, w kilku stopniach. */
+function fog(scene: Phaser.Scene): void {
+  const S = 256;
+  const rng = new Rng(4242);
+  const layer = (cells: number) => {
+    const v = Array.from({ length: cells * cells }, () => rng.next());
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    return (x: number, y: number) => {
+      const fx = (x / S) * cells, fy = (y / S) * cells;
+      const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = smooth(fx - x0), ty = smooth(fy - y0);
+      const at = (cx: number, cy: number) => v[(cy % cells) * cells + (cx % cells)];
+      const top = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx, bottom = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
+      return top * (1 - ty) + bottom * ty;
+    };
+  };
+  const a = layer(4), b = layer(8), c = layer(18);
+  make(scene, 'fog', S, S, (ctx) => {
+    const img = ctx.createImageData(S, S);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const n = a(x, y) * 0.5 + b(x, y) * 0.33 + c(x, y) * 0.17;
+        const d = Math.max(0, Math.min(1, (n - 0.36) * 2.6));
+        const q = Math.min(1, Math.floor(d * 6 + (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) / 6);
+        const i = (y * S + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+        img.data[i + 3] = q * 255;
+      }
+    ctx.putImageData(img, 0, 0);
+  });
+}
+
 export function createTextures(scene: Phaser.Scene): void {
   character(scene, 'hero', HERO);
   character(scene, 'skeleton', SKELETON);
@@ -192,4 +224,5 @@ export function createTextures(scene: Phaser.Scene): void {
   sheet(scene, 'torch', 9, 11, TORCH.length, (ctx, i) => drawArt(ctx, TORCH[i], 0, 9));
   slash(scene);
   props(scene);
+  fog(scene);
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { lightCanvas } from '../art/textures';
 import { ROOM_H, ROOM_W } from '../world/grid';
 
-const RADII = { big: 118, torch: 74, small: 30 } as const;
+const RADII = { big: 104, torch: 66, small: 30 } as const;
 export type LightSize = keyof typeof RADII;
 
 /** Ciemność jako półprzezroczysta warstwa, z której wycinamy kręgi światła. */
@@ -24,7 +24,7 @@ export class Lighting {
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
     c.clearRect(0, 0, ROOM_W, ROOM_H);
-    c.fillStyle = 'rgba(6,4,12,0.62)';
+    c.fillStyle = 'rgba(5,3,10,0.88)';
     c.fillRect(0, 0, ROOM_W, ROOM_H);
     c.globalCompositeOperation = 'destination-out';
   }

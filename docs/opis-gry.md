@@ -29,11 +29,11 @@
 | Kultysta | trzyma dystans i rzuca kulami | każde trafienie przerywa mu zaklęcie |
 | Ghul | szarżuje po linii prostej | zwab go w ścianę: ogłuszony dostaje o połowę więcej obrażeń |
 
-Każdy atak wroga jest zapowiedziany wykrzyknikiem.
+Każdy atak wroga jest zapowiedziany wykrzyknikiem. Poza kręgiem światła widać tylko świecące oczy.
 
 ## Plan
 
 - [x] **Etap 1, prototyp:** ruch, unik, 2 bronie, 3 rodzaje wrogów, połączone komnaty
 - [ ] **Etap 2, pełna wyprawa:** 3 piętra z bossami, awanse z wyborem 1 z 3 ulepszeń, artefakty, zaklęcia, 6 broni, sklep i skarbiec
 - [ ] **Etap 3, obóz:** stałe ulepszenia, zapis postępu, fabuła, miejsce na postacie i dialogi
-- [ ] **Etap 4, szlif:** balans, efekty, dźwięki, menu
+- [ ] **Etap 4, szlif:** balans, efekty, menu, nowe dźwięki (obecne w `src/core/sfx.ts` są tymczasowe)

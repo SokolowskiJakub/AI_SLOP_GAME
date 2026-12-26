@@ -7,10 +7,18 @@ import { flash } from './Fx';
 
 type State = 'move' | 'windup' | 'strike' | 'recover' | 'stun';
 
-const LOOK: Record<EnemyKind, { gore: 'bone' | 'violet' | 'ichor'; decal: Decal['kind']; rate: number }> = {
-  skeleton: { gore: 'bone', decal: 'bone', rate: 7 },
-  cultist: { gore: 'violet', decal: 'scorch', rate: 5 },
-  ghoul: { gore: 'ichor', decal: 'ichor', rate: 8 },
+/** eyes: kolumny oczu od lewej krawędzi rysunku o szerokości w, wysokość nad stopami i kolor. Świecą też w ciemności. */
+interface Look {
+  gore: 'bone' | 'violet' | 'ichor';
+  decal: Decal['kind'];
+  rate: number;
+  eyes: { w: number; cols: [number, number]; up: number; h: number; color: number };
+}
+
+const LOOK: Record<EnemyKind, Look> = {
+  skeleton: { gore: 'bone', decal: 'bone', rate: 7, eyes: { w: 16, cols: [7, 10], up: 11, h: 1, color: 0xff4a3a } },
+  cultist: { gore: 'violet', decal: 'scorch', rate: 5, eyes: { w: 16, cols: [7, 10], up: 11, h: 2, color: 0x5fe0c4 } },
+  ghoul: { gore: 'ichor', decal: 'ichor', rate: 8, eyes: { w: 22, cols: [15, 18], up: 9, h: 1, color: 0xff4a3a } },
 };
 
 export class Enemy {
@@ -29,6 +37,7 @@ export class Enemy {
   private anim = Math.random() * 4;
   private flashT = 0;
   private moving = false;
+  private frame = 0;
   private struck = false;
   private barT = 0;
 
@@ -251,7 +260,7 @@ export class Enemy {
     const charging = this.state === 'strike' && this.kind === 'ghoul';
     if (this.moving) this.anim += dt * LOOK[this.kind].rate * (charging ? 2.4 : 1);
     else this.anim += dt * 2;
-    const frame = this.moving ? 2 + (Math.floor(this.anim) % 4) : Math.floor(this.anim) % 2;
+    const frame = this.frame = this.moving ? 2 + (Math.floor(this.anim) % 4) : Math.floor(this.anim) % 2;
     this.flashT -= dt;
     const pulse = this.state === 'windup' && this.t < 0.16;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
@@ -262,8 +271,14 @@ export class Enemy {
     this.alert.setPosition(this.x, this.y - 23);
   }
 
-  /** Zapowiedź ataku na podłodze i pasek życia po trafieniu. */
+  /** To, co widać mimo ciemności: oczy, zapowiedź ataku na podłodze i pasek życia po trafieniu. */
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
+    if (this.state !== 'stun') {
+      const { w, cols, up, h, color } = LOOK[this.kind].eyes;
+      const bob = this.frame === 1 ? 1 : this.frame === 3 || this.frame === 5 ? -1 : 0;
+      gfx.fillStyle(color, 0.95);
+      for (const c of cols) gfx.fillRect(this.sprite.x - w / 2 + (this.faceLeft ? w - 1 - c : c), this.y - up + bob, 1, h);
+    }
     if (this.state === 'windup' && this.kind !== 'cultist') {
       const c = ENEMIES[this.kind];
       const q = 1 - Math.max(0, this.t) / c.windup;

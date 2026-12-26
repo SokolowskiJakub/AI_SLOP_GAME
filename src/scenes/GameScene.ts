@@ -11,6 +11,9 @@ import { FONT, HUD_H, ZOOM } from '../view';
 import { generateDungeon, type Decal, type Dungeon, type PickupKind, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
+/** Środki krat w drzwiach. */
+const GATE_AT: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
+
 export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
@@ -40,6 +43,7 @@ export class GameScene extends Phaser.Scene {
   private lighting!: Lighting;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
+  private fog: Phaser.GameObjects.TileSprite[] = [];
   /** Obiekty należące do bieżącej komnaty, usuwane przy przejściu. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   private gates: Phaser.GameObjects.Image[] = [];
@@ -89,6 +93,9 @@ export class GameScene extends Phaser.Scene {
       ? (this.textures.get('room') as Phaser.Textures.CanvasTexture)
       : this.textures.createCanvas('room', ROOM_W, ROOM_H)!;
     this.add.image(0, 0, 'room').setOrigin(0).setDepth(0);
+    // Dwie warstwy mgły płynące w różne strony; leżą pod ciemnością, więc widać je tylko w świetle.
+    this.fog = [0.2, 0.15].map((alpha) =>
+      this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));
     this.lighting = new Lighting(this);
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
@@ -170,10 +177,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private closeDoors(): void {
-    const at: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
     for (const dir of Object.keys(this.room.doors) as Dir[]) {
       this.grid.setDoor(dir, false);
-      const gate = this.own(this.add.image(at[dir][0], at[dir][1], `gate-${dir}`).setDepth(9));
+      const gate = this.own(this.add.image(GATE_AT[dir][0], GATE_AT[dir][1], `gate-${dir}`).setDepth(9));
       gate.setAlpha(0);
       this.tweens.add({ targets: gate, alpha: 1, duration: 140, delay: 80 });
       this.gates.push(gate);
@@ -454,9 +460,14 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.projectiles) if (!p.fromPlayer) L.add(p.x, p.y, 'small', 0.9);
     for (const p of this.pickups) L.add(p.x, p.y - 6, 'small', 0.9);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
-    for (const e of this.enemies) L.add(e.x, e.cy, 'small', e.state === 'windup' ? 0.75 : 0.4);
+    for (const e of this.enemies) L.add(e.x, e.cy, 'small', e.state === 'windup' ? 0.75 : 0.12);
+    // Otwarte przejścia lekko świecą, żeby dało się je znaleźć po ciemku.
+    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], 'small', 0.8);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
     L.end();
+
+    this.fog[0].setTilePosition(t * 7, Math.sin(t * 0.25) * 12);
+    this.fog[1].setTilePosition(100 - t * 11, 60 + t * 3);
 
     this.overlay.clear();
     for (const e of this.enemies) if (!e.dead) e.drawOverlay(this.overlay);

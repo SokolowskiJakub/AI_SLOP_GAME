@@ -15,24 +15,24 @@ export const PLAYER = {
 export const SWORD = {
   range: 30,
   halfArc: 1.1,
-  activeTime: 0.1,
+  activeTime: 0.13,
   /** Kolejne ciosy kombinacji; trzeci jest ciężki i ogłusza. */
   combo: [
-    { damage: 10, cooldown: 0.27, knockback: 130, lunge: 70, heavy: false },
-    { damage: 10, cooldown: 0.27, knockback: 130, lunge: 70, heavy: false },
-    { damage: 18, cooldown: 0.46, knockback: 260, lunge: 130, heavy: true },
+    { damage: 10, cooldown: 0.44, knockback: 130, lunge: 70, heavy: false },
+    { damage: 10, cooldown: 0.44, knockback: 130, lunge: 70, heavy: false },
+    { damage: 18, cooldown: 0.78, knockback: 260, lunge: 130, heavy: true },
   ],
   comboReset: 0.65,
 };
 
 export const BOW = {
-  chargeTime: 0.6,
-  cooldown: 0.16,
-  minDamage: 6,
+  chargeTime: 0.85,
+  cooldown: 0.3,
+  minDamage: 5,
   maxDamage: 24,
   minSpeed: 230,
   maxSpeed: 400,
-  slowWhileCharging: 0.55,
+  slowWhileCharging: 0.45,
 };
 
 export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul';
