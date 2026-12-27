@@ -13,7 +13,7 @@ COLS, ROWS = 5, 3
 SHEET = [
     ('crossbow', 18), ('bolt', 13), ('chakram', 13), ('tome', 14), ('star-orb', 7),
     ('orbs', 15), ('haste', 15), ('goldBar', 13), ('silver', 9), ('coinPile', 18),
-    ('twoKeys', 15), ('twoBombs', 18), ('twoHearts', 16), None,  # armor comes from cut_items.py, so two of them are made below
+    ('twoKeys', 15), ('twoBombs', 18), ('twoHearts', 16), None,  # armor is drawn in cut_items.py
     ('floor-rune', 22),
 ]
 GOLD = [(74, 44, 22), (138, 90, 34), (208, 154, 60), (255, 233, 163)]
@@ -33,14 +33,6 @@ def gilded(img):
     return out
 
 
-def twins(img, dx, dy, back=0.8):
-    """Two of the same icon: a darker one behind and to the side."""
-    out = Image.new('RGBA', (img.width + dx, img.height + dy))
-    out.alpha_composite(Image.merge('RGBA', [c.point(lambda v: int(v * back)) for c in img.split()[:3]] + [img.getchannel('A')]), (dx, 0))
-    out.alpha_composite(img, (0, dy))
-    return out
-
-
 def main():
     sheet = Image.open(GFX / 'sources/icons.png').convert('RGB')
     for i, spec in enumerate(SHEET):
@@ -55,7 +47,6 @@ def main():
         out = small if name == 'floor-rune' else outlined(small, OUTLINE)
         out.save(GFX / f'items/{name}.png', optimize=True)
         print(name, out.size)
-    twins(Image.open(GFX / 'items/armor.png').convert('RGBA'), 14, 7).save(GFX / 'items/twoArmors.png', optimize=True)
 
 
 main()

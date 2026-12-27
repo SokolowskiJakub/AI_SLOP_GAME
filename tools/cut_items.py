@@ -59,6 +59,26 @@ oo111oo32223
 ...o21111122
 ....oooooooo
 """
+HELMET = """
+.......o
+.....ooB
+...oo33B
+..o3333B
+.o33322B
+.o33222B
+o332222B
+oBBBBBBB
+o000000B
+oooooo0B
+o3322o0B
+o32222oB
+o32o2o2B
+o322222B
+o22o2o2B
+oo22222B
+.oo1112B
+...ooooo
+"""
 PLATES = """
 ............
 .....ll.....
@@ -106,12 +126,16 @@ def drawn(rows, missing=False):
 
 
 def armor():
-    """Armor for the floor, whole and half, and the same for the hearts on the bar."""
+    """Armor for the floor, whole, half and with a helmet, and plates for the hearts on the bar."""
     plates = drawn(PLATES)
     half = Image.new('RGBA', plates.size)
     left = (0, 0, plates.width // 2, plates.height)
     half.paste(plates.crop(left), left)
-    return {'armor': drawn(BREASTPLATE), 'armorHalf': drawn(BREASTPLATE, missing=True), 'armorRim': plates, 'armorRimHalf': half}
+    # A better find is the breastplate with a helmet in front of it
+    both = Image.new('RGBA', (36, 27))
+    both.alpha_composite(drawn(BREASTPLATE))
+    both.alpha_composite(drawn(HELMET), (20, 9))
+    return {'twoArmors': both, 'armor': drawn(BREASTPLATE), 'armorHalf': drawn(BREASTPLATE, missing=True), 'armorRim': plates, 'armorRimHalf': half}
 
 
 def main():
