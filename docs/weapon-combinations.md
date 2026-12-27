@@ -4,9 +4,7 @@ After a boss, one of the three cards is a **weapon transformation**. It changes 
 
 This page shows what can be combined, what it gives and what the weapon turns into. Percentages multiply: two transformations that each make you 10% slower leave you at 81% of your speed.
 
-<!-- status -->
-> The sword and the axe already look like this in the game. The effects work for every weapon; the new looks of the other eight are being added.
-<!-- /status -->
+In the game the weapon in the hero's hands looks like the pictures below. Transformations that suit every weapon add an ornament to it: wings and fangs, an eye, flames or chains. Blood Steel makes it red, Glass Scythe makes it glass, and Echo adds a ghost behind it.
 
 - [Swords, axes, daggers and spears](#swords-axes-daggers-and-spears)
 - [Bow and crossbow](#bow-and-crossbow)
@@ -87,7 +85,7 @@ Bolts of the staff find their targets by themselves, so it has no Soul Hunters. 
 
 ## Chakram, tome and orbs
 
-These weapons have no transformations of their own shape. They change with the four that suit every weapon; what those do is in the next table.
+These weapons have no transformations of their own shape. They change with the four that suit every weapon; what those do is in the next table. With two of them the chakram and the tome take the look of the first in this order and an ornament of the other, and the orbs take turns.
 
 **Chakram**
 

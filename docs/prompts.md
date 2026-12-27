@@ -4,8 +4,8 @@ Eight prompts for eight sheets, for Gemini. Each one paints over a guide from `a
 
 | Sheet | State |
 |---|---|
-| 1. `wear-1`, 3. `forge-1` | in the game, cut by `tools/cut_gear.py` |
-| 2. `wear-2` and 4. to 8. `forge-2` to `forge-6` | waiting for the drawings |
+| 1. `wear-1`, 2. `wear-2` | in the game, cut by `tools/cut_gear.py`; only the Iron Boots of `wear-2` are not shown yet |
+| 3. to 8. `forge-1` to `forge-6` | in the game, cut by `tools/cut_gear.py` |
 
 What the first two sheets taught: painting over the guide works, the grid stays even and every combination comes out readable. Black and dark brown things vanish on the dark clothes, so the prompts ask for light edges. A thing for one side was drawn on both sides, and an eye for the forehead landed on the face, so places have to be named very exactly. The green comes back muted, not pure; the script looks for "clearly more green than red and blue".
 

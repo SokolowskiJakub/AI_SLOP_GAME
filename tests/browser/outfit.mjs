@@ -11,7 +11,8 @@ const results = await page.evaluate(() => {
   const out = [];
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const HEROES = ['sword', 'axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'], FRAMES = 28;
-  const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet'];
+  const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
+    'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
   /** The pixels of a strip; with a frame, only of that one, w pixels wide around its middle. */
   const pixels = (key, frame = null, w = 0) => {
     const img = s.textures.get(key).getSourceImage(), c = document.createElement('canvas'), wide = img.width / FRAMES;
@@ -57,7 +58,9 @@ const results = await page.evaluate(() => {
     dress(id);
     const plain = dressed();
     for (const relic of WORN) { dress(id, [relic]); if (same(plain, dressed())) unseen.push(`${id} ${relic}`); }
-    dress(id, WORN);
+    for (const form of DODGE) { dress(id, [], [form]); if (same(plain, dressed())) unseen.push(`${id} ${form}`); }
+    if (id !== 'orbs') { dress(id, ['glass']); if (same(plain, dressed())) unseen.push(`${id} glass`); }
+    dress(id, WORN, DODGE);
     edges(id);
   }
   check('every drawn artifact can be seen on every hero', unseen.length === 0, unseen);
@@ -74,6 +77,24 @@ const results = await page.evaluate(() => {
     }
     check(`${id}: all 64 combinations of its transformations look different`, seen.length === 64, seen.length);
   }
+  const MARKS = ['vampirism', 'hungryMagic', 'rampage', 'chainLightning'], ARROWS = ['soulHunters', 'ricochet', 'blastTips', 'fan'];
+  const SHAPES = { sword: FORMS, axe: FORMS, daggers: FORMS, spear: FORMS, bow: ARROWS, crossbow: ARROWS, staff: ARROWS.slice(1), chakram: [], tome: [] };
+  for (const [id, shape] of Object.entries(SHAPES)) {
+    const rest = [...MARKS, 'glassScythe', 'afterimage', ...(shape === FORMS ? ['bloodSteel'] : [])], all = [...shape, ...rest], sets = [];
+    for (let n = 0; n < 1 << shape.length; n++) sets.push(shape.filter((_, i) => n & (1 << i)));
+    all.forEach((a, i) => { if (rest.includes(a)) sets.push([a]); all.slice(i + 1).forEach((b) => { if (rest.includes(b)) sets.push([a, b]); }); });
+    const seen = new Map(), twins = [];
+    for (const forms of sets) {
+      dress(id, [], forms);
+      edges(`${id} ${forms}`);
+      const { data } = dressed();
+      let sum = 7;
+      for (let i = 0; i < data.length; i++) sum = (Math.imul(sum, 31) + data[i]) | 0;
+      if (seen.has(sum)) twins.push(`${forms} = ${seen.get(sum)}`);
+      seen.set(sum, `${forms}`);
+    }
+    check(`${id}: every combination of its shapes and every pair of transformations looks different (${sets.length})`, twins.length === 0, twins);
+  }
   check('nothing worn or held is cut off by the edge of a frame', cut.length === 0, cut);
 
   dress('sword');
@@ -84,6 +105,11 @@ const results = await page.evaluate(() => {
   check('the Guardian Skull is gone from the shoulder after it took a hit', !same(ready, plain) && same(dressed(), plain));
   p.shield = true; p.draw(0);
   check('and comes back when it is ready', same(dressed(), ready));
+  p = setup({ weapon: 'orbs' }); ['vampirism', 'rampage'].forEach((f) => p.transform(f)); step(0.1);
+  const orbs = new Set(p.arm.orbs.map((o) => o.image.texture.key));
+  check('orbs take turns in showing their transformations', orbs.size === 2 && orbs.has('star-orb-vampirism') && orbs.has('star-orb-rampage'), [...orbs]);
+  p = setup({ weapon: 'chakram' }); p.transform('chainLightning'); p.arm.throw(p, 1);
+  check('a thrown chakram looks like its transformation', p.arm.discs[0].image.texture.key === 'chakram-chain-lightning', p.arm.discs[0].image.texture.key);
   p = setup({ relics: ['soulJar'] }); p.draw(0);
   const jar = !same(dressed(), plain);
   p.hp = 1; p.hurt(9, 0, 0); p.draw(0);
@@ -93,9 +119,11 @@ const results = await page.evaluate(() => {
   return out;
 });
 if (shots) {
-  const sets = [['sword', [], ['whirl']], ['sword', [], ['giantEdge', 'bloodSteel']], ['sword', [], ['shockwave', 'glassScythe']], ['sword', [], ['whirl', 'giantEdge', 'shockwave', 'afterimage']],
-    ['axe', [], ['whirl']], ['axe', [], ['whirl', 'giantEdge', 'bloodSteel']], ['axe', [], ['shockwave', 'glassScythe', 'afterimage']], ['bow', ['crown', 'thorns', 'fang'], []],
-    ['staff', ['candle', 'chainmail', 'soulJar'], []], ['tome', ['hood', 'guard', 'mirror', 'gauntlet'], []], ['orbs', ['feather', 'eye', 'contract', 'vengeance'], []], ['chakram', ['icicle', 'urn', 'crown', 'candle'], []]];
+  const sets = [['daggers', [], ['whirl', 'giantEdge']], ['daggers', ['belt', 'spark'], ['shockwave', 'vampirism']], ['spear', [], ['whirl', 'giantEdge', 'shockwave']], ['spear', ['ember', 'whetstone'], ['rampage', 'bloodSteel']],
+    ['bow', [], ['soulHunters', 'fan']], ['bow', ['magnet', 'hourglass'], ['ricochet', 'blastTips', 'chainLightning']], ['crossbow', [], ['fan', 'ricochet']], ['crossbow', ['glass', 'dice'], ['soulHunters', 'hungryMagic']],
+    ['staff', [], ['fan', 'blastTips']], ['staff', ['keyring', 'bile'], ['ricochet', 'vampirism']], ['chakram', ['chalice', 'split'], ['vampirism']], ['chakram', ['echo'], ['rampage', 'chainLightning', 'voidStep']],
+    ['tome', [], ['hungryMagic', 'fireTrail']], ['tome', ['echo'], ['rampage', 'cuttingDodge']], ['sword', ['mirror', 'crown'], ['whirl', 'vampirism', 'rampage']], ['axe', ['gauntlet'], ['giantEdge', 'hungryMagic', 'chainLightning']],
+    ['orbs', ['belt', 'hourglass', 'ember', 'spark'], ['cuttingDodge']], ['orbs', ['split', 'echo', 'whetstone', 'dice'], ['fireTrail', 'voidStep']]];
   await page.evaluate((list) => {
     const { s, setup } = window.arena, rows = document.createElement('canvas');
     Object.assign(rows, { id: 'outfits', width: 124 * 6 * 2 + 10, height: 74 * 6 }); rows.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:1498px;image-rendering:pixelated;background:#5c5266';

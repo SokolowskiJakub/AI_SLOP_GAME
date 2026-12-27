@@ -4,8 +4,10 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
-- Artifacts show on the hero: the crown sits on the hood, the candle burns on the head, the mirror hangs on the back. 16 artifacts so far, on all ten heroes, and any number of them at once
-- The sword and the axe look like their transformations, in every combination: a second blade, a giant one, a wavy one with runes, blood red or glass, with a ghost behind it
+- Artifacts show on the hero: the crown sits on the hood, the candle burns on the head, the mirror hangs on the back. 28 artifacts on all ten heroes, any number of them at once, and the Glass Blade turns the weapon to glass
+- Every weapon looks like its transformations, in every combination: a second blade, a giant one, a bow with three pairs of limbs, a crossbow loaded with dynamite, a book with teeth, blood red or glass, with a ghost behind it
+- The chakram and the orbs look like their transformations in flight too
+- Cutting Dodge, Void Step and Fire Trail show as a cape of blades, a dark mist and flames at the feet
 - The Guardian Skull sits on the shoulder only while it is ready to take a hit
 - A page about all the [weapon combinations](docs/weapon-combinations.md), with pictures
 

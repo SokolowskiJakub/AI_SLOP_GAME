@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
+import { flyingLooks } from '../art/outfit';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
 import type { ChakramWeapon, OrbsWeapon, TomeWeapon } from '../data/weapons';
@@ -46,7 +47,7 @@ export class Chakram implements Arm {
   throw({ x, cy: y, aim }: Stand, power: number, echo = false): void {
     const { g, p } = this;
     for (const side of p.has('split') ? [0, -1, 1] : [0]) {
-      const image = g.add.image(x, y, 'chakram').setDepth(9004).setScale(scaleOf('chakram') * (side ? 0.7 : 1));
+      const image = g.add.image(x, y, flyingLooks('chakram', p.forms)[0]).setDepth(9004).setScale(scaleOf('chakram') * (side ? 0.7 : 1));
       if (echo) image.setTint(0x5fe0c4).setAlpha(0.6);
       this.discs.push({ x, y, echo, dir: aim + side * ART.splitAngle * 1.6, state: 'out', t: 0, power: side ? power * ART.splitDamage : power, hits: new Set(), image });
     }
@@ -257,6 +258,7 @@ export class Orbs implements Arm {
   update(dt: number): void {
     const { g, p, w } = this;
     this.fill();
+    const looks = flyingLooks('star-orb', p.forms);
     this.clock += dt;
     this.angle += w.spin * p.pace * dt;
     this.orbs.forEach((o, i) => {
@@ -292,7 +294,7 @@ export class Orbs implements Arm {
         else { o.x += (dx / d) * step; o.y += (dy / d) * step; }
       }
       // While circling, an orb goes behind the hero and comes out in front.
-      o.image.setPosition(o.x, o.y).setDepth(o.state === 'home' ? p.y + (o.y - p.cy) * 0.5 : 9004).setAlpha(o.state === 'back' ? 0.55 : 1);
+      o.image.setTexture(looks[i % looks.length]).setPosition(o.x, o.y).setDepth(o.state === 'home' ? p.y + (o.y - p.cy) * 0.5 : 9004).setAlpha(o.state === 'back' ? 0.55 : 1);
       if (Math.random() < dt * (o.state === 'home' ? 5 : 25)) g.fx.burst('violet', o.x, o.y, 1);
     });
   }
