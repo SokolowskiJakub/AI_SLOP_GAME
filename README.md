@@ -127,6 +127,7 @@ npm test         # fast tests of the dungeon logic
 
 | Document | What is in it |
 |---|---|
+| [Prompts](docs/prompts.md) | what Gemini is asked for to draw items and weapons |
 | [Game design](docs/game-design.md) | rules, enemies, items, balance and the plan |
 | [Development](docs/development.md) | project structure, tests, how to add things |
 | [Handoff](docs/handoff.md) | where the work stands and what comes next |
