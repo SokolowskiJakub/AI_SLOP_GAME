@@ -14,9 +14,10 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **17 weapon transformations** as boss rewards; the table is in game-design.md, and the sheet with their icons is ready (see below).
-2. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
-3. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
+1. **A new run of the heroes.** The owner finds the present one odd, because only the legs below the knees move. Gemini draws whole frames over a pose guide; the prompt is below. First one sheet as a test.
+2. **17 weapon transformations** as boss rewards; the table is in game-design.md, and the sheet with their icons is ready (see below).
+3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
+4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
 
 New ideas that the owner marks as "later" go to the plan and are not built at once.
 
@@ -43,6 +44,17 @@ The owner makes them with Gemini within minutes, so prepare the prompt before st
 - for furniture: "seen straight from the front, like a flat elevation, no side visible, no perspective"
 
 The sheet goes to `assets/gfx/sources/`, a script in `tools/` cuts it, and the results are committed together with the sheet. Look at the cut pictures before using them: Gemini often bends the grid (see `UNEVEN` in `cut_characters.py`) or turns furniture at an angle (`front()` in `cut_armory.py`). It also cannot draw two steps of the same figure: the weapon changes hands, so ask only for a standing pose and let `tools/walk.py` make the walk.
+
+### Prompt: the run of the heroes
+
+One prompt for five sheets, `sources/run-1.png` to `run-5.png`. Attach `assets/gfx/guides/run-poses.png` and one of `pair-1.png` to `pair-5.png` from the same folder; `tools/draw_walk_guide.py` makes them. The first eight cells are the left hero of the pair, the other eight the right one.
+
+> Two pictures are attached. Picture 1 is a pose guide: mannequins in a strict grid of 4 columns and 4 rows. Picture 2 shows two heroes of a dark fantasy game: hero A on the left and hero B on the right.
+> Repaint picture 1: put a hero in place of every mannequin, in the same cell, the same place, the same size and exactly the same pose. Rows 1 and 2 are hero A, rows 3 and 4 are hero B. The 8 cells of one hero are the frames of one smooth running animation, read from left to right, row by row.
+> The legs matter most. Follow the guide exactly, from the hip down: the angle of the thigh, the bend of the knee, the height and the angle of the foot. The red leg is the one closer to the viewer, the blue leg is behind it and a little darker. Red and blue are only marks: paint the hero's own trousers and boots. Every one of the 8 cells has different legs.
+> The whole body runs, not only the legs: it leans slightly forward, rises and sinks as in the guide, the shoulders turn a little against the legs, and the cape and the loose cloth swing behind with a delay. A long robe is pushed forward by the knee, swings back and shows the boots.
+> What stays the same in all 8 cells: the hero from picture 2 with the same hood, dark face, glowing eyes, clothes, colours and stocky proportions with a big head, always turned to the right. The weapon stays in the same hands as in picture 2 and at almost the same angle, it only sways slightly.
+> Pixel art in exactly the same style, pixel size and level of detail as picture 2, dark outline, hard pixel edges. Flat pure magenta background #FF00FF, no gradients, no shadows, no ground, no dust, no motion lines, no grid lines, no text, no numbers. Nothing pink or magenta in the drawings. 16:9, every figure whole and inside its own cell.
 
 ### Ready sheets
 

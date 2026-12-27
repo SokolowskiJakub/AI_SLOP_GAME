@@ -35,7 +35,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
-| `assets/gfx/` | `sources/` holds the original sheets, the other folders hold drawings cut out of them; the file name is the texture key |
+| `assets/gfx/` | `sources/` holds the original sheets, `guides/` pictures to attach to prompts, the other folders hold drawings cut out of them; the file name is the texture key |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow) |
 | `docs/images/` | pictures for the README; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
