@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.2.1: Terms and Conditions Apply (27 December 2026)
 
 - 17 weapon transformations. One of the three cards after a boss changes how your weapon or your dodge works, for a price: a wave across the room, a ghost that repeats every attack, arrows that bounce, a dodge that becomes a jump over anything, a trail of fire and more. Two of them work together
 - The transformations you have are shown next to the weapon, in the pause and at the end of a run

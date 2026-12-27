@@ -4,9 +4,7 @@ For whoever continues the work, human or AI. Read this first, then the plan in [
 
 ## Where things stand (27 December 2026)
 
-The newest release is **v0.2.0 "Six Fingers, Two Legs"**, with the camp, the drawings of all heroes and the drawn run and walk. Before it came v0.1.0 "Baby's First Slop" and v0.1.1 "Now With Paperwork". A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
-
-Finished since then and waiting for a release: the 17 weapon transformations after bosses.
+The newest release is **v0.2.1 "Terms and Conditions Apply"**, with the 17 weapon transformations after bosses. Before it came v0.1.0 "Baby's First Slop", v0.1.1 "Now With Paperwork" and v0.2.0 "Six Fingers, Two Legs". A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
 
 Nothing in the game is a substitute any more: every hero, enemy, icon and sound has its own file. What is new since the last release goes under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -16,7 +14,7 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **Release v0.2.1** with the weapon transformations, once the owner agrees. They are finished, tuned and pushed.
+1. **Items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure, and every weapon changes its look with its transformations.
 2. After that the owner wants to come back to two offers: a page on **itch.io** and playing straight from a link on **GitHub Pages**.
 3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
 4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
@@ -100,9 +98,9 @@ The browser tests use the built file, so build first. After that they are indepe
 
 ## Making a release
 
-1. Set the version in `package.json` and `package-lock.json` (`npm version 0.2.1 --no-git-tag-version`).
-2. Write `docs/releases/v0.2.1.md`. Its first line becomes the title, and every release has a funny name about AI slop. Move "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) under the new version, and change the version badge at the top of the README.
-3. Commit, push, then `git tag v0.2.1` and `git push origin v0.2.1`.
+1. Set the version in `package.json` and `package-lock.json` (`npm version 0.2.2 --no-git-tag-version`).
+2. Write `docs/releases/v0.2.2.md`. Its first line becomes the title, and every release has a funny name about AI slop. Move "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) under the new version, and change the version badge at the top of the README.
+3. Commit, push, then `git tag v0.2.2` and `git push origin v0.2.2`.
 4. Record `docs/images/gameplay.webp` again if the look of the game changed.
 5. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
 
