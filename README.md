@@ -24,6 +24,7 @@
   <a href="#play"><b>Play</b></a> ·
   <a href="#controls"><b>Controls</b></a> ·
   <a href="#heroes"><b>Heroes</b></a> ·
+  <a href="#bosses"><b>Bosses</b></a> ·
   <a href="#roadmap"><b>Roadmap</b></a> ·
   <a href="docs/development.md"><b>Development</b></a>
 </p>
@@ -109,6 +110,16 @@ The language can be changed in the main menu.
 Whatever you pick up shows on your hero, and every weapon looks like its transformations:
 
 ![The ten heroes with artifacts and transformed weapons](docs/images/outfits.png)
+
+## Bosses
+
+| | Boss | What is known about them |
+|:---:|---|---|
+| <img src="docs/images/bosses/ringer.png" alt="" width="116"> | **The Bell Ringer**<br>The Crypts | When the bell was silenced, they buried him with it, and nobody told him he could stop. He has been dead for a hundred years. Tonight he picked up the chain again. |
+| <img src="docs/images/bosses/matron.png" alt="" width="116"> | **The Ghoul Mother**<br>The Nests | For generations the city buried its dead right above her nest, and she raised her young on them. What they left lies along the walls. She charges at anything that still breathes, and has never learned to look out for rocks. |
+| <img src="docs/images/bosses/sleeper.png" alt="" width="116"> | **The Sleeper**<br>Under the Bell | The last king of the city lies below the wells, still wearing his crown. The bell rang for him, he woke up thirsty, and the wells ran dry. He does not have to look for you. The floor does that. |
+
+Each of them has an arena, music and attacks of their own: see [how they fight](docs/game-design.md#bosses).
 
 ## Roadmap
 
