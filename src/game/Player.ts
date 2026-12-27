@@ -12,7 +12,7 @@ import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
-import { POSE, runFrame, STEPS } from '../art/poses';
+import { leansItself, POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
 import type { GameScene, Shot } from '../scenes/GameScene';
@@ -662,7 +662,8 @@ export class Player {
     if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
     // In a fight the hero leans towards the target above or below, otherwise into the run
     else {
-      this.tilt += ((stance === POSE.stand ? (this.vx / PLAYER.speed) * RUN_LEAN : 0) - this.tilt) * Math.min(1, dt * 14);
+      const lean = stance === POSE.stand && !leansItself(this.sprite.texture.key) ? (this.vx / PLAYER.speed) * RUN_LEAN : 0;
+      this.tilt += (lean - this.tilt) * Math.min(1, dt * 14);
       this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? this.tilt : Math.sin(this.aim) * (left ? -LEAN : LEAN));
     }
     this.shadow.setPosition(this.x, this.y);

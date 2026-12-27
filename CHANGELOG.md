@@ -9,6 +9,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - A drawn bow shows its direction and how far it is drawn
 - The Grimoire, the room with spells, is now a bright library with bookcases, desks, piles of books and lecterns
 - Everybody on two legs has a new walk: heroes and enemies move their legs, also while attacking, and nothing jumps from hand to hand
+- The Wanderer and the Executioner have a fully drawn run, in which the whole body moves
 - New icons of weapons, coins, the hourglass and double pickups
 - 33 new sounds: every weapon, spell, enemy and boss has its own, with balanced loudness
 

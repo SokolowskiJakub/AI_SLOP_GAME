@@ -225,7 +225,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] items that let the hero cross pits
   - [x] own drawings for all ten heroes, and icons for damage and range
   - [x] own drawings for the icons of the newest weapons, the hourglass, coins and double pickups
-  - [x] **a real walk** for heroes and enemies on two legs: only the legs move, and weapons and shields stay in the same hand
+  - [x] a walk for heroes and enemies on two legs: only the legs move, and weapons and shields stay in the same hand
+  - [ ] **a drawn run,** in which the whole body moves: ready for the Wanderer and the Executioner, then the other eight heroes, then enemies on two legs
   - [x] **the Grimoire as a library** with its own four layouts, furniture and bright light
   - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [x] heroes really hold their weapon in every pose, instead of a drawing laid over the hand

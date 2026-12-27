@@ -33,7 +33,11 @@ def cut(sheet, index, cols, rows, keep_violet=False, limit=60):
 def shrink(img, scale, colors=28):
     """Averages pixels with transparency taken into account, then limits the number of colours."""
     size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
-    small = img.convert('RGBa').resize(size, Image.BOX).convert('RGBA')
+    return quantized(img.convert('RGBa').resize(size, Image.BOX).convert('RGBA'), colors)
+
+
+def quantized(small, colors):
+    """Sharp edges, a little more contrast and a limited number of colours."""
     alpha = small.getchannel('A').point(lambda a: 255 if a > 120 else 0)
     rgb = small.convert('RGB').point(lambda v: min(255, int(max(0, (v - 128) * 1.12 + 128))))
     rgb = rgb.quantize(colors, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')

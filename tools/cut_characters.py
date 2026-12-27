@@ -2,7 +2,7 @@
 Glowing eyes of enemies go into a second strip, because the game draws them over the darkness.
 
 Usage: python tools/cut_characters.py
-Input: assets/gfx/sources/heroes-1.png, heroes-2.png, characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
+Input: assets/gfx/sources/heroes-1.png, heroes-2.png, run-1.png to run-5.png, characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
 Needs Pillow (pip install pillow).
 """
 import colorsys
@@ -10,6 +10,7 @@ import colorsys
 from PIL import Image, ImageDraw, ImageFilter
 
 from sheet import DENSITY, GFX, cut, outlined, shrink
+from runs import armed_frames, run_frames, sheet_of
 from walk import LOOKS, run_cycle
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
@@ -18,7 +19,7 @@ HEROES = {
     'heroes-2': [('hero-crossbow', 21), ('hero-chakram', 22), ('hero-staff', 21), ('hero-tome', 22), ('hero-orbs', 22)],
 }
 # Poses of a hero on the sheet that are used: standing, wind-up, attack and roll. The two steps are not: in them weapons change hands.
-# The strip of a hero has these four and then eight frames of the run under each of the first three (tools/walk.py).
+# The strip of a hero has these four and then eight frames of the run in each of the first three (tools/runs.py, or tools/walk.py until the sheet with the run is ready).
 STANCES = [0, 3, 4, 5]
 # Enemies on two legs keep all six poses and get eight frames of a walk after them.
 # The first row is the old Wanderer with empty hands, replaced by the sheets above.
@@ -31,6 +32,8 @@ QUADRUPEDS = {'ghoul', 'matron', 'skitter', 'weaver', 'prism'}
 UNEVEN = {'enemies': ([285 + 354 * i for i in range(7)], [40, 250, 510, 763, 1009, 1265, 1512])}
 # Loose parts that belong to the figure, as a share of the biggest one.
 LOOSE = {'prism': 0.002, 'drowner': 0.02}
+# Colours of a frame when 36 are too few: the bare arms of the Executioner turned grey.
+COLORS = {'hero-axe': 72}
 
 
 def regular(sheet, name):
@@ -251,7 +254,7 @@ def run(source, rows, cols, folder, share):
         scale = height * DENSITY / cells[0].height
         frames, glow = [], []
         for c, img in enumerate(cells):
-            small = shrink(img, scale, 36)
+            small = shrink(img, scale, COLORS.get(name, 36))
             x = middle(img, name) * scale + 1
             done = outlined(small)
             if name == 'sleeper' and c == 2:
@@ -265,8 +268,16 @@ def run(source, rows, cols, folder, share):
         if name.startswith('hero-'):
             look, x = [g[0] for g in glow], [f[1] for f in frames]
             frames = [frames[c] for c in STANCES]
+            number = r + (len(rows) if source == 'heroes-2' else 0)
             for stance, c in enumerate(STANCES[:3]):
-                for img, left, top in run_cycle(cells[c], name, stance, scale):
+                if stance == 0 and sheet_of(number):
+                    for img, mid, shine in run_frames(number, name, 100 if name == 'hero-daggers' else 60, (EYES[name][0], EYES[name][4])):
+                        done = outlined(img)
+                        done.alpha_composite(shine, (1, 1))
+                        frames.append((done, mid + 1))
+                    continue
+                ready = armed_frames(cells[c], name, stance, scale, COLORS.get(name, 36)) if sheet_of(number) else run_cycle(cells[c], name, stance, scale)
+                for img, left, top in ready:
                     done = outlined(img)
                     done.alpha_composite(look[c].crop((1, 1, look[c].width, look[c].height)), (left + 1, top + 1))
                     frames.append((done, x[c] + left))
