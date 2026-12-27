@@ -12,6 +12,7 @@ import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
+import { POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
 import type { GameScene, Shot } from '../scenes/GameScene';
@@ -27,6 +28,8 @@ export interface PlayerInput {
 
 /** How far the hero leans up or down in a fight, in radians. */
 const LEAN = 0.3;
+/** World pixels covered in one run cycle, that is two steps, and the lean into the run at full speed. */
+const STRIDE = 32, RUN_LEAN = 0.07;
 
 /** The position (x, y) is the point at the feet; the body centre is 7 pixels higher. */
 export class Player {
@@ -102,7 +105,9 @@ export class Player {
   private vengeanceT = 0; private featherT = 0;
   private thornsHits = new Set<object>();
   private cooldownFull = 1; private dodgeFull = 1;
-  private anim = 0; private ghostT = 0; private flashT = 0; private stepT = 0;
+  private anim = 0; private ghostT = 0; private flashT = 0;
+  /** Frames of the run made so far, and how far the hero leans into it. */
+  private stride = 0; private tilt = 0;
 
   readonly sprite: Phaser.GameObjects.Image;
   private shadow: Phaser.GameObjects.Image;
@@ -629,37 +634,41 @@ export class Player {
     this.draw(0);
   }
 
-  /** Frame of the drawing: standing, two steps, wind-up, attack or roll. */
-  private pose(moving: boolean): number {
-    if (this.dodgeT > 0) return 5;
-    if (this.delayT > 0 || this.charging) return 3;
+  /** What the hero is doing with the weapon; the legs run on their own. */
+  private get stance(): number {
+    if (this.dodgeT > 0) return POSE.roll;
+    if (this.delayT > 0 || this.charging) return POSE.windup;
     // The hand of the Dancer is empty until the chakram is back
-    if (this.arm instanceof Chakram && this.arm.away) return 4;
-    if (this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3)) return 4;
-    return moving ? [1, 0, 2, 0][Math.floor(this.anim) % 4] : 0;
+    if (this.arm instanceof Chakram && this.arm.away) return POSE.attack;
+    return this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3) ? POSE.attack : POSE.stand;
   }
 
   draw(dt: number): void {
-    const moving = Math.hypot(this.vx, this.vy) > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key), pose = this.pose(moving);
-    this.anim += dt * (moving ? 9 : 2.2);
+    const speed = Math.hypot(this.vx, this.vy), moving = speed > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key), stance = this.stance;
     const left = rolling ? this.dodgeX < 0 : Math.cos(this.aim) < 0;
+    this.anim += dt * 2.2;
+    // The legs keep pace with the ground and go backwards when the hero backs away from the target
+    const before = this.stride, back = Math.abs(this.vx) > speed * 0.4 && this.vx < 0 !== left;
+    this.stride = moving && !rolling ? this.stride + (dt * speed * (back ? -STEPS : STEPS)) / STRIDE : 0;
+    const pose = moving && !rolling ? runFrame(stance, this.stride) : stance;
     this.flashT -= dt;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : null);
     // The next hit will be stronger
     if (this.flashT <= 0 && (this.featherT > 0 || this.vengeanceT > 0)) this.sprite.setTint(this.featherT > 0 ? 0xdcb8ff : 0xff9a8a);
     const blink = this.invulnerable > 0 && this.dodgeT <= 0 && Math.floor(this.invulnerable * 16) % 2 === 0;
-    const hop = moving && !rolling ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0, breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
+    const breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
     this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
     // The roll turns around the middle of the ball, every other pose stands on its feet
     if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
-    // In a fight the hero leans towards the target above or below
-    else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1 - hop).setRotation(pose >= 3 ? Math.sin(this.aim) * (left ? -LEAN : LEAN) : 0);
+    // In a fight the hero leans towards the target above or below, otherwise into the run
+    else {
+      this.tilt += ((stance === POSE.stand ? (this.vx / PLAYER.speed) * RUN_LEAN : 0) - this.tilt) * Math.min(1, dt * 14);
+      this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? this.tilt : Math.sin(this.aim) * (left ? -LEAN : LEAN));
+    }
     this.shadow.setPosition(this.x, this.y);
     this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
-    if (moving && dt > 0) {
-      this.stepT -= dt;
-      if (this.stepT <= 0) { this.stepT = 0.3; this.g.fx.burst('dust', this.x, this.y, 1); }
-    }
+    // A bit of dust from under every foot that lands
+    if (moving && !rolling && Math.floor((before * 2) / STEPS) !== Math.floor((this.stride * 2) / STEPS)) this.g.fx.burst('dust', this.x, this.y, 1);
 
     this.drawSight();
   }

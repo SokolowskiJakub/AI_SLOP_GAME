@@ -7,6 +7,9 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - A new hero selection screen: the party rests around a campfire, the chosen hero steps forward and shows the attack, and bars compare damage, speed, range and difficulty
 - All ten heroes have their own drawings and hold their weapons, in the camp and in the game
 - A drawn bow shows its direction and how far it is drawn
+- The Grimoire, the room with spells, is now a bright library with bookcases, desks, piles of books and lecterns
+- Everybody on two legs has a new walk: heroes and enemies move their legs, also while attacking, and nothing jumps from hand to hand
+- New icons of weapons, coins, the hourglass and double pickups
 - 33 new sounds: every weapon, spell, enemy and boss has its own, with balanced loudness
 
 ## v0.1.1: Now With Paperwork (26 December 2026)

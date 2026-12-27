@@ -6,8 +6,8 @@ import { PROPS } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
-import { generateDungeon, stockArmory } from '../../src/world/dungeon';
-import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
+import { generateDungeon, onStand, placeStands, stockArmory } from '../../src/world/dungeon';
+import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
@@ -125,8 +125,8 @@ describe('dungeon generator', () => {
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
-    // Pedestals come with the artifacts, when the hero walks into the armory
-    expect([...kinds, 'pedestal'].sort()).toEqual(Object.keys(PROPS).sort());
+    // Pedestals and lecterns are set up when the hero walks into the armory or the Grimoire
+    expect([...kinds, 'pedestal', 'lectern'].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
   it('the armory shows one, two or three artifacts on pedestals within reach', () => {
@@ -143,6 +143,31 @@ describe('dungeon generator', () => {
       for (const item of room.pickups) expect(grid.boxHits(item.x, item.y - 3, 4, 3)).toBe(false);
       for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
     }
+  });
+
+  it('the Grimoire is a bright library on every floor, with lecterns within reach', () => {
+    const plans = new Set<string>();
+    for (let seed = 1; seed <= 240; seed++) for (const count of [2, 3]) {
+      const { rooms } = generateDungeon(seed, seed % FLOORS.length), room = rooms.find((r) => r.reward === 'spell');
+      expect(rooms.filter((r) => r.theme === 'grimoire')).toEqual(room ? [room] : []);
+      if (!room) continue;
+      plans.add(room.plan);
+      expect(room.mood).toBe('bright');
+      expect(room.props.filter((p) => ['bookcase', 'curios', 'ladder', 'scrolls'].includes(p.kind)).length).toBeGreaterThanOrEqual(10);
+      expect(room.props.filter((p) => PROPS[p.kind].light).length).toBeGreaterThanOrEqual(6);
+      const stands = placeStands(room, 'lectern', count), grid = new Grid(), used = new Set<string>();
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) {
+        expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+        used.add(`${p.c + i},${p.r}`);
+        if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
+      }
+      expect(pockets(grid)).toEqual([]);
+      expect(stands).toHaveLength(count);
+      for (const at of stands.map(onStand)) expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      for (const p of room.props) if (p.kind === 'chest') expect(touchable(grid, p.c, p.r)).toBe(true);
+    }
+    expect([...plans].sort()).toEqual(GRIMOIRE_PLANS.map((p) => p.name).sort());
   });
 
   it('every artifact can be found somewhere, and no pool repeats one', () => {
@@ -183,7 +208,7 @@ describe('dungeon generator', () => {
 });
 
 describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-made rooms, floor %i', (_floor, plans) => {
-  const SOLID = '#PBSRFKTHAMYoC~';
+  const SOLID = '#PBSRFKTHAMYoC~WVLQDNG';
   /** The worst case: everything that can stand is standing, with a chest on every possible spot. */
   const build = (map: string[]) => {
     const grid = new Grid();
@@ -231,7 +256,9 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
   it('an enemy of any width reaches the hero, even when pushed into a rock corner', () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const plan of plans) {
+    // The Grimoire with three lecterns in its middle
+    const libraries = GRIMOIRE_PLANS.map((p) => ({ ...p, map: p.map.map((row, r) => (r === 6 ? '....PP.......PP.......PP....' : row)) }));
+    for (const plan of [...plans, ...libraries]) {
       const grid = build(expand(plan.map)), flow = new FlowField();
       const open = [...grid.solid.keys()].filter((i) => !grid.solid[i]);
       for (const goal of [ENTRY.w, ENTRY.n, ENTRY.e]) {

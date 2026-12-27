@@ -10,12 +10,17 @@ import colorsys
 from PIL import Image, ImageDraw, ImageFilter
 
 from sheet import DENSITY, GFX, cut, outlined, shrink
+from walk import LOOKS, run_cycle
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
 HEROES = {
     'heroes-1': [('hero-sword', 21), ('hero-axe', 22), ('hero-daggers', 21), ('hero-spear', 22), ('hero-bow', 22)],
     'heroes-2': [('hero-crossbow', 21), ('hero-chakram', 22), ('hero-staff', 21), ('hero-tome', 22), ('hero-orbs', 22)],
 }
+# Poses of a hero on the sheet that are used: standing, wind-up, attack and roll. The two steps are not: in them weapons change hands.
+# The strip of a hero has these four and then eight frames of the run under each of the first three (tools/walk.py).
+STANCES = [0, 3, 4, 5]
+# Enemies on two legs keep all six poses and get eight frames of a walk after them.
 # The first row is the old Wanderer with empty hands, replaced by the sheets above.
 CHARACTERS = [(None, 0), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
 ENEMIES = [('skitter', 12), ('host', 22), ('weaver', 24), ('drowner', 22), ('toller', 21), ('prism', 20)]
@@ -257,6 +262,23 @@ def run(source, rows, cols, folder, share):
             done.alpha_composite(look)
             glow.append((look, x))
             frames.append((done, x))
+        if name.startswith('hero-'):
+            look, x = [g[0] for g in glow], [f[1] for f in frames]
+            frames = [frames[c] for c in STANCES]
+            for stance, c in enumerate(STANCES[:3]):
+                for img, left, top in run_cycle(cells[c], name, stance, scale):
+                    done = outlined(img)
+                    done.alpha_composite(look[c].crop((1, 1, look[c].width, look[c].height)), (left + 1, top + 1))
+                    frames.append((done, x[c] + left))
+        elif name in LOOKS:
+            look, x = glow[0][0], frames[0][1]
+            for img, left, top in run_cycle(cells[0], name, 0, scale):
+                done = outlined(img)
+                shine = Image.new('RGBA', done.size)
+                shine.alpha_composite(look.crop((1, 1, look.width, look.height)), (left + 1, top + 1))
+                done.alpha_composite(shine)
+                frames.append((done, x + left))
+                glow.append((shine, x + left))
         half = max(max(x, img.width - x) for img, x in frames)
         strip(frames, half).save(out / f'{name}.png')
         if not name.startswith('hero-'):

@@ -26,7 +26,7 @@ interface Prop {
 
 const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
-const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor' };
+const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper' };
 /** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
@@ -52,7 +52,7 @@ export class Props {
       const name = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
       const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1)).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
-      if (def.light) p.glow = this.g.add.image(x, y - 10, 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
+      if (def.light) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
@@ -173,14 +173,15 @@ export class Props {
     return { x: p.x, y: p.y };
   }
 
-  light(L: Lighting, time: number): void {
+  /** glow: how strongly flames shine in this room, 1 is normal. */
+  light(L: Lighting, time: number, glow = 1): void {
     for (const p of this.list) {
-      const size = PROPS[p.spot.kind].light;
+      const { light: size, flame = 10 } = PROPS[p.spot.kind], up = flame - 10;
       const flicker = 0.85 + Math.sin(time * 9 + p.phase) * 0.06 + Math.sin(time * 23 + p.phase * 2) * 0.05;
       if (size) {
-        L.add(p.x, p.y - 4, size, flicker);
-        p.glow!.setAlpha(flicker * 0.3);
-        if (size === 'torch' && Math.random() < 0.06) this.g.fx.burst('ember', p.x, p.y - 10, 1);
+        L.add(p.x, p.y - 4 - up, size, flicker);
+        p.glow!.setAlpha(flicker * 0.3 * glow);
+        if (size === 'torch' && Math.random() < 0.06) this.g.fx.burst('ember', p.x, p.y - 10 - up, 1);
       }
       if (p.fuse !== undefined) L.add(p.x, p.y, 'torch', 0.8);
       // Closed chests glimmer faintly, so they can be found after a fight.

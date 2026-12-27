@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { framesOf } from './poses';
 
 /** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
 const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects}/*.png', { eager: true, query: '?inline', import: 'default' });
@@ -6,9 +7,9 @@ const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,ch
 const menu = import.meta.glob<string>(['../../assets/gfx/menu/*', '!**/icon.png'], { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 export const DENSITY = 2;
-/** Strips of animation frames, named f0, f1 and so on. The order of poses is in tools/cut_characters.py. */
+/** Strips of animation frames, named f0, f1 and so on. Those of characters are in poses.ts. */
 const FRAMES: Record<string, number> = {
-  characters: 6, bosses: 4, 'torch.png': 3,
+  bosses: 4, 'torch.png': 3,
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
   'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3, 'fire.webp': 4,
 };
@@ -23,7 +24,7 @@ export async function loadImages(): Promise<void> {
     img.src = src;
     await img.decode();
     const [folder, file] = path.split('/').slice(-2), name = file.replace(/\.\w+$/, '');
-    images.set(folder === 'menu' ? `menu-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : FRAMES[folder] ?? 1) });
+    images.set(folder === 'menu' ? `menu-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : folder === 'characters' ? framesOf(name) : FRAMES[folder] ?? 1) });
   }));
 }
 

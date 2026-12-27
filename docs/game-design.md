@@ -96,6 +96,7 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Wooden chest:** opens after the fight without a key. It holds souls, hearts, armor, bombs, a key or a spell charge.
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others two things from the usual loot, richer than after a fight. One key on the floor can always be found.
 - **Armory:** one per floor. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
+- **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Special rooms:** the armory and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Loot after a fight
@@ -223,7 +224,9 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] pits in rooms: nobody falls in, they only block the way, and shots fly over them
   - [ ] items that let the hero cross pits
   - [x] own drawings for all ten heroes, and icons for damage and range
-  - [ ] own drawings for the icons of the newest weapons, the hourglass, coins and double pickups (drawn by a script for now)
+  - [x] own drawings for the icons of the newest weapons, the hourglass, coins and double pickups
+  - [x] **a real walk** for heroes and enemies on two legs: only the legs move, and weapons and shields stay in the same hand
+  - [x] **the Grimoire as a library** with its own four layouts, furniture and bright light
   - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
   - [x] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
   - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
@@ -283,4 +286,4 @@ Offered at random, each with an advantage and a drawback. The numbers are a star
 | Hungry Magic | any | every 20 hits give spells a charge | the weapon deals 15% less |
 | Rampage | any | every kill speeds attacks up by 10% until the end of the room | every room starts 20% slower |
 
-Ideas to consider: items that recharge spells without clearing a room.
+Ideas to consider: a flying book as a guardian of the Grimoire (its drawing waits on `grimoire.png`), items that recharge spells without clearing a room.

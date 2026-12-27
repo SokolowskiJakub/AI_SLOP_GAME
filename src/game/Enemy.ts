@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
+import { FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
 import { sfx } from '../core/sfx';
 import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
 import { HP_PER_FLOOR } from '../data/floors';
@@ -38,8 +39,6 @@ type Shooter = 'cultist' | 'spitter' | 'weaver' | 'toller' | 'prism';
 /** Height of a crystal's eye above its feet. */
 const EYE = 14;
 
-/** Poses in the drawings, in the order of the sheet; the last one is a stagger, a stun or a swollen belly. */
-const POSE = { stand: 0, stepA: 1, stepB: 2, windup: 3, strike: 4, special: 5 };
 const WALK = [POSE.stepA, POSE.stand, POSE.stepB, POSE.stand];
 
 /** Regular enemies. */
@@ -357,7 +356,7 @@ export class Enemy extends Foe {
       case 'strike': return this.kind === 'ghoul' && Math.floor(this.anim) % 2 ? POSE.stepA : POSE.strike;
       case 'stun': return POSE.special;
       case 'recover': return this.staggered ? POSE.special : this.t > 0.2 ? POSE.strike : POSE.stand;
-      default: return this.moving ? WALK[Math.floor(this.anim) % 4] : POSE.stand;
+      default: return !this.moving ? POSE.stand : walksUpright(this.kind) ? walkFrame(this.anim * (STEPS / WALK.length)) : WALK[Math.floor(this.anim) % WALK.length];
     }
   }
 
@@ -368,10 +367,10 @@ export class Enemy extends Foe {
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
     if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
-    // Steps are a small hop, standing still is breathing
+    // Steps are a small hop, unless they are drawn, and standing still is breathing
     const leap = this.state === 'strike' && this.kind === 'skitter' ? Math.sin((1 - this.t / ENEMIES.skitter.chargeTime) * Math.PI) * 9 : 0;
     const float = this.kind === 'prism' ? 3 + Math.sin(this.g.clock * 2.6 + this.strafe) * 1.5 : 0;
-    const hop = this.submerged || float ? float : leap || (this.moving ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0), breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
+    const hop = this.submerged || float ? float : leap || (this.moving && !walksUpright(this.kind) ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0), breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
     this.sprite.setPosition(this.x + shake, this.y + 1 - hop).setFrame(`f${this.pose}`).setFlipX(this.faceLeft).setDepth(this.y).setScale(size, size * (1 + breath))
       .setAngle(this.staggered ? (this.faceLeft ? 6 : -6) : 0);
     this.shadow.setPosition(this.x, this.y).setVisible(!this.submerged);

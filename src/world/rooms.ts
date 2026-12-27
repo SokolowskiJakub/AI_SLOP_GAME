@@ -12,6 +12,9 @@ import type { ThemeId } from '../data/props';
  *   MM landmark of the floor: a hive or a piece of a bell
  *   Y  growth of the floor: a giant mushroom or a crystal
  *   ~  pit: nobody walks over it, but shots fly across
+ * Only in the Grimoire:
+ *   WWW bookcase      VVV shelves with curios    LL bookcase with a ladder    QQ rack of scrolls
+ *   DDD desk          N  candelabra              G  globe
  *
  * Shortcuts: 14-character rows are mirrored to the right and 6 rows are mirrored downwards.
  * Doors are in columns 13 and 14 and rows 5 and 6 (from zero); their thresholds must stay free.
@@ -474,6 +477,69 @@ const FLOOR_3: RoomPlan[] = [
 ];
 
 /** Rooms for each floor: the common ones and its own. */
+/**
+ * The Grimoire, the room with spells. Bookcases cover the north wall apart from the door and two gaps for banners (columns 7-8 and 19-20).
+ * Rows 6 and 7 stay free: the lecterns stand there.
+ */
+export const GRIMOIRE_PLANS: RoomPlan[] = [
+  { name: 'great library', theme: 'grimoire', map: [
+    'WWWNVVV..WWW....WWW..VVVNWWW',
+    '............................',
+    '............................',
+    '..WWW.LL............QQ.WWW..',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '..QQ.WWW............WWW.LL..',
+    '............................',
+    'oo,C.DDD.N........N.DDD.,ooo',
+  ] },
+  { name: 'study', theme: 'grimoire', map: [
+    'VVVNWWW..LLN....NQQ..WWWNVVV',
+    '............................',
+    '............................',
+    '.N..DDD..G........G..DDD..N.',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '.WWWNWWW............WWWNWWW.',
+    '............................',
+    'oo,..LL..,........,..QQ.C,oo',
+  ] },
+  { name: 'closed stacks', theme: 'grimoire', map: [
+    'LLWWWQQ..VVV....WWW..LLWWWQQ',
+    '............................',
+    '............................',
+    '.WWW.VVV.N........N.WWW.WWW.',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '.VVV.WWW............WWW.VVV.',
+    '............................',
+    'No.,C...ooo......ooo....,.oN',
+  ] },
+  { name: 'observatory', theme: 'grimoire', map: [
+    'NWWWVVV..WWW....WWW..VVVWWWN',
+    '............................',
+    'oo........................oo',
+    '...G..LL..N......N..QQ..G...',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+    '....N.WWW..........WWW.N....',
+    '............................',
+    ',.DDD.C.oo........oo..DDD..,',
+  ] },
+];
+
 export const FLOOR_PLANS: RoomPlan[][] = [FLOOR_1, [...FLOOR_1, ...FLOOR_2], [...FLOOR_1, ...FLOOR_3]];
 /** How many of the plans at the end of each list belong to that floor only. */
 export const OWN_PLANS = [0, FLOOR_2.length, FLOOR_3.length];

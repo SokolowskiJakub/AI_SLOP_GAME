@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { POSE, runFrame } from '../art/poses';
 import { imageOf } from '../art/images';
 import { playMusic } from '../core/music';
 import { sfx, unlockAudio } from '../core/sfx';
@@ -165,12 +166,12 @@ export class HeroScene extends Phaser.Scene {
     const walks = f.q > 0 && f.q < 1, breath = walks ? 0 : Math.sin(t * 2 + index * 1.7) * 0.014;
     // In the camp everybody looks at the fire
     const left = walks ? (f.image.x === x ? f.image.flipX : x < f.image.x) : f.q === 0 && side > 0 && hx !== FIRE.x;
-    let pose = walks ? [1, 0, 2, 0][Math.floor(t * 11) % 4] : 0;
+    let pose: number = walks ? runFrame(POSE.stand, t * 22) : POSE.stand;
     if (f.q === 1) {
       if (before < 1 || this.beat === 0) this.show.clear(f.id);
       pose = this.act(f.id, dt);
     }
-    f.image.setPosition(x, y - (walks ? Math.abs(Math.sin(t * 17)) * 6 : 0)).setDepth(y).setScale(scale, scale * (1 + breath)).setFlipX(left).setFrame(`f${pose}`);
+    f.image.setPosition(x, y).setDepth(y).setScale(scale, scale * (1 + breath)).setFlipX(left).setFrame(`f${pose}`);
     f.image.setTint(goal || walks || this.pointed === f.id ? 0xffffff : 0xa59ab8);
     f.shadow.setPosition(x, y - 3).setScale(scale * 1.9);
   }
@@ -179,16 +180,16 @@ export class HeroScene extends Phaser.Scene {
   private act(id: WeaponId, dt: number): number {
     this.beat += dt;
     const t = this.beat - REST;
-    if (t < 0) return 0;
-    if (t < WIND_UP) return 3;
+    if (t < 0) return POSE.stand;
+    if (t < WIND_UP) return POSE.windup;
     if (!this.struck) {
       this.struck = true;
       this.show.strike(id, this.turn++);
     }
-    if (t < WIND_UP + strikeTime(id)) return 4;
+    if (t < WIND_UP + strikeTime(id)) return POSE.attack;
     this.beat = 0.001;
     this.struck = false;
-    return 0;
+    return POSE.stand;
   }
 
   /** Fills the board with everything about the hero. */
@@ -211,7 +212,8 @@ export class HeroScene extends Phaser.Scene {
       if (hero.armor && i < hero.armor / 2) card.add(this.add.image(hx, 118, 'armorRim').setScale(2));
     }
     card.add(fitIcon(this.add.image(32, 192, 'px'), id, 60));
-    write(80, 170, `${weapon}  ·  ${T.schools[school]}`, 40, COLOR[school]);
+    const line = write(80, 170, `${weapon}  ·  ${T.schools[school]}`, 40, COLOR[school]);
+    line.setScale(Math.min(1, (width - 80) / line.width));
     let y = 226 + write(0, 226, about, 30, '#efe6d2', width).height + 16;
 
     const traits = traitsOf(id), bars = this.add.graphics();

@@ -62,7 +62,7 @@ const results = await page.evaluate(() => {
   step(3);
   check('one of three boons waits after the fight', s.choiceKind === 'boss' && s.choice?.length === 3, [s.choiceKind, s.choice]);
   const boon = s.choice[0]; s.pick(0); step(0.2);
-  check('the boon is added to upgrades', p.upgrades.get(boon) === 1, boon);
+  check('the boon is added to upgrades or artifacts', p.upgrades.get(boon) === 1 || p.artifacts.has(boon), boon);
   for (let i = 0; i < 6 && s.choice; i++) { s.pick(0); step(0.6); }
   // Back to the arena: the stairs are still there
   const last = s.room, door = Object.entries(last.doors)[0];

@@ -61,7 +61,9 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there. Things drawn at an angle on the sheet are straightened to face the player (`FRONTS` in `cut_props.py`). Arches and bars of the doors come from `cut_dungeon.py`, with five frames of bars from raised to closed.
 
-**Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. Heroes hold their weapon in the drawing; since it looks only left or right, `Player.draw` leans the hero towards targets above and below. `tools/cut_characters.py` makes all of them from the sheets, and `repaired` in it corrects mistakes of a sheet.
+**Animated character:** a strip in `assets/gfx/characters/`; the order of frames is in `src/art/poses.ts`. Enemies have six: standing, two steps, wind-up, attack and a special pose (stagger or stun), and those on two legs eight more with a walk. Heroes have standing, wind-up, attack and roll, then eight frames of a run under each of the first three. Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. Heroes hold their weapon in the drawing; since it looks only left or right, `Player.draw` leans the hero towards targets above and below. `tools/cut_characters.py` makes all of them from the sheets, and `repaired` in it corrects mistakes of a sheet.
+
+**Walking:** steps drawn by Gemini are not used for characters on two legs, because weapons jump from hand to hand between them. `tools/walk.py` keeps the body of a standing pose and draws running legs under it. A new character needs its colours in `LOOKS` and, in `LEGS`, the middle of the hips and a polygon around the legs to replace; an enemy also needs a place in `WALKERS` in `poses.ts`. The pace follows the ground (`STRIDE` in `Player.ts`), and a hero who backs away from the target steps backwards.
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 
@@ -81,7 +83,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). A theme can also give its own meaning to `MM` (a landmark two tiles wide) and `Y` (a growth) in room plans. What happens when it is hit or stepped on is in `src/game/Props.ts`.
 
-**Loot:** chances, weights and coin values are in `src/data/loot.ts`. Drawings of pairs and coins come from `tools/draw_stand_ins.py` until there is a sheet.
+**Loot:** chances, weights and coin values are in `src/data/loot.ts`. Drawings of pairs and coins come from `tools/cut_icons.py`.
 
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
@@ -100,13 +102,15 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
+**The Grimoire:** a fight room with its own plans (`GRIMOIRE_PLANS` in `rooms.ts`), the theme `grimoire` and the mood `bright`, where `glow` makes flames shine stronger. `placeStands` sets up the lecterns when the hero walks in, and `GameScene.offer` puts the spells on them after the fight. It is never flooded or overgrown. The furniture comes from `tools/cut_grimoire.py`; the banner and the carpet are painted in `roomPainter.ts`.
+
 **New upgrade:** an entry in `UPGRADES` (`upgrades.ts`) and a name and description in `src/i18n/`.
 
 **New weapon and its hero** (every hero owns one weapon and shares its key):
 1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
 2. health, difficulty and extras of the hero in `heroes.ts`, a place in `CAMP` in `HeroScene.ts` and the attack in `AttackShow.ts`
 3. texts in `weapons`, `heroNames` and `hints.weapon` in every language
-4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a strip of six poses with the weapon in the hands
+4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and an entry in `LOOKS` and `LEGS` in `tools/walk.py`
 5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
 **New spell:**

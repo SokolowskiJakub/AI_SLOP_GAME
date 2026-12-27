@@ -86,19 +86,20 @@ function water(ctx: Ctx, rng: Rng): void {
 /** What grows on the floor or floods it; painted right on the slabs. */
 export function paintGround(ctx: Ctx, room: Room, floorNo: number): void {
   pools.fill(0);
-  // The ring of an arena has to stay readable
-  if (floorNo === 1 || room.kind === 'final') return;
+  // The ring of an arena has to stay readable, and books do not like water
+  if (floorNo === 1 || room.kind === 'final' || room.theme === 'grimoire') return;
   const rng = new Rng(room.seed + 77);
   if (floorNo === 2) moss(ctx, rng); else water(ctx, rng);
 }
 
 /** The middles of the torches on the north wall. */
 export const torchSpots = (room: Room): number[] =>
-  room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' ? [88, 136, 344, 392] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392];
+  // Bookcases cover the wall of the Grimoire; candelabra stand between them.
+  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' ? [88, 136, 344, 392] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392];
 
 /** Vines and webs, or holes and algae on the north wall, away from torches and the door. */
 export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
-  if (floorNo === 1 || room.kind === 'final') return;
+  if (floorNo === 1 || room.kind === 'final' || room.theme === 'grimoire') return;
   const rng = new Rng(room.seed + 99), top = Y0 - 18, taken: [number, number][] = torchSpots(room).map((x) => [x, 8]);
   if (room.doors.n !== undefined) taken.push([ROOM_W / 2, 27]);
   const hang = (key: string, count: number, y: number, trim = 0) => {

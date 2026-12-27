@@ -93,6 +93,18 @@ const results = await page.evaluate(() => {
   s.enterRoom(s.dungeon.rooms[armory.doors[dir]], null); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.enterRoom(armory, dir); step(0.1);
   check('the armory does not fill up again', !s.pickups.length && armory.props.filter((q) => q.kind === 'pedestal').length === 2, s.pickups.length);
 
+  // The Grimoire: lecterns wait from the start, spells appear on them after the fight
+  p = furnish([]);
+  const library = s.dungeon.rooms.find((r) => r.reward === 'spell'), way = Object.keys(library.doors)[0];
+  s.enterRoom(library, way); step(0.1);
+  const lecterns = library.props.filter((q) => q.kind === 'lectern'), empty = !s.pickups.length && s.pending.length > 0;
+  s.waves = []; s.pending = []; s.enemies.forEach((e) => e.destroy()); s.enemies = []; Math.random = random; step(0.1);
+  const spells = s.pickups.map((k) => k.spot).filter((k) => k.kind === 'spell');
+  check('spells of the Grimoire appear on its lecterns after the fight', lecterns.length === 2 && empty && spells.length === 2 && spells.every((k, i) => k.lift && k.x === (lecterns[i].c + 1) * 16), [lecterns, empty, spells]);
+  const stack = library.props.filter((q) => ['books', 'bookpile'].includes(q.kind));
+  stack.forEach((q) => s.props.smashAt(q.c * 16 + 8, q.r * 16 + 8));
+  check('piles of books fall apart', stack.length > 1 && stack.every((q) => q.gone), stack.length);
+
   chestRoom('strongbox'); s.room.cleared = true; p.keys = 40;
   let gems = 0, plain = 0, poor = 0;
   for (let i = 0; i < 40; i++) {
@@ -223,8 +235,11 @@ const results = await page.evaluate(() => {
   // How dark a spot is: 0 lit, 255 black. The fog drifts, so a few pixels are averaged.
   const shade = (x, y) => { const d = s.textures.get('darkness').context.getImageData(x - 2, y - 2, 5, 5).data; let sum = 0; for (let i = 3; i < d.length; i += 4) sum += d[i]; return sum / 25; };
   p = furnish([{ kind: 'pillar', c: 8, r: 7 }, { kind: 'barrel', c: 8, r: 9 }]);
-  p.placeAt(100, 123); s.drawWorld();
-  const [behind, pillar, open, far] = [shade(150, 120), shade(136, 118), shade(50, 120), shade(300, 120)];
+  p.placeAt(100, 123);
+  // Averaged over the drift of the fog, which alone changes a spot by 40
+  const now = s.clock, moments = [0, 5, 10, 20, 30, 40].map((t) => { s.clock = t; s.drawWorld(); return [shade(150, 120), shade(136, 118), shade(50, 120), shade(300, 120)]; });
+  s.clock = now;
+  const [behind, pillar, open, far] = [0, 1, 2, 3].map((i) => moments.reduce((sum, m) => sum + m[i], 0) / moments.length);
   check('a pillar throws a shadow and stays lit itself', behind > open + 40 && pillar < behind - 40, [behind, pillar, open]);
   check('darkness is thick outside the lamp', far > 240 && open < far - 40, [far, open]);
   p = furnish([{ kind: 'altar', c: 5, r: 5 }, { kind: 'altar', c: 23, r: 5 }, ...[4, 5, 6, 7, 8, 9, 10, 11].map((c) => ({ kind: 'crate', c, r: 10 }))]);

@@ -103,6 +103,7 @@ export const en = {
   boon: 'Power of the fallen',
   boonHint: 'The boss gives up some of its strength. Choose one: a number key or the mouse',
   chooseOne: 'You can take only one',
+  grimoireHint: 'The Grimoire. Quiet, please. The readers would rather fight',
   armoryHint: 'The armory. Somebody left in a hurry. You can take only one thing',
   take: 'F: take',
   chest: {

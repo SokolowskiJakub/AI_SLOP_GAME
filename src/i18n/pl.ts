@@ -104,6 +104,7 @@ export const pl: Texts = {
   boon: 'Moc pokonanego',
   boonHint: 'Boss oddaje część siły. Wybierz jedną: klawisz z cyfrą lub mysz',
   chooseOne: 'Możesz wziąć tylko jedno',
+  grimoireHint: 'Grimuarium. Prosimy o ciszę. Czytelnicy wolą walczyć',
   armoryHint: 'Zbrojownia. Ktoś opuszczał ją w pośpiechu. Możesz wziąć tylko jedną rzecz',
   take: 'F: weź',
   chest: {

@@ -7,7 +7,7 @@ import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
 import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
-import { expand, FLOOR_PLANS, flipX, flipY, OWN_PLANS, type RoomPlan } from './rooms';
+import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
 /** The armory is peaceful: no enemies, only artifacts to choose from. */
 export type RoomKind = 'start' | 'fight' | 'armory' | 'final';
@@ -82,6 +82,7 @@ export function mirrorLayout(quarter: readonly [number, number][]): [number, num
 
 const SYMBOLS: Record<string, PropKind> = {
   '#': 'rock', P: 'pillar', B: 'broken', S: 'statue', R: 'rubble', F: 'brazier', K: 'keg', '^': 'spikes', T: 'sarcophagus', H: 'shelf', A: 'altar',
+  W: 'bookcase', V: 'curios', L: 'ladder', Q: 'scrolls', D: 'desk', N: 'candelabra', G: 'globe',
 };
 /** Chance that one of the rocks in the room hides crystals. */
 const ORE_CHANCE = 0.4;
@@ -95,8 +96,8 @@ const LITTER: [number, number] = [5, 9];
 export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null, floor = 0): Pick<Room, 'props' | 'pickups' | 'pits'> {
   let map = expand(plan.map);
   if (rng.chance(0.5)) map = flipX(map);
-  // Shelves and altars face the player, so rooms with them are never turned upside down.
-  if (!/[HA]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
+  // Shelves, altars and desks face the player, so rooms with them are never turned upside down.
+  if (!/[HAWD]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
   const theme = THEMES[plan.theme], { own, decay, ruins, litter } = FLOORS[floor], free: [number, number][] = [];
   const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
@@ -140,17 +141,23 @@ const ARMORY: [PropKind, readonly [number, number][]][] = [
   ['forge', [[2, 3]]], ['anvil', [[6, 4]]], ['rack', [[9, 2], [19, 2]]], ['armorstand', [[12, 2], [17, 2], [25, 2]]], ['swords', [[23, 3], [27, 3], [2, 12], [27, 12]]],
   ['crate', [[3, 12], [26, 12]]], ['brazier', [[8, 11], [21, 11]]],
 ];
-/** Left tiles of the pedestals for two artifacts and for three; they stand in this row. */
-const PEDESTALS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
-const PEDESTAL_ROW = 8;
+/** Left tiles of the pedestals or lecterns for one, two or three things to choose from; they stand in this row. */
+const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
+const STAND_ROW = 8;
+
+/** Where the hero stands to take a thing from a pedestal or a lectern, and how high it lies. */
+export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + 1) * TILE, y: (r + 1) * TILE + 6, lift: kind === 'lectern' ? 25 : 20 });
+
+/** Sets up a row of pedestals or lecterns. */
+export function placeStands(room: Room, kind: 'pedestal' | 'lectern', count: number): PropSpot[] {
+  const stands = STANDS[count].map((c) => ({ kind, c, r: STAND_ROW }));
+  room.props.push(...stands);
+  return stands;
+}
 
 /** Puts artifacts on pedestals in the armory. */
 export function stockArmory(room: Room, ids: ArtifactId[]): void {
-  ids.forEach((id, i) => {
-    const c = PEDESTALS[ids.length][i];
-    room.props.push({ kind: 'pedestal', c, r: PEDESTAL_ROW });
-    room.pickups.push({ kind: 'artifact', id, offer: true, x: (c + 1) * TILE, y: (PEDESTAL_ROW + 1) * TILE + 6, lift: 20 });
-  });
+  placeStands(room, 'pedestal', ids.length).forEach((stand, i) => room.pickups.push({ kind: 'artifact', id: ids[i], offer: true, ...onStand(stand) }));
 }
 
 /** How many rooms of a floor may come from its own plans. */
@@ -246,14 +253,16 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
-  const plans = pickPlans(rng, floor, fights.length, avoid);
+  const plans = pickPlans(rng, floor, fights.length - spells, avoid);
   for (const room of rooms) {
     if (room.kind !== 'fight') continue;
-    const plan = plans.pop()!;
+    const grimoire = room.reward === 'spell';
+    const plan = grimoire ? rng.pick(GRIMOIRE_PLANS.filter((p) => !avoid.includes(p.name))) : plans.pop()!;
     room.theme = plan.theme;
     room.plan = plan.name;
-    room.mood = rng.pick(def.moods);
-    Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, floor));
+    room.mood = grimoire ? 'bright' : rng.pick(def.moods);
+    // Somebody still looks after the Grimoire, so it is not ruined on any floor.
+    Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
     room.waves = makeWaves(rng, room.depth, floor);
   }
   return { seed, floor, rooms };

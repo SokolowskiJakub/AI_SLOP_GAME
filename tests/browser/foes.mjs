@@ -145,7 +145,7 @@ const results = await page.evaluate(() => {
   input.my = 1; step(0.4); input.my = 0;
   check('its beam misses a hero who steps aside in the last moment', p.hp === 10 && e.state === 'recover', [p.hp, e.state]);
 
-  // Drawings: six poses each, eyes over the darkness that follow the figure
+  // Drawings: six poses each and a walk for those on two legs, eyes over the darkness that follow the figure
   const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism'];
   // Cultist Eye keeps the eyes visible at any distance
   setup({ relics: ['eye'], dummies: kinds.map((kind, i) => [150 + (i % 6) * 40, 100 + Math.floor(i / 6) * 60, 1000, kind]) });
@@ -153,7 +153,8 @@ const results = await page.evaluate(() => {
   const bad = [];
   for (const f of s.enemies) {
     const names = f.sprite.texture.getFrameNames();
-    if (names.length !== 6) bad.push(`${f.kind} ${names.length} frames`);
+    const legs = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller'].includes(f.kind);
+    if (names.length !== (legs ? 14 : 6)) bad.push(`${f.kind} ${names.length} frames`);
     for (const [state, pose] of [['windup', 'f3'], ['strike', 'f4'], ['stun', 'f5'], ['move', 'f0']]) {
       f.anim = 0; f.enter(state, 9); f.moving = false; f.draw(0); f.drawOverlay(s.overlay);
       // A drowner moves with only its head above the water
@@ -165,10 +166,10 @@ const results = await page.evaluate(() => {
   check('every enemy has its poses and glowing eyes', !bad.length, bad);
   Object.assign(input, { mx: 1, dodgePressed: true });
   step(0.05);
-  check('the hero rolls while dodging', s.player.sprite.frame.name === 'f5' && s.player.sprite.angle !== 0, s.player.sprite.frame.name);
+  check('the hero rolls while dodging', s.player.sprite.frame.name === 'f3' && s.player.sprite.angle !== 0, s.player.sprite.frame.name);
   input.mx = 0;
   step(0.4);
-  check('and stands up after it', s.player.sprite.angle === 0 && s.player.sprite.originY === 1, s.player.sprite.angle);
+  check('and stands up after it', Math.abs(s.player.sprite.angle) < 1 && s.player.sprite.originY === 1, s.player.sprite.angle);
   return out;
 });
 await finish(browser, report('Enemies', results, errors));

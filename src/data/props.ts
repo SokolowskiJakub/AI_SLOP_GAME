@@ -10,6 +10,8 @@ export type PropKind =
   | 'chest' | 'strongbox'
   // The armory
   | 'pedestal' | 'swords' | 'rack' | 'armorstand' | 'anvil' | 'forge'
+  // The Grimoire
+  | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Nests
   | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms'
   // Under the Bell
@@ -32,6 +34,8 @@ export interface PropDef {
   light?: 'torch' | 'small';
   /** Colour of the glow, that of fire if not given. */
   glow?: number;
+  /** Height of the flame above the floor in world pixels, 10 if not given. */
+  flame?: number;
 }
 
 export const PROPS: Record<PropKind, PropDef> = {
@@ -60,6 +64,18 @@ export const PROPS: Record<PropKind, PropDef> = {
   armorstand: { w: 1, solid: true, tall: true },
   anvil: { w: 2, solid: true },
   forge: { w: 3, solid: true, tall: true, light: 'torch' },
+  bookcase: { w: 3, solid: true, tall: true },
+  curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
+  ladder: { w: 2, solid: true, tall: true },
+  scrolls: { w: 2, solid: true, tall: true },
+  lectern: { w: 2, solid: true },
+  desk: { w: 3, solid: true, light: 'small', flame: 20 },
+  candelabra: { w: 1, solid: true, light: 'torch', glow: 0xe8a93c, flame: 28 },
+  globe: { w: 1, solid: true },
+  books: { w: 1, solid: true, breaks: true },
+  bookpile: { w: 1, solid: true, breaks: true, light: 'small', flame: 14 },
+  openbook: { w: 1, solid: false },
+  pages: { w: 1, solid: false },
   hive: { w: 2, solid: true, tall: true },
   stalk: { w: 1, solid: true, light: 'small', glow: 0x86d84a },
   cocoon: { w: 1, solid: true, breaks: true },
@@ -87,10 +103,11 @@ export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage:
 /** Room theme: what stands on "o", ",", "MM" and "Y" tiles in the plans from world/rooms.ts. */
 export interface Theme { breakable: PropKind[]; floor: PropKind[]; landmark?: PropKind; growth?: PropKind }
 
-export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 'ruin' | 'nest' | 'flood', Theme> = {
+export const THEMES: Record<'hall' | 'store' | 'library' | 'grimoire' | 'crypt' | 'shrine' | 'ruin' | 'nest' | 'flood', Theme> = {
   hall: { breakable: ['barrel', 'jar'], floor: ['bones'] },
   store: { breakable: ['barrel', 'crate', 'crate'], floor: ['candles'] },
   library: { breakable: ['jar', 'crate'], floor: ['candles'] },
+  grimoire: { breakable: ['books', 'books', 'bookpile'], floor: ['pages', 'pages', 'openbook'] },
   crypt: { breakable: ['jar'], floor: ['bones', 'bones', 'candles'] },
   shrine: { breakable: ['jar'], floor: ['candles'] },
   ruin: { breakable: ['jar', 'barrel'], floor: ['bones'] },
@@ -99,8 +116,9 @@ export const THEMES: Record<'hall' | 'store' | 'library' | 'crypt' | 'shrine' | 
 };
 export type ThemeId = keyof typeof THEMES;
 
-/** Room light: how many torches burn, how far the hero sees, how dense the fog is and how dark it is away from any light. */
-export const MOODS = {
+/** Room light: how many torches burn, how far the hero sees, how dense the fog is, how dark it is away from any light and how strongly flames glow. */
+interface Light { torches: number; vision: number; fog: number; gloom: number; glow?: number }
+const LIGHTS = {
   lit: { torches: 1, vision: 1, fog: 0.9, gloom: 1 },
   dark: { torches: 0, vision: 0.84, fog: 0.6, gloom: 1 },
   misty: { torches: 0.5, vision: 0.94, fog: 2.4, gloom: 1 },
@@ -108,5 +126,8 @@ export const MOODS = {
   arena: { torches: 1, vision: 1.6, fog: 0.5, gloom: 1 },
   /** Peaceful rooms such as the armory: nothing hides here. */
   calm: { torches: 1, vision: 1.6, fog: 0, gloom: 0.28 },
+  /** The Grimoire: there is a fight, but by the light of a hundred candles. */
+  bright: { torches: 1, vision: 1.6, fog: 0, gloom: 0.06, glow: 2 },
 };
-export type Mood = keyof typeof MOODS;
+export type Mood = keyof typeof LIGHTS;
+export const MOODS: Record<Mood, Light> = LIGHTS;

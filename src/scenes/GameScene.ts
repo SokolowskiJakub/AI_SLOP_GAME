@@ -24,7 +24,7 @@ import { Ambience } from '../game/Ambience';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, isBossDoor, isItem, stockArmory, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { generateDungeon, isBossDoor, isItem, onStand, placeStands, stockArmory, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 /** Centres of the door bars. */
@@ -295,6 +295,10 @@ export class GameScene extends Phaser.Scene {
       room.visited = true;
       this.stats.rooms++;
       if (room.kind === 'armory') this.openArmory(room);
+      if (room.theme === 'grimoire') {
+        placeStands(room, 'lectern', SPELL_CHOICES + this.more);
+        this.events.emit('hint', T.grimoireHint);
+      }
     }
     this.grid = new Grid([]);
     for (const [c, r] of room.pits) this.grid.dig(c, r);
@@ -553,17 +557,18 @@ export class GameScene extends Phaser.Scene {
   /** Bone Dice add one more thing to every choice, apart from the iron chest, which offers a single one. */
   private get more(): number { return this.player.has('dice') ? 1 : 0; }
 
-  /** Puts spells of the Grimoire or an artifact from the iron chest on the floor. */
+  /** Puts spells on the lecterns of the Grimoire or an artifact from the iron chest on the floor. */
   private offer(kind: Reward): void {
     const p = this.player;
     const ids: ItemId[] = kind === 'artifact' ? this.artifacts('chest').slice(0, CHOICES.chest)
       : Phaser.Utils.Array.Shuffle(SPELL_IDS.filter((id) => !p.spells.includes(id))).slice(0, SPELL_CHOICES + this.more);
     if (!ids.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
+    const stands = kind === 'spell' ? this.room.props.filter((q) => q.kind === 'lectern') : [];
     ids.forEach((id, i) => {
-      const spot = { kind, id, offer: true, ...this.freeSpot(240 + (i - (ids.length - 1) / 2) * 160, 134) };
+      const spot = { kind, id, offer: true, ...(stands[i] ? onStand(stands[i]) : this.freeSpot(240 + (i - (ids.length - 1) / 2) * 160, 134)) };
       this.room.pickups.push(spot);
       this.showPickup(spot);
-      this.fx.burst('spark', spot.x, spot.y - 6, 14);
+      this.fx.burst('spark', spot.x, spot.y - (stands[i] ? 26 : 6), 14);
     });
     sfx.artifact();
     if (ids.length > 1) this.events.emit('hint', T.chooseOne);
@@ -575,13 +580,15 @@ export class GameScene extends Phaser.Scene {
     p.label?.destroy();
   }
 
-  private itemLabel(kind: Reward, id: ItemId, x: number, y: number): Phaser.GameObjects.Container {
+  /** Name and description over an item; panel: a dark background, for rooms with furniture behind the text. */
+  private itemLabel(kind: Reward, id: ItemId, x: number, y: number, panel: boolean): Phaser.GameObjects.Container {
     const [name, about] = describe(kind, id);
     const style = { fontFamily: FONT, resolution: 4, stroke: '#0b0910', strokeThickness: 2 };
     const color = { artifact: '#5fe0c4', spell: '#c79bf0' }[kind];
     const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap: { width: 126 } }).setOrigin(0.5, 1);
     const title = this.add.text(0, -desc.height - 1, name, { ...style, fontSize: '11px', color }).setOrigin(0.5, 1);
-    return this.add.container(x, y - 25, [desc, title]).setDepth(9020);
+    const back = this.add.rectangle(0, 2, Math.max(desc.width, title.width) + 10, desc.height + title.height + 5, 0x0b0910, 0.72).setOrigin(0.5, 1).setVisible(panel);
+    return this.add.container(x, y - 25, [back, desc, title]).setDepth(9020);
   }
 
   private showPickup(spot: PickupSpot): void {
@@ -592,7 +599,7 @@ export class GameScene extends Phaser.Scene {
     const turn = Math.abs(Math.sin(spot.x * 12.9898 + spot.y * 78.233) * 43758.5453) % 1;
     image.setFlipX((turn * 10) % 1 < 0.5).setAngle((turn * 2 - 1) * (TILT[spot.kind] ?? 12));
     const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16)).setVisible(!lift);
-    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6)) : undefined;
+    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6), lift > 0) : undefined;
     this.pickups.push({ spot, image, shadow, label });
   }
 
@@ -1149,7 +1156,7 @@ export class GameScene extends Phaser.Scene {
     const flare = 0.95 + Math.sin(t * 13) * 0.03;
     L.lamp(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, this.player.y - 3, flare, this.props.blockers);
     this.lampGlow.setPosition(this.player.x, this.player.cy).setAlpha(0.13 * flare).setScale(this.vision / 52);
-    this.props.light(L, t);
+    this.props.light(L, t, MOODS[this.room.mood].glow);
     for (const torch of this.torches) {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;
       torch.sprite.setFrame(`f${Math.floor(t * 8 + torch.phase) % 3}`);
