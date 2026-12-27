@@ -145,9 +145,16 @@ const results = await page.evaluate(() => {
   for (let i = 0; i < 200; i++) if (clear().length) extra++;
   s.room.reward = null;
   check('next to an offer hardly anything else drops', extra < 30, extra);
-  const wallet = (value) => { p = furnish([]); roll(value, () => s.dropLoot('coins', p.x, p.y, 0)); const { kind } = s.pickups[0].spot; step(0.05); return [kind, p.coins]; };
+  const gains = () => s.children.list.filter((o) => o.name === 'gain'), labels = [];
+  const wallet = (value) => {
+    p = furnish([]); gains().forEach((o) => o.destroy()); roll(value, () => s.dropLoot('coins', p.x, p.y, 0));
+    const { kind } = s.pickups[0].spot; step(0.05);
+    labels.push(gains().map((o) => o.text ?? o.texture.key).join(' '));
+    return [kind, p.coins];
+  };
   const worth = [0.1, 0.7, 0.9, 0.99].map(wallet);
   check('the more valuable a coin, the rarer it is', worth.join() === 'silver,1,gold,5,coinPile,10,goldBar,20', worth);
+  check('a picked up coin shows its worth and its own picture', labels.join() === '+1 silver,+5 coin,+10 coinPile,+20 goldBar', labels);
   const twin = (kind) => { p = furnish([]); p.hp = 2; roll(0.01, () => s.dropLoot(kind, p.x, p.y, 0)); const name = s.pickups[0].spot.kind; step(0.05); return [name, p.hp, p.armor, p.keys, p.bombs]; };
   const twins = ['heart', 'armor', 'key', 'bomb'].map(twin);
   check('sometimes two of the same thing drop', twins.join('|') === 'twoHearts,6,0,0,1|twoArmors,2,4,0,1|twoKeys,2,0,2,1|twoBombs,2,0,0,3', twins);

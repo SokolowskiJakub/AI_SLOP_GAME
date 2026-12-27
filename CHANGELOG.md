@@ -6,6 +6,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 - A new level-up upgrade, Deep Learning: more experience from everything, 10%, then another 15% and 20%
 - The keys are explained by chalk drawings on the floor of the very first room, and no longer by messages on every floor
+- A picked up coin shows how much it is worth next to a small picture of that coin
 - A loading screen, and a note on phones and tablets that the game needs a mouse and a keyboard
 
 ## v0.3.0: Now With Visible Pants (27 December 2026)

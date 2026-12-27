@@ -1166,7 +1166,7 @@ export class GameScene extends Phaser.Scene {
       else if (armor) { me.addArmor(armor); sfx.armorUp(); }
       else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
       else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
-      else if (coins) { me.coins += coins; sfx.coin(); this.fx.number(p.spot.x, p.spot.y - 14, coins, '#ffcf5a'); }
+      else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, p.image.texture.key, p.spot.kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
       this.removePickup(p, 'spark');
     }
     const near = this.nearestItem(), chest = near ? null : this.nearestChest();

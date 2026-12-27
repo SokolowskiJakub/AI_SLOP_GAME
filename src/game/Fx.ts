@@ -21,11 +21,16 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };
 
+const NUMBER_STYLE = { fontFamily: FONT, fontSize: '10px', color: '#ffffff', stroke: '#0b0910', strokeThickness: 2, resolution: 4 };
+/** Size of the picture next to a gain, the time it stays readable, and the time during which the next one lines up above it. */
+const GAIN = { icon: 8, stay: 450, fade: 450, row: 10, queue: 400 };
+
 /** Particles, damage numbers and dodge afterimages. */
 export class Fx {
   private emitters = {} as Record<Burst, Phaser.GameObjects.Particles.ParticleEmitter>;
   private numbers: Phaser.GameObjects.Text[] = [];
   private nextNumber = 0;
+  private lastGain = { time: -Infinity, y: 0 };
 
   constructor(private scene: Phaser.Scene) {
     for (const key of Object.keys(BURSTS) as Burst[]) {
@@ -41,9 +46,7 @@ export class Fx {
       }).setDepth(9050);
     }
     for (let i = 0; i < 20; i++)
-      this.numbers.push(scene.add.text(0, 0, '', {
-        fontFamily: FONT, fontSize: '10px', color: '#ffffff', stroke: '#0b0910', strokeThickness: 2, resolution: 4,
-      }).setOrigin(0.5).setDepth(9500).setVisible(false));
+      this.numbers.push(scene.add.text(0, 0, '', NUMBER_STYLE).setOrigin(0.5).setDepth(9500).setVisible(false));
   }
 
   burst(kind: Burst, x: number, y: number, count: number): void {
@@ -56,6 +59,20 @@ export class Fx {
     t.setText(String(Math.round(value))).setColor(color).setPosition(x + Math.random() * 8 - 4, y).setVisible(true).setAlpha(1).setScale(big ? 1.7 : 1.25);
     this.scene.tweens.add({ targets: t, scale: big ? 1.2 : 0.9, duration: 120 });
     this.scene.tweens.add({ targets: t, y: y - 15, alpha: 0, duration: 620, ease: 'Quad.easeIn', onComplete: () => t.setVisible(false) });
+  }
+
+  /** What the hero has just picked up: "+5" and a small picture of the thing. Several at once stand in a column. */
+  gain(x: number, y: number, amount: number, picture: string, color: string): void {
+    const { scene } = this, now = scene.time.now;
+    if (now - this.lastGain.time < GAIN.queue) y = this.lastGain.y - GAIN.row;
+    this.lastGain = { time: now, y };
+    const text = scene.add.text(x, y, `+${amount}`, { ...NUMBER_STYLE, color }).setOrigin(0, 0.5).setDepth(9500).setName('gain');
+    const icon = scene.add.image(x, y, picture).setOrigin(0, 0.5).setDepth(9500).setName('gain');
+    icon.setScale(GAIN.icon / Math.sqrt(icon.width * icon.height));
+    text.setX(x - (text.width + icon.displayWidth) / 2);
+    icon.setX(text.x + text.width);
+    scene.tweens.add({ targets: [text, icon], y: y - 6, duration: GAIN.stay + GAIN.fade });
+    scene.tweens.add({ targets: [text, icon], alpha: 0, delay: GAIN.stay, duration: GAIN.fade, onComplete: () => { text.destroy(); icon.destroy(); } });
   }
 
   ghost(src: Phaser.GameObjects.Image): void {
