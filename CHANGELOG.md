@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.3.2: Guardrails Installed (27 December 2026)
 
 - Armor looks like armor: a breastplate on the floor, with a helmet when it is a double find, and on the bar the hearts it protects wear one
 
