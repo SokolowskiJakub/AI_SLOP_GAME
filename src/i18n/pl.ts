@@ -131,7 +131,7 @@ export const pl: Texts = {
   statsTitle: 'Statystyki',
   heroStats: {
     hearts: 'Serca', armor: 'Zbroja', damage: 'Obrażenia broni', attackSpeed: 'Szybkość ataku', reach: 'Zasięg broni', spellPower: 'Moc zaklęć', freeCast: 'Zaklęcie bez ładunku',
-    moveSpeed: 'Szybkość biegu', dodge: 'Przerwa między unikami', vision: 'Zasięg wzroku', loot: 'Szansa na łup po walce',
+    moveSpeed: 'Szybkość biegu', dodge: 'Przerwa między unikami', vision: 'Zasięg wzroku', loot: 'Szansa na łup po walce', xp: 'Doświadczenie',
   },
   upgradesTitle: 'Ulepszenia',
   noUpgrades: 'Pierwsze dostaniesz po awansie',
@@ -156,6 +156,7 @@ export const pl: Texts = {
     clover: ['Łut szczęścia', `Szansa na łup po walce większa o ${pct(UP.clover)}`],
     focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków, ale nigdy dwa razy z rzędu`],
     power: ['Potęga', `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń`],
+    insight: ['Głębokie uczenie', (have) => `Zdobywasz o ${pct(UP.insight[have])} więcej doświadczenia ze wszystkiego`],
     bellHeart: ['Serce dzwonu', `${UP.bellHearts / 2} serca więcej i pełne zdrowie`],
     wrath: ['Gniew pokonanych', `Każda broń zadaje o ${pct(UP.wrath)} więcej obrażeń`],
     frenzy: ['Szał bitewny', `Każda broń atakuje o ${pct(UP.frenzy)} szybciej`],
@@ -164,7 +165,7 @@ export const pl: Texts = {
     wellspring: ['Źródło mocy', `Dodatkowe ${pct(UP.wellspring)} szans, że zaklęcie nie zużyje ładunków`],
     plunder: ['Łupieżca', `Szansa na łup po walce większa o ${pct(UP.plunder)}, od razu ${UP.plunderItems} klucze i ${UP.plunderItems} bomby`],
     bulwark: ['Zbroja strażnika', `Od razu ${UP.bulwark / 2} kawałki zbroi, a na każdym kolejnym piętrze ${UP.bulwarkFloor / 2}`],
-  } as Record<UpgradeId, [string, string]>,
+  } as Record<UpgradeId, [string, string | ((have: number) => string)]>,
   artifacts: {
     fang: ['Kieł ghula', `Co ${ART.fangKills} pokonanych wrogów leczy pół serca`],
     ember: ['Popiół z lampy', 'Najmocniejsze ciosy każdej broni i zaklęcia ofensywne podpalają'],

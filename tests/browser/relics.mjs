@@ -180,6 +180,12 @@ const results = await page.evaluate(() => {
   s.choice = ['crown', 'wrath']; s.pick(0);
   check('one of three rewards after a boss is an artifact', gifts === 20 && p.has('crown') && !s.choice, gifts);
 
+  p = setup([], []); const gains = [];
+  for (let i = 0; i < 4; i++) { p.level = 60; p.xp = 0; p.gainXp(10); gains.push(Math.round(p.xp * 100) / 100); if (i < 3) p.takeUpgrade('insight'); }
+  check('experience grows by 10, 15 and 20 per cent', gains.join() === '10,11,12.5,14.5', gains);
+  let offered = 0; for (let i = 0; i < 60; i++) { s.offerUpgrades('level'); offered += s.choice.includes('insight') ? 1 : 0; } s.choice = null;
+  check('after three of them it is not offered again', offered === 0, offered);
+
   // Statistics on the screen: what changed and whether it is for the better
   const hud = window.__game.scene.getScene('hud');
   const row = (id, dt = 16) => { hud.update(0, dt); const r = hud.stats.rows.find((q) => q.id === id); return `${r.value.text} ${r.change.text} ${r.value.style.color}`; };

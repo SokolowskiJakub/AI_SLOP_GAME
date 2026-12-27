@@ -137,8 +137,8 @@ try {
   await page.keyboard.press('Escape'); await wait(150);
   assert(!(await state()).paused, 'Esc resumes the game');
 
-  // Walking through a door and fighting
-  const dir = await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.placeAt(240, 134); return Object.keys(s.room.doors)[0]; });
+  // Walking through a door and fighting; the armory next to the start has no enemies
+  const dir = await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.placeAt(240, 134); return Object.keys(s.room.doors).find((d) => s.dungeon.rooms[s.room.doors[d]].kind === 'fight'); });
   await page.keyboard.down({ n: 'w', s: 's', w: 'a', e: 'd' }[dir]);
   for (let i = 0; i < 60 && (await state()).room === 0; i++) await wait(80);
   await page.keyboard.up({ n: 'w', s: 's', w: 'a', e: 'd' }[dir]);

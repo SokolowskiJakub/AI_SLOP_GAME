@@ -5,7 +5,7 @@ import { CLEAR_CHANCE } from './loot';
 import { HEROES } from './heroes';
 import { hitRange, WEAPONS } from './weapons';
 
-export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot';
+export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot' | 'xp';
 
 export interface Stat {
   id: StatId;
@@ -44,6 +44,7 @@ export function heroStats(p: Player): Stat[] {
     { id: 'dodge', icon: 'cape', now: PLAYER.dodgeCooldown * m.dodgeWait, start: PLAYER.dodgeCooldown * (hero.dodgeWait ?? 1), less: true, seconds: true },
     { id: 'vision', icon: 'lantern', now: m.vision, start: hero.vision ?? 1 },
     { id: 'loot', icon: 'clover', now: Math.min(1, CLEAR_CHANCE + m.dropChance), start: CLEAR_CHANCE + (hero.dropChance ?? 0) },
+    { id: 'xp', icon: 'insight', now: m.xp, start: 1 },
   ];
 }
 

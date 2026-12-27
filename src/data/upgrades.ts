@@ -4,7 +4,7 @@ import { FORMS, type FormId } from './transformations';
 import { schoolOf, type School } from './weapons';
 
 /** Upgrades offered on level-up. Names and descriptions are in i18n. */
-export type UpgradeId = WeaponUpgradeId | 'vigor' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | BoonId;
+export type UpgradeId = WeaponUpgradeId | 'vigor' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | 'insight' | BoonId;
 /** Damage, speed and reach; every school of weapons has its own set. */
 type WeaponUpgradeId = 'blade' | 'swift' | 'length' | 'tip' | 'grip' | 'flight' | 'will' | 'chant' | 'circle';
 /** The power of a defeated boss: clearly stronger than a level-up upgrade, each at most once per run. */
@@ -43,6 +43,8 @@ export const UP = {
   clover: 0.2,
   focus: 0.2,
   power: 0.25,
+  /** Added by the first, the second and the third one. */
+  insight: [0.1, 0.15, 0.2],
   // Boss boons
   bellHearts: 4,
   wrath: 0.4,
@@ -76,6 +78,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.dropChance += UP.clover; } },
   focus: { icon: 'spirits', max: 2, apply: (p) => { luckier(p, UP.focus); } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
+  insight: { icon: 'insight', max: UP.insight.length, apply: (p) => { p.mods.xp += UP.insight[p.upgrades.get('insight')! - 1]; } },
 
   bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.addHearts(UP.bellHearts); p.heal(p.maxHp); } },
   wrath: { icon: 'might', max: 1, boss: true, apply: (p) => { p.mods.damage += UP.wrath; } },

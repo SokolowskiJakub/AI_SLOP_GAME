@@ -156,7 +156,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 ## Level-ups
 
-Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells or a chance to cast for free. The game only offers what the hero can use.
+Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
 
 ## Artifacts
 

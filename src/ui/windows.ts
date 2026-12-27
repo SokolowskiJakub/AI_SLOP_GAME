@@ -4,7 +4,7 @@ import type { ArtifactId } from '../data/artifacts';
 import { HEROES } from '../data/heroes';
 import type { Player } from '../game/Player';
 import { T } from '../i18n';
-import { isForm, isUpgrade, UPGRADES, type Card } from '../data/upgrades';
+import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
 import type { WeaponId } from '../data/weapons';
 import type { GameScene } from '../scenes/GameScene';
@@ -61,6 +61,12 @@ function formText(id: FormId, weapon: WeaponId): { name: string; gain: string; p
   return { name, gain: typeof gain === 'string' ? gain : gain(weapon), price };
 }
 
+/** Name and description of a regular upgrade. Some of them give a different amount each time. */
+function upgradeText(id: UpgradeId, have: number): [string, string] {
+  const [name, about] = T.upgrades[id];
+  return [name, typeof about === 'string' ? about : about(have)];
+}
+
 /** Pause window: statistics, upgrades, weapons, map and artifacts, with the controls at the bottom. */
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
@@ -76,8 +82,8 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
     ...heroStats(p).map((s): [string, string, string, number] => [s.icon, L[s.id], s.id === 'damage' ? damageRange(p) : showStat(s), judge(s, s.now - s.start)]),
   ];
   lines.forEach(([icon, label, value, verdict], i) => {
-    const y = top + 88 + i * 30;
-    root.add(fitIcon(scene.add.image(84, y, 'px'), icon, 28));
+    const y = top + 86 + i * 28;
+    root.add(fitIcon(scene.add.image(84, y, 'px'), icon, 26));
     write(scene, root, 112, y, label, 27, SOFT).setOrigin(0, 0.5);
     write(scene, root, 604, y, value, 27, verdict > 0 ? BETTER : verdict < 0 ? WORSE : WHITE).setOrigin(1, 0.5);
   });
@@ -164,7 +170,8 @@ export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', option
     hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
     hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
     hit.on('pointerdown', () => choose(i));
-    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? T.upgrades[id] : T.artifacts[id as ArtifactId], { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
+    const { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
+    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have) : T.artifacts[id as ArtifactId];
     root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
     if (form) root.add(fitIcon(scene.add.image(left + w - 54, top + 50, 'px'), 'forged', 40));

@@ -130,7 +130,7 @@ export const en = {
   statsTitle: 'Stats',
   heroStats: {
     hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
-    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight',
+    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight', xp: 'Experience',
   },
   upgradesTitle: 'Upgrades',
   noUpgrades: 'You get the first one at level 2',
@@ -155,6 +155,7 @@ export const en = {
     clover: ['Stroke of Luck', `Loot chance after a fight up by ${pct(UP.clover)}`],
     focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges, but never twice in a row`],
     power: ['Might', `Spells deal ${pct(UP.power)} more damage`],
+    insight: ['Deep Learning', (have) => `You gain ${pct(UP.insight[have])} more experience from everything`],
     bellHeart: ['Heart of the Bell', `${UP.bellHearts / 2} more hearts and full health`],
     wrath: ['Wrath of the Fallen', `Every weapon deals ${pct(UP.wrath)} more damage`],
     frenzy: ['Battle Frenzy', `Every weapon attacks ${pct(UP.frenzy)} faster`],
@@ -163,7 +164,7 @@ export const en = {
     wellspring: ['Wellspring', `Another ${pct(UP.wellspring)} chance that a spell uses no charges`],
     plunder: ['Plunderer', `Loot chance after a fight up by ${pct(UP.plunder)}, plus ${UP.plunderItems} keys and ${UP.plunderItems} bombs now`],
     bulwark: ['Guardian Plate', `${UP.bulwark / 2} pieces of armor now and ${UP.bulwarkFloor / 2} on every next floor`],
-  } as Record<UpgradeId, [string, string]>,
+  } as Record<UpgradeId, [string, string | ((have: number) => string)]>,
   artifacts: {
     fang: ['Ghoul Fang', `Every ${ART.fangKills} kills heal half a heart`],
     ember: ['Lamp Ash', 'The strongest hits of every weapon and attack spells set enemies on fire'],

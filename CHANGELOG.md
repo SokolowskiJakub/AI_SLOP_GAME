@@ -2,6 +2,10 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- A new level-up upgrade, Deep Learning: more experience from everything, 10%, then another 15% and 20%
+
 ## v0.3.0: Now With Visible Pants (27 December 2026)
 
 - Artifacts show on the hero: the crown sits on the hood, the candle burns on the head, the mirror hangs on the back. All of them on all ten heroes, any number at once; the Iron Boots follow every step, and the Glass Blade turns the weapon to glass

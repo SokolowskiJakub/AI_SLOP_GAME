@@ -94,7 +94,7 @@ export class Player {
   readonly mods = { damage: 1, attackSpeed: 1,
     /** Range of swings, speed of shots, size of runes and circles. */
     reach: 1,
-    spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0,
+    spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0, xp: 1,
     /** Armor halves received at the start of every floor. */
     floorArmor: 0 };
 
@@ -206,7 +206,7 @@ export class Player {
   }
 
   gainXp(amount: number): void {
-    this.xp += amount;
+    this.xp += amount * this.mods.xp;
     while (this.xp >= xpToNext(this.level)) {
       this.xp -= xpToNext(this.level);
       this.level++;
