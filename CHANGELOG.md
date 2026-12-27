@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Artifacts show on the hero: the crown sits on the hood, the candle burns on the head, the mirror hangs on the back. 16 artifacts so far, on all ten heroes, and any number of them at once
+- The sword and the axe look like their transformations, in every combination: a second blade, a giant one, a wavy one with runes, blood red or glass, with a ghost behind it
+- The Guardian Skull sits on the shoulder only while it is ready to take a hit
+
 ## v0.2.1: Terms and Conditions Apply (27 December 2026)
 
 - 17 weapon transformations. One of the three cards after a boss changes how your weapon or your dodge works, for a price: a wave across the room, a ghost that repeats every attack, arrows that bounce, a dodge that becomes a jump over anything, a trail of fire and more. Two of them work together

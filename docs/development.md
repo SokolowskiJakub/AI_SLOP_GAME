@@ -13,6 +13,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
 | `npm run test:controls` | real keyboard and mouse, language switch, sounds |
 | `npm run test:relics` | every artifact and upgrade |
+| `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
@@ -36,7 +37,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
-| `assets/gfx/` | `sources/` holds the original sheets, `guides/` pictures to attach to prompts, the other folders hold drawings cut out of them; the file name is the texture key |
+| `assets/gfx/` | `sources/` holds the original sheets, `guides/` pictures to attach to prompts, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and the ones for characters also numpy) |
 | `docs/images/` | pictures for the README; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
@@ -65,6 +66,10 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **Animated character:** a strip in `assets/gfx/characters/`; the order of frames is in `src/art/poses.ts`. Enemies have six: standing, two steps, wind-up, attack and a special pose (stagger or stun), and those on two legs eight more with a walk. Heroes have standing, wind-up, attack and roll, then eight frames of a run under each of the first three. Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. Heroes hold their weapon in the drawing; since it looks only left or right, `Player.draw` leans the hero towards targets above and below. `tools/cut_characters.py` makes all of them from the sheets, and `repaired` in it corrects mistakes of a sheet.
 
 **Running heroes:** the eight frames of a run are whole drawings, made by Gemini over a pose guide (`sources/run-1.png` to `run-5.png`, two heroes on a sheet) and cut by `tools/runs.py`. The hood starts at the same place of a finished pixel in every frame and all eight share one palette, so nothing shimmers. Where a weapon or a hand jumps between frames, `SWAPS` takes the upper body from another frame. The run with a raised weapon is put together: the body of the attack pose, cut at the waist, on the lower half of the drawn run. `HALVES` says for every hero where to cut and what hangs in front of the legs. The pace follows the ground (`STRIDE` in `Player.ts`), and a hero who backs away from the target steps backwards.
+
+**Dressed heroes:** in a run the hero is one texture, `hero-dressed`, painted by `src/art/outfit.ts` whenever an artifact, a transformation or the Guardian Skull changes. A frame is put together from layers: the mirror on the back, the body, the artifacts in `ORDER`, the ghost of Echo, the weapon, the hands with the eyes, the gauntlets. The layers are made by `tools/cut_gear.py`. `HEROES` in it says for every hero and stance which part of the drawing is held and which hands hold it; the script finds the same part in the other frames of the run on its own. `LOOKS` says how a transformed weapon lies in each stance: the drawing is turned in full size and only then shrunk, so it stays sharp. Things worn are drawn on the standing Star Mage and follow the eyes and the top of the hood of every other hero. Blood Steel and Glass are colours put on the metal (`forged`). After a change in `cut_characters.py` run `cut_gear.py` again.
+
+**Things and looks from a new sheet** (`docs/prompts.md`): add the names to `WORN` in `cut_gear.py` and in `outfit.ts` in the same order, and a place in `ORDER`. For a weapon add `weapon` and `bare` to its entry in `HEROES`, an entry in `LOOKS` and one in `SHAPES` in `outfit.ts`. `npm run test:outfit` checks that everything can be seen, that all combinations differ and that nothing is cut off by the edge of a frame.
 
 **Walking enemies:** the six enemies on two legs have eight drawn frames of a walk, made the same way (`sources/walk-1.png` to `walk-3.png`) and cut by `tools/walks.py`. It repairs the mistakes of the sheets: `PARTS` puts a frame together from two others, and `LEGS` swaps light and shade when the wrong leg is in front. The size comes from the head of the standing pose, and the colours are moved to those of that pose, because the sheets differ a little. A new enemy needs an entry in `SHEETS` with the places of its eyes, one in `FOES` in `tools/draw_walk_guide.py` for the guide, and a place in `WALKERS` in `poses.ts`. The pace is `rate` in `Enemy.ts`: four units are one cycle.
 
@@ -99,7 +104,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **New artifact:**
 1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`; heroes who cannot use it are left out in `canUse`
 2. a name and description in `src/i18n/`, using the numbers from `ART`
-3. a drawing `assets/gfx/items/<id>.png`; the last twenty come from one sheet cut by `tools/cut_armory.py`
+3. a drawing `assets/gfx/items/<id>.png`; the last twenty come from one sheet cut by `tools/cut_armory.py`. How it looks on the hero is described under "Dressed heroes"
 4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`
 5. a check in `tests/browser/relics.mjs` and a row in the table in [game-design.md](game-design.md)
 

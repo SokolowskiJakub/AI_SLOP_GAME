@@ -2,6 +2,13 @@
 
 Eight prompts for eight sheets, for Gemini. Each one paints over a guide from `assets/gfx/guides/`, made by `tools/draw_gear_guide.py`. Attach the pictures named above the prompt, in that order, and save the result in `assets/gfx/sources/` under the name given there. The older prompts (runs and walks) are in [handoff.md](handoff.md).
 
+| Sheet | State |
+|---|---|
+| 1. `wear-1`, 3. `forge-1` | in the game, cut by `tools/cut_gear.py` |
+| 2. `wear-2` and 4. to 8. `forge-2` to `forge-6` | waiting for the drawings |
+
+What the first two sheets taught: painting over the guide works, the grid stays even and every combination comes out readable. Black and dark brown things vanish on the dark clothes, so the prompts ask for light edges. A thing for one side was drawn on both sides, and an eye for the forehead landed on the face, so places have to be named very exactly. The green comes back muted, not pure; the script looks for "clearly more green than red and blue".
+
 ## Why eight sheets are enough for every combination
 
 | What | Count |
@@ -54,24 +61,25 @@ Attach: `assets/gfx/guides/wear.png`, then `assets/gfx/guides/pair-1.png`. Save 
 ```text
 Two pictures are attached. Picture 1 is a strict grid of 4 columns and 4 rows, and in every cell stands the same green mannequin. Picture 2 shows two heroes of a dark fantasy game, only as a reference for the style and the pixel size.
 Repaint picture 1: put one thing from the list on every mannequin, one thing per cell, from left to right, row by row. Paint only that thing. The mannequin stays pure green, in the same cell, the same place, the same size and the same pose, without clothes, colours or a face.
-Every thing is made to fit this figure, turned to the right like the figure, and it is painted whole on top of the green, also things worn on the back: no part of a thing is hidden behind the mannequin. Nothing in the things is bright green.
-1. A wide leather belt with three round black bombs with short fuses.
-2. A big iron ring with three long old keys, hanging from the belt on the left.
-3. A round glass flask with sickly yellow bile and a cork, hanging from the belt in the middle.
-4. A small cracked hourglass in a wooden frame, hanging from the belt on the right.
-5. Two large dice carved of bone, on a cord, hanging from the belt on the right.
-6. A golden chalice full of dark red blood, hooked to the belt on the left.
-7. A leather strap across the chest with a grey whetstone in a buckle.
-8. A black lodestone on a cord at the hip, with iron nails and two coins stuck to it.
-9. A small iron lamp with glowing orange ash inside and a thin wisp of grey smoke, hanging from the belt on the left.
-10. A small golden bell with two yellow sparks, hanging from the tip of the hood at the back.
-11. Three silver bowstrings wound around the forearm on the left side of the picture, with loose ends.
-12. Three thin golden rings, one behind another, floating around the fist on the left side of the picture.
-13. A pair of heavy riveted iron boots, on both feet, bigger than the feet.
-14. A short torn black cape with a row of curved steel blades sewn along its lower edge, from the shoulders down the back, sticking out on the left.
+Every thing is made to fit this figure, turned to the right like the figure, and it is painted whole on top of the green, also things worn on the back: no part of a thing is hidden behind the mannequin. Nothing in the things is bright green. "Left" and "right" always mean the left and right side of the picture. A thing is painted once, only in the place named in the list, never a second time on the other side. The dark opening of the hood stays free.
+The heroes wear dark clothes, so every thing, also a black one, has light edges and clear highlights and stands out from the figure. Things that hang from the belt are exaggerated: each is about as big as the dark opening of the hood.
+1. A wide brown leather belt around the waist with three round black bombs with short fuses, side by side at the front.
+2. A big iron ring with three long old keys, hanging from the belt at the left edge of the body.
+3. A round glass flask with sickly yellow bile and a cork, hanging from the middle of the belt.
+4. An hourglass with pale sand in a wooden frame, its glass cracked, hanging from the belt at the right edge of the body.
+5. Two large white dice carved of bone, hanging from the belt on a long cord, low, next to the right knee.
+6. A golden chalice full of dark red blood, hooked to the belt a little left of the middle.
+7. A light brown leather strap across the chest, from the left shoulder to the right hip, with a big pale grey whetstone in a buckle in the middle of the chest.
+8. A dark lodestone with iron nails and two golden coins stuck to it, hanging from the belt on a long cord, low, next to the left knee.
+9. A small iron lamp with glowing orange ash inside and a thin wisp of grey smoke, hanging in the air left of the head from a short crooked stick that is tied to the back.
+10. A small golden bell with two yellow sparks, hanging from the tip of the hood at the back, on the left.
+11. Three silver bowstrings wound around the forearm on the left, with loose ends.
+12. Three thin golden rings, one behind another, floating around the fist on the left.
+13. A pair of heavy riveted iron boots, one on each foot, bigger than the feet, with a gap between them.
+14. A short torn cape of dark violet grey cloth with a row of shiny curved steel blades sewn along its lower edge, from the shoulders down the back, sticking out on the left.
 15. Dark violet smoke with tiny white stars that swallows the feet and the hem of the robe.
 16. Orange and yellow flames bursting from both heels and streaming back to the left.
-Pixel art in exactly the same style and pixel size as the attached pictures: dark fantasy, chunky pixels, dark outline, hard pixel edges, muted colours, light from the top left. Big, simple shapes that are easy to read, because the drawing will be very small in the game. Flat pure magenta background #FF00FF, no gradients, no shadows on the background, no glow around things, no grid lines, no text, no numbers. Nothing pink or magenta in the drawings. 16:9, everything whole and inside its own cell.
+Violet is always dark violet, never pink. Pixel art in exactly the same style and pixel size as the attached pictures: dark fantasy, chunky pixels, dark outline, hard pixel edges, muted colours, light from the top left. Big, simple shapes that are easy to read, because the drawing will be very small in the game. Flat pure magenta background #FF00FF, no gradients, no shadows on the background, no glow around things, no grid lines, no text, no numbers. Nothing pink or magenta in the drawings. 16:9, everything whole and inside its own cell.
 ```
 
 ## 3. Sword and axe
@@ -124,12 +132,12 @@ Attach: `assets/gfx/guides/forge-3.png`. Save as `assets/gfx/sources/forge-3.png
 
 ```text
 One picture is attached: a strict grid of 4 columns and 4 rows with sixteen bows without a string, all standing upright and bent to the right.
-Repaint it as a blacksmith's catalogue: in every cell the same weapon gets the changes from the list, in the same place, at the same angle and with the same pixel size. The dark grip in the middle stays where it is, because a hand will hold it there. The bows have no string and no arrow. The weapons hang alone: no hands, no people, no sparks or lines of movement.
+Repaint it as a blacksmith's catalogue: in every cell the same weapon gets the changes from the list, in the same place, at the same angle and with the same pixel size. The dark grip in the middle stays where it is, because a hand will hold it there. The bows have no string and no arrow. There is always a wide empty margin around a bow: nothing touches the edge of its cell. The weapons hang alone: no hands, no people, no sparks or lines of movement.
 Four changes, each in its own place on the weapon, so that they can be combined:
 A, a small wolf skull with pale glowing eyes is mounted on the front of the grip, looking to the right;
 B, the limbs are not made of wood but of bent zigzag spring steel, shiny and grey;
 C, a small red powder flask with a short burning fuse is tied to each of the two tips of the bow;
-D, the bow has three pairs of limbs instead of one, spread like a fan from the same grip.
+D, the bow has three pairs of limbs instead of one, spread like a fan from the same grip: the outer pair is as big as before, the two inner pairs are shorter and lie inside it.
 The 16 cells, from left to right, row by row:
 1. unchanged
 2. A
@@ -162,7 +170,7 @@ Four changes, each in its own place on the weapon, so that they can be combined:
 A, a small wolf skull with pale glowing eyes is mounted on top of the front end, looking to the right;
 B, the two curved limbs are not made of wood but of bent zigzag spring steel, shiny and grey;
 C, the steel point at the front is a red powder charge with a short burning fuse;
-D, the crossbow has three pairs of limbs instead of one, spread like a fan, and three points at the front.
+D, the crossbow has three pairs of limbs instead of one, one behind another along the front half and each a little shorter than the one before it, and three points at the front.
 The 16 cells, from left to right, row by row:
 1. unchanged
 2. A

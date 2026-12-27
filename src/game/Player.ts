@@ -14,6 +14,7 @@ import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
+import { dressHero, ROLL_ORIGIN } from '../art/outfit';
 import { POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
@@ -136,6 +137,8 @@ export class Player {
   private stride = 0;
 
   readonly sprite: Phaser.GameObjects.Image;
+  /** What the picture of the hero was painted with. */
+  private dressed = 0;
   private shadow: Phaser.GameObjects.Image;
   /** Shows where a drawn bow aims. */
   private sight: Phaser.GameObjects.Image[] = [];
@@ -160,7 +163,7 @@ export class Player {
     else if (w.kind === 'orbs') this.arm = new Orbs(g, this, w);
 
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
-    this.sprite = g.add.image(0, 0, `hero-${weapon}`, 'f0');
+    this.sprite = g.add.image(0, 0, dressHero(g, weapon, this.artifacts, this.forms), 'f0');
     this.threads = g.add.image(0, 0, 'web-net', 'f1').setScale(scaleOf('web-net') * 0.5).setAngle(-90).setVisible(false);
     if (w.kind === 'bow') this.sight = [0, 1, 2].map(() => g.add.image(0, 0, 'px').setVisible(false));
   }
@@ -803,7 +806,16 @@ export class Player {
     return this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3) ? POSE.attack : POSE.stand;
   }
 
+  /** Things worn by the hero and the look of the weapon. The Guardian Skull is gone until it is ready again. */
+  private dress(): void {
+    const now = this.artifacts.size * 100 + this.forms.size * 2 + (this.shield ? 1 : 0);
+    if (now === this.dressed) return;
+    this.dressed = now;
+    dressHero(this.g, this.weapon, this.shield ? this.artifacts : new Set([...this.artifacts].filter((id) => id !== 'guard')), this.forms);
+  }
+
   draw(dt: number): void {
+    this.dress();
     const speed = Math.hypot(this.vx, this.vy), moving = speed > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key), stance = this.stance;
     const left = rolling ? this.dodgeX < 0 : Math.cos(this.aim) < 0;
     this.anim += dt * 2.2;
@@ -819,7 +831,7 @@ export class Player {
     const breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
     this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
     // The roll turns around the middle of the ball, every other pose stands on its feet
-    if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
+    if (rolling) this.sprite.setOrigin(0.5, ROLL_ORIGIN).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
     // In a fight the hero leans towards the target above or below
     else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? 0 : Math.sin(this.aim) * (left ? -LEAN : LEAN));
     this.shadow.setPosition(this.x, this.y);

@@ -239,8 +239,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon
   - [x] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
   - [x] **17 weapon transformations** after bosses, each with an advantage and a drawback (table below)
-  - [ ] **items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure (iron boots on the feet, the crown on the hood, bombs at the belt)
-  - [ ] **weapons that look like their transformations**, in every combination: a double-headed axe with Whirl, a bow with three pairs of limbs with Fan. How the looks combine is in [prompts.md](prompts.md)
+  - [ ] **items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure (iron boots on the feet, the crown on the hood, bombs at the belt). 16 of 29 are done, the rest waits for its sheet
+  - [ ] **weapons that look like their transformations**, in every combination: a double-headed axe with Whirl, a bow with three pairs of limbs with Fan. How the looks combine is in [prompts.md](prompts.md). Sword and axe are done, with Blood Steel, Glass and Echo; the other weapons wait for their sheets
   - [x] more rooms per floor, a random number that grows with depth
   - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
   - [x] weaker circling orbs: less damage and a longer way back after being sent, because they could be spammed
@@ -258,6 +258,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] **witch:** a chance for her room after a boss, on floor 2 at the earliest. Strong items for lost hearts or nasty curses. You may take all of them
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
+  - [ ] **The Book of Transformed Weapons,** lying in the camp: a page for every combination of transformations of each weapon, with a picture, what it gains (green) and loses (red) and a few lines of lore. A combination appears only after it has been made in a run and stays known in later runs; until then its page is blank, or shows a black silhouette of the weapon with a question mark. Needs saved progress
 - [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
 - [x] **A better hero selection screen:** the party around a campfire at the gate, the chosen hero steps forward and attacks, bars compare the heroes
 - [ ] heroes to unlock, once progress is saved (the camp of stage 3)

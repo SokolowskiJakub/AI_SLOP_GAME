@@ -78,11 +78,12 @@ def weapon(name):
     elif name == 'bow':
         light = lambda r, g, b: (np.minimum(np.minimum(r, g), b) > 120) | ((r > 190) & (g > 110))
         limbs = piece(one, (1983, 1205, 2139, 1430), [(84, 10), (142, 10), (142, 100), (141, 142), (142, 224), (84, 224), (84, 142), (141, 142), (141, 100), (84, 100)], drop=light)
-        put(limbs, 1.6, 300, mid)
+        # Small enough to leave room for more limbs and for things tied to the tips
+        put(limbs, 1.3, 300, mid)
         d = ImageDraw.Draw(cell)
-        d.rectangle([356, mid - 40, 388, mid + 40], fill=OUTLINE)
-        d.rectangle([363, mid - 40, 381, mid + 40], fill=(70, 44, 40, 255))
-        d.rectangle([363, mid - 40, 370, mid + 40], fill=(104, 70, 60, 255))
+        d.rectangle([345, mid - 33, 372, mid + 33], fill=OUTLINE)
+        d.rectangle([351, mid - 33, 366, mid + 33], fill=(70, 44, 40, 255))
+        d.rectangle([351, mid - 33, 357, mid + 33], fill=(104, 70, 60, 255))
     elif name == 'crossbow':
         rod(cell, 60, 300, mid + 24, 40, 10)
         put(piece(two, (2050, 94, 2213, 198), [(35, 38), (62, 18), (62, 6), (78, 5), (120, 22), (130, 24), (156, 27), (156, 36), (130, 47), (123, 50), (120, 66), (86, 100), (72, 100), (70, 84), (60, 72), (70, 70), (70, 54), (35, 54)], -6), 2.6, 170, mid)

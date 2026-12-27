@@ -1,0 +1,114 @@
+// Checks how artifacts and weapon transformations look on the hero. Optional argument: folder for screenshots.
+import { installArena, releaseArena, report } from './arena.mjs';
+import { finish, openGame, startRun } from './open.mjs';
+
+const shots = process.argv[2];
+const { browser, page, errors } = await openGame();
+await startRun(page);
+await installArena(page);
+const results = await page.evaluate(() => {
+  const { s, step, setup } = window.arena;
+  const out = [];
+  const check = (name, ok, info = '') => out.push([name, !!ok, info]);
+  const HEROES = ['sword', 'axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'], FRAMES = 28;
+  const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet'];
+  /** The pixels of a strip; with a frame, only of that one, w pixels wide around its middle. */
+  const pixels = (key, frame = null, w = 0) => {
+    const img = s.textures.get(key).getSourceImage(), c = document.createElement('canvas'), wide = img.width / FRAMES;
+    c.width = frame === null ? img.width : w; c.height = img.height;
+    c.getContext('2d').drawImage(img, frame === null ? 0 : -(frame * wide + (wide - w) / 2), 0);
+    return c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  };
+  const dressed = () => pixels('hero-dressed'), same = (a, b) => a.data.every((v, i) => v === b.data[i]);
+  let model = null;
+  /** Only the looks: a whole new run for each of hundreds of pictures would take too long. */
+  const dress = (weapon, relics = [], forms = []) => {
+    if (model?.weapon !== weapon || model !== s.player) model = setup({ weapon });
+    model.artifacts.clear(); model.forms.clear(); model.shield = relics.includes('guard'); model.dressed = -1;
+    relics.forEach((r) => model.artifacts.add(r)); forms.forEach((f) => model.forms.add(f));
+    model.draw(0);
+    return model;
+  };
+
+  const wrong = [];
+  for (const id of HEROES) {
+    dress(id);
+    const plain = s.textures.get(`hero-${id}`).getSourceImage(), w = plain.width / FRAMES;
+    for (let f = 0; f < FRAMES; f++) {
+      const a = pixels(`hero-${id}`, f, w), b = pixels('hero-dressed', f, w), skip = (b.height - a.height) * w * 4;
+      if (a.data.some((v, i) => a.data[i | 3] && v !== b.data[i + skip])) wrong.push(`${id} ${f}`);
+    }
+  }
+  check('without artifacts every hero looks as drawn', wrong.length === 0, wrong.slice(0, 5));
+
+  const unseen = [], cut = [];
+  /** Something reaches the edge of a frame, so a part of it may be missing. */
+  const edges = (name) => {
+    const { data, width, height } = dressed(), w = width / FRAMES;
+    for (let f = 0; f < FRAMES; f++) {
+      const on = (x, y) => data[(y * width + f * w + x) * 4 + 3] > 0;
+      let hit = false;
+      for (let x = 0; x < w; x++) hit ||= on(x, 0);
+      for (let y = 0; y < height; y++) hit ||= on(0, y) || on(w - 1, y);
+      if (hit) { cut.push(`${name} ${f}`); break; }
+    }
+  };
+  for (const id of HEROES) {
+    dress(id);
+    const plain = dressed();
+    for (const relic of WORN) { dress(id, [relic]); if (same(plain, dressed())) unseen.push(`${id} ${relic}`); }
+    dress(id, WORN);
+    edges(id);
+  }
+  check('every drawn artifact can be seen on every hero', unseen.length === 0, unseen);
+
+  const FORMS = ['whirl', 'giantEdge', 'shockwave'], EXTRA = ['bloodSteel', 'glassScythe', 'afterimage'];
+  for (const id of ['sword', 'axe']) {
+    const seen = [];
+    for (let n = 0; n < 64; n++) {
+      dress(id, [], [...FORMS, ...EXTRA].filter((_, i) => n & (1 << i)));
+      if (n < 8) edges(`${id} ${n}`);
+      const now = dressed();
+      if (seen.some((d) => same(d, now))) { seen.length = 0; break; }
+      seen.push(now);
+    }
+    check(`${id}: all 64 combinations of its transformations look different`, seen.length === 64, seen.length);
+  }
+  check('nothing worn or held is cut off by the edge of a frame', cut.length === 0, cut);
+
+  dress('sword');
+  const plain = dressed();
+  let p = setup({ relics: ['guard'] }); p.draw(0);
+  const ready = dressed();
+  p.hurt(1, 0, 0); p.draw(0);
+  check('the Guardian Skull is gone from the shoulder after it took a hit', !same(ready, plain) && same(dressed(), plain));
+  p.shield = true; p.draw(0);
+  check('and comes back when it is ready', same(dressed(), ready));
+  p = setup({ relics: ['soulJar'] }); p.draw(0);
+  const jar = !same(dressed(), plain);
+  p.hp = 1; p.hurt(9, 0, 0); p.draw(0);
+  check('the jar disappears with the soul from it', jar && p.hp > 0 && same(dressed(), plain));
+  p = setup({ relics: WORN }); FORMS.forEach((f) => p.transform(f)); step(0.1); setup().draw(0);
+  check('a new hero starts in their own clothes', same(dressed(), plain));
+  return out;
+});
+if (shots) {
+  const sets = [['sword', [], ['whirl']], ['sword', [], ['giantEdge', 'bloodSteel']], ['sword', [], ['shockwave', 'glassScythe']], ['sword', [], ['whirl', 'giantEdge', 'shockwave', 'afterimage']],
+    ['axe', [], ['whirl']], ['axe', [], ['whirl', 'giantEdge', 'bloodSteel']], ['axe', [], ['shockwave', 'glassScythe', 'afterimage']], ['bow', ['crown', 'thorns', 'fang'], []],
+    ['staff', ['candle', 'chainmail', 'soulJar'], []], ['tome', ['hood', 'guard', 'mirror', 'gauntlet'], []], ['orbs', ['feather', 'eye', 'contract', 'vengeance'], []], ['chakram', ['icicle', 'urn', 'crown', 'candle'], []]];
+  await page.evaluate((list) => {
+    const { s, setup } = window.arena, rows = document.createElement('canvas');
+    Object.assign(rows, { id: 'outfits', width: 124 * 6 * 2 + 10, height: 74 * 6 }); rows.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:1498px;image-rendering:pixelated;background:#5c5266';
+    document.body.append(rows);
+    const ctx = rows.getContext('2d');
+    list.forEach(([weapon, relics, forms], i) => {
+      const p = setup({ weapon, relics }); forms.forEach((f) => p.transform(f)); p.draw(0);
+      const img = s.textures.get('hero-dressed').getSourceImage();
+      [0, 6, 1, 2].forEach((f, k) => ctx.drawImage(img, f * 124, 0, 124, 74, (i % 3) * 500 + (k % 4) * 124, Math.floor(i / 3) * 74, 124, 74));
+    });
+  }, sets);
+  await page.locator('#outfits').screenshot({ path: `${shots}/outfits.png` });
+  await page.evaluate(() => document.getElementById('outfits').remove());
+}
+await releaseArena(page);
+await finish(browser, report('Outfits', results, errors));

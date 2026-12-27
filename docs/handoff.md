@@ -14,10 +14,10 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **Items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure, and every weapon changes its look with its transformations. The eight prompts, the pictures to attach and the way the looks combine are in [prompts.md](prompts.md). When the sheets arrive: cut them (magenta and pure green go away), fix the things to the hood, back, belt, hands and feet in all 28 frames of a hero, and put the new weapon heads in place of the drawn ones, under the hands and turned before shrinking. The owner once rejected a weapon laid over empty hands, so the hands have to stay on top.
+1. **Items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure, and every weapon changes its look with its transformations. The first two sheets are in the game: 16 artifacts on all ten heroes, and the sword and the axe in all combinations of Whirl, Giant's Edge and Shockwave, with Blood Steel, Glass and Echo on top. Six prompts are left in [prompts.md](prompts.md); how to add a sheet is in [development.md](development.md) under "Dressed heroes". Things to remember: the Ring of Echoes and the bowstrings follow a hand like the gauntlet does, the iron boots need the places of the feet in every frame, and the ornaments of `forge-6` need a place on every weapon. The owner once rejected a weapon laid over empty hands, so the hands have to stay on top.
 2. After that the owner wants to come back to two offers: a page on **itch.io** and playing straight from a link on **GitHub Pages**.
 3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
-4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
+4. Then the rest of the plan: the book of transformed weapons in the camp, hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
 
 New ideas that the owner marks as "later" go to the plan and are not built at once.
 
