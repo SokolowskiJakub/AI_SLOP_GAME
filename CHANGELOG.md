@@ -2,8 +2,9 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.3.1: Chalk It Up to Deep Learning (27 December 2026)
 
+- The game can be played from a link: https://sokolowskijakub.github.io/slop-and-sorcery/
 - A new level-up upgrade, Deep Learning: more experience from everything, 10%, then another 15% and 20%
 - The keys are explained by chalk drawings on the floor of the very first room, and no longer by messages on every floor
 - A picked up coin shows how much it is worth next to a small picture of that coin
