@@ -81,9 +81,9 @@ const SOUNDS = {
   splash: { group: 'foes', volume: 0.25, vary: 0.1 },
   chime: { group: 'foes', volume: 0.3, vary: 0.05 },
   beam: { group: 'foes', volume: 0.5, vary: 0.08 },
-  gaze: { group: 'foes', volume: 0.8 },
-  gazeBeam: { group: 'foes', volume: 0.7 },
-  rift: { group: 'foes', volume: 0.65, vary: 0.08 },
+  gaze: { group: 'foes', volume: 0.6 },
+  gazeBeam: { group: 'foes', volume: 0.38 },
+  rift: { group: 'foes', volume: 0.5, vary: 0.08 },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;
@@ -158,7 +158,8 @@ export function mute(value: boolean): void {
   if (master) master.gain.value = muted ? 0 : MASTER;
 }
 
-function play(name: SoundName, as?: Sound['group']): void {
+/** Returns a function that fades the sound out before its end, for sounds of things that may be cut short. */
+function play(name: SoundName, as?: Sound['group']): (() => void) | undefined {
   const buffer = buffers[name];
   if (!ctx || !master || !buffer || muted) return;
   const now = ctx.currentTime;
@@ -172,8 +173,13 @@ function play(name: SoundName, as?: Sound['group']): void {
   gain.gain.value = volume;
   source.connect(gain).connect(mix[as ?? group]);
   source.start();
+  return () => {
+    if (!ctx) return;
+    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+    source.stop(ctx.currentTime + 0.4);
+  };
 }
 
 export const sfx = Object.fromEntries(
   (Object.keys(SOUNDS) as SoundName[]).map((name) => [name, (as?: Sound['group']) => play(name, as)]),
-) as Record<SoundName, (as?: Sound['group']) => void>;
+) as Record<SoundName, (as?: Sound['group']) => ReturnType<typeof play>>;

@@ -28,6 +28,7 @@ export class Gaze {
   readonly sign: number;
   private age = 0;
   private lit = false;
+  private hush?: () => void;
   private eye: Phaser.GameObjects.Image;
   private iris: Phaser.GameObjects.Image;
 
@@ -55,7 +56,7 @@ export class Gaze {
       ray.length = this.reach(ray.angle);
     }
     if (this.burning) {
-      if (!this.lit) { this.lit = true; sfx.gazeBeam(); this.g.shake(0.006, 260); this.g.fx.burst('violet', EYE.x, EYE.y, 40); }
+      if (!this.lit) { this.lit = true; this.hush = sfx.gazeBeam(); this.g.shake(0.006, 260); this.g.fx.burst('violet', EYE.x, EYE.y, 40); }
       const dx = p.x - EYE.x, dy = p.y - 3 - EYE.y;
       const caught = Math.hypot(dx, dy * 1.5) < c.eye || this.rays.some(({ angle, length }) => {
         const along = dx * Math.cos(angle) + dy * Math.sin(angle);
@@ -126,6 +127,7 @@ export class Gaze {
   }
 
   destroy(): void {
+    this.hush?.();
     this.eye.destroy();
     this.iris.destroy();
     for (const ray of this.rays) { ray.end.destroy(); ray.pieces.forEach((p) => p.destroy()); }
