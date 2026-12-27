@@ -6,7 +6,7 @@ For whoever continues the work, human or AI. Read this first, then the plan in [
 
 **v0.1.0 "Baby's First Slop"** was the first release, and **v0.1.1 "Now With Paperwork"** added the license and a small fix. A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
 
-Done last, not released yet: the hero selection screen with the camp, new drawings of all ten heroes with the weapon in their hands, a new walk of heroes and enemies on two legs, the Grimoire as a library, all icons and the last 33 sounds. Nothing in the game is a substitute any more. Everything new since v0.1.1 is under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
+Done last, not released yet: the hero selection screen with the camp, new drawings of all ten heroes with the weapon in their hands, a drawn run of all ten heroes, a new walk of enemies on two legs, the Grimoire as a library, all icons and the last 33 sounds. Nothing in the game is a substitute any more. Everything new since v0.1.1 is under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
 
 Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs won with dodge skill 0.7, and 2 of 5 with 0.9 (one more ran out of time). The sample is small and the bot aims perfectly, so treat it as a rough guide.
 
@@ -14,7 +14,7 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **A drawn run for everybody.** The owner found the walk made in code odd, because only the legs below the knees moved. Gemini now draws whole frames over a pose guide; the prompt is below. The Wanderer and the Executioner (`run-1.png`) are in the game. If the owner likes them, `run-2.png` to `run-5.png` follow: check that the weapon points the same way in all frames (`SWAPS` in `tools/runs.py`), add the heroes to `DRAWN_RUNS` in `poses.ts`, and give the legs of the attacking run the colours of the hero, because they come from the Wanderer. Then the same for enemies on two legs, with their own pairs.
+1. **A drawn walk for enemies on two legs:** skeleton, cultist, spitter, knight, host and toller. The owner found the walk made in code odd, because only the legs below the knees move. All ten heroes already have a run drawn by Gemini over a pose guide; the prompt is below, and `tools/runs.py` cuts the sheets. Enemies need a guide with a slower walk, their own pairs, and the same check that the weapon points the same way in all frames.
 2. **17 weapon transformations** as boss rewards; the table is in game-design.md, and the sheet with their icons is ready (see below).
 3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
 4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.

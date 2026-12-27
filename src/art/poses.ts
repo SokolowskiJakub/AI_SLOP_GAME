@@ -9,9 +9,6 @@ export const FOE_POSE = { stand: 0, stepA: 1, stepB: 2, windup: 3, strike: 4, sp
 /** Frames of one run or walk: a step with each leg. */
 export const STEPS = 8;
 const HERO_STEP = 4, FOE_STEP = 6;
-/** Heroes with a drawn run, who already lean forward in it. The others still have the one from tools/walk.py. */
-const DRAWN_RUNS = ['hero-sword', 'hero-axe'];
-export const leansItself = (name: string): boolean => DRAWN_RUNS.includes(name);
 const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller'];
 export const walksUpright = (kind: EnemyKind): boolean => WALKERS.includes(kind);
 

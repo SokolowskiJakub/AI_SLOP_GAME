@@ -12,7 +12,7 @@ import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
-import { leansItself, POSE, runFrame, STEPS } from '../art/poses';
+import { POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
 import type { GameScene, Shot } from '../scenes/GameScene';
@@ -28,8 +28,8 @@ export interface PlayerInput {
 
 /** How far the hero leans up or down in a fight, in radians. */
 const LEAN = 0.3;
-/** World pixels covered in one run cycle, that is two steps, and the lean into the run at full speed. */
-const STRIDE = 32, RUN_LEAN = 0.07;
+/** World pixels covered in one run cycle, that is two steps. */
+const STRIDE = 32;
 
 /** The position (x, y) is the point at the feet; the body centre is 7 pixels higher. */
 export class Player {
@@ -107,7 +107,7 @@ export class Player {
   private cooldownFull = 1; private dodgeFull = 1;
   private anim = 0; private ghostT = 0; private flashT = 0;
   /** Frames of the run made so far, and how far the hero leans into it. */
-  private stride = 0; private tilt = 0;
+  private stride = 0;
 
   readonly sprite: Phaser.GameObjects.Image;
   private shadow: Phaser.GameObjects.Image;
@@ -660,12 +660,8 @@ export class Player {
     this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
     // The roll turns around the middle of the ball, every other pose stands on its feet
     if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
-    // In a fight the hero leans towards the target above or below, otherwise into the run
-    else {
-      const lean = stance === POSE.stand && !leansItself(this.sprite.texture.key) ? (this.vx / PLAYER.speed) * RUN_LEAN : 0;
-      this.tilt += (lean - this.tilt) * Math.min(1, dt * 14);
-      this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? this.tilt : Math.sin(this.aim) * (left ? -LEAN : LEAN));
-    }
+    // In a fight the hero leans towards the target above or below
+    else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? 0 : Math.sin(this.aim) * (left ? -LEAN : LEAN));
     this.shadow.setPosition(this.x, this.y);
     this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
     // A bit of dust from under every foot that lands

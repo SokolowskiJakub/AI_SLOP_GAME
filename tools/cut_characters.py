@@ -10,8 +10,8 @@ import colorsys
 from PIL import Image, ImageDraw, ImageFilter
 
 from sheet import DENSITY, GFX, cut, outlined, shrink
-from runs import armed_frames, run_frames, sheet_of
-from walk import LOOKS, run_cycle
+from runs import armed_frames, run_frames
+from walk import LOOKS, walk_cycle
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
 HEROES = {
@@ -19,7 +19,7 @@ HEROES = {
     'heroes-2': [('hero-crossbow', 21), ('hero-chakram', 22), ('hero-staff', 21), ('hero-tome', 22), ('hero-orbs', 22)],
 }
 # Poses of a hero on the sheet that are used: standing, wind-up, attack and roll. The two steps are not: in them weapons change hands.
-# The strip of a hero has these four and then eight frames of the run in each of the first three (tools/runs.py, or tools/walk.py until the sheet with the run is ready).
+# The strip of a hero has these four and then eight frames of the run in each of the first three (tools/runs.py).
 STANCES = [0, 3, 4, 5]
 # Enemies on two legs keep all six poses and get eight frames of a walk after them.
 # The first row is the old Wanderer with empty hands, replaced by the sheets above.
@@ -50,7 +50,9 @@ def regular(sheet, name):
 
 
 def repaired(sheet, name):
-    """Two slips of the first sheet of heroes: a second sword in the hand of the Wanderer, and the Executioner rolling in the clothes of the Wanderer."""
+    """Slips on the sheets of heroes: a second sword in the hand of the Wanderer, the Executioner rolling in the clothes of the Wanderer, and brown boots of the Scholar in a fight."""
+    if name == 'heroes-2':
+        return blue_boots(sheet)
     if name != 'heroes-1':
         return sheet
     out = sheet.copy()
@@ -70,6 +72,22 @@ def repaired(sheet, name):
             else:
                 continue
             px[x, y] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(hue, sat, val))
+    return out
+
+
+def blue_boots(sheet):
+    out = sheet.copy()
+    w, h = sheet.width / 6, sheet.height / 5
+    px = out.load()
+    for column in (3, 4):
+        box = (round(w * column), round(h * 3), round(w * (column + 1)), round(h * 4))
+        rows = [y for y in range(box[1], box[3]) if any(max(px[x, y]) - min(px[x, y]) < 200 for x in range(box[0] + 8, box[2] - 8, 2))]
+        for y in range(rows[-1] - 26, rows[-1] + 1):
+            for x in range(box[0], box[2]):
+                r, g, b = px[x, y]
+                hue, sat, val = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                if (hue < 0.075 or hue > 0.9) and sat > 0.35 and min(r, b) - g < 60:
+                    px[x, y] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(0.575, 0.62, min(1, val * 1.05)))
     return out
 
 
@@ -214,6 +232,8 @@ def eyes(img, small, name, pose):
     # Only the highest marks count: lower ones are the mouth
     first = found[5][1]
     found = sorted(p for p in found if p[1] <= first + img.height * 0.08)
+    if name == 'hero-staff':  # the crystal of the staff has the same colour
+        found = [p for p in found if p[0] < found[0][0] + img.height * 0.2]
     gaps = [(found[i + 1][0] - found[i][0], i + 1) for i in range(len(found) - 1)]
     gap, at = max(gaps)
     for eye in ([found[:at], found[at:]] if gap * sx > 1 else [found]):
@@ -269,21 +289,18 @@ def run(source, rows, cols, folder, share):
             look, x = [g[0] for g in glow], [f[1] for f in frames]
             frames = [frames[c] for c in STANCES]
             number = r + (len(rows) if source == 'heroes-2' else 0)
-            for stance, c in enumerate(STANCES[:3]):
-                if stance == 0 and sheet_of(number):
-                    for img, mid, shine in run_frames(number, name, 100 if name == 'hero-daggers' else 60, (EYES[name][0], EYES[name][4])):
-                        done = outlined(img)
-                        done.alpha_composite(shine, (1, 1))
-                        frames.append((done, mid + 1))
-                    continue
-                ready = armed_frames(cells[c], name, stance, scale, COLORS.get(name, 36)) if sheet_of(number) else run_cycle(cells[c], name, stance, scale)
-                for img, left, top in ready:
+            for img, mid, shine in run_frames(number, name, (EYES[name][0], EYES[name][4])):
+                done = outlined(img)
+                done.alpha_composite(shine, (1, 1))
+                frames.append((done, mid + 1))
+            for stance, c in list(enumerate(STANCES[:3]))[1:]:
+                for img, left, top in armed_frames(number, cells[c], name, stance, scale, COLORS.get(name, 36)):
                     done = outlined(img)
                     done.alpha_composite(look[c].crop((1, 1, look[c].width, look[c].height)), (left + 1, top + 1))
                     frames.append((done, x[c] + left))
         elif name in LOOKS:
             look, x = glow[0][0], frames[0][1]
-            for img, left, top in run_cycle(cells[0], name, 0, scale):
+            for img, left, top in walk_cycle(cells[0], name, scale):
                 done = outlined(img)
                 shine = Image.new('RGBA', done.size)
                 shine.alpha_composite(look.crop((1, 1, look.width, look.height)), (left + 1, top + 1))
