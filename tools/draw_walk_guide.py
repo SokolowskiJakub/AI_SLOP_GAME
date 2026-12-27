@@ -3,7 +3,7 @@
 Usage: python tools/draw_walk_guide.py
 Input: assets/gfx/sources/heroes-1.png, heroes-2.png, characters.png, enemies.png
 Output in assets/gfx/guides/: run-poses.png and pair-1.png to pair-5.png for heroes; walk-1-poses.png and walk-1-foes.png to walk-3-*.png for enemies on two legs
-Needs Pillow (pip install pillow).
+Needs Pillow and numpy (pip install pillow numpy).
 """
 import math
 

@@ -36,7 +36,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, `guides/` pictures to attach to prompts, the other folders hold drawings cut out of them; the file name is the texture key |
-| `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow) |
+| `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and the ones for characters also numpy) |
 | `docs/images/` | pictures for the README; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
 | `tests/unit/` | fast tests of the dungeon logic |
@@ -65,7 +65,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Running heroes:** the eight frames of a run are whole drawings, made by Gemini over a pose guide (`sources/run-1.png` to `run-5.png`, two heroes on a sheet) and cut by `tools/runs.py`. The hood starts at the same place of a finished pixel in every frame and all eight share one palette, so nothing shimmers. Where a weapon or a hand jumps between frames, `SWAPS` takes the upper body from another frame. The run with a raised weapon is put together: the body of the attack pose, cut at the waist, on the lower half of the drawn run. `HALVES` says for every hero where to cut and what hangs in front of the legs. The pace follows the ground (`STRIDE` in `Player.ts`), and a hero who backs away from the target steps backwards.
 
-**Walking enemies:** the two steps on the old sheets are not used for enemies on two legs, because weapons jump from hand to hand between them. `tools/walk.py` keeps the body of the standing pose and draws walking legs under it. A new enemy needs its colours in `LOOKS`, the middle of the hips and a polygon around the legs in `LEGS`, and a place in `WALKERS` in `poses.ts`.
+**Walking enemies:** the six enemies on two legs have eight drawn frames of a walk, made the same way (`sources/walk-1.png` to `walk-3.png`) and cut by `tools/walks.py`. It repairs the mistakes of the sheets: `PARTS` puts a frame together from two others, and `LEGS` swaps light and shade when the wrong leg is in front. The size comes from the head of the standing pose, and the colours are moved to those of that pose, because the sheets differ a little. A new enemy needs an entry in `SHEETS` with the places of its eyes, one in `FOES` in `tools/draw_walk_guide.py` for the guide, and a place in `WALKERS` in `poses.ts`. The pace is `rate` in `Enemy.ts`: four units are one cycle.
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 

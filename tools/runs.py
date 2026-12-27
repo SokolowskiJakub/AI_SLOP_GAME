@@ -19,7 +19,7 @@ LEFT, WIDTH = 30, 84
 BOX = (-260, -10, 420, 380)
 
 # Violet clothes are close to the magenta background, so less of it is taken away.
-LIMITS = {'hero-daggers': 100, 'hero-tome': 100}
+LIMITS = {'hero-daggers': 100, 'hero-tome': 100, 'cultist': 110}
 # The hood is looked for in this many upper rows; the quiver of the Archer begins a little lower.
 HOOD_ROWS = {'hero-bow': 40}
 
@@ -100,18 +100,25 @@ HALVES['hero-axe'] = dict(HALVES['hero-sword'], of=0, waist=[
 
 def cleaned(name, r, g, b):
     """Leftovers of the background inside the drawing: a pink string, a red spot on a boot, bright edges of the book."""
-    spill = {'hero-tome': 45, 'hero-chakram': 15, 'hero-crossbow': 10}.get(name)
+    if name == 'host' and r - g > 62 and r - b > 30:
+        return round(g * 1.25), g, round(g * 0.85)
+    spill = {'hero-tome': 45, 'hero-chakram': 15, 'hero-crossbow': 10, 'host': 0, 'knight': 14}.get(name)
     over = min(r, b) - g - spill if spill else 0
     return (r - over, g, b - over) if over > 0 else (r, g, b)
 
 
-@lru_cache(8)
 def cells_of(index, name):
-    """The eight cells of a hero without the background, and the upper left corner of the hood in each. It looks the same in every frame."""
-    sheet = Image.open(GFX / f'sources/run-{index // 2 + 1}.png').convert('RGB')
+    """The cells of the hero with this number."""
+    return cut_cells(f'run-{index // 2 + 1}', index % 2, name)
+
+
+@lru_cache(8)
+def cut_cells(source, side, name):
+    """The eight cells of a character without the background, and the upper left corner of the hood or head in each. It looks the same in every frame."""
+    sheet = Image.open(GFX / f'sources/{source}.png').convert('RGB')
     w, h, limit = sheet.width / COLS, sheet.height / ROWS, LIMITS.get(name, 60)
     cells, corners = [], []
-    for i in range(index % 2 * FRAMES, index % 2 * FRAMES + FRAMES):
+    for i in range(side * FRAMES, side * FRAMES + FRAMES):
         c, r = i % COLS, i // COLS
         cell = sheet.crop((round(c * w), round(r * h), round((c + 1) * w), round((r + 1) * h))).convert('RGBA')
         px = cell.load()
@@ -163,9 +170,9 @@ def swapped(index, name, i):
     return out
 
 
-def reduced(img, x, y, size):
+def reduced(img, x, y, size, scale=SCALE):
     """The picture in finished pixels. x, y: the place in it that becomes the upper left corner."""
-    w, h = size[0] / SCALE, size[1] / SCALE
+    w, h = size[0] / scale, size[1] / scale
     big = Image.new('RGBA', (round(w) + 80, round(h) + 80))
     big.paste(img, (40 - round(x), 40 - round(y)))
     return big.convert('RGBa').resize(size, Image.BOX, box=(40, 40, 40 + w, 40 + h))

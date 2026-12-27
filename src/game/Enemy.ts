@@ -16,16 +16,16 @@ interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight' | 'top
 }
 
 const LOOK: Record<EnemyKind, Look> = {
-  skeleton: { gore: 'bone', decal: 'bone', half: 4, weight: 1, top: 21, rate: 7, shadow: 1 },
-  cultist: { gore: 'violet', decal: 'scorch', half: 4, weight: 1, top: 21, rate: 5, shadow: 1 },
+  skeleton: { gore: 'bone', decal: 'bone', half: 4, weight: 1, top: 21, rate: 8.7, shadow: 1 },
+  cultist: { gore: 'violet', decal: 'scorch', half: 4, weight: 1, top: 21, rate: 7.6, shadow: 1 },
   ghoul: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.35, top: 18, rate: 8, shadow: 1.5 },
-  spitter: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.45, top: 23, rate: 5, shadow: 1.35 },
-  knight: { gore: 'stone', decal: 'bone', half: 5, weight: 0.4, top: 23, rate: 6, shadow: 1.2 },
+  spitter: { gore: 'ichor', decal: 'ichor', half: 6, weight: 0.45, top: 23, rate: 6.7, shadow: 1.35 },
+  knight: { gore: 'stone', decal: 'bone', half: 5, weight: 0.4, top: 23, rate: 9.4, shadow: 1.2 },
   skitter: { gore: 'ichor', decal: 'ichor', half: 4, weight: 1.4, top: 13, rate: 14, shadow: 1.1 },
-  host: { gore: 'bone', decal: 'ichor', half: 5, weight: 0.5, top: 23, rate: 4, shadow: 1.1 },
+  host: { gore: 'bone', decal: 'ichor', half: 5, weight: 0.5, top: 23, rate: 6.7, shadow: 1.1 },
   weaver: { gore: 'ichor', decal: 'ichor', half: 7, weight: 0.45, top: 25, rate: 8, shadow: 2.1 },
   drowner: { gore: 'water', decal: 'blood', half: 5, weight: 0.6, top: 23, rate: 2.5, shadow: 1.2 },
-  toller: { gore: 'blood', decal: 'blood', half: 4, weight: 1, top: 22, rate: 5, shadow: 1 },
+  toller: { gore: 'blood', decal: 'blood', half: 4, weight: 1, top: 22, rate: 8.5, shadow: 1 },
   prism: { gore: 'crystal', decal: 'scorch', half: 5, weight: 0.8, top: 25, rate: 3, shadow: 0.9 },
 };
 

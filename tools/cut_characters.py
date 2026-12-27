@@ -2,8 +2,8 @@
 Glowing eyes of enemies go into a second strip, because the game draws them over the darkness.
 
 Usage: python tools/cut_characters.py
-Input: assets/gfx/sources/heroes-1.png, heroes-2.png, run-1.png to run-5.png, characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
-Needs Pillow (pip install pillow).
+Input: assets/gfx/sources/heroes-1.png, heroes-2.png, run-1.png to run-5.png, walk-1.png to walk-3.png, characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
+Needs Pillow and numpy (pip install pillow numpy).
 """
 import colorsys
 
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from sheet import DENSITY, GFX, cut, outlined, shrink
 from runs import armed_frames, run_frames
-from walk import LOOKS, walk_cycle
+from walks import SHEETS, walk_frames
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
 HEROES = {
@@ -21,7 +21,7 @@ HEROES = {
 # Poses of a hero on the sheet that are used: standing, wind-up, attack and roll. The two steps are not: in them weapons change hands.
 # The strip of a hero has these four and then eight frames of the run in each of the first three (tools/runs.py).
 STANCES = [0, 3, 4, 5]
-# Enemies on two legs keep all six poses and get eight frames of a walk after them.
+# Enemies on two legs keep all six poses and get eight frames of a walk after them (tools/walks.py).
 # The first row is the old Wanderer with empty hands, replaced by the sheets above.
 CHARACTERS = [(None, 0), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
 ENEMIES = [('skitter', 12), ('host', 22), ('weaver', 24), ('drowner', 22), ('toller', 21), ('prism', 20)]
@@ -298,15 +298,15 @@ def run(source, rows, cols, folder, share):
                     done = outlined(img)
                     done.alpha_composite(look[c].crop((1, 1, look[c].width, look[c].height)), (left + 1, top + 1))
                     frames.append((done, x[c] + left))
-        elif name in LOOKS:
-            look, x = glow[0][0], frames[0][1]
-            for img, left, top in walk_cycle(cells[0], name, scale):
+        elif name in SHEETS:
+            color = VISOR if name == 'knight' else BY_HAND[name][1] if name in BY_HAND else EYES[name][4]
+            for img, mid, shine in walk_frames(name, cells[0], middle(cells[0], name), scale, color):
                 done = outlined(img)
-                shine = Image.new('RGBA', done.size)
-                shine.alpha_composite(look.crop((1, 1, look.width, look.height)), (left + 1, top + 1))
-                done.alpha_composite(shine)
-                frames.append((done, x + left))
-                glow.append((shine, x + left))
+                look = Image.new('RGBA', done.size)
+                look.paste(shine, (1, 1))
+                done.alpha_composite(look)
+                frames.append((done, mid + 1))
+                glow.append((look, mid + 1))
         half = max(max(x, img.width - x) for img, x in frames)
         strip(frames, half).save(out / f'{name}.png')
         if not name.startswith('hero-'):
