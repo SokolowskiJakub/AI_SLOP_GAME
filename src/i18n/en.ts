@@ -16,6 +16,8 @@ const FLOORS = ['The Crypts', 'The Nests', 'Under the Bell'];
 /** Every text of the game. Other languages have exactly the same shape. */
 export const en = {
   title: 'Slop & Sorcery',
+  needsMouse: 'This game needs a computer with a mouse and a keyboard.',
+  openAnyway: 'Open it anyway',
   credit: 'Code, art and sound: AI. The human only had the idea.',
   intro: [
     'The bell beneath the city had been silent for a hundred years.',
@@ -42,22 +44,8 @@ export const en = {
     ['V', 'volume'],
   ],
   hints: {
-    move: 'WASD: move     Space: dodge',
-    weapon: {
-      sword: 'Hold the left button to attack',
-      axe: 'Hold the left button to attack',
-      daggers: 'Hold the left button to attack',
-      spear: 'Hold the left button to attack',
-      bow: 'Hold the left button to draw, release to shoot',
-      crossbow: 'Left button: shoot, then wait for the reload',
-      chakram: 'Left button: throw, then catch it on its way back',
-      staff: 'Hold the left button to attack',
-      tome: 'Left button: lay a rune under the cursor',
-      orbs: 'Left button: send an orb to the cursor',
-    } as Record<WeaponId, string>,
-    spell: (key: string) => `Cast in a fight with ${key}. Charges return as you clear rooms`,
     spellInFight: 'Spells only work in a fight',
-    bomb: 'R: drop a bomb and step away. The blast breaks rocks and hurts everyone',
+    bomb: 'A bomb. The blast breaks rocks and hurts everyone, you included',
     soulJar: 'The spare soul brought you back. The jar is empty now',
     noBombs: 'You have no bombs',
   },

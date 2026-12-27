@@ -182,6 +182,17 @@ try {
   for (const [name, length] of [['dodge', 0.25], ['bow', 0.3], ['gate', 0.8], ['swing', 0.2], ['death', 3]])
     assert(audio.played.includes(length), `sound plays: ${name}`);
   assert(audio.loops.length >= 3, 'the menu, the floor and the menu again have their music');
+  // The page that shows while the game loads: gone at the title, and on a phone it first says what the game needs
+  assert(await page.evaluate(() => !document.getElementById('loading')), 'the loading screen is gone');
+  const phone = await (await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })).newPage();
+  await phone.goto(page.url());
+  await phone.waitForSelector('#loading button', { timeout: 15000 });
+  assert(await phone.evaluate(() => !window.__game && document.querySelector('#loading p').textContent.includes('mouse')), 'a phone hears that the game needs a mouse');
+  const fits = await phone.evaluate(() => [...document.querySelectorAll('#loading > *')].every((e) => { const b = e.getBoundingClientRect(); return b.top >= 8 && b.bottom <= innerHeight - 8; }));
+  assert(fits, 'the note fits on a phone');
+  if (shots) await phone.screenshot({ path: `${shots}/phone.png` });
+  await phone.tap('#loading button');
+  await phone.waitForFunction(() => window.__game?.scene?.isActive('title') && !document.getElementById('loading'), null, { timeout: 30000 });
   assert.deepEqual(errors, []);
   console.log('Controls: OK');
 } catch (e) {

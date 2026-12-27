@@ -15,10 +15,23 @@ const notices: Plugin = {
   transformIndexHtml: { order: 'post', handler: (html) => html.replace('</body>', () => `<script type="text/plain" id="licenses">\n${NOTICES.map((file) => readFileSync(file, 'utf8').trim()).join('\n\n----------\n\n')}\n</script>\n</body>`) },
 };
 
+/** Moves the game to the end of the page: when it is opened from the internet, the loading screen shows long before all of it has arrived. */
+const gameLast: Plugin = {
+  name: 'game-last',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const page = bundle['index.html'];
+    if (page?.type !== 'asset') return;
+    const html = String(page.source), from = html.indexOf('<script type="module"'), to = html.indexOf('</script>', from) + '</script>'.length, end = html.lastIndexOf('</body>');
+    if (from < 0 || end < to) throw new Error('The script of the game was not found in the page');
+    page.source = `${html.slice(0, from)}${html.slice(to, end)}${html.slice(from, to)}\n${html.slice(end)}`;
+  },
+};
+
 // Everything goes into one dist/index.html that works after a double click (file://).
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
-  plugins: [inlineIcon, notices, viteSingleFile()],
+  plugins: [inlineIcon, notices, viteSingleFile(), gameLast],
   build: { chunkSizeWarningLimit: 4000 },
 });

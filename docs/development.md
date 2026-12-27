@@ -11,7 +11,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run dev` | the game with live reload |
 | `npm run build` | checks types and builds the single file |
 | `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
-| `npm run test:controls` | real keyboard and mouse, language switch, sounds |
+| `npm run test:controls` | real keyboard and mouse, language switch, sounds, the loading screen and the note for phones |
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, weapon and spell |
@@ -126,7 +126,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New weapon and its hero** (every hero owns one weapon and shares its key):
 1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
 2. health, difficulty and extras of the hero in `heroes.ts`, a place in `CAMP` in `HeroScene.ts` and the attack in `AttackShow.ts`
-3. texts in `weapons`, `heroNames` and `hints.weapon` in every language
+3. texts in `weapons`, `heroNames` in every language
 4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and a sheet with the run, drawn over `guides/run-poses.png`, with an entry in `HALVES` in `tools/runs.py`
 5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
@@ -181,10 +181,13 @@ After a change to the balance also run the bot, a few different seeds at a time.
 3. Commit, push, then `git tag v0.2.2` and `git push origin v0.2.2`.
 4. Record `docs/images/gameplay.webp` again if the look of the game changed.
 5. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
+6. When it is done, `.github/workflows/pages.yml` puts the same file on <https://sokolowskijakub.github.io/slop-and-sorcery/>, where the game is played from a link. The link always holds the newest release, not the state of `main`. The workflow can also be started by hand on the Actions page.
 
 ## Good to know
 
+- GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 10 MB (6 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
 - `balance.mjs` opens 6 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
 - Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
+- The keys are explained only in the first room, by drawings on its floor (`src/art/floorHints.ts`). They are made from the pictures of the hero, the weapon and the spell, so new ones need nothing extra. Messages during a run do not name keys; only the prompt next to an item, a chest or the stairs does.
 - Drawings of heroes look only left or right. The hero leans up or down, and a drawn bow shows three dots in the direction of the shot.
 - New packages and assets have to allow commercial use. Their licenses go to `NOTICES` in `vite.config.ts` if they end up in the game file.

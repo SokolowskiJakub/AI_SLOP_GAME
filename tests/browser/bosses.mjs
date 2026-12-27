@@ -9,6 +9,19 @@ const results = await page.evaluate(() => {
   const { s, input, step, setup } = window.arena;
   const out = [];
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
+  /** Bright, chalky pixels where the keys are drawn on the floor. */
+  const chalk = () => {
+    const c = document.createElement('canvas'), room = s.textures.get('room').getSourceImage();
+    c.width = 72; c.height = 26;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(room, 332, 284, 72, 26, 0, 0, 72, 26);
+    const px = ctx.getImageData(0, 0, 72, 26).data;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] > 130 && px[i + 1] > 120) n++;
+    return n;
+  };
+  const words = () => s.roomObjects.filter((o) => o.type === 'Text').length, atStart = chalk();
+  check('the keys are drawn on the floor where a run begins', s.floor === 0 && s.room.kind === 'start' && atStart > 200 && !words(), atStart);
   /** Enters the arena of the given floor; the boss is awake and waits for orders. */
   const arena = (floor, options) => {
     const p = setup(options);
@@ -73,6 +86,7 @@ const results = await page.evaluate(() => {
   const before = s.seenPlans.length; p.hp = 2; p.placeAt(240, 134); step(0.1);
   s.interact(); step(1.3);
   check('the stairs lead to a lower floor and do not heal', s.floor === 1 && s.room.kind === 'start' && p.hp === 2, [s.floor, p.hp]);
+  check('lower floors do not explain the keys again', chalk() < 20 && !words(), chalk());
   check('rooms from higher floors do not come back', new Set(s.seenPlans).size === s.seenPlans.length && s.seenPlans.length > before, s.seenPlans.length);
   delete p.hurt;
 

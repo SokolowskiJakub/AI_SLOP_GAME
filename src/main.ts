@@ -10,7 +10,7 @@ import { GameScene } from './scenes/GameScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HudScene } from './scenes/HudScene';
 import { TitleScene } from './scenes/TitleScene';
-import { loadLanguage } from './i18n';
+import { loadLanguage, T } from './i18n';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from './view';
 
 declare global {
@@ -18,8 +18,22 @@ declare global {
   interface Window { __game?: Phaser.Game; __music?: { render: typeof render; SCORES: typeof SCORES } }
 }
 
+/** Phones and tablets hear first that the game needs a mouse and a keyboard. */
+async function warnTouch(): Promise<void> {
+  const screen = document.getElementById('loading');
+  if (!screen || matchMedia('(any-pointer: fine)').matches) return;
+  const note = document.createElement('p'), go = document.createElement('button'), bar = screen.querySelector('i')!;
+  note.textContent = T.needsMouse;
+  go.textContent = T.openAnyway;
+  bar.replaceWith(note, go);
+  await new Promise((resolve) => go.addEventListener('click', resolve, { once: true }));
+  note.replaceWith(bar);
+  go.remove();
+}
+
 async function boot(): Promise<void> {
   loadLanguage();
+  await warnTouch();
   // Canvas text does not wait for the font, so it is loaded before the start (with Polish letters), together with images.
   const sample = 'Aaąćęłńóśźż';
   await Promise.allSettled([document.fonts.load(`32px ${FONT}`, sample), document.fonts.load(`32px ${FONT_TITLE}`, sample), loadImages()]);

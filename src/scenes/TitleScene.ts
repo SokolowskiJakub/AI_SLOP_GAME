@@ -51,6 +51,7 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(700, 7, 5, 11);
     this.input.setDefaultCursor(`url(${imageOf('menu-pointer').src}) 2 2, pointer`);
     this.paint();
+    document.getElementById('loading')?.remove();
 
     const logo = this.add.image(MENU.x, 254, `menu-logo-${language}`);
     this.tweens.add({ targets: logo, y: 262, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });

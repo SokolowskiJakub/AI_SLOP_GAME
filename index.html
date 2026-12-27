@@ -5,15 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="%ICON%" />
     <title>Slop &amp; Sorcery</title>
+    <meta name="description" content="A dark fantasy roguelike in pixel art that runs in your browser. Ten heroes, three floors, and a bell that should have stayed silent." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Slop &amp; Sorcery" />
+    <meta property="og:description" content="A dark fantasy roguelike in pixel art that runs in your browser. Ten heroes, three floors, and a bell that should have stayed silent." />
+    <meta property="og:url" content="https://sokolowskijakub.github.io/slop-and-sorcery/" />
+    <meta property="og:image" content="https://sokolowskijakub.github.io/slop-and-sorcery/social-preview.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       html, body { margin: 0; height: 100%; background: #07050b; overflow: hidden; }
       #game { width: 100vw; height: 100vh; }
       /* The game draws at 1920x1080; smooth scaling keeps pixels even in a smaller window. */
       #game canvas { image-rendering: auto !important; cursor: crosshair; }
+      /* Seen while the rest of this file is still on its way, so it cannot use anything from the game. */
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; box-sizing: border-box; text-align: center; color: #efe6d2; font: 22px/1.5 Georgia, serif; }
+      #loading img { width: 128px; height: 128px; image-rendering: pixelated; animation: glow 1.8s ease-in-out infinite; }
+      #loading b { font-size: 34px; font-weight: normal; letter-spacing: 1px; }
+      #loading i { display: block; width: 220px; height: 6px; background: linear-gradient(90deg, #1b1622 30%, #e8a93c 50%, #1b1622 70%) 0 0 / 200% 100%; animation: sweep 1.6s linear infinite; }
+      #loading p { margin: 0; max-width: 420px; }
+      #loading button { padding: 10px 26px; border: 2px solid #574a64; background: #1a1523; color: #e8a93c; font: inherit; }
+      @media (max-height: 480px) { #loading { gap: 14px; font-size: 19px; } #loading img { width: 80px; height: 80px; } #loading b { font-size: 28px; } }
+      @keyframes glow { 50% { filter: brightness(1.35); } }
+      @keyframes sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="loading"><img alt="" /><b>Slop &amp; Sorcery</b><i></i></div>
+    <script>document.querySelector('#loading img').src = document.querySelector('link[rel=icon]').href;</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

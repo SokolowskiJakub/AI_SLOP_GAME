@@ -18,6 +18,8 @@ const FLOORS = ['Krypty', 'Gniazda', 'Pod dzwonem'];
 /** Polish. */
 export const pl: Texts = {
   title: 'Slop i czary',
+  needsMouse: 'Ta gra wymaga komputera z myszą i klawiaturą.',
+  openAnyway: 'Otwórz mimo to',
   credit: 'Kod, grafika i dźwięki: AI. Człowiek miał tylko pomysł.',
   intro: [
     'Dzwon pod miastem milczał od stu lat.',
@@ -44,22 +46,8 @@ export const pl: Texts = {
     ['V', 'głośność'],
   ],
   hints: {
-    move: 'WASD: ruch     Spacja: unik',
-    weapon: {
-      sword: 'Przytrzymaj lewy przycisk, aby atakować',
-      axe: 'Przytrzymaj lewy przycisk, aby atakować',
-      daggers: 'Przytrzymaj lewy przycisk, aby atakować',
-      spear: 'Przytrzymaj lewy przycisk, aby atakować',
-      bow: 'Przytrzymaj lewy przycisk, aby napiąć łuk, i puść',
-      crossbow: 'Lewy przycisk: strzał, potem czekaj na przeładowanie',
-      chakram: 'Lewy przycisk: rzut, potem złap ostrze w drodze powrotnej',
-      staff: 'Przytrzymaj lewy przycisk, aby atakować',
-      tome: 'Lewy przycisk: runa pod kursorem',
-      orbs: 'Lewy przycisk: wyślij kulę do kursora',
-    } as Record<WeaponId, string>,
-    spell: (key: string) => `Rzuć w walce klawiszem ${key}. Ładunki wracają po oczyszczeniu komnat`,
     spellInFight: 'Zaklęcia działają tylko w walce',
-    bomb: 'R: podłóż bombę i odejdź. Wybuch kruszy kamienie i rani każdego',
+    bomb: 'Bomba. Wybuch kruszy kamienie i rani każdego, ciebie też',
     soulJar: 'Zapasowa dusza przywróciła ci życie. Słój jest już pusty',
     noBombs: 'Nie masz bomb',
   },

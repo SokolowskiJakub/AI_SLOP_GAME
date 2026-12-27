@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
 import { torchSpots } from '../art/decay';
+import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
@@ -140,6 +141,8 @@ export class GameScene extends Phaser.Scene {
   private storm = { left: 0, next: 0, damage: 0 };
   private levelDelay = 0;
   private vision = 0;
+  /** The warning about the blast comes with the first bomb of a run only. */
+  private bombSeen = false;
   private stairs: Phaser.GameObjects.Image | null = null;
   private stairsDelay = 0;
   private frozen = 0;
@@ -176,6 +179,7 @@ export class GameScene extends Phaser.Scene {
     this.seenPlans = [];
     this.levelDelay = 0;
     this.vision = 0;
+    this.bombSeen = false;
     this.stairs = null;
     this.stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
     this.finished = null;
@@ -313,6 +317,7 @@ export class GameScene extends Phaser.Scene {
     for (const [c, r] of room.pits) this.grid.dig(c, r);
     this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
     paintRoom(this.roomTex.context, room, this.floor);
+    if (this.atEntrance) paintControls(this.roomTex.context, this.player.weapon, this.player.spells.find(Boolean) ?? 'fireball');
     this.roomTex.refresh();
 
     this.props.build(room.props);
@@ -338,7 +343,11 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'final') this.wakeBoss(entry);
       else this.spawnWave();
     }
-    if (room.kind === 'start') this.startHints();
+  }
+
+  /** The room where a run begins; the keys are explained on its floor and nowhere else. */
+  private get atEntrance(): boolean {
+    return this.floor === 0 && this.room.kind === 'start';
   }
 
   /** Artifacts wait on their pedestals from the first moment; a hero who owns them all finds supplies. */
@@ -361,13 +370,6 @@ export class GameScene extends Phaser.Scene {
   private own<O extends Phaser.GameObjects.GameObject>(o: O): O {
     this.roomObjects.push(o);
     return o;
-  }
-
-  private startHints(): void {
-    const label = (x: number, y: number, text: string) =>
-      this.own(this.add.text(x, y, text, { fontFamily: FONT, fontSize: '9px', color: '#c2b6ab', resolution: 4 }).setOrigin(0.5).setDepth(9020).setAlpha(0.85));
-    label(240, 172, T.hints.move);
-    label(240, 184, T.hints.weapon[this.player.weapon]);
   }
 
   private addTorch(x: number, y: number, lit: boolean): void {
@@ -1162,7 +1164,7 @@ export class GameScene extends Phaser.Scene {
       if (brim) { me.addArmor(heal); sfx.armorUp(); }
       else if (heal) { me.heal(heal); sfx.pickup(); }
       else if (armor) { me.addArmor(armor); sfx.armorUp(); }
-      else if (bombs) { me.bombs += bombs; sfx.pickup(); this.events.emit('hint', T.hints.bomb); }
+      else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
       else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
       else if (coins) { me.coins += coins; sfx.coin(); this.fx.number(p.spot.x, p.spot.y - 14, coins, '#ffcf5a'); }
       this.removePickup(p, 'spark');
@@ -1204,7 +1206,7 @@ export class GameScene extends Phaser.Scene {
     if (kind === 'artifact') sfx.artifact(); else sfx.equip();
     this.fx.ring(this.player.x, this.player.cy);
     this.events.emit('banner', describe(kind, id)[0]);
-    this.events.emit('hint', kind === 'artifact' ? describe(kind, id)[1] : T.hints.spell('QE'[spellSlot]));
+    this.events.emit('hint', describe(kind, id)[1].replace('\n', ' '));
     this.removePickup(p, 'spark');
     if (offer) for (const o of [...this.pickups]) if (isItem(o.spot) && o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
     if (dropped) {
@@ -1240,6 +1242,7 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.pickups) { const lift = isItem(p.spot) ? p.spot.lift ?? 0 : 0; L.add(p.spot.x, p.spot.y - 6 - lift, lift ? 'torch' : 'small', 0.9); }
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
+    if (this.atEntrance) for (const [x, y] of CONTROLS_LIGHT) L.add(x, y, 'torch', 0.6);
     // An enemy in the dark gives itself away only when it winds up or is trapped in ice.
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
     // Open passages glow faintly, so they can be found in the dark.
