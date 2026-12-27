@@ -2,12 +2,12 @@
   "name": "slop-and-sorcery",
   "version": "0.2.0",
   "description": "A dark fantasy roguelike in pixel art that runs in the browser",
-  "homepage": "https://github.com/SokolowskiJakub/AI_SLOP_GAME#readme",
+  "homepage": "https://github.com/SokolowskiJakub/slop-and-sorcery#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SokolowskiJakub/AI_SLOP_GAME.git"
+    "url": "git+https://github.com/SokolowskiJakub/slop-and-sorcery.git"
   },
-  "bugs": "https://github.com/SokolowskiJakub/AI_SLOP_GAME/issues",
+  "bugs": "https://github.com/SokolowskiJakub/slop-and-sorcery/issues",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",

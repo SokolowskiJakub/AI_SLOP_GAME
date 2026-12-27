@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.2.0-7a1f2b?labelColor=1b1622" alt="Release v0.2.0"></a>
-  <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/AI_SLOP_GAME/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/slop-and-sorcery/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-noncommercial-5a4a78?labelColor=1b1622" alt="License: noncommercial"></a>
