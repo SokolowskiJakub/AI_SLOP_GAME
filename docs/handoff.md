@@ -14,7 +14,7 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **A drawn walk for enemies on two legs:** skeleton, cultist, spitter, knight, host and toller. The owner found the walk made in code odd, because only the legs below the knees move. All ten heroes already have a run drawn by Gemini over a pose guide; the prompt is below, and `tools/runs.py` cuts the sheets. Enemies need a guide with a slower walk, their own pairs, and the same check that the weapon points the same way in all frames.
+1. **A drawn walk for enemies on two legs:** skeleton, cultist, spitter, knight, host and toller. The owner found the walk made in code odd, because only the legs below the knees move. All ten heroes already have a run drawn by Gemini over a pose guide; the prompt is below, and `tools/runs.py` cuts the sheets. The guides with a slower walk are ready, and the prompt for three sheets is below. After cutting, check that the weapon points the same way in all frames, and take the enemies out of `tools/walk.py`.
 2. **17 weapon transformations** as boss rewards; the table is in game-design.md, and the sheet with their icons is ready (see below).
 3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
 4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
@@ -55,6 +55,18 @@ One prompt for five sheets, `sources/run-1.png` to `run-5.png`. Attach `assets/g
 > The whole body runs, not only the legs: it leans slightly forward, rises and sinks as in the guide, the shoulders turn a little against the legs, and the cape and the loose cloth swing behind with a delay. A long robe is pushed forward by the knee, swings back and shows the boots.
 > What stays the same in all 8 cells: the hero from picture 2 with the same hood, dark face, glowing eyes, clothes, colours and stocky proportions with a big head, always turned to the right. The weapon stays in the same hands as in picture 2. It points in the same direction in all 8 cells, exactly as in picture 2: never raised in one cell and lowered in another.
 > Pixel art in exactly the same style, pixel size and level of detail as picture 2, dark outline, hard pixel edges. Flat pure magenta background #FF00FF, no gradients, no shadows, no ground, no dust, no motion lines, no grid lines, no text, no numbers. Nothing pink or magenta in the drawings. 16:9, every figure whole and inside its own cell.
+
+### Prompt: the walk of the enemies
+
+One prompt for three sheets, `sources/walk-1.png` to `walk-3.png`. For each attach two pictures from `assets/gfx/guides/`: `walk-1-poses.png` and then `walk-1-foes.png`, and so on. Every enemy has a mannequin in its own proportions. Sheet 1 is the skeleton and the host, 2 the cultist and the spitter, 3 the knight and the toller.
+
+> Two pictures are attached. Picture 1 is a pose guide: mannequins in a strict grid of 4 columns and 4 rows. Picture 2 shows two monsters of a dark fantasy game: monster A on the left and monster B on the right.
+> Repaint picture 1: put a monster in place of every mannequin, in the same cell, the same place, the same size and exactly the same pose. Rows 1 and 2 are monster A, rows 3 and 4 are monster B. The 8 cells of one monster are the frames of one smooth walking animation, read from left to right, row by row.
+> It is a slow, heavy walk, not a run: one foot always stands on the ground. The legs matter most. Follow the guide exactly, from the hip down: the angle of the thigh, the bend of the knee, the height and the angle of the foot. The red leg is the one closer to the viewer, the blue leg is behind it and a little darker. Every one of the 8 cells has different legs.
+> If the mannequins have arms, follow them too: the yellow arm is the one closer to the viewer, the green arm is behind the body. The empty hands swing slowly against the legs. If the mannequins have no arms, the monster carries something: keep both arms, the sword, the shield and the bell exactly as in picture 2, in the same hands and pointing in the same direction in all 8 cells, never raised in one cell and lowered in another. The shield always covers the same part of the body.
+> All these colours are only marks: paint the monster's own skin, bones, armour and clothes. The body sways a little with every step, and loose cloth swings behind with a delay. A long robe is pushed forward by the knee, swings back and shows the feet.
+> What stays the same in all 8 cells: the monster from picture 2 with the same head, face, glowing eyes, clothes, colours and proportions, always turned to the right.
+> Pixel art in exactly the same style, pixel size and level of detail as picture 2, dark outline, hard pixel edges. Flat pure magenta background #FF00FF, no gradients, no shadows, no ground, no dust, no motion lines, no grid lines, no text, no numbers. Nothing pink or magenta in the drawings; a violet robe keeps the dark violet of picture 2. 16:9, every figure whole and inside its own cell.
 
 ### Ready sheets
 
