@@ -13,7 +13,7 @@ COLS, ROWS = 5, 3
 SHEET = [
     ('crossbow', 18), ('bolt', 13), ('chakram', 13), ('tome', 14), ('star-orb', 7),
     ('orbs', 15), ('haste', 15), ('goldBar', 13), ('silver', 9), ('coinPile', 18),
-    ('twoKeys', 15), ('twoBombs', 18), ('twoHearts', 16), None,  # armor on the floor is a steel heart, so two of them are made below
+    ('twoKeys', 15), ('twoBombs', 18), ('twoHearts', 16), None,  # armor comes from cut_items.py, so two of them are made below
     ('floor-rune', 22),
 ]
 GOLD = [(74, 44, 22), (138, 90, 34), (208, 154, 60), (255, 233, 163)]
@@ -55,7 +55,7 @@ def main():
         out = small if name == 'floor-rune' else outlined(small, OUTLINE)
         out.save(GFX / f'items/{name}.png', optimize=True)
         print(name, out.size)
-    twins(Image.open(GFX / 'items/armor.png').convert('RGBA'), 11, 6).save(GFX / 'items/twoArmors.png', optimize=True)
+    twins(Image.open(GFX / 'items/armor.png').convert('RGBA'), 14, 7).save(GFX / 'items/twoArmors.png', optimize=True)
 
 
 main()

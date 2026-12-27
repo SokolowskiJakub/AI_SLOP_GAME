@@ -2,6 +2,10 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Armor looks like armor: a breastplate on the floor, and on the bar the hearts it protects wear one
+
 ## v0.3.1: Chalk It Up to Deep Learning (27 December 2026)
 
 - The game can be played from a link: https://sokolowskijakub.github.io/slop-and-sorcery/
