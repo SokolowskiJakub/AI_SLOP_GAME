@@ -11,7 +11,8 @@ export const DENSITY = 2;
 const FRAMES: Record<string, number> = {
   bosses: 4, 'torch.png': 3,
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
-  'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3, 'fire.webp': 4,
+  'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
+  'gaze-eye.png': 3, 'gaze-beam.png': 4, 'gaze-hit.png': 4, 'rift-crack.png': 4, 'rift-burst.png': 4, 'fire.webp': 4,
 };
 /** Frames of the bars in a door, from raised to closed. */
 export const GATE_FRAMES = 5;

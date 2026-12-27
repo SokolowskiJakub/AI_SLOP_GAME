@@ -6,7 +6,7 @@ import { FLOORS } from '../data/floors';
 import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
-import { COLS, DIRS, FLOOR, ROWS, TILE, type Dir } from './grid';
+import { COLS, DIRS, FLOOR, ROOM_W, ROWS, TILE, type Dir } from './grid';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
 /** The armory is peaceful: no enemies, only artifacts to choose from. */
@@ -132,9 +132,40 @@ function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>
 const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
   ringer: [['pillar', [[7, 5]]], ['brazier', [[2, 3], [11, 3]]], ['candles', [[4, 6]]]],
   // Rocks stop the Ghoul Mother's charge, but only once.
-  matron: [['rock', [[6, 5], [10, 4]]], ['brazier', [[2, 3]]], ['jar', [[3, 6], [2, 6]]], ['bones', [[8, 7], [12, 3]]]],
+  matron: [['rock', [[6, 5], [10, 4]]], ['brazier', [[2, 3]]], ['jar', [[3, 6], [2, 6]]]],
   sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
 };
+
+/** Leftovers in an arena: big ones, small ones, and scraps painted on the floor. Nobody trips over them. */
+interface Remains { big: PropKind[]; small: PropKind[]; scraps: number }
+const REMAINS: Partial<Record<BossId, Remains>> = {
+  matron: {
+    big: ['boneheap', 'beastheap', 'ribcage', 'fallen', 'giantskull', 'bonenest', 'boneheap', 'spine'],
+    small: ['bones', 'bones', 'bones', 'gnawed', 'gnawed', 'skulls', 'skulls', 'sporeskull', 'sporeskull', 'ribs', 'ribs', 'oldboot'],
+    scraps: 22,
+  },
+};
+
+/** Lays the leftovers mostly along the walls. The way in, the ring in the middle and what already stands there stay free. */
+function scatter(rng: Rng, room: Room, { big, small, scraps }: Remains): void {
+  const taken = room.props.map(({ c, r }) => [c, r, 0.7]), spots: [number, number, number][] = [];
+  for (let r = FLOOR.r0 + 1; r < FLOOR.r1; r++) for (let c = FLOOR.c0 + 1; c < FLOOR.c1; c++) {
+    const x = (c + 0.5) * TILE - ROOM_W / 2, y = (r + 0.5) * TILE - 128;
+    if (Math.abs(x) < 24 || Math.abs(y) < 24 || Math.hypot(x, y) < 72) continue;
+    spots.push([c, r, Math.min(c - FLOOR.c0, FLOOR.c1 - c, r - FLOOR.r0, FLOOR.r1 - r) + rng.next() * 3]);
+  }
+  spots.sort((a, b) => a[2] - b[2]);
+  /** size: how many tiles to each side the thing covers. */
+  const put = (kind: PropKind, size: number) => {
+    const spot = spots.find(([c, r]) => taken.every(([c1, r1, s1]) => Math.abs(c1 - c) >= size + s1 || Math.abs(r1 - r) >= 2));
+    if (!spot) return;
+    taken.push([spot[0], spot[1], size]);
+    room.props.push({ kind, c: spot[0], r: spot[1] });
+  };
+  for (const kind of rng.shuffle([...big])) put(kind, 1.2);
+  for (const kind of rng.shuffle([...small])) put(kind, 0.7);
+  for (let i = 0; i < scraps; i++) room.decals.push({ kind: 'bone', x: rng.range(28, ROOM_W - 28), y: rng.range(44, 212), seed: rng.int(1, 1e9) });
+}
 
 /** Furniture of the armory. The places in front of all four doors and the middle, where the pedestals stand, stay free. */
 const ARMORY: [PropKind, readonly [number, number][]][] = [
@@ -228,6 +259,8 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   last.theme = 'shrine';
   last.mood = 'arena';
   last.props = ARENAS[def.boss].flatMap(([kind, spots]) => mirrorLayout(spots).map(([c, r]) => ({ kind, c, r })));
+  const remains = REMAINS[def.boss];
+  if (remains) scatter(rng, last, remains);
   const [entry, before] = Object.entries(last.doors)[0] as [Dir, number];
   rooms[before].bossDoor = DIRS[entry].opposite;
 

@@ -2,6 +2,13 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- The Sleeper has a new attack, the Gaze: the eye in the floor of his arena opens and a beam sweeps the room. Statues give cover, a dodge goes through, and in a rage there are two beams. It replaces the ring of sound, which belongs to the Bell Ringer
+- Crystals and hands burst out of a crack where the Sleeper used to leave only a circle
+- The Sleeper calls random humans, living or dead; the Ghoul Mother calls ghouls instead of spiders
+- The arena of the Ghoul Mother is full of what is left of her meals
+
 ## v0.3.2: Guardrails Installed (27 December 2026)
 
 - Armor looks like armor: a breastplate on the floor, with a helmet when it is a double find, and on the bar the hearts it protects wear one

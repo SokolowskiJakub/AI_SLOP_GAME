@@ -14,6 +14,8 @@ export type PropKind =
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Nests
   | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms'
+  // The lair of the Ghoul Mother
+  | 'boneheap' | 'beastheap' | 'ribcage' | 'fallen' | 'giantskull' | 'skulls' | 'sporeskull' | 'ribs' | 'oldboot' | 'spine' | 'gnawed' | 'bonenest'
   // Under the Bell
   | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned';
 
@@ -83,6 +85,18 @@ export const PROPS: Record<PropKind, PropDef> = {
   web: { w: 1, solid: false },
   roots: { w: 1, solid: true },
   mushrooms: { w: 1, solid: false, upright: true, light: 'small', glow: 0x86d84a },
+  boneheap: { w: 1, solid: false, upright: true },
+  beastheap: { w: 1, solid: false, upright: true },
+  ribcage: { w: 1, solid: false, upright: true },
+  fallen: { w: 1, solid: false, upright: true },
+  giantskull: { w: 1, solid: false, upright: true },
+  skulls: { w: 1, solid: false, upright: true },
+  sporeskull: { w: 1, solid: false, upright: true, light: 'small', glow: 0x86d84a, flame: 12 },
+  ribs: { w: 1, solid: false, upright: true },
+  oldboot: { w: 1, solid: false, upright: true },
+  spine: { w: 1, solid: false },
+  gnawed: { w: 1, solid: false },
+  bonenest: { w: 1, solid: false },
   wreck: { w: 2, solid: true, tall: true },
   crystal: { w: 1, solid: true, light: 'small', glow: 0x7c78ff },
   weeds: { w: 1, solid: false, upright: true },

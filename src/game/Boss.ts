@@ -5,7 +5,7 @@ import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, ty
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe, type FoeBody } from './Foe';
-import { BILE } from './Hazards';
+import { BILE, RIFT } from './Hazards';
 
 const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   ringer: { gore: 'bone', decal: 'scorch' },
@@ -14,8 +14,6 @@ const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
 };
 /** Height of the drawings above the feet. */
 const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44 };
-/** Colour of rifts. */
-const RIFT = 0xc79bf0;
 
 /** The boss of a floor. Each has its own set of attacks and goes into a rage below half health. */
 export class Boss extends Foe {
@@ -89,7 +87,7 @@ export class Boss extends Foe {
     }
     const options: BossAttack[] = this.kind === 'ringer' ? (dist < 56 ? ['swing', 'swing', 'toll'] : ['toll', 'fan', 'fan'])
       : this.kind === 'matron' ? (dist < 44 ? ['swing', 'charge'] : ['charge', 'charge', 'spit'])
-      : ['spiral', 'rift', 'rift', 'toll'];
+      : ['spiral', 'rift', 'rift', 'gaze'];
     const fresh = options.filter((a) => a !== this.attack);
     const attack = Phaser.Utils.Array.GetRandom(fresh.length ? fresh : options);
     this.chain = attack === 'charge' && this.raging ? 1 : 0;
@@ -100,6 +98,7 @@ export class Boss extends Foe {
     this.attack = attack;
     this.dir = this.angleToPlayer();
     this.enter('windup', windup);
+    if (attack === 'gaze') return this.g.hazards.openEye(windup, this.raging ? 2 : 1);
     if (attack === 'charge' || attack === 'call') sfx.roar(); else sfx.warn();
   }
 
@@ -115,7 +114,7 @@ export class Boss extends Foe {
     this.beat = this.shots = 0;
     switch (this.attack) {
       case 'call':
-        this.g.callHelpers();
+        this.g.callHelpers(!this.calls.length);
         this.enter('recover', 0.6);
         break;
       case 'swing': {
@@ -157,6 +156,8 @@ export class Boss extends Foe {
       case 'charge': this.enter('strike', ATTACKS.charge.time); sfx.heavy('foes'); break;
       case 'spiral': this.spin = this.dir; this.enter('strike', ATTACKS.spiral.time); break;
       case 'rift': this.enter('strike', 9); break;
+      // The eye does most of the work, and the Sleeper stands open to attacks
+      case 'gaze': this.enter('strike', ATTACKS.gaze.time); break;
     }
   }
 
@@ -185,10 +186,19 @@ export class Boss extends Foe {
       if (this.t <= 0) this.finishSpell(c.recover);
       return;
     }
+    if (this.attack === 'gaze') {
+      const c = ATTACKS.gaze;
+      if (this.beat <= 0) {
+        this.beat = c.every;
+        if (this.shots++) { this.orb(this.angleToPlayer(), c.speed, 1); sfx.orb(); }
+      }
+      if (this.t <= 0) this.finishSpell(c.recover);
+      return;
+    }
     const c = ATTACKS.rift;
     if (this.beat <= 0) {
       this.beat = c.every;
-      this.g.hazards.zone(p.x, p.y - 3, c, RIFT);
+      this.g.hazards.zone(p.x, p.y - 3, c, RIFT, { crack: true });
       sfx.warn();
       if (++this.shots >= (rage ? c.rageCount : c.count)) this.finishSpell(c.recover);
     }

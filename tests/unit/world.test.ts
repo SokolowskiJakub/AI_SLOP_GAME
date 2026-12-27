@@ -354,6 +354,24 @@ describe('map', () => {
   });
 });
 
+describe('the lair of the Ghoul Mother', () => {
+  it('has all the big remains, away from the way in, the middle and the furniture', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { props } = generateDungeon(seed, 1).rooms.find((r) => r.kind === 'final')!;
+      const old = props.filter(({ kind }) => ['rock', 'brazier', 'jar'].includes(kind)), remains = props.filter((q) => !old.includes(q));
+      for (const kind of ['boneheap', 'beastheap', 'ribcage', 'fallen', 'giantskull', 'bonenest']) expect(remains.some((q) => q.kind === kind), `${kind}, seed ${seed}`).toBe(true);
+      expect(remains.length, `seed ${seed}`).toBeGreaterThanOrEqual(16);
+      for (const { kind, c, r } of remains) {
+        expect(PROPS[kind].solid, kind).toBe(false);
+        expect(old.some((q) => q.c === c && q.r === r), `${kind} on something, seed ${seed}`).toBe(false);
+        const x = (c + 0.5) * TILE - 240, y = (r + 0.5) * TILE - 128;
+        expect(Math.min(Math.abs(x), Math.abs(y)), `${kind} on the way in, seed ${seed}`).toBeGreaterThanOrEqual(24);
+        expect(Math.hypot(x, y)).toBeGreaterThanOrEqual(72);
+      }
+    }
+  });
+});
+
 describe('bars on the hero selection screen', () => {
   const all = WEAPON_IDS.map((id) => ({ id, ...traitsOf(id) }));
 

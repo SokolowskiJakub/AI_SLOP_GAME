@@ -114,6 +114,37 @@ const results = await page.evaluate(() => {
   [p, b] = arena(2);
   b.begin('rift', 0.3); input.mx = 1; const start = p.hp; step(2.4); input.mx = 0;
   check('rifts miss a running hero', p.hp === start, p.hp);
+  let thrown = 0;
+  // The orbs are only counted here, so that nothing but the beam can hurt.
+  const gaze = (x, y, act = () => {}, rage = false) => {
+    [p, b] = arena(2);
+    thrown = 0; b.orb = () => thrown++;
+    if (rage) b.hp = b.maxHp * 0.4;
+    b.x = 400; b.y = 60; p.placeAt(x, y + 3); b.begin('gaze', 1);
+    for (let i = 0; i < 350; i++) { act(s.hazards.gaze); step(1 / 60); input.mx = input.my = 0; }
+    return p.hp;
+  };
+  check('the Gaze burns a hero standing still', gaze(180, 170) === 9, p.hp);
+  check('the eye shuts after the Gaze', !s.hazards.gaze && b.state !== 'strike', b.state);
+  check('the Sleeper throws single orbs during the Gaze', thrown >= 4 && thrown <= 6, thrown);
+  check('the raging Gaze has two beams, and the second one comes too', gaze(240, 60, () => {}, true) < 10, p.hp);
+  const post = s.room.props.find((q) => q.kind === 'statue' && q.c === 9 && q.r === 6), sx = post.c * 16 + 8, sy = post.r * 16 + 8, far = Math.hypot(sx - 240, sy - 128);
+  check('a statue gives cover from the Gaze', gaze(sx + ((sx - 240) / far) * 20, sy + ((sy - 128) / far) * 20) === 10, p.hp);
+  let through = 0;
+  check('a dodge gets through the beam', gaze(180, 170, (g) => {
+    if (!g?.burning) return;
+    const dx = p.x - g.x, dy = p.y - 3 - g.y, d = Math.hypot(dx, dy), gap = Math.sin((Math.atan2(dy, dx) - g.rays[0].angle) * g.sign) * d;
+    if (gap > 0 && gap < 16 && !through) { through = 1; Object.assign(input, { mx: (dy / d) * g.sign, my: (-dx / d) * g.sign, dodgePressed: true }); }
+  }) === 10 && through, [p.hp, through]);
+  const seen = new Set();
+  for (let i = 0; i < 25; i++) { s.pending = []; s.callHelpers(true); s.pending.forEach((q) => { seen.add(q.kind); q.rune.destroy(); }); }
+  s.pending = [];
+  check('the Sleeper calls different humans, and nothing else', seen.size === 5 && [...seen].every((k) => ['skeleton', 'cultist', 'knight', 'drowner', 'toller'].includes(k)), [...seen]);
+  [p, b] = arena(1);
+  s.callHelpers(true); const pack = s.pending.map((q) => q.kind); s.pending.forEach((q) => q.rune.destroy()); s.pending = [];
+  check('the Ghoul Mother calls ghouls', pack.join() === 'ghoul,ghoul', pack);
+  check('bones lie all over her arena', ['beastheap', 'ribcage', 'bonenest', 'giantskull'].every((k) => s.room.props.some((q) => q.kind === k)) && s.room.props.length > 34 && s.room.decals.length > 20, s.room.props.map((q) => q.kind));
+  [p, b] = arena(2);
   s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); step(3);
   for (let i = 0; i < 8 && s.choice; i++) { s.pick(0); step(0.6); }
   p.placeAt(240, 134); step(0.1); s.interact(); step(0.2);

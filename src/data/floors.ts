@@ -33,24 +33,24 @@ export interface FloorDef {
   ruins: PropKind[];
   /** Small things lying around in every room, on top of what the room plan has. */
   litter: PropKind[];
-  /** Helpers called by the boss. */
-  helpers: EnemyKind[];
+  /** Helpers called by the boss: random ones from the list, as many as the budget of the first and of the second call allows. */
+  helpers: { from: EnemyKind[]; budgets: readonly [number, number] };
 }
 
 export const FLOORS: FloorDef[] = [
   {
     boss: 'ringer', grimoire: 1, rooms: [5, 8], decay: 0, ruins: ['broken'], litter: [], budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
-    early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: ['skeleton', 'skeleton'],
+    early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: { from: ['skeleton'], budgets: [4, 4] },
     look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'], fog: '#28324a' },
   },
   {
     boss: 'matron', grimoire: 0.6, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones'], budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
-    early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'skitter', 'weaver'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'skitter', 'host', 'host', 'weaver', 'weaver'], helpers: ['skitter', 'skitter', 'skitter'],
+    early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'skitter', 'weaver'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'skitter', 'host', 'host', 'weaver', 'weaver'], helpers: { from: ['ghoul'], budgets: [3, 6] },
     look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'], fog: '#2c3d28' },
   },
   {
     boss: 'sleeper', grimoire: 0.6, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'weeds', 'debris', 'debris', 'chains', 'shards', 'drowned'], budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
-    early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism'], helpers: ['cultist', 'cultist'],
+    early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism'], helpers: { from: ['skeleton', 'cultist', 'knight', 'drowner', 'toller'], budgets: [5, 7] },
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
   },
 ];

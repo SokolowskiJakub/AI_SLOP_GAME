@@ -141,6 +141,16 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (h.radius) { if (d < h.radius + 5 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d]; }
         else if (h.wait <= 0 && !h.hit && d > h.r && d - h.r < 14 && notice(h, 'a')) away = [-dx / d, -dy / d];
       }
+      // The Gaze: runs ahead of the beam, and dodges through it when it catches up
+      const gaze = s.hazards.gaze;
+      if (gaze) {
+        const dx = p.x - gaze.x, dy = p.y - 3 - gaze.y, d = Math.hypot(dx, dy) || 1, here = Math.atan2(dy, dx), turn = Math.PI * 2;
+        const near = gaze.rays.map((ray) => [(((here - ray.angle) * gaze.sign) % turn + turn) % turn, ray]).sort((a, b) => a[0] - b[0])[0];
+        const ahead = [(-dy / d) * gaze.sign, (dx / d) * gaze.sign];
+        if (d < 26) flee = [dx / d, dy / d];
+        else if (gaze.burning && near[0] * d < 13 && near[1].length > d - 4) { if (notice(near[1], Math.round(near[1].angle * 1.5))) away = [-ahead[0], -ahead[1]]; }
+        else if (near[0] < 0.9 && skill > 0.3) flee = [ahead[0] + (dx / d) * (d < 45 ? 0.4 : -0.3), ahead[1] + (dy / d) * (d < 45 ? 0.4 : -0.3)];
+      }
       if (target) {
         input.aimX = target.x; input.aimY = target.cy;
         const d = Math.hypot(target.x - p.x, target.cy - p.cy);

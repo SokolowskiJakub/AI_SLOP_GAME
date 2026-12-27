@@ -55,13 +55,13 @@ Every attack is announced with an exclamation mark.
 
 ### Bosses
 
-Below half health a boss goes into a rage, and at 70% and 35% it calls helpers. Each one has its own arena, gate and emblem.
+Below half health a boss goes into a rage, and at 70% and 35% it calls helpers that fit it. Each one has its own arena, gate, emblem and attacks.
 
-| Floor | Boss | Attacks | Trick |
-|---|---|---|---|
-| I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound | dodge through the ring |
-| II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | a rock stops the charge and stuns her, but it breaks |
-| III. Under the Bell | The Sleeper | spiral of orbs, growing ring, eruptions under the hero | keep moving |
+| Floor | Boss | Attacks | Helpers | Trick |
+|---|---|---|---|---|
+| I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound | skeletons | dodge through the ring |
+| II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | ghouls, which charge like she does | a rock stops the charge and stuns her, but it breaks |
+| III. Under the Bell | The Sleeper | spiral of orbs, crystals bursting out of the floor under the hero, and the Gaze: the eye in the middle of the arena opens and its beam sweeps the room, two beams in a rage | random ones, but only humans, living or dead | hide from the beam behind a statue, outrun it close to the eye or dodge through it |
 
 After a boss you choose one of three cards: a **boon** (a much stronger version of a regular upgrade, such as two extra hearts or +40% damage), a strong **artifact**, or a **weapon transformation**, which changes how the weapon or the dodge works and has its price.
 

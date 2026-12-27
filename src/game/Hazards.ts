@@ -4,6 +4,7 @@ import { sfx } from '../core/sfx';
 import { ENEMIES } from '../data/balance';
 import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
+import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
 
 /** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
@@ -12,6 +13,8 @@ interface Ring { x: number; y: number; r: number; wait: number; speed: number; m
 interface Zone { x: number; y: number; radius: number; age: number; delay: number; damage: number; linger: number; color: number;
   /** A corpse that swells until it bursts. */
   corpse?: Phaser.GameObjects.Image;
+  /** The floor breaking open. */
+  crack?: Phaser.GameObjects.Image;
   glob?: Glob;
   puddle?: Phaser.GameObjects.Image }
 /** A blob of bile on its way from a mouth to the floor, and its shadow. */
@@ -25,7 +28,11 @@ interface Flame { x: number; y: number; age: number; image: Phaser.GameObjects.I
 
 /** Colour of bile puddles. */
 export const BILE = 0xa6c062;
+/** Colour of rifts in the floor. */
+export const RIFT = 0xc79bf0;
 const EDGE = 6;
+/** Radius of the drawn crack in world pixels, and how long it stays after the eruption. */
+const CRACK = 19, HEAL = 500;
 /** Frames per second of the bile: in flight and bubbling on the floor. */
 const WOBBLE = 11, BUBBLE = 3.5;
 
@@ -35,6 +42,8 @@ export class Hazards {
   private zones: Zone[] = [];
   webs: Web[] = [];
   flames: Flame[] = [];
+  /** The eye of the last arena while it is open. */
+  gaze: Gaze | null = null;
   /** Puddles lie under the characters, warnings glow above the darkness. */
   private ground: Phaser.GameObjects.Graphics;
 
@@ -45,7 +54,9 @@ export class Hazards {
   get active(): readonly (Ring | Zone)[] { return [...this.rings, ...this.zones]; }
 
   clear(): void {
-    for (const z of this.zones) { z.corpse?.destroy(); z.puddle?.destroy(); this.drop(z); }
+    for (const z of this.zones) { z.corpse?.destroy(); z.crack?.destroy(); z.puddle?.destroy(); this.drop(z); }
+    this.gaze?.destroy();
+    this.gaze = null;
     for (const w of this.webs) w.image.destroy();
     for (const f of this.flames) f.image.destroy();
     this.webs = [];
@@ -59,14 +70,21 @@ export class Hazards {
     this.rings.push({ x, y, r: 0, wait, speed, max, damage, hit: false });
   }
 
-  /** corpse: something that swells and bursts there; from: the mouth that spits the bile, which then flies there in an arc. */
-  zone(x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number } } = {}): void {
+  /** The Sleeper's Gaze: time: how long the eye opens; rays: how many beams come out of it. */
+  openEye(time: number, rays: number): void {
+    this.gaze?.destroy();
+    this.gaze = new Gaze(this.g, time, rays);
+  }
+
+  /** crack: the floor breaks open there and crystals shoot out; corpse: something that swells and bursts there; from: the mouth that spits the bile, which then flies there in an arc. */
+  zone(x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from, crack }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number }; crack?: boolean } = {}): void {
     const z: Zone = { x, y, radius, delay, damage, linger, color, corpse, age: 0 };
     if (from) z.glob = {
       ...from, arc: 18 + Math.hypot(x - from.x, y - from.y) * 0.22,
       image: this.g.add.image(from.x, from.y, 'bile-glob', 'f0').setDepth(9004).setScale((scaleOf('bile-glob') * radius) / 18),
       shadow: this.g.add.image(from.x, from.y, 'item-shadow').setDepth(6),
     };
+    if (crack) z.crack = this.g.add.image(x, y, 'rift-crack', 'f0').setDepth(5).setScale((scaleOf('rift-crack') * radius) / CRACK).setFlipX(Math.random() < 0.5).setFlipY(Math.random() < 0.5);
     this.zones.push(z);
   }
 
@@ -128,10 +146,19 @@ export class Hazards {
     if (Math.random() < 0.3) this.g.fx.burst('ichor', gx, gy, 1);
   }
 
+  /** Crystals shoot out of the crack, which then closes. */
+  private erupt(z: Zone, crack: Phaser.GameObjects.Image): void {
+    const y = z.y + z.radius * 0.5;
+    this.g.fx.play('rift-burst', z.x, y, 4, 0.36, { scale: z.radius / CRACK, originY: 1, depth: 9002, flip: Math.random() < 0.5 });
+    this.g.tweens.add({ targets: crack.setFrame('f3'), alpha: 0, duration: HEAL, onComplete: () => crack.destroy() });
+    delete z.crack;
+  }
+
   update(dt: number): void {
     const p = this.g.player;
     this.updateWebs(dt);
     this.updateFlames(dt);
+    if (this.gaze && !this.gaze.update(dt)) { this.gaze.destroy(); this.gaze = null; }
     for (const r of this.rings) {
       if (r.wait > 0) {
         r.wait -= dt;
@@ -152,7 +179,8 @@ export class Hazards {
       if (before < z.delay && z.age >= z.delay) {
         z.corpse?.destroy();
         this.drop(z);
-        sfx.blast();
+        if (z.crack) sfx.rift(); else sfx.blast();
+        if (z.crack) this.erupt(z, z.crack);
         if (z.color === BILE) this.g.fx.play('bile-splash', z.x, z.y + z.radius * 0.45, 4, 0.34, { scale: (z.radius * 2.3) / 44, originY: 1, depth: z.y + z.radius * 0.45 });
         this.g.fx.burst(z.color === BILE ? 'ichor' : 'violet', z.x, z.y, z.corpse ? 40 : 18);
         this.g.shake(0.003, 90);
@@ -170,6 +198,7 @@ export class Hazards {
 
   draw(over: Phaser.GameObjects.Graphics, time: number): void {
     this.ground.clear();
+    this.gaze?.draw(over, time);
     for (const z of this.zones) {
       const left = z.delay + z.linger - z.age;
       if (z.age >= z.delay) {
@@ -185,6 +214,7 @@ export class Hazards {
       }
       const q = z.age / z.delay;
       z.corpse?.setScale(scaleOf(z.corpse.texture.key) * (1 + q * 0.3 + Math.sin(time * 40) * 0.04 * q)).setTint(Math.sin(time * 28) > 0.3 ? 0xf4ff9a : 0xffffff);
+      z.crack?.setFrame(`f${Math.min(2, Math.floor(q * 3.4))}`);
       over.fillStyle(z.color, 0.14).fillCircle(z.x, z.y, z.radius);
       over.fillStyle(z.color, 0.3).fillCircle(z.x, z.y, z.radius * q);
       over.lineStyle(1.5, z.color, 0.6 + 0.4 * q).strokeCircle(z.x, z.y, z.radius);
@@ -198,7 +228,8 @@ export class Hazards {
   }
 
   light(L: Lighting): void {
-    for (const z of this.zones) if (z.age >= z.delay) L.add(z.x, z.y, 'small', 0.75);
+    for (const z of this.zones) if (z.age >= z.delay || z.crack) L.add(z.x, z.y, 'small', 0.75);
+    this.gaze?.light(L);
     for (const w of this.webs) L.add(w.x, w.y, 'small', 0.35);
     for (const f of this.flames) L.add(f.x, f.y - 4, 'small', 0.8);
   }

@@ -3,12 +3,12 @@
  * Behaviour is in game/Boss.ts, drawings in assets/gfx/bosses/<key>.png.
  */
 export type BossId = 'ringer' | 'matron' | 'sleeper';
-export type BossAttack = 'swing' | 'toll' | 'fan' | 'charge' | 'spit' | 'spiral' | 'rift';
+export type BossAttack = 'swing' | 'toll' | 'fan' | 'charge' | 'spit' | 'spiral' | 'rift' | 'gaze';
 
 export const BOSSES = {
   ringer: { hp: 620, speed: 40, radius: 14, xp: 14, tall: 15 },
   matron: { hp: 1250, speed: 50, radius: 16, xp: 18, tall: 11 },
-  sleeper: { hp: 2100, speed: 34, radius: 13, xp: 0, tall: 17 },
+  sleeper: { hp: 1900, speed: 34, radius: 13, xp: 0, tall: 17 },
 } as const;
 
 /** Length of the boss entrance; the boss stands still and cannot be hurt. */
@@ -33,4 +33,10 @@ export const ATTACKS = {
   spiral: { windup: 0.7, time: 2.4, every: 0.13, turn: 0.37, arms: 2, rageArms: 3, speed: 96, damage: 1, recover: 0.8 },
   /** A series of floor eruptions under the hero. */
   rift: { windup: 0.45, count: 5, rageCount: 8, every: 0.3, delay: 0.7, radius: 19, damage: 1, recover: 0.6 },
+  /**
+   * A beam from the eye in the middle of the arena that sweeps the room. turn: radians per second, slower by rageTurn when there are two;
+   * lead: how far from the hero it starts; half: half of its width; eye: standing on the eye burns as well.
+   * Meanwhile the Sleeper throws a single orb every now and then.
+   */
+  gaze: { windup: 1.15, time: 4.2, turn: 0.85, rageTurn: 0.8, lead: 1.1, half: 3, eye: 18, damage: 1, every: 0.65, speed: 110, recover: 0.8 },
 } as const;

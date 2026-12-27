@@ -265,8 +265,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** The boss calls regular enemies for help. */
-  callHelpers(): void {
-    this.summon(FLOORS[this.floor].helpers);
+  callHelpers(again: boolean): void {
+    const { from, budgets } = FLOORS[this.floor].helpers, helpers: EnemyKind[] = [];
+    for (let left = budgets[again ? 1 : 0]; ;) {
+      const fit = from.filter((kind) => ENEMIES[kind].cost <= left);
+      if (!fit.length) break;
+      helpers.push(Phaser.Utils.Array.GetRandom(fit));
+      left -= ENEMIES[helpers[helpers.length - 1]].cost;
+    }
+    this.summon(helpers);
   }
 
   /** Without the boss its servants crumble to dust. */

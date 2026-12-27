@@ -81,6 +81,9 @@ const SOUNDS = {
   splash: { group: 'foes', volume: 0.25, vary: 0.1 },
   chime: { group: 'foes', volume: 0.3, vary: 0.05 },
   beam: { group: 'foes', volume: 0.5, vary: 0.08 },
+  gaze: { group: 'foes', volume: 0.8 },
+  gazeBeam: { group: 'foes', volume: 0.7 },
+  rift: { group: 'foes', volume: 0.65, vary: 0.08 },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

@@ -101,7 +101,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 3. behaviour and entries in `LOOK` and `NERVE` (`Enemy.ts`); `duel` and `shoot` cover walking up and keeping a distance
 4. a place in the enemy pools of a floor (`floors.ts`), a check in `tests/browser/foes.mjs` and its attack in `botPlayer.mjs`
 
-**New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`.
+**New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`. No attack is shared between bosses. An attack that lives longer than a moment gets its own class like `Gaze.ts`, kept by `Hazards.ts`. Helpers are drawn from `helpers.from` in `floors.ts` within a budget; the look of the arena is in `ARENAS` and `REMAINS` in `dungeon.ts`.
 
 **New artifact:**
 1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`; heroes who cannot use it are left out in `canUse`
