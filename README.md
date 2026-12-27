@@ -40,7 +40,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
 - **32 artifacts**, level-ups and boss boons that combine
-- **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire
+- **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **Darkness that matters**: fog, torches, and eyes that look back
 - **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
@@ -127,6 +127,7 @@ npm test         # fast tests of the dungeon logic
 
 | Document | What is in it |
 |---|---|
+| [Weapon combinations](docs/weapon-combinations.md) | every combination of transformations: what it gives, what it costs and how it looks |
 | [Prompts](docs/prompts.md) | what Gemini is asked for to draw items and weapons |
 | [Game design](docs/game-design.md) | rules, enemies, items, balance and the plan |
 | [Development](docs/development.md) | project structure, tests, how to add things |

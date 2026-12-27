@@ -7,6 +7,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - Artifacts show on the hero: the crown sits on the hood, the candle burns on the head, the mirror hangs on the back. 16 artifacts so far, on all ten heroes, and any number of them at once
 - The sword and the axe look like their transformations, in every combination: a second blade, a giant one, a wavy one with runes, blood red or glass, with a ghost behind it
 - The Guardian Skull sits on the shoulder only while it is ready to take a hit
+- A page about all the [weapon combinations](docs/weapon-combinations.md), with pictures
 
 ## v0.2.1: Terms and Conditions Apply (27 December 2026)
 
