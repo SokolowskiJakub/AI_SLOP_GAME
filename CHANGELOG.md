@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.2.0: Six Fingers, Two Legs (27 December 2026)
 
 - A new hero selection screen: the party rests around a campfire, the chosen hero steps forward and shows the attack, and bars compare damage, speed, range and difficulty
 - All ten heroes have their own drawings and hold their weapons, in the camp and in the game

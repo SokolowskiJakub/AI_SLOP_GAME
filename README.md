@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.1.1-7a1f2b?labelColor=1b1622" alt="Release v0.1.1"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.2.0-7a1f2b?labelColor=1b1622" alt="Release v0.2.0"></a>
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/AI_SLOP_GAME/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/gameplay.webp" alt="Gameplay: all three bosses, then a fight in the Crypts" width="800">
+  <img src="docs/images/gameplay.webp" alt="Gameplay: all three bosses, then a fight in the Grimoire" width="800">
 </p>
 
 ## About
@@ -65,8 +65,10 @@ That one file is the whole game: nothing to install, and it works offline. You n
 | **The Bell Ringer.** Dead for a hundred years and still ringing | **The Ghoul Mother.** A rock will stop her charge, but only once |
 | ![The Sleeper](docs/images/sleeper.jpg) | ![The armory](docs/images/armory.jpg) |
 | **The Sleeper.** The bell was ringing for him | **The armory.** Somebody left in a hurry |
-| ![The Nests](docs/images/nests.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
-| **The Nests.** Glowing mushrooms, spiders and worse | **The camp.** Ten heroes, one weapon each, for the whole run |
+| ![The Nests](docs/images/nests.jpg) | ![The Grimoire](docs/images/grimoire.jpg) |
+| **The Nests.** Glowing mushrooms, spiders and worse | **The Grimoire.** Quiet, please. The readers would rather fight |
+| ![The Crypts](docs/images/crypts.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
+| **The Crypts.** Something out there can see you better | **The camp.** Ten heroes, one weapon each, for the whole run |
 
 ## Controls
 
@@ -103,7 +105,7 @@ The language can be changed in the main menu.
 
 - [x] Three floors, three bosses, ten heroes, 32 artifacts
 - [x] First release
-- [ ] A better hero selection screen, and own drawings for every hero
+- [x] A better hero selection screen, and own drawings for every hero
 - [ ] Weapon transformations as boss rewards
 - [ ] Hidden rooms, a shop, a witch and a cleric
 - [ ] About ten floors, with alternative paths
