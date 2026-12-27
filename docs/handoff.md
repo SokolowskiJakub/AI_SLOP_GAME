@@ -6,7 +6,7 @@ For whoever continues the work, human or AI. Read this first, then the plan in [
 
 **v0.1.0 "Baby's First Slop"** was the first release, and **v0.1.1 "Now With Paperwork"** added the license and a small fix. A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
 
-Done last, not released yet: the hero selection screen with the camp, new drawings of all ten heroes with the weapon in their hands, icons for damage and range. Everything new since v0.1.1 is under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
+Done last, not released yet: the hero selection screen with the camp, new drawings of all ten heroes with the weapon in their hands, icons for damage and range, and the last 33 sounds, so no sound is a substitute any more. Everything new since v0.1.1 is under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
 
 Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs won with dodge skill 0.7, and 2 of 5 with 0.9 (one more ran out of time). The sample is small and the bot aims perfectly, so treat it as a rough guide.
 
@@ -14,11 +14,10 @@ Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs 
 
 In this order, unless the owner says otherwise:
 
-1. **Missing sounds**, listed below.
-2. **Icons still drawn by a script** (`tools/draw_stand_ins.py`). The prompt is below.
-3. **17 weapon transformations** as boss rewards; the table is in game-design.md.
-4. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
-5. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
+1. **Icons still drawn by a script** (`tools/draw_stand_ins.py`). The prompt is below.
+2. **17 weapon transformations** as boss rewards; the table is in game-design.md.
+3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
+4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
 
 New ideas that the owner marks as "later" go to the plan and are not built at once.
 
@@ -56,19 +55,11 @@ The sheet goes to `assets/gfx/sources/`, a script in `tools/` cuts it, and the r
 
 Attach `assets/gfx/sources/items.png`.
 
-### Missing sounds
+### Sounds
 
-These play a substitute (`fallback` in `src/core/sfx.ts`) until `assets/sfx/<name>.wav` exists. What works: ask Gemini for one HTML page that synthesises all sounds with the Web Audio API and lets the owner listen, try variants and download WAV files (44.1 kHz, 16 bit, mono). Ask for 3 to 5 layers in every sound, no plastic 8-bit beeps, no silence at the start, a peak of -3 dB. The first 31 sounds were made this way.
+Every sound in `src/core/sfx.ts` has its own file. For new ones ask Gemini for one HTML page that synthesises all of them with the Web Audio API and lets the owner listen, try variants and download WAV files (44.1 kHz, 16 bit, mono). List the name, the length and a description of each; at most about 20 in one prompt. Ask for 3 to 5 layers in every sound, no plastic 8-bit beeps, no silence at the start, a peak of -3 dB. A sound that repeats has to be shorter than its pause: the lightning of Storm Wrath strikes every 0.55 s and lasts 0.45 s.
 
-The length in seconds matters for sounds that repeat quickly.
-
-| Group | Sounds |
-|---|---|
-| Weapons | `axe` 0.45 huge slow swing, `dagger` 0.15, `spear` 0.25 thrust, `staff` 0.3 bolt of light, `crossbow` 0.35 heavy shot, `reload` 0.2 click of a loaded weapon, `chakram` 0.45 spinning throw, `catch` 0.2, `rune` 0.35 rune laid on stone, `orbs` 0.35 orb sent away |
-| Spells | `equip` 0.6 spell learned, `fireball` 0.5 cast, `frost` 0.9, `storm` 0.45 one lightning strike, repeats every 0.55 s, `ward` 0.7 shield of souls, `blink` 0.35 jump through shadow, `spirits` 0.8 call of the dead, `ready` 0.3 spell recharged |
-| Dungeon | `explosion` 0.9 bomb or keg, `fuse` 1.2 burning fuse, `coin` 0.2, `crumble` 0.6 rock falls apart, `armor` 0.3 armor takes a hit, `armorUp` 0.4 armor put on |
-| Enemies | `leap` 0.15 spider, `hatch` 0.4 egg bursts, `web` 0.25, `splash` 0.45 comes out of the water, `chime` 0.6 hand bell, `beam` 0.35 crystal ray |
-| Bosses | `toll` 1.5 great bell, `roar` 1.2, `bossdown` 2 |
+All files have the same peak but not the same loudness: a low thump at full volume can be quieter than a small bell at a third of it. Set `volume` in `sfx.ts` by loudness as the ear hears it (A-weighted). Weapons are at about -26 to -28 dB, enemies -24 to -32, big moments -22 to -24.
 
 ## Before every push
 

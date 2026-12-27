@@ -254,7 +254,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
 - [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
 - [x] **A better hero selection screen:** the party around a campfire at the gate, the chosen hero steps forward and attacks, bars compare the heroes
 - [ ] heroes to unlock, once progress is saved (the camp of stage 3)
-- [ ] **Stage 4, release:** balance, remaining sounds
+- [ ] **Stage 4, release:** balance
+  - [x] an own sound for every weapon, spell, enemy and boss
   - [x] main menu, logo, icon and cover
   - [x] first release: v0.1.0 "Baby's First Slop"
 
