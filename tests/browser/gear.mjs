@@ -53,6 +53,8 @@ const results = await page.evaluate(() => {
   check('the third dagger cut slips past a shield', near(twoCuts, 2.8) && near(lost(s.enemies[0]) - twoCuts, 10), [twoCuts, lost(s.enemies[0])]);
 
   // New weapons
+  const close = ['bow', 'crossbow', 'staff'].filter((weapon) => { setup({ weapon, dummies: [[100, 134, 1000, 'skitter']] }); attack(weapon === 'bow' ? 1.1 : 0.05); step(0.3); return !lost(s.enemies[0]); });
+  check('shots also hit an enemy standing on the hero', !close.length, close);
   p = setup({ weapon: 'crossbow', dummies: [[150, 134], [200, 134], [260, 134, 1000, 'knight']] });
   s.enemies[2].dir = Math.PI;
   attack(0.1); step(0.6);

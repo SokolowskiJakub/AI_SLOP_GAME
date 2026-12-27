@@ -40,7 +40,7 @@ export function castSpell(g: GameScene, id: SpellId, cursor: { x: number; y: num
       for (let d = Math.min(len, s.distance); d > 0; d -= 3) {
         const x = p.x + (dx / len) * d, y = p.y + (dy / len) * d;
         // Jumping behind rocks could trap the hero.
-        if (g.grid.boxHits(x, y - 3, 4, 3) || !g.reachable(x, y)) continue;
+        if (!g.canStand(x, y)) continue;
         p.blinkTo(x, y, s.invulnerable);
         break;
       }

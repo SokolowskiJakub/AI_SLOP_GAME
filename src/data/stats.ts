@@ -3,7 +3,7 @@ import { PLAYER } from './balance';
 import { T } from '../i18n';
 import { CLEAR_CHANCE } from './loot';
 import { HEROES } from './heroes';
-import { WEAPONS, type Weapon } from './weapons';
+import { hitRange, WEAPONS } from './weapons';
 
 export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot';
 
@@ -35,7 +35,7 @@ export const judge = (s: Stat, change: number): number => (Math.abs(change) < 0.
 export function heroStats(p: Player): Stat[] {
   const m = p.mods, hero = HEROES[p.weapon];
   return [
-    { id: 'damage', icon: 'might', now: m.damage * (1 + p.pride), start: 1 },
+    { id: 'damage', icon: 'might', now: p.might * (1 + p.pride), start: 1 },
     { id: 'attackSpeed', icon: 'haste', now: p.pace, start: 1 },
     { id: 'reach', icon: 'reach', now: m.reach, start: 1 },
     { id: 'spellPower', icon: 'fireball', now: p.spellPower, start: p.spellPower - m.spellPower + 1 },
@@ -49,16 +49,6 @@ export function heroStats(p: Player): Stat[] {
 
 /** Damage range of one attack, with upgrades. */
 export function damageRange(p: Player): string {
-  const [low, high] = damageOf(WEAPONS[p.weapon]).map((d) => dec(d * p.mods.damage * (1 + p.pride)));
+  const [low, high] = hitRange(WEAPONS[p.weapon]).map((d) => dec(d * p.might * (1 + p.pride)));
   return low === high ? low : `${low} - ${high}`;
-}
-
-function damageOf(w: Weapon): [number, number] {
-  switch (w.kind) {
-    case 'melee': return [Math.min(...w.combo.map((s) => s.damage)), Math.max(...w.combo.map((s) => s.damage))];
-    case 'bow': return [w.minDamage, w.maxDamage];
-    case 'staff': return [w.damage, w.damage * w.surge];
-    case 'orbs': return [w.damage, w.thrown];
-    default: return [w.damage, w.damage];
-  }
 }

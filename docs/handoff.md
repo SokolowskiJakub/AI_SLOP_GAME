@@ -6,17 +6,20 @@ For whoever continues the work, human or AI. Read this first, then the plan in [
 
 The newest release is **v0.2.0 "Six Fingers, Two Legs"**, with the camp, the drawings of all heroes and the drawn run and walk. Before it came v0.1.0 "Baby's First Slop" and v0.1.1 "Now With Paperwork". A full run works from the menu to the end screen: three floors with bosses, ten heroes, six spells, 32 artifacts, armories, chests, bombs, music, English and Polish.
 
+Finished since then and waiting for a release: the 17 weapon transformations after bosses.
+
 Nothing in the game is a substitute any more: every hero, enemy, icon and sound has its own file. What is new since the last release goes under "Unreleased" in [CHANGELOG.md](../CHANGELOG.md).
 
-Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs won with dodge skill 0.7, and 2 of 5 with 0.9 (one more ran out of time). The sample is small and the bot aims perfectly, so treat it as a rough guide.
+Difficulty, measured with the sword bot after the armory was added: 2 of 7 runs won with dodge skill 0.7, and 2 of 5 with 0.9 (one more ran out of time). With the transformations: 2 of 15 won with dodge skill 0.7 (sword, bow and axe, five runs each); 8 died on the first floor, before any transformation, and nobody on the second. The samples are small and the bot aims perfectly, so treat it as a rough guide.
 
 ## What to do next
 
 In this order, unless the owner says otherwise:
 
-1. **17 weapon transformations** as boss rewards, planned as **v0.2.1**; the table and the owner's decisions are in game-design.md, and the sheet with their icons is ready (see below).
-2. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
-3. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
+1. **Release v0.2.1** with the weapon transformations, once the owner agrees. They are finished, tuned and pushed.
+2. After that the owner wants to come back to two offers: a page on **itch.io** and playing straight from a link on **GitHub Pages**.
+3. **More rooms for floors 2 and 3**, up to 30 for each. They have 6 of their own each now.
+4. Then the rest of the plan: hidden rooms, the shop, the witch and the cleric with their pools, items that cross pits, about 10 floors, the camp with saves and story. Heroes to unlock wait for saved progress; for now the owner wants all ten from the start.
 
 New ideas that the owner marks as "later" go to the plan and are not built at once.
 
@@ -28,6 +31,7 @@ New ideas that the owner marks as "later" go to the plan and are not built at on
 - Everything the project needs stays inside its folder.
 - Jokes about AI and slop: small and rare. The story stays serious. The game openly says that AI made it.
 - Furniture is always drawn straight from the front, never at an angle.
+- Special rooms (armory, Grimoire, boss, and those to come) have a single entrance from one of the four sides. Nobody walks through them on the way to another room. The armory of the first floor is always next to the start.
 - Peaceful rooms have no fog. Fight rooms are meant to be dark, apart from the Grimoire, which should be bright and full of books.
 - Balance: medium difficulty. The owner found the early version too easy because the weapons were too fast, and later asked for fewer drops, rarer artifacts and no healing between floors.
 
@@ -69,9 +73,7 @@ One prompt for three sheets, `sources/walk-1.png` to `walk-3.png`. For each atta
 
 ### Ready sheets
 
-`transformations.png` is in `sources/` and has not been cut yet: 6 columns and 3 rows, the 17 weapon transformations in the order of the table in game-design.md, and the last cell is a common sign of a transformation. The hammer and the wall (1.3 and 1.6) have straight cut edges on the sheet, so check how they look when small.
-
-On `grimoire.png` the flying book (3.3) is not used yet.
+Everything has been cut. On `grimoire.png` the flying book (3.3) is not used yet.
 
 ### Sounds
 
@@ -89,6 +91,7 @@ npm run test:rooms
 npm run test:gear
 npm run test:bosses
 npm run test:relics
+npm run test:transformations
 npm run test:controls
 npm run test:music
 ```
@@ -100,11 +103,13 @@ The browser tests use the built file, so build first. After that they are indepe
 1. Set the version in `package.json` and `package-lock.json` (`npm version 0.2.1 --no-git-tag-version`).
 2. Write `docs/releases/v0.2.1.md`. Its first line becomes the title, and every release has a funny name about AI slop. Move "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) under the new version, and change the version badge at the top of the README.
 3. Commit, push, then `git tag v0.2.1` and `git push origin v0.2.1`.
-4. Record `docs/images/gameplay.webp` again if the look of the game changed. The present one still shows the heroes from before the new drawings.
+4. Record `docs/images/gameplay.webp` again if the look of the game changed.
 5. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
 
 ## Open points
 
+- **Load on the computer:** the owner works on the same computer and noticed that the measurements took the whole processor. The browser tests now run with a lower priority, and `balance.mjs` opens 6 browsers at a time instead of 14 (`AT_ONCE`). Do not raise it, and run at most four test files at once.
+- **A fight that never ends** used to happen when an enemy stood exactly on the hero by a wall: a skitter did not leap from there, and shots started behind it. Two enemies could also block each other at a gap one tile wide. All of it is fixed; `balance.mjs` reports every fight longer than 3 minutes.
 - **Aiming:** the drawings of heroes look only left or right. The hero leans up or down, a drawn bow shows three dots in the direction of the shot. If the owner misses a weapon that turns with the mouse, the older way (a separate picture over empty hands) is in the history before 27 December.
 - **A bot run once hung** (sword, dungeon seed 304). 74 later runs did not repeat it, and the cause is unknown. The bot now reports where it stands (`stuck`), so if a run is marked as hung, start there.
 - **Closing Chrome from the tests hangs**, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits. It is not a fault of the game.

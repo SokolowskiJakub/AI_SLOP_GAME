@@ -1,5 +1,6 @@
 import type { Player } from '../game/Player';
 import type { ArtifactId } from './artifacts';
+import { FORMS, type FormId } from './transformations';
 import { schoolOf, type School } from './weapons';
 
 /** Upgrades offered on level-up. Names and descriptions are in i18n. */
@@ -20,9 +21,10 @@ export interface Upgrade {
   boss?: boolean;
 }
 
-/** A card to choose: an upgrade, a boss boon or an artifact won from a boss. */
-export type Card = UpgradeId | ArtifactId;
+/** A card to choose: an upgrade, a boss boon, or an artifact or a weapon transformation won from a boss. */
+export type Card = UpgradeId | ArtifactId | FormId;
 export const isUpgrade = (id: Card): id is UpgradeId => id in UPGRADES;
+export const isForm = (id: Card): id is FormId => id in FORMS;
 
 /** Experience needed to get from the given level to the next one. */
 export const xpToNext = (level: number): number => 12 + (level - 1) * 3;
@@ -58,7 +60,7 @@ function luckier(p: Player, chance: number): void {
 }
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
-  vigor: { icon: 'heart', max: 3, apply: (p) => { p.maxHp += UP.vigorHp; p.heal(UP.vigorHp); } },
+  vigor: { icon: 'heart', max: 3, apply: (p) => { p.addHearts(UP.vigorHp); p.heal(UP.vigorHp); } },
   blade: { icon: 'might', school: 'melee', max: 4, apply: (p) => { p.mods.damage += UP.blade; } },
   swift: { icon: 'haste', school: 'melee', max: 3, apply: (p) => { p.mods.attackSpeed += UP.swift; } },
   length: { icon: 'reach', school: 'melee', max: 2, apply: (p) => { p.mods.reach += UP.length; } },
@@ -75,7 +77,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   focus: { icon: 'spirits', max: 2, apply: (p) => { luckier(p, UP.focus); } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
 
-  bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.maxHp += UP.bellHearts; p.heal(p.maxHp); } },
+  bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.addHearts(UP.bellHearts); p.heal(p.maxHp); } },
   wrath: { icon: 'might', max: 1, boss: true, apply: (p) => { p.mods.damage += UP.wrath; } },
   frenzy: { icon: 'haste', max: 1, boss: true, apply: (p) => { p.mods.attackSpeed += UP.frenzy; } },
   gale: { icon: 'boot', max: 1, boss: true, apply: (p) => { p.mods.moveSpeed += UP.galeRun; p.mods.dodgeWait *= 1 - UP.galeDodge; } },
@@ -89,6 +91,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 export function isUseful(id: UpgradeId, p: Player): boolean {
   const { school } = UPGRADES[id];
   if (school) return school === schoolOf(p.weapon);
+  if (id === 'vigor' || id === 'bellHeart') return p.maxHp < p.heartCap;
   if (id === 'focus' || id === 'power' || id === 'archmage' || id === 'wellspring') return p.spells.some((s) => s !== null);
   return true;
 }

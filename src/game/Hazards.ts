@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ENEMIES } from '../data/balance';
+import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
 import type { Lighting } from './Lighting';
 
@@ -19,6 +20,9 @@ interface Glob { x: number; y: number; arc: number; image: Phaser.GameObjects.Im
 /** A web on the floor. */
 interface Web { x: number; y: number; age: number; image: Phaser.GameObjects.Image }
 
+/** Fire left behind by a dodge; it does not care whom it burns. */
+interface Flame { x: number; y: number; age: number; image: Phaser.GameObjects.Image }
+
 /** Colour of bile puddles. */
 export const BILE = 0xa6c062;
 const EDGE = 6;
@@ -30,6 +34,7 @@ export class Hazards {
   private rings: Ring[] = [];
   private zones: Zone[] = [];
   webs: Web[] = [];
+  flames: Flame[] = [];
   /** Puddles lie under the characters, warnings glow above the darkness. */
   private ground: Phaser.GameObjects.Graphics;
 
@@ -42,7 +47,9 @@ export class Hazards {
   clear(): void {
     for (const z of this.zones) { z.corpse?.destroy(); z.puddle?.destroy(); this.drop(z); }
     for (const w of this.webs) w.image.destroy();
+    for (const f of this.flames) f.image.destroy();
     this.webs = [];
+    this.flames = [];
     this.rings = [];
     this.zones = [];
     this.ground.clear();
@@ -67,6 +74,27 @@ export class Hazards {
   web(x: number, y: number): void {
     sfx.web();
     this.webs.push({ x, y, age: 0, image: this.g.add.image(x, y, 'web-net', 'f0').setDepth(5).setScale(scaleOf('web-net')) });
+  }
+
+  /** Fire Trail: a flame on the floor. The hero has a moment to step away from it. */
+  flame(x: number, y: number): void {
+    this.flames.push({ x, y, age: Math.random() * -0.1, image: this.g.add.image(x, y + 2, 'flame', 'f0').setOrigin(0.5, 1).setDepth(y).setScale(0.5).setFlipX(Math.random() < 0.5) });
+  }
+
+  private updateFlames(dt: number): void {
+    const { trailTime, trailRadius, trailHurt, trailArm } = FORM, p = this.g.player;
+    // The floor is seen at an angle, so distances along it are shorter up and down
+    const inside = (f: Flame, x: number, y: number, radius: number) => Math.hypot(x - f.x, (y - 2 - f.y) * 1.4) < trailRadius + radius;
+    this.flames = this.flames.filter((f) => {
+      f.age += dt;
+      const left = trailTime - f.age;
+      if (left <= 0) { f.image.destroy(); return false; }
+      f.image.setFrame(`f${Math.floor(f.age * 10 + f.x) & 3}`).setScale(0.5 * Math.min(1, 0.4 + left * 1.5, 0.4 + f.age * 5)).setAlpha(Math.min(1, left * 3));
+      for (const e of this.g.enemies) if (e.vulnerable && inside(f, e.x, e.y, e.radius * 0.6)) e.ignite();
+      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y);
+      if (Math.random() < dt * 2) this.g.fx.burst('ember', f.x, f.y - 6, 1);
+      return true;
+    });
   }
 
   private updateWebs(dt: number): void {
@@ -103,6 +131,7 @@ export class Hazards {
   update(dt: number): void {
     const p = this.g.player;
     this.updateWebs(dt);
+    this.updateFlames(dt);
     for (const r of this.rings) {
       if (r.wait > 0) {
         r.wait -= dt;
@@ -171,5 +200,6 @@ export class Hazards {
   light(L: Lighting): void {
     for (const z of this.zones) if (z.age >= z.delay) L.add(z.x, z.y, 'small', 0.75);
     for (const w of this.webs) L.add(w.x, w.y, 'small', 0.35);
+    for (const f of this.flames) L.add(f.x, f.y - 4, 'small', 0.8);
   }
 }

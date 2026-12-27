@@ -236,9 +236,13 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
   const spells = rng.chance(def.grimoire) ? 1 : 0;
   if (ends.length < spells + 1) return null;
+  // On the first floor the armory is next door to the start; lower down it is as far away as the dungeon allows.
+  const nextDoor = floor ? -1 : ends.findIndex((r) => r.depth === 1);
+  if (!floor && nextDoor < 0) return null;
+  const [close] = floor ? [] : ends.splice(nextDoor, 1);
   // Spells are close to the start, so they can be enjoyed for longer.
   for (const room of ends.splice(0, spells)) room.reward = 'spell';
-  const armory = ends.pop()!;
+  const armory = close ?? ends.pop()!;
   armory.kind = 'armory';
   armory.cleared = true;
   armory.theme = 'store';

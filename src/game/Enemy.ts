@@ -92,6 +92,15 @@ export class Enemy extends Foe {
     return true;
   }
 
+  /**
+   * Whether a leap has a free way. The last steps do not count: a hero with their back to a wall leaves too little room
+   * for a wide body, and an enemy that got that close would never attack.
+   */
+  private clearLeap(dist: number, half: number): boolean {
+    const p = this.g.player, share = Math.max(0, 1 - 14 / Math.max(1, dist));
+    return !share || this.g.grid.lineClear(this.x, this.y - 3, this.x + (p.x - this.x) * share, this.y - 3 + (p.y - this.y) * share, half);
+  }
+
   protected angleToPlayer(): number {
     const p = this.g.player;
     return this.kind === 'prism' ? Math.atan2(p.cy - this.y + EYE, p.x - this.x) : super.angleToPlayer();
@@ -125,7 +134,7 @@ export class Enemy extends Foe {
       case 'move':
         this.strafeT += dt;
         this.chase(dt, c.speed, Math.sin(this.strafeT * 6 + this.strafe) * 0.7);
-        if (dist < c.chargeDistance && this.cooldown <= 0 && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 4) && this.beginWindup(c.windup)) sfx.warn();
+        if (dist < c.chargeDistance && this.cooldown <= 0 && this.clearLeap(dist, 4) && this.beginWindup(c.windup)) sfx.warn();
         break;
       case 'windup':
         if (this.t > c.windup * 0.4) { this.dir = this.angleToPlayer(); this.faceLeft = p.x < this.x; }
@@ -276,7 +285,7 @@ export class Enemy extends Foe {
     switch (this.state) {
       case 'move':
         this.chase(dt, c.speed);
-        if (dist < c.chargeDistance && this.cooldown <= 0 && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 6) && this.beginWindup(c.windup)) sfx.growl();
+        if (dist < c.chargeDistance && this.cooldown <= 0 && this.clearLeap(dist, 6) && this.beginWindup(c.windup)) sfx.growl();
         break;
       case 'windup':
         if (this.t > c.windup * 0.4) { this.dir = Math.atan2(p.y - this.y, p.x - this.x); this.faceLeft = p.x < this.x; }

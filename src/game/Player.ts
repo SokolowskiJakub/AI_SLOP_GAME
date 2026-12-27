@@ -4,10 +4,12 @@ import { ART, ON_TAKE, type ArtifactId } from '../data/artifacts';
 import { ENEMIES, PLAYER, VISION } from '../data/balance';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
+import { FEAST, FORM, FORMS, LEECH, type FormId } from '../data/transformations';
 import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
 import { T } from '../i18n';
 import { HEROES } from '../data/heroes';
-import { WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
+import { hitRange, WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
+import { Afterimages, type Stand } from './Afterimages';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe } from './Foe';
 import { Imp } from './Imp';
@@ -26,8 +28,22 @@ export interface PlayerInput {
   spellPressed: number | null;
 }
 
+/** One swing of a melee weapon, made by the hero or repeated by an afterimage. */
+interface Cut {
+  w: MeleeWeapon;
+  swing: Swing;
+  /** The last hit of a combo. */
+  finale: boolean;
+  flip: boolean;
+  power: number;
+  hits: Set<Foe>;
+}
+
 /** How far the hero leans up or down in a fight, in radians. */
 const LEAN = 0.3;
+/** A shot without its place, direction and damage. */
+type Volley = Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot>;
+
 /** World pixels covered in one run cycle, that is two steps. */
 const STRIDE = 32;
 
@@ -43,6 +59,16 @@ export class Player {
   pendingLevels = 0;
   readonly upgrades = new Map<UpgradeId, number>();
   readonly artifacts = new Set<ArtifactId>();
+  /** Weapon transformations and what they multiply. Unlike the bonuses in mods these do not add up, so a drawback always hurts equally. */
+  readonly forms = new Set<FormId>();
+  readonly form = { damage: 1, pace: 1 };
+  /** Glass Scythe: there can never be more hearts than this. */
+  heartCap = Infinity;
+  /** Rampage: kills in this room. */
+  rampage = 0;
+  /** Hits counted by Vampirism and Hungry Magic. */
+  private bites = 0; private feast = 0;
+  private echoes: Afterimages;
   /** Guardian's Skull: protection from one hit. */
   shield = false;
   readonly spells: (SpellId | null)[] = new Array(SPELL_SLOTS).fill(null);
@@ -78,14 +104,13 @@ export class Player {
   private attackCooldown = 0;
   private attackBuffer = 0;
   private combo = 0; private comboTimer = 0;
-  private swingT = 0; private swingSide = 1; private swingHits = new Set<object>();
-  private swing: Swing = WEAPONS.sword.combo[0];
+  private swingT = 0; private swingSide = 1;
+  private cut!: Cut;
   private delayT = 0;
   private cursor = { x: 0, y: 0 };
   private spellBuffer: { slot: number; t: number } | null = null;
   /** Spells whose last cast was free: the next one always uses charges. */
   private wasFree = [false, false];
-  private swingPower = 1;
   private hitCount = 0;
   /** Hits counted by Titan Gauntlet and Frozen Shard. */
   private fistCount = 0; private chillCount = 0;
@@ -103,7 +128,8 @@ export class Player {
   /** Staff bolts since the last heavy one. */
   private bolts = 0;
   private vengeanceT = 0; private featherT = 0;
-  private thornsHits = new Set<object>();
+  /** Enemies already hurt by this dodge, and the way left to the next flame of Fire Trail. */
+  private grazed = new Set<Foe>(); private flameGap = 0;
   private cooldownFull = 1; private dodgeFull = 1;
   private anim = 0; private ghostT = 0; private flashT = 0;
   /** Frames of the run made so far, and how far the hero leans into it. */
@@ -128,6 +154,7 @@ export class Player {
     m.vision = hero.vision ?? 1;
     m.dropChance = hero.dropChance ?? 0;
     if (hero.spell) this.learn(hero.spell, 0);
+    this.echoes = new Afterimages(g);
     if (w.kind === 'chakram') this.arm = new Chakram(g, this, w);
     else if (w.kind === 'tome') this.arm = new Runes(g, this, w);
     else if (w.kind === 'orbs') this.arm = new Orbs(g, this, w);
@@ -142,7 +169,12 @@ export class Player {
   /** Readiness of the weapon in hand: 0 right after an attack, 1 when it can attack again. */
   get attackReady(): number { return Math.min(this.arm?.ready ?? 1, Phaser.Math.Clamp(1 - this.attackCooldown / this.cooldownFull, 0, 1)); }
   /** How many times faster than normal the hero attacks. */
-  get pace(): number { return this.mods.attackSpeed * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1); }
+  get pace(): number {
+    const rage = this.turned('rampage') ? FORM.rampageStart + FORM.rampageStep * Math.min(this.rampage, FORM.rampageKills) : 1;
+    return this.mods.attackSpeed * this.form.pace * rage * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1);
+  }
+  /** Damage of the weapon with everything that changes it; 1 = base value. */
+  get might(): number { return this.mods.damage * this.form.damage; }
   /** Whether the spell in this slot has all its charges. */
   spellReady(slot: number): boolean {
     const id = this.spells[slot];
@@ -155,10 +187,20 @@ export class Player {
   get dodging(): boolean { return this.dodgeT > 0; }
 
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
+  /** Whether the weapon went through this transformation. */
+  turned(form: FormId): boolean { return this.forms.has(form); }
 
   heal(halves: number): void { this.hp = Math.min(this.maxHp, this.hp + halves); }
   /** There can never be more armor than hearts. */
   addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
+
+  addHearts(halves: number): void { this.maxHp = Math.min(this.heartCap, this.maxHp + halves); }
+  capHearts(halves: number): void {
+    this.heartCap = halves;
+    this.maxHp = Math.min(this.maxHp, halves);
+    this.hp = Math.min(this.hp, this.maxHp);
+    this.armor = Math.min(this.armor, this.maxHp);
+  }
 
   gainXp(amount: number): void {
     this.xp += amount;
@@ -182,6 +224,11 @@ export class Player {
     ON_TAKE[id]?.(this);
   }
 
+  transform(id: FormId): void {
+    this.forms.add(id);
+    FORMS[id].apply?.(this);
+  }
+
   /** Raven Feather boosts one attack: the whole swing or the whole shot. */
   private spendFeather(): number {
     if (this.featherT <= 0) return 1;
@@ -201,10 +248,28 @@ export class Player {
       knockback *= ART.gauntletThrow;
       if (++this.fistCount % ART.gauntletEvery === 0) heavy = true;
     }
+    if (this.turned('chainLightning')) knockback = 0;
     e.hurt(damage * power, angle, knockback, heavy, sly);
+    if (this.turned('chainLightning')) this.g.chain(e, damage * power * FORM.chainDamage, FORM.chainRange, FORM.chainTargets, 0);
+    this.feed();
     if (this.has('icicle') && !e.dead && ++this.chillCount % ART.icicleEvery === 0) { e.freeze(ART.icicleTime); this.g.fx.burst('crystal', e.x, e.cy, 10); }
     if (this.has('hood') && !e.dead && e.vulnerable && e !== this.g.boss && e.hp < e.maxHp * ART.hoodShare) { sfx.crit(); e.drain(e.hp, '#ff6a5a', 'blood'); }
     if (this.has('spark') && ++this.hitCount % ART.sparkEvery === 0) this.g.chainSpark(e);
+  }
+
+  /** Vampirism and Hungry Magic live on hits. A full hero or full spells keep the next bite for later. */
+  private feed(): void {
+    if (this.turned('vampirism') && ++this.bites >= LEECH[this.weapon] && this.hp < this.maxHp) {
+      this.bites = 0;
+      this.heal(FORM.leechHeal);
+      sfx.pickup('hero');
+      this.g.fx.burst('blood', this.x, this.cy, 12);
+    }
+    if (this.turned('hungryMagic') && ++this.feast >= FEAST[this.weapon] && this.spells.some((id, i) => id && !this.spellReady(i))) {
+      this.feast = 0;
+      this.chargeSpells();
+      this.g.fx.burst('soul', this.x, this.cy, 16);
+    }
   }
 
   /** Learns a spell in the given slot and returns the one that was there. A new spell comes fully charged. */
@@ -292,20 +357,12 @@ export class Player {
 
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
+      const { x, y } = this;
       this.step(this.dodgeX * PLAYER.dodgeSpeed * dt, this.dodgeY * PLAYER.dodgeSpeed * dt);
+      this.passThrough(x, y);
       this.ghostT -= dt;
       if (this.ghostT <= 0) { this.ghostT = 0.035; this.g.fx.ghost(this.sprite); }
-      if (this.has('thorns'))
-        for (const e of this.g.enemies) {
-          if (e.dead || this.thornsHits.has(e) || Math.hypot(e.x - this.x, e.cy - this.cy) > e.radius + 9) continue;
-          this.thornsHits.add(e);
-          this.strike(e, ART.thornsDamage, Math.atan2(this.dodgeY, this.dodgeX), 90, false);
-        }
-      if (this.dodgeT <= 0) {
-        this.vx = this.dodgeX * PLAYER.speed;
-        this.vy = this.dodgeY * PLAYER.speed;
-        if (this.has('feather')) this.featherT = ART.featherTime;
-      }
+      if (this.dodgeT <= 0) this.endDodge();
     } else {
       const len = Math.hypot(input.mx, input.my) || 1;
       let speed = PLAYER.speed * this.mods.moveSpeed;
@@ -323,6 +380,7 @@ export class Player {
     this.kx *= decay;
     this.ky *= decay;
     if (this.swingT > 0) { this.swingT -= dt; this.sweep(); }
+    this.echoes.update(dt);
     this.arm?.update(dt);
     this.draw(dt);
   }
@@ -380,17 +438,61 @@ export class Player {
     const len = Math.hypot(dx, dy);
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
-    this.dodgeT = PLAYER.dodgeTime;
     this.snareT = 0;
     this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.mods.dodgeWait;
-    this.thornsHits.clear();
+    this.grazed.clear();
+    this.flameGap = 4;
     if (this.has('hourglass')) { this.slowT = ART.hourglassTime; this.g.fx.nova(this.x, this.cy, 60, 0x5fe0c4); }
     this.dodgeBuffer = 0;
     this.cancelAttack();
     this.kx = this.ky = 0;
+    if (this.turned('voidStep')) return this.slip();
+    this.dodgeT = PLAYER.dodgeTime;
     this.ghostT = 0;
     sfx.dodge();
     this.g.fx.burst('dust', this.x, this.y - 1, 6);
+  }
+
+  /** Void Step: the hero vanishes and comes out a little further on, also behind an obstacle. */
+  private slip(): void {
+    const { x, y } = this;
+    let far = PLAYER.dodgeSpeed * PLAYER.dodgeTime * FORM.voidShare;
+    while (far > 0 && !this.g.canStand(x + this.dodgeX * far, y + this.dodgeY * far)) far -= 3;
+    far = Math.max(0, far);
+    sfx.blink('hero');
+    this.g.fx.burst('violet', x, this.cy, 14);
+    this.blinkTo(x + this.dodgeX * far, y + this.dodgeY * far, FORM.voidSafe);
+    this.passThrough(x, y);
+    this.endDodge();
+  }
+
+  private endDodge(): void {
+    this.vx = this.dodgeX * PLAYER.speed;
+    this.vy = this.dodgeY * PLAYER.speed;
+    if (this.has('feather')) this.featherT = ART.featherTime;
+  }
+
+  /** What a dodge does on its way from the given point: flames of Fire Trail, thorns and the blades of Cutting Dodge. */
+  private passThrough(x0: number, y0: number): void {
+    const dx = this.x - x0, dy = this.y - y0, len = Math.hypot(dx, dy);
+    if (this.turned('fireTrail')) {
+      let d = this.flameGap;
+      for (; d <= len; d += FORM.trailRadius) this.g.hazards.flame(x0 + (dx / len) * d, y0 + (dy / len) * d);
+      this.flameGap = d - len;
+    }
+    const thorns = this.has('thorns'), blades = this.turned('cuttingDodge');
+    if (!thorns && !blades) return;
+    for (const e of this.g.enemies) {
+      const q = Phaser.Math.Clamp(((e.x - x0) * dx + (e.cy + 7 - y0) * dy) / (len * len || 1), 0, 1);
+      if (!e.vulnerable || this.grazed.has(e) || Math.hypot(e.x - x0 - dx * q, e.cy + 7 - y0 - dy * q) > e.radius + 9) continue;
+      this.grazed.add(e);
+      const angle = Math.atan2(this.dodgeY, this.dodgeX);
+      if (thorns) this.strike(e, ART.thornsDamage, angle, 90, false);
+      if (!blades || !e.vulnerable) continue;
+      sfx.dagger();
+      this.g.fx.slash(e.x, e.cy, angle, Math.random() < 0.5, 0.75, 'slash-small');
+      this.strike(e, hitRange(WEAPONS[this.weapon])[1] * this.might, angle, 90, false, true);
+    }
   }
 
   private updateSpells(dt: number, input: PlayerInput): void {
@@ -420,26 +522,26 @@ export class Player {
     if (this.combo >= w.combo.length) this.combo = 0;
     const next = w.combo[this.combo];
     if (!this.begins(input, next.cooldown)) return;
-    this.swing = next;
     this.combo = (this.combo + 1) % w.combo.length;
-    this.comboTimer = this.swing.cooldown + w.comboReset;
-    this.swingPower = this.mods.damage * this.spendFeather();
+    this.comboTimer = next.cooldown / Math.min(1, this.pace) + w.comboReset;
+    this.cut = { w, swing: next, finale: this.combo === 0, flip: false, power: this.might * this.spendFeather(), hits: new Set() };
     this.delayT = w.delay;
     if (w.delay === 0) this.releaseSwing(w);
   }
 
   private releaseSwing(w: MeleeWeapon): void {
-    const cos = Math.cos(this.aim), sin = Math.sin(this.aim), { heavy, lunge } = this.swing;
+    const { cut } = this, { heavy, lunge } = cut.swing;
     this.swingT = w.active;
     this.swingSide = -this.swingSide;
-    this.swingHits.clear();
-    this.kx += cos * lunge;
-    this.ky += sin * lunge;
-    if (w.thrust) this.g.fx.thrust(this.x + cos * 6, this.cy + sin * 6, this.aim, (w.range * this.mods.reach + 4) / 56, heavy ? 1.5 : 1);
-    else {
-      const look = this.weapon === 'axe' ? 'slash-wide' : this.weapon === 'daggers' ? 'slash-small' : 'slash';
-      this.g.fx.slash(this.x + cos * 2, this.cy + sin * 2, this.aim, this.swingSide < 0, (w.range * this.mods.reach + (heavy ? 5 : 1)) / 32.5, look);
-    }
+    cut.flip = this.swingSide < 0;
+    this.kx += Math.cos(this.aim) * lunge;
+    this.ky += Math.sin(this.aim) * lunge;
+    this.showCut(this, cut);
+    this.repeat((from) => {
+      const again = { ...cut, power: cut.power * FORM.echoDamage, hits: new Set<Foe>() };
+      this.showCut(from, again);
+      this.land(from, again);
+    });
     if (this.weapon === 'axe') sfx.axe();
     else if (this.weapon === 'daggers') sfx.dagger();
     else if (this.weapon === 'spear') sfx.spear();
@@ -447,40 +549,89 @@ export class Player {
     else sfx.swing();
   }
 
-  private inSwing(w: MeleeWeapon, x: number, y: number, radius: number): boolean {
-    const dx = x - this.x, dy = y - this.cy;
-    const d = Math.hypot(dx, dy), range = w.range * this.mods.reach;
-    if (w.thrust) {
-      const along = dx * Math.cos(this.aim) + dy * Math.sin(this.aim), across = Math.abs(dy * Math.cos(this.aim) - dx * Math.sin(this.aim));
-      return along > -4 && along < range + radius && across < w.thrust + radius;
+  /** Echo: an afterimage does the same a moment later. */
+  private repeat(act: (from: Stand) => void): void {
+    if (this.turned('afterimage')) this.echoes.add(this.sprite, this, FORM.echoDelay / this.pace, act);
+  }
+
+  /** Whirl turns the last hit of a combo into a full circle. */
+  private around({ finale }: Cut): boolean { return finale && this.turned('whirl'); }
+
+  /** The streak of a swing, and the wave that Shockwave sends with the last hit of a combo. */
+  private showCut({ x, cy, aim }: Stand, cut: Cut): void {
+    const { w, swing: { heavy, damage }, flip } = cut, cos = Math.cos(aim), sin = Math.sin(aim), range = w.range * this.mods.reach, { fx } = this.g;
+    if (this.around(cut)) for (const turn of [0, Math.PI]) fx.slash(x, cy, aim + turn, flip, (range + 5) / 32.5, 'slash-wide');
+    else if (w.thrust) fx.thrust(x + cos * 6, cy + sin * 6, aim, (range + 4) / 56, (heavy ? 1.5 : 1) * this.breadth);
+    else {
+      const look = this.weapon === 'axe' ? 'slash-wide' : this.weapon === 'daggers' ? 'slash-small' : 'slash';
+      fx.slash(x + cos * 2, cy + sin * 2, aim, flip, (range + (heavy ? 5 : 1)) / 32.5, look);
     }
-    if (d > range + (this.swing.heavy ? 5 : 0) + radius) return false;
-    return d < 11 || Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - this.aim)) < w.halfArc + radius / d;
+    if (!cut.finale || !this.turned('shockwave')) return;
+    this.g.shoot({
+      fromPlayer: true, look: 'slash', x: x + cos * 8, y: cy + sin * 8, vx: cos * FORM.waveSpeed, vy: sin * FORM.waveSpeed, life: FORM.waveLife,
+      damage: damage * cut.power * FORM.waveDamage, pierce: true, heavy: false, knockback: 110, radius: FORM.waveRadius * this.breadth,
+    });
+    this.g.shake(0.003, 90);
+  }
+
+  /** How many times wider than usual melee weapons cut. */
+  private get breadth(): number { return this.turned('giantEdge') ? 1 + FORM.giantReach : 1; }
+
+  private inSwing(from: Stand, cut: Cut, x: number, y: number, radius: number): boolean {
+    const { w } = cut, dx = x - from.x, dy = y - from.cy, around = this.around(cut);
+    const d = Math.hypot(dx, dy), range = w.range * this.mods.reach;
+    if (w.thrust && !around) {
+      const along = dx * Math.cos(from.aim) + dy * Math.sin(from.aim), across = Math.abs(dy * Math.cos(from.aim) - dx * Math.sin(from.aim));
+      return along > -4 && along < range + radius && across < w.thrust * this.breadth + radius;
+    }
+    if (d > range + (cut.swing.heavy ? 5 : 0) + radius) return false;
+    return around || d < 11 || Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - from.aim)) < w.halfArc * this.breadth + radius / d;
+  }
+
+  /** Hurts everyone inside the swing, each one once. */
+  private land(from: Stand, cut: Cut): void {
+    const { w, swing: { damage, knockback, heavy, sly }, hits } = cut, power = cut.power * (cut.finale && this.turned('shockwave') ? FORM.waveHit : 1) * (this.around(cut) ? FORM.whirlDamage : 1);
+    for (const e of this.g.enemies) {
+      if (hits.has(e) || !e.vulnerable || !this.inSwing(from, cut, e.x, e.cy, e.radius)) continue;
+      hits.add(e);
+      const ambush = w.ambush && e.exposed ? w.ambush : 1;
+      if (ambush > 1) this.g.fx.burst('spark', e.x, e.cy, 8);
+      this.strike(e, damage * power * ambush, Math.atan2(e.cy - from.cy, e.x - from.x), knockback, heavy, heavy || sly, sly);
+    }
   }
 
   private sweep(): void {
-    const w: Weapon = WEAPONS[this.weapon];
-    if (w.kind !== 'melee') return;
-    this.g.props.strike((x, y, radius) => this.inSwing(w, x, y, radius));
-    for (const e of this.g.enemies) {
-      if (this.swingHits.has(e) || !e.vulnerable || !this.inSwing(w, e.x, e.cy, e.radius)) continue;
-      this.swingHits.add(e);
-      const ambush = w.ambush && e.exposed ? w.ambush : 1;
-      if (ambush > 1) this.g.fx.burst('spark', e.x, e.cy, 8);
-      this.strike(e, this.swing.damage * this.swingPower * ambush, Math.atan2(e.cy - this.cy, e.x - this.x), this.swing.knockback, this.swing.heavy, this.swing.heavy || this.swing.sly, this.swing.sly);
-    }
-    this.g.parry((x, y) => this.inSwing(w, x, y, 5));
+    const { cut } = this;
+    this.g.props.strike((x, y, radius) => this.inSwing(this, cut, x, y, radius));
+    this.land(this, cut);
+    this.g.parry((x, y) => this.inSwing(this, cut, x, y, 5));
   }
 
-  /** Fires a shot; Triple String adds two weaker ones on the sides. */
-  private volley(speed: number, damage: number, shot: Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot>): void {
-    const total = damage * this.mods.damage * this.spendFeather();
-    for (const side of this.has('split') ? [0, -1, 1] : [0]) {
-      const a = this.aim + side * ART.splitAngle;
-      this.g.shoot({
-        ...shot, fromPlayer: true, x: this.x + Math.cos(this.aim) * 7, y: this.cy + Math.sin(this.aim) * 7,
-        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage: side ? total * ART.splitDamage : total,
-      });
+  /** Fires a shot, changed by every transformation of the weapon. */
+  private volley(speed: number, damage: number, shot: Volley): void {
+    const total = damage * this.might * this.spendFeather(), changed = { ...shot };
+    if (this.turned('soulHunters')) changed.homing = FORM.huntersTurn;
+    if (this.turned('ricochet')) changed.bounces = FORM.bounces;
+    // An exploding shot stops at the first enemy, but still hits as hard as a piercing one
+    if (this.turned('blastTips')) Object.assign(changed, { bursts: true, heavy: shot.heavy ?? shot.pierce, pierce: false });
+    if (this.turned('fan')) {
+      changed.life = Math.min(shot.life ?? Infinity, (FORM.fanRange * this.mods.reach) / speed);
+      if (shot.homing) changed.homing = shot.homing * FORM.fanTurn;
+    }
+    this.fire(this, speed, total, changed);
+    this.repeat((from) => this.fire(from, speed, total * FORM.echoDamage, changed));
+  }
+
+  /** One shot or a fan of five; Triple String adds two weaker ones on the sides. */
+  private fire({ x, cy, aim }: Stand, speed: number, damage: number, shot: Volley): void {
+    const fan = this.turned('fan'), wing = fan ? (FORM.fanShots - 1) / 2 : 0, step = fan ? FORM.fanAngle : ART.splitAngle;
+    const sides = Array.from({ length: wing * 2 + 1 }, (_, i) => ({ side: i - wing, share: fan ? FORM.fanDamage : 1 }));
+    // A shot leaves from the end of the weapon, unless someone stands closer than that
+    const muzzle = this.g.enemies.some((e) => e.vulnerable && Math.hypot(e.x - x, e.cy - cy) < e.radius + 4) ? 0 : 7;
+    if (this.has('split')) sides.push(...[-1, 1].map((s) => ({ side: s * (wing + 1), share: ART.splitDamage })));
+    for (const { side, share } of sides) {
+      const a = aim + side * step;
+      this.g.shoot({ ...shot, fromPlayer: true, x: x + Math.cos(aim) * muzzle, y: cy + Math.sin(aim) * muzzle, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage: damage * share });
     }
   }
 
@@ -510,7 +661,10 @@ export class Player {
 
   private updateChakram(input: PlayerInput, w: ChakramWeapon): void {
     const arm = this.arm as Chakram;
-    if (!arm.away && this.begins(input, w.cooldown)) arm.throw(this.aim, this.mods.damage * this.spendFeather());
+    if (arm.away || !this.begins(input, w.cooldown)) return;
+    const power = this.might * this.spendFeather();
+    arm.throw(this, power);
+    this.repeat((from) => arm.throw(from, power * FORM.echoDamage, true));
   }
 
   /** The chakram is back in hand; the next throw needs a moment. */
@@ -519,11 +673,14 @@ export class Player {
   }
 
   private updateTome(input: PlayerInput, w: TomeWeapon): void {
-    if (this.begins(input, w.cooldown)) (this.arm as Runes).lay(input.aimX, input.aimY, this.mods.damage * this.spendFeather());
+    if (!this.begins(input, w.cooldown)) return;
+    const arm = this.arm as Runes, { aimX, aimY } = input, power = this.might * this.spendFeather();
+    arm.lay(aimX, aimY, power);
+    this.repeat(() => arm.lay(aimX, aimY, power * FORM.echoDamage, true));
   }
 
   private updateOrbs(input: PlayerInput, w: OrbsWeapon): void {
-    if (this.arm!.ready > 0 && this.begins(input, w.cooldown)) (this.arm as Orbs).send(input.aimX, input.aimY, this.mods.damage * this.spendFeather());
+    if (this.arm!.ready > 0 && this.begins(input, w.cooldown)) (this.arm as Orbs).send(input.aimX, input.aimY, this.might * this.spendFeather());
   }
 
   private updateBow(dt: number, input: PlayerInput, w: BowWeapon): void {
@@ -566,6 +723,7 @@ export class Player {
       return true;
     }
     if (this.has('glass')) damage += ART.glassHurt;
+    if (this.turned('bloodSteel')) damage += FORM.bloodHurt;
     this.pride = 0;
     const soaked = Math.min(this.armor, damage), lost = damage - soaked;
     this.armor -= soaked;
@@ -617,6 +775,7 @@ export class Player {
     this.candleGlow?.setVisible(false);
     this.sight.forEach((dot) => dot.setVisible(false));
     this.arm?.clear();
+    this.echoes.clear();
     flash(this.sprite, null);
     this.sprite.setAlpha(1);
     this.g.tweens.add({ targets: this.sprite, angle: this.sprite.flipX ? -90 : 90, y: this.y - 3, duration: 380, ease: 'Bounce.easeOut' });
@@ -631,6 +790,7 @@ export class Player {
     this.dodgeT = 0;
     this.cancelAttack();
     this.arm?.clear();
+    this.echoes.clear();
     this.draw(0);
   }
 

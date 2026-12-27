@@ -1,6 +1,7 @@
 import { ART, type ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
+import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
 import type { Trait } from '../data/traits';
@@ -136,6 +137,7 @@ export const pl: Texts = {
   noUpgrades: 'Pierwsze dostaniesz po awansie',
   artifactsTitle: 'Artefakty',
   artifact: 'artefakt',
+  form: 'przemiana',
   noArtifacts: 'Jeszcze żadnych',
   upgrades: {
     vigor: ['Krzepa', 'Jedno serce więcej, od razu pełne'],
@@ -197,6 +199,25 @@ export const pl: Texts = {
     echo: ['Pierścień echa', 'Każda walka ładuje zaklęcia podwójnie'],
     chalice: ['Kielich krwi', 'Jedno serce więcej. Serca znalezione przy pełnym zdrowiu zmieniają się w zbroję'],
   } as Record<ArtifactId, [string, string]>,
+  forms: {
+    whirl: ['Młynek', `Ostatni cios każdej serii tnie dookoła ciebie, o ${pct(FORM.whirlDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.whirlPace)} wolniej`],
+    giantEdge: ['Ostrze olbrzyma', `Zamachy i sztychy są o ${pct(FORM.giantReach)} dłuższe i szersze, a biją o ${pct(FORM.giantDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.giantPace)} wolniej`],
+    shockwave: ['Fala uderzeniowa', 'Ostatni cios każdej serii wysyła falę przez komnatę', `Sam ten cios zadaje o ${pct(1 - FORM.waveHit)} mniej obrażeń`],
+    bloodSteel: ['Krwawa stal', `Twoja broń zadaje o ${pct(FORM.bloodDamage - 1)} więcej obrażeń`, 'Każdy otrzymany cios kosztuje pół serca więcej'],
+    soulHunters: ['Łowcy dusz', 'Twoje pociski same skręcają do wrogów', `Strzelasz o ${pct(1 - FORM.huntersPace)} wolniej`],
+    ricochet: ['Rykoszet', `Pociski odbijają się ${FORM.bounces} razy od ścian i wrogów`, `Zadają o ${pct(1 - FORM.bounceDamage)} mniej obrażeń`],
+    blastTips: ['Wybuchowe groty', 'Każdy pocisk wybucha i rani wszystkich wokół', 'Ciebie też. Pociski już nie przebijają wrogów'],
+    fan: ['Wachlarz', `${FORM.fanShots} pocisków naraz, każdy zadaje ${pct(FORM.fanDamage)} obrażeń`, 'Lecą tylko kawałek'],
+    vampirism: ['Wampiryzm', (w) => `Co ${LEECH[w]} trafień leczysz pół serca`, 'Po walkach nie zostają serca'],
+    afterimage: ['Echo', `Widmo powtarza każdy atak za ${pct(FORM.echoDamage)} obrażeń`, `Atakujesz o ${pct(1 - FORM.echoPace)} wolniej`],
+    glassScythe: ['Szklana kosa', 'Twoja broń zadaje podwójne obrażenia', `Możesz mieć najwyżej ${FORM.scytheHp / 2} serca`],
+    chainLightning: ['Łańcuch błyskawic', `Każde trafienie przeskakuje na ${FORM.chainTargets} wrogów obok za ${pct(FORM.chainDamage)} obrażeń`, 'Twoje ciosy nikogo już nie odpychają'],
+    cuttingDodge: ['Tnący unik', 'Unik tnie wszystkich po drodze tak mocno jak twój najsilniejszy cios', `Przerwa między unikami dłuższa o ${pct(FORM.cutWait - 1)}`],
+    voidStep: ['Krok w pustkę', `Unik staje się natychmiastowym skokiem, także nad przeszkodami. Przerwa krótsza o ${pct(1 - FORM.voidWait)}`, `Skok jest o ${pct(1 - FORM.voidShare)} krótszy od uniku`],
+    fireTrail: ['Ognisty ślad', 'Unik zostawia płonącą ścieżkę, która podpala wrogów', 'Ogień rani także ciebie'],
+    hungryMagic: ['Głodna magia', (w) => `Co ${FEAST[w]} trafień zaklęcia dostają ładunek`, `Twoja broń zadaje o ${pct(1 - FORM.hungryDamage)} mniej obrażeń`],
+    rampage: ['Szał', `Każdy pokonany wróg przyspiesza ataki o ${pct(FORM.rampageStep)} do końca komnaty`, `Każdą komnatę zaczynasz o ${pct(1 - FORM.rampageStart)} wolniej`],
+  } as Record<FormId, [string, string | ((weapon: WeaponId) => string), string]>,
   weapons: {
     sword: ['Miecz', 'Trzy szybkie cięcia. Trzecie ogłusza', 'wszystko po trochu', 'nic szczególnego, ale w niczym nie jest najlepszy'],
     axe: ['Topór', 'Powolny, bardzo szeroki zamach. Każdy cios ogłusza', 'grupy, rycerzy i wrogów szykujących cios', 'szybkich wrogów: chybiony zamach odsłania cię'],

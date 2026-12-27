@@ -12,7 +12,8 @@ import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
-import { isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
+import { canTurn, FORM, FORM_IDS } from '../data/transformations';
+import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
@@ -34,7 +35,7 @@ export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'bolt' | 'web-ball' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'slash' | 'web-ball' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
   /** Staggers and breaks a guard; by default only piercing shots do. */
   heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
@@ -45,12 +46,20 @@ export interface Shot {
   life?: number;
   ignites?: boolean;
   explode?: { damage: number; radius: number; knockback: number };
+  /** How close it must fly to hit; by default a few pixels. */
+  radius?: number;
+  /** Ricochet: how many more times it bounces off walls and enemies. */
+  bounces?: number;
+  /** Blast Tips: hits as usual and also hurts everyone around, the hero included. */
+  bursts?: boolean;
 }
 
 const WEB_FRAMES = 3;
 
 /** Arrows and crossbow bolts, unlike glowing magic shots. */
 const isSolid = (s: Shot): boolean => s.fromPlayer && (!s.look || s.look === 'bolt');
+/** Shots drawn from the side, so they turn with the direction of the flight. */
+const isPointed = (s: Shot): boolean => isSolid(s) || s.look === 'web-ball' || s.look === 'slash';
 
 interface Projectile extends Shot {
   dead: boolean;
@@ -316,6 +325,7 @@ export class GameScene extends Phaser.Scene {
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
     this.player.placeAt(entry.x, entry.y);
     this.player.shield = this.player.has('guard');
+    this.player.rampage = 0;
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
 
     this.hangGates();
@@ -458,19 +468,20 @@ export class GameScene extends Phaser.Scene {
       this.showStairs(true);
       this.levelDelay = 1.6;
       this.boonReady = this.floor < FLOORS.length - 1;
-      this.dropLoose('heart', 200, 134);
+      if (!this.player.turned('vampirism')) this.dropLoose('heart', 200, 134);
       this.dropLoose('armor', 280, 134);
       this.events.emit('banner', T.stairsOpen);
       return;
     }
     // One thing per room: an offer, the key, a heart in need or a random drop. A second one is a rare treat.
-    const p = this.player, { reward, hasKey } = this.room, weak = p.hp + p.armor <= PITY_HP;
+    const p = this.player, { reward, hasKey } = this.room, thirsty = p.turned('vampirism'), weak = p.hp + p.armor <= PITY_HP && !thirsty;
+    const luck = () => weighted(CLEAR_LOOT, (k) => !thirsty || !GAINS[k as Loose]?.heal);
     if (reward) this.offer(reward);
     if (hasKey) this.dropLoose('key', 240, 134);
     if (weak) this.dropLoose('heart', 216, 134);
     const lucky = !reward && !hasKey && !weak && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
-    if (lucky) this.dropLoot(weighted(CLEAR_LOOT), 240, 134, CLEAR_SOULS);
-    if ((lucky || reward || hasKey || weak) && Math.random() < CLEAR_SECOND) this.dropLoot(weighted(CLEAR_LOOT), 264, 138, CLEAR_SOULS);
+    if (lucky) this.dropLoot(luck(), 240, 134, CLEAR_SOULS);
+    if ((lucky || reward || hasKey || weak) && Math.random() < CLEAR_SECOND) this.dropLoot(luck(), 264, 138, CLEAR_SOULS);
   }
 
   /** A random drop: this is where two of the same thing can happen. */
@@ -496,6 +507,11 @@ export class GameScene extends Phaser.Scene {
   /** Whether the hero can get to this place; tiles sealed behind rocks do not count. */
   reachable(x: number, y: number): boolean {
     return this.flow.at(Math.floor(x / TILE), Math.floor((y - 3) / TILE)) >= 0;
+  }
+
+  /** Whether the hero can appear at this place; jumping behind rocks could trap them. */
+  canStand(x: number, y: number): boolean {
+    return !this.grid.boxHits(x, y - 3, 4, 3) && this.reachable(x, y);
   }
 
   /** The nearest spot the hero can reach, so nothing drops inside a pillar or behind rocks. */
@@ -624,6 +640,7 @@ export class GameScene extends Phaser.Scene {
   onEnemyKilled(e: Foe): void {
     this.spawnSouls(e.x, e.cy, e.body.xp);
     const p = this.player;
+    p.rampage++;
     if (p.has('crown')) p.pride = Math.min(ART.crownMax, p.pride + ART.crownStep);
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
@@ -752,18 +769,23 @@ export class GameScene extends Phaser.Scene {
     this.player.strike(e, storm.damage, Math.PI / 2, 30, true);
   }
 
+  /** Bell Spark; without neighbours it strikes the same enemy. */
   chainSpark(from: Foe): void {
-    const targets = this.enemies
-      .filter((e) => !e.dead && e !== from && Math.hypot(e.x - from.x, e.cy - from.cy) < ART.sparkRange)
-      .sort((a, b) => Math.hypot(a.x - from.x, a.cy - from.cy) - Math.hypot(b.x - from.x, b.cy - from.cy))
-      .slice(0, ART.sparkTargets);
-    if (!targets.length && !from.dead) targets.push(from);
-    if (!targets.length) return;
+    if (this.chain(from, ART.sparkDamage, ART.sparkRange, ART.sparkTargets, 60) || from.dead) return;
     sfx.zap();
+    this.fx.zap(from.x, from.cy - 60, from.x, from.cy);
+    from.hurt(ART.sparkDamage, 0, 60, false);
+  }
+
+  /** Lightning that jumps from an enemy to its nearest neighbours; false when there are none. */
+  chain(from: Foe, damage: number, range: number, count: number, knockback: number): boolean {
+    const targets = this.enemiesNear(from.x, from.cy, range).filter((e) => e !== from && e.vulnerable).slice(0, count);
+    if (targets.length) sfx.zap();
     for (const e of targets) {
-      if (e === from) this.fx.zap(e.x, e.cy - 60, e.x, e.cy); else this.fx.zap(from.x, from.cy, e.x, e.cy);
-      e.hurt(ART.sparkDamage, Math.atan2(e.cy - from.cy, e.x - from.x), 60, false);
+      this.fx.zap(from.x, from.cy, e.x, e.cy);
+      e.hurt(damage, Math.atan2(e.cy - from.cy, e.x - from.x), knockback, false);
     }
+    return targets.length > 0;
   }
 
   /** Corpse Urn explosions; the delay makes the chain reaction visible. */
@@ -791,8 +813,8 @@ export class GameScene extends Phaser.Scene {
     const cards = Phaser.Utils.Array.Shuffle(pool);
     if (kind === 'level') this.choice = cards.slice(0, 3);
     else {
-      // Boons with a strong artifact among them
-      const won = this.artifacts('boss').slice(0, CHOICES.boss);
+      // A weapon transformation and a strong artifact among the boons; whoever wants neither takes a boon
+      const won: Card[] = [...this.artifacts('boss').slice(0, CHOICES.boss), ...Phaser.Utils.Array.Shuffle(FORM_IDS.filter((id) => canTurn(id, p))).slice(0, 1)];
       this.choice = Phaser.Utils.Array.Shuffle([...won, ...cards.slice(0, 3 + this.more - won.length)]);
     }
   }
@@ -803,8 +825,10 @@ export class GameScene extends Phaser.Scene {
     if (!id) return;
     this.choice = null;
     this.levelDelay = 0.35;
-    if (isUpgrade(id)) this.player.takeUpgrade(id); else this.player.takeArtifact(id);
-    sfx.choose();
+    if (isUpgrade(id)) this.player.takeUpgrade(id);
+    else if (isForm(id)) this.player.transform(id);
+    else this.player.takeArtifact(id);
+    if (isForm(id)) sfx.artifact(); else sfx.choose();
     this.releaseInput();
   }
 
@@ -840,7 +864,9 @@ export class GameScene extends Phaser.Scene {
 
   shoot(s: Shot): void {
     const key = s.look ?? (s.fromPlayer ? 'arrow' : 'orb'), image = this.add.image(s.x, s.y, key).setScale(scaleOf(key)).setDepth(9004);
-    if (isSolid(s) || key === 'web-ball') image.setRotation(Math.atan2(s.vy, s.vx));
+    if (isPointed(s)) image.setRotation(Math.atan2(s.vy, s.vx));
+    // A wave is as wide as what it hits
+    if (s.look === 'slash') image.setFrame('f0').setScale(s.radius! / 22).setTint(0xbfe8ff).setAlpha(0.9);
     this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
   }
 
@@ -946,18 +972,20 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Keeps enemies from walking into each other. */
+  /**
+   * Keeps enemies from walking into each other. The one that came first has the right of way:
+   * when both gave way equally, they could hold each other in a narrow gap forever.
+   */
   private separate(): void {
     for (let i = 0; i < this.enemies.length; i++)
       for (let j = i + 1; j < this.enemies.length; j++) {
         const a = this.enemies[i], b = this.enemies[j];
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-        const push = (a.radius + b.radius - d) / 2;
+        const push = (a.radius + b.radius - d) * 0.35;
         if (push <= 0) continue;
-        const ax = (dx / d) * push * 0.35, ay = (dy / d) * push * 0.35;
         // Nobody can push a boss.
-        if (a !== this.boss) a.step(-ax, -ay);
-        if (b !== this.boss) b.step(ax, ay);
+        if (b !== this.boss) b.step((dx / d) * push, (dy / d) * push);
+        else a.step((-dx / d) * push, (-dy / d) * push);
       }
   }
 
@@ -972,7 +1000,10 @@ export class GameScene extends Phaser.Scene {
         p.x += (p.vx * dt) / steps;
         p.y += (p.vy * dt) / steps;
         if ((!p.ghost && this.grid.stopsShot(p.x, p.y + 5)) || p.life <= 0) {
+          const back = p.life > 0 && p.bounces ? this.mirrored(p, dt / steps) : null;
           if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
+          if (p.bursts) this.burst(p);
+          if (back) { this.bounce(p, back); p.hits.clear(); continue; }
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : 'violet', p.x, p.y, 6);
           if (isSolid(p)) sfx.thud();
@@ -987,16 +1018,55 @@ export class GameScene extends Phaser.Scene {
       }
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
       p.image.setPosition(p.x, p.y);
+      if (isPointed(p)) p.image.setRotation(Math.atan2(p.vy, p.vx));
       if (p.look === 'web-ball') {
         p.image.setFrame(`f${Math.floor(Math.max(0, p.life) * 14) % WEB_FRAMES}`);
         if (p.dead) this.hazards.web(p.x, p.y + 6);
-      } else if (!isSolid(p)) {
+      } else if (p.look === 'slash') p.image.setFrame(`f${Math.floor(this.clock * 16) % 2}`).setAlpha(Math.min(0.9, p.life * 4));
+      else if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
       }
     }
     for (const p of this.projectiles) if (p.dead) p.image.destroy();
     this.projectiles = this.projectiles.filter((p) => !p.dead);
+  }
+
+  /** The direction of a shot after it hits a wall; it steps back out of the wall first. */
+  private mirrored(p: Projectile, dt: number): { vx: number; vy: number } {
+    p.x -= p.vx * dt;
+    p.y -= p.vy * dt;
+    const side = this.grid.stopsShot(p.x + p.vx * dt, p.y + 5), end = this.grid.stopsShot(p.x, p.y + p.vy * dt + 5), corner = side === end;
+    return { vx: side || corner ? -p.vx : p.vx, vy: end || corner ? -p.vy : p.vy };
+  }
+
+  private bounce(p: Projectile, to: { vx: number; vy: number }): void {
+    p.vx = to.vx;
+    p.vy = to.vy;
+    p.bounces!--;
+    p.life += FORM.bounceLife;
+    sfx.thud();
+    this.fx.burst('spark', p.x, p.y, 8);
+  }
+
+  /** Ricochet: from an enemy the shot flies to the next one in sight, or anywhere back. */
+  private bounceOff(p: Projectile, e: Foe): void {
+    const next = this.enemiesNear(p.x, p.y, FORM.bounceRange).find((q) => !p.hits.has(q) && q.vulnerable && this.grid.lineClear(p.x, p.y + 5, q.x, q.cy + 5, 2, true));
+    const a = next ? Math.atan2(next.cy - p.y, next.x - p.x) : Math.atan2(-p.vy, -p.vx) + Math.random() * 1.6 - 0.8, speed = Math.hypot(p.vx, p.vy);
+    this.bounce(p, { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed });
+    p.hits.clear();
+    p.hits.add(e);
+  }
+
+  /** Blast Tips: a small explosion that does not tell friends from enemies. */
+  private burst(p: Projectile, struck?: Foe): void {
+    const { tipRadius: radius, tipDamage, tipHurt } = FORM, me = this.player;
+    sfx.blast('hero');
+    this.fx.blast(p.x, p.y, radius);
+    this.shake(0.003, 90);
+    this.props.blast(p.x, p.y, radius);
+    for (const e of this.enemiesNear(p.x, p.y, radius)) if (e !== struck && e.vulnerable) me.strike(e, p.damage * tipDamage, Math.atan2(e.cy - p.y, e.x - p.x), 90, false, true);
+    if (Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y);
   }
 
   /** Mirror Shield: the shot turns around and works for the hero. */
@@ -1010,10 +1080,13 @@ export class GameScene extends Phaser.Scene {
 
   private hitEnemies(p: Projectile): void {
     for (const e of this.enemies) {
-      if (!e.vulnerable || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.look ? 5 : 3)) continue;
+      if (!e.vulnerable || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.radius ?? (p.look ? 5 : 3))) continue;
       p.hits.add(e);
       if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
-      if (!p.pierce) { p.dead = true; return; }
+      if (p.bursts) this.burst(p, e);
+      if (p.pierce) continue;
+      if (p.bounces) this.bounceOff(p, e); else p.dead = true;
+      return;
     }
   }
 
@@ -1035,7 +1108,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Turns a shot towards the nearest enemy by at most the given angle. */
   private steer(p: Projectile, maxTurn: number): void {
-    const target = this.enemiesNear(p.x, p.y, p.ghost ? 400 : 110)[0];
+    const target = this.enemiesNear(p.x, p.y, p.ghost ? 400 : 110).find((e) => !p.hits.has(e));
     if (!target) return;
     const speed = Math.hypot(p.vx, p.vy), now = Math.atan2(p.vy, p.vx);
     const turn = Phaser.Math.Angle.Wrap(Math.atan2(target.cy - p.y, target.x - p.x) - now);

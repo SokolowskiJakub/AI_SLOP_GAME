@@ -98,6 +98,18 @@ function props(scene: Phaser.Scene): void {
   ball('shot-surge', 6, ['#1f6f6b', '#8ff0dc', '#ffffff']);
   ball('shot-fireball', 7, ['#7a1f2b', '#e8752f', '#ffe9a3']);
   ball('shot-spirit', 5, ['#1f6f6b', '#8ff0dc', '#efe6d2']);
+  // Fire left by a dodge: three tongues that lick up and down
+  sheet(scene, 'flame', 28, 36, 4, (ctx, f) => {
+    for (let x = 0; x < 28; x++) {
+      const t = (x - 13.5) / 14, dome = Math.pow(1 - t * t, 0.7), lick = 0.62 + 0.24 * Math.sin(x * 0.72 + f * 1.57) + 0.14 * Math.sin(x * 1.3 - f * 3.14);
+      ['#a02c34', '#d0702f', '#e8a93c', '#ffe9a3'].forEach((color, i) => {
+        const h = Math.round(34 * dome * lick * (1 - i * 0.24) - i * 1.5);
+        if (h < 2 || Math.abs(t) > 1 - i * 0.2) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, 36 - h, 1, h);
+      });
+    }
+  });
   // Spear thrust streak
   sheet(scene, 'thrust', 56, 9, 3, (ctx, f) => {
     for (let x = 0; x < 56; x++) {

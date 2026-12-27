@@ -4,6 +4,7 @@ import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
 import type { ChakramWeapon, OrbsWeapon, TomeWeapon } from '../data/weapons';
 import type { GameScene } from '../scenes/GameScene';
+import type { Stand } from './Afterimages';
 import type { Foe } from './Foe';
 import type { LightSize } from './Lighting';
 import type { Player } from './Player';
@@ -28,6 +29,8 @@ interface Disc {
   t: number;
   power: number;
   hits: Set<Foe>;
+  /** Thrown by an afterimage: nobody waits for its return. */
+  echo: boolean;
   image: Phaser.GameObjects.Image;
 }
 
@@ -37,14 +40,15 @@ export class Chakram implements Arm {
 
   constructor(private g: GameScene, private p: Player, private w: ChakramWeapon) {}
 
-  get away(): boolean { return this.discs.length > 0; }
+  get away(): boolean { return this.discs.some((d) => !d.echo); }
   get ready(): number { return this.away ? 0 : 1; }
 
-  throw(aim: number, power: number): void {
+  throw({ x, cy: y, aim }: Stand, power: number, echo = false): void {
     const { g, p } = this;
     for (const side of p.has('split') ? [0, -1, 1] : [0]) {
-      const image = g.add.image(p.x, p.cy, 'chakram').setDepth(9004).setScale(scaleOf('chakram') * (side ? 0.7 : 1));
-      this.discs.push({ x: p.x, y: p.cy, dir: aim + side * ART.splitAngle * 1.6, state: 'out', t: 0, power: side ? power * ART.splitDamage : power, hits: new Set(), image });
+      const image = g.add.image(x, y, 'chakram').setDepth(9004).setScale(scaleOf('chakram') * (side ? 0.7 : 1));
+      if (echo) image.setTint(0x5fe0c4).setAlpha(0.6);
+      this.discs.push({ x, y, echo, dir: aim + side * ART.splitAngle * 1.6, state: 'out', t: 0, power: side ? power * ART.splitDamage : power, hits: new Set(), image });
     }
     sfx.chakram();
   }
@@ -94,7 +98,7 @@ export class Chakram implements Arm {
   private catch(d: Disc): void {
     d.image.destroy();
     this.discs = this.discs.filter((q) => q !== d);
-    if (this.away) return;
+    if (d.echo || this.away) return;
     this.p.caught(this.w.cooldown);
     sfx.catch();
   }
@@ -130,10 +134,11 @@ export class Runes implements Arm {
     return { x: p.x, y: p.y - 3 };
   }
 
-  lay(aimX: number, aimY: number, power: number): void {
-    const at = this.spot(aimX, aimY);
-    this.add(at.x, at.y, power, false);
-    if (this.p.has('split')) {
+  /** echo: a smaller rune laid by an afterimage next to the first one. */
+  lay(aimX: number, aimY: number, power: number, echo = false): void {
+    const at = this.spot(aimX + (echo ? 9 : 0), aimY);
+    this.add(at.x, at.y, power, echo);
+    if (this.p.has('split') && !echo) {
       const side = Math.atan2(at.y - this.p.cy, at.x - this.p.x) + Math.PI / 2;
       for (const s of [-24, 24]) {
         const x = at.x + Math.cos(side) * s, y = at.y + Math.sin(side) * s;
@@ -263,7 +268,7 @@ export class Orbs implements Arm {
         for (const e of g.enemies) {
           if (e.dead || !this.touches(o, e) || !e.vulnerable || (o.again.get(e) ?? 0) > this.clock) continue;
           o.again.set(e, this.clock + w.again / p.pace);
-          p.strike(e, w.damage * p.mods.damage * share, Math.atan2(e.cy - o.y, e.x - o.x), w.knockback, false);
+          p.strike(e, w.damage * p.might * share, Math.atan2(e.cy - o.y, e.x - o.x), w.knockback, false);
         }
         g.parryAt(o.x, o.y, 8);
       } else if (o.state === 'out') {

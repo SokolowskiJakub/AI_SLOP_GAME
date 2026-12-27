@@ -1,9 +1,13 @@
 // Opens the built dist/index.html from disk in the installed Chrome.
 import { chromium } from 'playwright-core';
+import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+// Tests give way to whatever else the computer is doing; the browser inherits the priority.
+os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
 
 export async function openGame({ width = 1920, height = 1080 } = {}) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });

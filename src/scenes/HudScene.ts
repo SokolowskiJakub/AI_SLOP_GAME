@@ -21,6 +21,8 @@ const FRAMES = [
   ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: 'QE'[i] })),
 ];
 const FRAME = 88, FRAME_Y = 53;
+/** Small frames next to the weapon show what it turned into. */
+const FORMS_X = 536, FORM_FRAME = 48;
 const HEART_X = 46, HEART_Y = 34;
 const DODGE = { x: 64, y: 72, w: 176, h: 16 };
 /** Artifacts: up to this many as large drawings, then small ones in two rows. */
@@ -40,6 +42,8 @@ export class HudScene extends Phaser.Scene {
   /** Armor trim laid over the hearts. */
   private rims: Phaser.GameObjects.Image[] = [];
   private slots: { frame: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image }[] = [];
+  /** Weapon transformations, on the left side of the weapon. */
+  private forms: { frame: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image }[] = [];
   /** Weapon cooldown shade, drawn above the icons. */
   private shade!: Phaser.GameObjects.Graphics;
   private gfx!: Phaser.GameObjects.Graphics;
@@ -94,6 +98,7 @@ export class HudScene extends Phaser.Scene {
     this.bombs = counter(86);
 
     this.slots = FRAMES.map(({ x }) => ({ frame: slot(this, x, FRAME_Y, FRAME), icon: this.add.image(x, FRAME_Y, 'px') }));
+    this.forms = [0, 1].map((i) => { const y = FRAME_Y + (i ? 25 : -25); return { frame: slot(this, FORMS_X, y, FORM_FRAME, 'violet').setVisible(false), icon: this.add.image(FORMS_X, y, 'px').setVisible(false) }; });
     this.shade = this.add.graphics();
     for (const { x, key } of FRAMES) this.add.text(x - FRAME / 2 + 10, FRAME_Y - FRAME / 2 + 5, key, { fontFamily: FONT, fontSize: '24px', color: '#c2b6ab', stroke: '#0b0812', strokeThickness: 5 });
 
@@ -171,7 +176,7 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const c = choiceWindow(this, this.g.choiceKind, this.g.choice!, this.g.player.upgrades, (i) => this.choose(i));
+    const c = choiceWindow(this, this.g.choiceKind, this.g.choice!, this.g.player, (i) => this.choose(i));
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 200 });
     this.choicePanel = c;
@@ -239,6 +244,7 @@ export class HudScene extends Phaser.Scene {
     this.bombIcon.setAlpha(p.bombs ? 1 : 0.3);
     if (this.stats?.player !== p) { this.stats?.destroy(); this.stats = new StatsView(this, p); }
     this.stats.update(this.panel || this.choicePanel ? 0 : deltaMs / 1000);
+    this.drawForms();
     this.drawRelics();
     this.drawBoss();
     this.map.update(this.g.dungeon.rooms, this.g.room);
@@ -264,6 +270,15 @@ export class HudScene extends Phaser.Scene {
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(boss.hp), h).fillStyle(0xe8655a, 1).fillRect(x, y, len(boss.hp), 4).fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 6, len(boss.hp), 6);
     // A mark where the rage begins
     gfx.fillStyle(0x07050b, 0.8).fillRect(x + w * BOSS_RAGE - 2, y, 4, h);
+  }
+
+  private drawForms(): void {
+    const owned = [...this.g.player.forms];
+    this.forms.forEach(({ frame, icon }, i) => {
+      frame.setVisible(!!owned[i]);
+      icon.setVisible(!!owned[i]);
+      if (owned[i] && icon.texture.key !== owned[i]) fitIcon(icon, owned[i], 38);
+    });
   }
 
   private drawRelics(): void {

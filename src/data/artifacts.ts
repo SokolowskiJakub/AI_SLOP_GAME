@@ -65,7 +65,7 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   belt: (p) => { p.bombs += ART.beltBombs; },
   contract: (p) => { p.mods.damage += ART.contractDamage; p.maxHp -= ART.contractHp; p.hp = Math.min(p.hp, p.maxHp); p.armor = Math.min(p.armor, p.maxHp); },
   glass: (p) => { p.mods.damage += ART.glassDamage; },
-  chalice: (p) => { p.maxHp += ART.chaliceHp; p.heal(ART.chaliceHp); },
+  chalice: (p) => { p.addHearts(ART.chaliceHp); p.heal(ART.chaliceHp); },
 };
 
 /** Whether the hero can still get this artifact and make use of it. */

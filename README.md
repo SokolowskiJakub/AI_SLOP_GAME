@@ -40,6 +40,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
 - **32 artifacts**, level-ups and boss boons that combine
+- **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire
 - **An armory on every floor**, where you may take only one thing
 - **Darkness that matters**: fog, torches, and eyes that look back
 - **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
@@ -106,7 +107,7 @@ The language can be changed in the main menu.
 - [x] Three floors, three bosses, ten heroes, 32 artifacts
 - [x] First release
 - [x] A better hero selection screen, and own drawings for every hero
-- [ ] Weapon transformations as boss rewards
+- [x] Weapon transformations as boss rewards
 - [ ] Hidden rooms, a shop, a witch and a cleric
 - [ ] About ten floors, with alternative paths
 - [ ] A camp with permanent upgrades, saves and more story

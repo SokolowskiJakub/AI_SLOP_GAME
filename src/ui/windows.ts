@@ -1,8 +1,12 @@
 import type Phaser from 'phaser';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
+import type { ArtifactId } from '../data/artifacts';
 import { HEROES } from '../data/heroes';
+import type { Player } from '../game/Player';
 import { T } from '../i18n';
-import { isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
+import { isForm, isUpgrade, UPGRADES, type Card } from '../data/upgrades';
+import type { FormId } from '../data/transformations';
+import type { WeaponId } from '../data/weapons';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
@@ -51,6 +55,12 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
   });
 }
 
+/** What a weapon transformation gives and what it costs. */
+function formText(id: FormId, weapon: WeaponId): { name: string; gain: string; price: string } {
+  const [name, gain, price] = T.forms[id];
+  return { name, gain: typeof gain === 'string' ? gain : gain(weapon), price };
+}
+
 /** Pause window: statistics, upgrades, weapons, map and artifacts, with the controls at the bottom. */
 export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   const root = backdrop(scene, T.paused, WHITE, 66, 100, 0.9), p = g.player, top = 130;
@@ -83,10 +93,12 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   });
 
   section(scene, root, 660, top, 600, 456, T.gearTitle);
-  list(scene, root, 690, top + 74, 540, [
+  const gear = [
     { icon: p.weapon, name: T.weapons[p.weapon][0], about: T.weapons[p.weapon][1] },
+    ...[...p.forms].map((id) => { const { name, gain, price } = formText(id, p.weapon); return { icon: id, name, about: `${gain}. ${price}` }; }),
     ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
-  ], 122);
+  ];
+  list(scene, root, 690, top + 74, 540, gear, Math.min(122, 372 / gear.length));
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
   const map = new MapView(scene, 960, top + 650, MEDIUM);
@@ -138,25 +150,28 @@ export class MapWindow {
 }
 
 /** Upgrade cards after a level-up or boss boons. */
-export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: Card[], taken: Map<UpgradeId, number>, choose: (i: number) => void): Root {
+export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: Card[], hero: Player, choose: (i: number) => void): Root {
   const boss = kind === 'boss';
   const root = backdrop(scene, boss ? T.boon : T.levelUp, boss ? '#e8655a' : GOLD, 250, boss ? 140 : 170);
   write(scene, root, VIEW_W / 2, 380, boss ? T.boonHint : T.levelUpHint, 34, DIM).setOrigin(0.5);
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   options.forEach((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
-    const card = panel(scene, left, top, w, h, boss ? 'blood' : 'stone', boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
+    const form = isForm(id) ? formText(id, hero.weapon) : null;
+    const card = panel(scene, left, top, w, h, form ? 'violet' : boss ? 'blood' : 'stone', form ? '#1a1228' : boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
     const box = slot(scene, x, top + 140, 160, 'stone');
     const hit = scene.add.zone(x, top + h / 2, w, h).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
     hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
     hit.on('pointerdown', () => choose(i));
-    const upgrade = isUpgrade(id), [name, about] = upgrade ? T.upgrades[id] : T.artifacts[id], { icon, max } = upgrade ? UPGRADES[id] : { icon: id, max: 1 }, have = upgrade ? taken.get(id) ?? 0 : 0;
+    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? T.upgrades[id] : T.artifacts[id as ArtifactId], { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
     root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
-    if (!upgrade) write(scene, root, left + w - 34, top + 26, T.artifact, 28, '#5fe0c4').setOrigin(1, 0);
+    if (form) root.add(fitIcon(scene.add.image(left + w - 54, top + 50, 'px'), 'forged', 40));
+    if (!isUpgrade(id)) write(scene, root, left + w - (form ? 88 : 34), top + 26, form ? T.form : T.artifact, 28, form ? '#c79bf0' : '#5fe0c4').setOrigin(1, 0);
     write(scene, root, x, top + 262, name, 44, WHITE).setOrigin(0.5);
-    write(scene, root, x, top + 296, about, 29, SOFT, { align: 'center', wordWrap: { width: w - 70 } }).setOrigin(0.5, 0);
+    const text = { align: 'center', wordWrap: { width: w - 70 } }, gain = write(scene, root, x, top + 296, about, 29, form ? BETTER : SOFT, text).setOrigin(0.5, 0);
+    if (form) write(scene, root, x, gain.y + gain.height + 8, form.price, 29, WORSE, text).setOrigin(0.5, 0);
     // Dots show how many times the upgrade was taken and how many times it still can be
     if (!boss) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
   });
@@ -184,7 +199,7 @@ export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
     write(scene, root, x + 90, y + 34 + i * 47, name, 38, SOFT);
     write(scene, root, x + w - 90, y + 34 + i * 47, value, 38, WHITE).setOrigin(1, 0);
   });
-  const items = [player.weapon, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
+  const items = [player.weapon, ...player.forms, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
   items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 74, 'px'), id, step < 66 ? 40 : 64)));
   write(scene, root, VIEW_W / 2, 950, T.again, 46, GOLD).setOrigin(0.5);
   write(scene, root, VIEW_W / 2, 1005, T.changeHero, 34, SOFT).setOrigin(0.5);

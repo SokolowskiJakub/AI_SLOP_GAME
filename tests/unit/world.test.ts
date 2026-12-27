@@ -78,6 +78,8 @@ describe('dungeon generator', () => {
       const armories = rooms.filter((r) => r.kind === 'armory');
       expect(armories).toHaveLength(1);
       expect(Object.keys(armories[0].doors)).toHaveLength(1);
+      // On the first floor it is right next to the start
+      if (floor === 0) expect(Object.values(armories[0].doors)).toEqual([rooms[0].id]);
       expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
       // Everybody finds a spell on the first floor; further down it takes some luck.
       if (floor === 0) expect(rewards('spell')).toHaveLength(1);

@@ -17,6 +17,7 @@
     "check": "tsc --noEmit",
     "test:controls": "node tests/browser/controls.mjs",
     "test:relics": "node tests/browser/relics.mjs",
+    "test:transformations": "node tests/browser/transformations.mjs",
     "test:gear": "node tests/browser/gear.mjs",
     "test:rooms": "node tests/browser/rooms.mjs",
     "test:foes": "node tests/browser/foes.mjs",

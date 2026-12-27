@@ -3,9 +3,10 @@
 /**
  * skill: chance to notice an attack and dodge it (0-1); first: first seed; budget: seconds of work; count: at most this many runs;
  * weapon: weapon in hand; spells: spells known from the start;
- * measure: the hero cannot die, gets no rewards and the run ends on the first floor, so the results are comparable.
+ * cards: transformations, boons or artifacts taken at the start; floor: number of floors to skip;
+ * measure: the hero cannot die, gets no rewards and the run ends with the floor it started on, so the results are comparable.
  */
-export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], measure = false }) => {
+export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], cards = [], floor = 0, measure = false }) => {
   const game = window.__game;
   game.loop.stop();
   const s = game.scene.getScene('game');
@@ -23,12 +24,17 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     for (let i = 0; i < 5; i++) step();
     const field = new s.flow.constructor();
     const seen = new WeakMap();
-    let spaceWas = false, stuck = 0, fight = 0, casts = 0;
+    let spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
-    const extra = () => (s.boss ? 8 : 0);
+    const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
     // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
     if (measure) { hero.spells.fill(null); hero.maxHp = hero.hp = 10; hero.armor = 0; hero.mods.moveSpeed = hero.mods.dodgeWait = hero.mods.vision = 1; }
     spells.forEach((id, i) => hero.learn(id, i));
+    cards.forEach((id) => { s.choice = [id]; s.choiceKind = 'boss'; s.pick(0); });
+    if (floor) { s.floor = floor; s.startFloor(); }
+    // Always a little hurt, so that healing has something to heal.
+    let healed = 0;
+    if (measure) { const heal = hero.heal; hero.heal = function (n) { healed += n; return heal.call(this, n); }; }
     if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
 
     /**
@@ -154,30 +160,41 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           if (d < 50) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = d < 115;
         } else {
-          if (d < 75) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
-          else if ((weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          // Shots of a fan die quickly, so it comes closer.
+          const short = hero.turned('fan');
+          if (d < (short ? 45 : 75)) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
+          else if ((short && d > 80) || (weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = p.charge < 0.95;
         }
       } else [input.mx, input.my] = goTo(240, 131);
       const cast = spellToCast(p);
       if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; casts++; }
       if (flee) [input.mx, input.my] = flee;
+      // Its own Fire Trail burns too, so it walks around.
+      const hot = (dx, dy) => s.hazards.flames.some((f) => Math.hypot(p.x + dx * 9 - f.x, (p.y - 2 + dy * 9 - f.y) * 1.4) < 13);
+      if (s.hazards.flames.length && hot(input.mx, input.my)) {
+        const a = Math.atan2(input.my, input.mx), turn = [0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI].find((t) => !hot(Math.cos(a + t), Math.sin(a + t)));
+        if (turn !== undefined) { input.mx = Math.cos(a + turn); input.my = Math.sin(a + turn); }
+      }
       if (away && !spaceWas) { [input.mx, input.my] = away; input.dodgePressed = true; }
       spaceWas = !!away;
       return input;
     };
 
     let steps = 0;
-    while (!s.finished && !(measure && s.floor) && steps < LIMIT && performance.now() < until + 15000) {
+    while (!s.finished && !(measure && s.floor > floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
-      for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp; }
+      for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp - 1; }
       steps += 60;
       const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
       stuck = still ? stuck + 1 : 0;
+      // A fight that takes minutes: who is left, and where. It has already shown a bug in the game once.
+      if (room !== s.room.id || s.room.cleared) since = fight;
+      else if (fight - since > 180) slow ??= { plan: s.room.plan, hero: [Math.round(s.player.x), Math.round(s.player.y)], enemies: s.enemies.map((e) => [e.kind, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.state]) };
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, fight: Math.round(fight), casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

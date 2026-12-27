@@ -2,6 +2,7 @@ import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
+import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
 import type { Trait } from '../data/traits';
@@ -135,6 +136,7 @@ export const en = {
   noUpgrades: 'You get the first one at level 2',
   artifactsTitle: 'Artifacts',
   artifact: 'artifact',
+  form: 'transformation',
   noArtifacts: 'None yet',
   upgrades: {
     vigor: ['Vigor', 'One more heart, already full'],
@@ -196,6 +198,26 @@ export const en = {
     echo: ['Ring of Echoes', 'Every fight charges your spells twice'],
     chalice: ['Blood Chalice', 'One more heart. Hearts found at full health turn into armor'],
   } as Record<ArtifactId, [string, string]>,
+  /** Weapon transformations: name, what they give and what they cost. */
+  forms: {
+    whirl: ['Whirl', `The last hit of every combo cuts all around you, ${pct(FORM.whirlDamage - 1)} harder`, `You attack ${pct(1 - FORM.whirlPace)} slower`],
+    giantEdge: ["Giant's Edge", `Swings and thrusts are ${pct(FORM.giantReach)} longer and wider, and hit ${pct(FORM.giantDamage - 1)} harder`, `You attack ${pct(1 - FORM.giantPace)} slower`],
+    shockwave: ['Shockwave', 'The last hit of every combo sends a wave across the room', `That hit itself deals ${pct(1 - FORM.waveHit)} less damage`],
+    bloodSteel: ['Blood Steel', `Your weapon deals ${pct(FORM.bloodDamage - 1)} more damage`, 'Every hit you take costs half a heart more'],
+    soulHunters: ['Soul Hunters', 'Your shots turn towards enemies on their own', `You shoot ${pct(1 - FORM.huntersPace)} slower`],
+    ricochet: ['Ricochet', `Shots bounce ${FORM.bounces} times off walls and enemies`, `They deal ${pct(1 - FORM.bounceDamage)} less damage`],
+    blastTips: ['Blast Tips', 'Every shot explodes and hurts everyone around', 'You are part of everyone. Shots no longer pierce'],
+    fan: ['Fan', `${FORM.fanShots} shots at once, each with ${pct(FORM.fanDamage)} of the damage`, 'They fly only a short way'],
+    vampirism: ['Vampirism', (w) => `Every ${LEECH[w]} hits heal half a heart`, 'No hearts are left after fights'],
+    afterimage: ['Echo', `A ghost repeats every attack for ${pct(FORM.echoDamage)} of the damage`, `You attack ${pct(1 - FORM.echoPace)} slower`],
+    glassScythe: ['Glass Scythe', 'Your weapon deals double damage', `You can have ${FORM.scytheHp / 2} hearts at most`],
+    chainLightning: ['Chain Lightning', `Every hit jumps to ${FORM.chainTargets} enemies nearby for ${pct(FORM.chainDamage)} of the damage`, 'Your hits no longer push anyone back'],
+    cuttingDodge: ['Cutting Dodge', 'A dodge cuts everyone on the way as hard as your strongest hit', `Dodge cooldown ${pct(FORM.cutWait - 1)} longer`],
+    voidStep: ['Void Step', `The dodge becomes an instant jump, also over obstacles. Cooldown ${pct(1 - FORM.voidWait)} shorter`, `It takes you ${pct(1 - FORM.voidShare)} less far`],
+    fireTrail: ['Fire Trail', 'A dodge leaves a burning path that sets enemies on fire', 'The fire hurts you too'],
+    hungryMagic: ['Hungry Magic', (w) => `Every ${FEAST[w]} hits add a charge to your spells`, `Your weapon deals ${pct(1 - FORM.hungryDamage)} less damage`],
+    rampage: ['Rampage', `Every kill makes you attack ${pct(FORM.rampageStep)} faster until the end of the room`, `You start every room ${pct(1 - FORM.rampageStart)} slower`],
+  } as Record<FormId, [string, string | ((weapon: WeaponId) => string), string]>,
   /** Name, how it works, what it is good and bad at. */
   weapons: {
     sword: ['Sword', 'Three quick cuts. The third one stuns', 'a bit of everything', 'nothing in particular, but it excels at nothing'],

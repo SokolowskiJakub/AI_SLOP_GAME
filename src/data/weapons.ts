@@ -174,6 +174,17 @@ export const WEAPONS = {
 /** In the order of the hero selection screen. */
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 
+/** The weakest and the strongest hit of a weapon, before upgrades. */
+export function hitRange(w: Weapon): [low: number, high: number] {
+  switch (w.kind) {
+    case 'melee': return [Math.min(...w.combo.map((s) => s.damage)), Math.max(...w.combo.map((s) => s.damage))];
+    case 'bow': return [w.minDamage, w.maxDamage];
+    case 'staff': return [w.damage, w.damage * w.surge];
+    case 'orbs': return [w.thrown, w.damage];
+    default: return [w.damage, w.damage];
+  }
+}
+
 export const SCHOOLS: Record<School, readonly WeaponId[]> = {
   melee: ['sword', 'axe', 'daggers', 'spear'],
   ranged: ['bow', 'crossbow', 'chakram'],

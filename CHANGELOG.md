@@ -2,6 +2,15 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- 17 weapon transformations. One of the three cards after a boss changes how your weapon or your dodge works, for a price: a wave across the room, a ghost that repeats every attack, arrows that bounce, a dodge that becomes a jump over anything, a trail of fire and more. Two of them work together
+- The transformations you have are shown next to the weapon, in the pause and at the end of a run
+- The armory of the first floor is always right next to the start
+- Fixed: two enemies could hold each other forever at a narrow gap
+- Fixed: a spider standing right on the hero by a wall did not attack
+- Fixed: shots flew over an enemy standing right on the hero
+
 ## v0.2.0: Six Fingers, Two Legs (27 December 2026)
 
 - A new hero selection screen: the party rests around a campfire, the chosen hero steps forward and shows the attack, and bars compare damage, speed, range and difficulty

@@ -18,7 +18,8 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
-| `npm run test:balance` | compares the strength of spells or weapons |
+| `npm run test:transformations` | weapon transformations, alone and in pairs |
+| `npm run test:balance` | compares the strength of spells, weapons or cards after a boss |
 | `npm run test:bot` | a bot plays full runs and measures difficulty |
 
 ## Where things are
@@ -102,6 +103,13 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`
 5. a check in `tests/browser/relics.mjs` and a row in the table in [game-design.md](game-design.md)
 
+**New weapon transformation:**
+1. in `transformations.ts`: an identifier in `FORM_IDS`, numbers in `FORM`, and an entry in `FORMS` with the weapons it suits. Changes made once go to `apply`: `form.damage` and `form.pace` multiply, so two transformations add up on their own
+2. a name, the advantage and the drawback in `src/i18n/`, using the numbers from `FORM`
+3. a drawing `assets/gfx/items/<id>.png`; the present ones come from one sheet cut by `tools/cut_transformations.py`
+4. the effect, wherever `Player.turned('<id>')` changes something: swings and shots in `Player.ts`, flight and bounces in `GameScene.ts`. The ghosts of Echo are in `Afterimages.ts`
+5. a check in `tests/browser/transformations.mjs` (and the list in `arena.mjs`), a balance measurement, and a row in the table in [game-design.md](game-design.md)
+
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
 **The Grimoire:** a fight room with its own plans (`GRIMOIRE_PLANS` in `rooms.ts`), the theme `grimoire` and the mood `bright`, where `glow` makes flames shine stronger. `placeStands` sets up the lecterns when the hero walks in, and `GameScene.offer` puts the spells on them after the fight. It is never flooded or overgrown. The furniture comes from `tools/cut_grimoire.py`; the banner and the carpet are painted in `roomPainter.ts`.
@@ -134,6 +142,7 @@ The values are: dodge skill (0 to 1), the first dungeon seed, seconds of work an
 ```
 npm run test:balance -- spells 100
 npm run test:balance -- weapons 60
+npm run test:balance -- cards 12 whirl,shockwave,wrath axe
 ```
 
 The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy.

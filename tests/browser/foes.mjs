@@ -81,9 +81,18 @@ const results = await page.evaluate(() => {
     for (let i = 0; i < 300 && e.state !== wait; i++) step(1 / 60);
     return e;
   };
+  // Two of them at the mouth of a gap one tile wide, between two statues and a pit
+  p = setup({ dummies: [[357, 210, 1000, 'host'], [358, 196, 1000, 'spitter']] });
+  s.grid.set(21, 11, true); s.grid.set(21, 13, true); for (const r of [9, 10]) for (const c of [22, 23, 24]) s.grid.dig(c, r);
+  s.enemies.forEach((q) => { delete q[q.kind]; q.cooldown = 99; }); p.placeAt(329, 155); s.flowT = 0; step(2.5);
+  check('two enemies do not hold each other in a narrow gap', s.enemies.some((q) => q.x < 345), s.enemies.map((q) => [Math.round(q.x), Math.round(q.y)]));
+
   live('skitter', 145);
   step(0.4);
   check('a skitter leaps at the hero', p.hp === 9, p.hp);
+  live('skitter', 145); p.placeAt(200, 38); e.x = 201; e.y = 38;
+  step(0.8);
+  check('a skitter also bites a hero who stands against a wall', p.hp === 9, p.hp);
   live('skitter', 145, 'windup');
   e.hurt(1, 0, 0, false);
   check('any hit stops its leap', e.state === 'recover', e.state);

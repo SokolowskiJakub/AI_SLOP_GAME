@@ -63,7 +63,7 @@ Below half health a boss goes into a rage, and at 70% and 35% it calls helpers. 
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | a rock stops the charge and stuns her, but it breaks |
 | III. Under the Bell | The Sleeper | spiral of orbs, fan, eruptions under the hero | keep moving |
 
-After a boss you choose one of three **boons**: much stronger versions of regular upgrades, such as two extra hearts or +30% damage with every weapon.
+After a boss you choose one of three cards: a **boon** (a much stronger version of a regular upgrade, such as two extra hearts or +40% damage), a strong **artifact**, or a **weapon transformation**, which changes how the weapon or the dodge works and has its price.
 
 ## Rooms
 
@@ -95,7 +95,7 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
 - **Wooden chest:** opens after the fight without a key. It holds souls, hearts, armor, bombs, a key or a spell charge.
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others two things from the usual loot, richer than after a fight. One key on the floor can always be found.
-- **Armory:** one per floor. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
+- **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Special rooms:** the armory and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
@@ -238,7 +238,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] **music:** its own track for every floor and every boss fight
   - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon
   - [x] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
-  - [ ] 17 weapon transformations after bosses (table below)
+  - [x] **17 weapon transformations** after bosses, each with an advantage and a drawback (table below)
   - [x] more rooms per floor, a random number that grows with depth
   - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
   - [x] weaker circling orbs: less damage and a longer way back after being sent, because they could be spammed
@@ -266,26 +266,30 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
 
 ### Weapon transformations (reward after a boss)
 
-Offered at random, each with an advantage and a drawback. The numbers are a starting point, to be checked with `npm run test:balance`.
+One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. Only those that suit the weapon are offered, never the same one twice.
 
 | Transformation | For | Advantage | Drawback |
 |---|---|---|---|
-| Whirl | melee | the last hit of a combo cuts all around, 360 degrees | combo 25% slower |
-| Giant's Edge | melee | swing and reach 40% bigger | hits 20% slower |
-| Shockwave | melee | a heavy hit sends a wave across the room | the hit itself deals 30% less |
-| Blood Steel | melee | 60% more damage | every hit taken costs another half heart |
-| Soul Hunters | bow, crossbow | shots turn towards enemies on their own | shooting 35% slower |
-| Ricochet | bow, crossbow, staff | shots bounce 3 times off walls and enemies | 25% less damage |
-| Blast Tips | bow, crossbow, staff | every shot explodes and hurts everyone around | a close blast hurts the hero too |
-| Fan | bow, crossbow, staff | 5 shots at once | short range only |
-| Vampirism | any | every 15 hits heal half a heart | no hearts drop after fights |
-| Echo | any | a ghost repeats every attack for half the damage | attacks 20% slower |
+| Whirl | melee | the last hit of a combo cuts all around, 50% harder | attacks 10% slower |
+| Giant's Edge | melee | swings and thrusts 50% longer and wider, 20% harder | attacks 10% slower |
+| Shockwave | melee | the last hit of a combo sends a wave across the room, for 60% of its damage | the hit itself deals 30% less |
+| Blood Steel | melee | 80% more damage | every hit taken costs another half heart |
+| Soul Hunters | bow, crossbow | shots turn towards enemies on their own | shooting 10% slower |
+| Ricochet | bow, crossbow, staff | shots bounce twice off walls and enemies | 30% less damage |
+| Blast Tips | bow, crossbow, staff | every shot explodes and hurts everyone around as hard as the target | a close blast hurts the hero too, and shots do not pierce |
+| Fan | bow, crossbow, staff | 5 shots at once, 40% of the damage each | short range only |
+| Vampirism | any | every 20 hits heal half a heart | no hearts are left after fights |
+| Echo | any but the orbs | a ghost repeats every attack for half the damage | attacks 10% slower |
 | Glass Scythe | any | double damage | 3 hearts at most |
-| Chain Lightning | any | hits jump to neighbouring enemies | the weapon does not push enemies back |
-| Cutting Dodge | any | a dodge deals full weapon damage on the way | dodge cooldown 40% longer |
-| Void Step | any | the dodge becomes an instant teleport | shorter, 1/2 to 3/4 of a normal dodge |
-| Fire Trail | any | a dodge leaves a burning path | the fire hurts the hero too |
-| Hungry Magic | any | every 20 hits give spells a charge | the weapon deals 15% less |
-| Rampage | any | every kill speeds attacks up by 10% until the end of the room | every room starts 20% slower |
+| Chain Lightning | any | hits jump to 2 enemies nearby for 40% of the damage | the weapon does not push enemies back |
+| Cutting Dodge | any | a dodge cuts everyone on the way as hard as the strongest hit | dodge cooldown 40% longer |
+| Void Step | any | the dodge is an instant jump, also over obstacles, with a 30% shorter cooldown | 35% shorter than a dodge |
+| Fire Trail | any | a dodge leaves a burning path | after half a second the fire hurts the hero too |
+| Hungry Magic | any, with a spell | every 16 hits give spells a charge | the weapon deals 10% less |
+| Rampage | any | every kill speeds attacks up by 15% until the end of the room, up to 8 kills | every room starts 20% slower |
+
+The numbers of hits for Vampirism and Hungry Magic are those of the sword. Weapons that hit more often need more of them, slow ones fewer (`LEECH` and `FEAST` in `transformations.ts`); the card shows the number for the weapon in hand. For the axe every hit is the last one of its combo. Iron Boots protect from the fire of Fire Trail.
+
+The first numbers of the plan made half of the transformations a loss. They were tuned with `npm run test:balance -- cards`, with the boon Wrath of the Fallen as the yardstick. The bot has perfect aim, hardly uses reach and never gathers a crowd, so Soul Hunters, Whirl, Shockwave and the three dodges are worth more to a human than it shows.
 
 Ideas to consider: a flying book as a guardian of the Grimoire (its drawing waits on `grimoire.png`), items that recharge spells without clearing a room.

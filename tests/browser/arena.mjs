@@ -8,6 +8,8 @@ export const installArena = (page) => page.evaluate(() => {
   s.readInput = () => { const i = { ...input }; input.dodgePressed = false; input.spellPressed = null; return i; };
   const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
   let Enemy;
+  const BOONS = ['wrath', 'frenzy', 'gale', 'archmage', 'wellspring', 'plunder', 'bulwark', 'bellHeart'];
+  const FORMS = ['whirl', 'giantEdge', 'shockwave', 'bloodSteel', 'soulHunters', 'ricochet', 'blastTips', 'fan', 'vampirism', 'afterimage', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage'];
 
   /** An empty room, the hero with the given weapon on the left (100, 134), motionless dummies [x, y, health = 1000, kind = skeleton]. */
   const setup = ({ relics = [], dummies = [], weapon = 'sword', spells = [] } = {}) => {
@@ -35,7 +37,7 @@ export const installArena = (page) => page.evaluate(() => {
   };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
-  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, isArtifact: (id) => s.textures.exists(id) && !['wrath', 'frenzy', 'gale', 'archmage', 'wellspring', 'plunder', 'bulwark', 'bellHeart'].includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
+  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */
