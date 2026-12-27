@@ -58,14 +58,17 @@ Attach `assets/gfx/sources/items.png`.
 
 ### Missing sounds
 
-These play a substitute (`fallback` in `src/core/sfx.ts`) until `assets/sfx/<name>.wav` exists:
+These play a substitute (`fallback` in `src/core/sfx.ts`) until `assets/sfx/<name>.wav` exists. What works: ask Gemini for one HTML page that synthesises all sounds with the Web Audio API and lets the owner listen, try variants and download WAV files (44.1 kHz, 16 bit, mono). Ask for 3 to 5 layers in every sound, no plastic 8-bit beeps, no silence at the start, a peak of -3 dB. The first 31 sounds were made this way.
 
-- weapons: `axe`, `dagger`, `spear`, `staff`, `crossbow`, `reload`, `chakram`, `catch`, `rune`, `orbs`, `equip`
-- spells: `fireball`, `explosion`, `frost`, `storm`, `ward`, `blink`, `spirits`, `ready`
-- dungeon: `coin`, `crumble`, `fuse`, `armor`, `armorUp`
-- enemies and bosses: `leap`, `hatch`, `web`, `splash`, `chime`, `beam`, `toll`, `roar`, `bossdown`
+The length in seconds matters for sounds that repeat quickly.
 
-Ask for short, dry, retro sounds without music or speech, one file per sound, 0.2 to 1 second (`toll`, `roar` and `bossdown` up to 2).
+| Group | Sounds |
+|---|---|
+| Weapons | `axe` 0.45 huge slow swing, `dagger` 0.15, `spear` 0.25 thrust, `staff` 0.3 bolt of light, `crossbow` 0.35 heavy shot, `reload` 0.2 click of a loaded weapon, `chakram` 0.45 spinning throw, `catch` 0.2, `rune` 0.35 rune laid on stone, `orbs` 0.35 orb sent away |
+| Spells | `equip` 0.6 spell learned, `fireball` 0.5 cast, `frost` 0.9, `storm` 0.45 one lightning strike, repeats every 0.55 s, `ward` 0.7 shield of souls, `blink` 0.35 jump through shadow, `spirits` 0.8 call of the dead, `ready` 0.3 spell recharged |
+| Dungeon | `explosion` 0.9 bomb or keg, `fuse` 1.2 burning fuse, `coin` 0.2, `crumble` 0.6 rock falls apart, `armor` 0.3 armor takes a hit, `armorUp` 0.4 armor put on |
+| Enemies | `leap` 0.15 spider, `hatch` 0.4 egg bursts, `web` 0.25, `splash` 0.45 comes out of the water, `chime` 0.6 hand bell, `beam` 0.35 crystal ray |
+| Bosses | `toll` 1.5 great bell, `roar` 1.2, `bossdown` 2 |
 
 ## Before every push
 
