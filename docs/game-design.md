@@ -61,7 +61,7 @@ Below half health a boss goes into a rage, and at 70% and 35% it calls helpers. 
 |---|---|---|---|
 | I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound | dodge through the ring |
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | a rock stops the charge and stuns her, but it breaks |
-| III. Under the Bell | The Sleeper | spiral of orbs, fan, eruptions under the hero | keep moving |
+| III. Under the Bell | The Sleeper | spiral of orbs, growing ring, eruptions under the hero | keep moving |
 
 After a boss you choose one of three cards: a **boon** (a much stronger version of a regular upgrade, such as two extra hearts or +40% damage), a strong **artifact**, or a **weapon transformation**, which changes how the weapon or the dodge works and has its price.
 
