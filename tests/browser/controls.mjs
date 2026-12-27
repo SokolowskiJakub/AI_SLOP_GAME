@@ -69,7 +69,7 @@ try {
   assert.deepEqual([(await levels()).music, (await levels()).foes, (await levels()).all], [7, 2, 8], 'the volume is remembered');
   await page.keyboard.press('v'); await wait(60);
 
-  // The choice of the hero: pointing shows the details, a click starts the run
+  // The choice of the hero: a click calls one to the fire, another click starts the run
   await page.mouse.click(...await button('play'));
   const chosen = () => page.evaluate(() => window.__game.scene.getScene('heroes').chosen);
   const tile = (id) => page.evaluate((name) => { const b = window.__game.scene.getScene('heroes').children.getByName(`hero-${name}`).getBounds(); return [b.centerX, b.centerY]; }, id);
@@ -78,10 +78,17 @@ try {
   assert.equal(await chosen(), 'sword', 'the sword is highlighted at first');
   await page.keyboard.press('d'); await wait(80);
   assert.equal(await chosen(), 'axe', 'D highlights the next hero');
+  const camp = () => page.evaluate(() => { const s = window.__game.scene.getScene('heroes'); return { tag: s.tag.visible ? s.tag.text : null, there: s.figures.find((f) => f.id === s.chosen).q === 1, turn: s.turn }; });
   await page.mouse.move(...await tile('bow')); await wait(120);
-  assert.equal(await chosen(), 'bow', 'pointing shows the hero');
+  assert.deepEqual([await chosen(), (await camp()).tag], ['axe', 'The Hunter'], 'pointing shows only the name');
+  await shot('heroes-tag');
+  await page.mouse.down(); await page.mouse.up(); await wait(60);
+  assert.equal(await chosen(), 'bow', 'a click calls the hero to the fire');
+  await page.waitForFunction(() => window.__game.scene.getScene('heroes').turn > 0, null, { timeout: 8000 });
+  assert((await camp()).there, 'the hero attacks after walking to the front');
   await shot('heroes');
-  await page.mouse.down(); await page.mouse.up();
+  const go = await page.evaluate(() => { const b = window.__game.scene.getScene('heroes').card.getByName('hero-go').getBounds(); return [b.centerX, b.centerY]; });
+  await page.mouse.click(...go);
   // Starting takes longer on a busy computer, so wait for the game and not for the clock.
   await page.waitForFunction(() => window.__game.scene.getScene('game').stats?.time > 0.4, null, { timeout: 15000 });
 

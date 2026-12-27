@@ -119,7 +119,7 @@ A small map sits in the top right corner, and holding Tab shows a big one with a
 
 ## Heroes and weapons
 
-Before a run the player picks one of ten heroes. Each owns a single weapon for the whole run, so every run feels different. Upgrades follow the weapon: melee, ranged and magic heroes each get their own set.
+Before a run the player picks one of ten heroes, who rest around a campfire at the gate. Each owns a single weapon for the whole run, so every run feels different. Upgrades follow the weapon: melee, ranged and magic heroes each get their own set.
 
 | Hero | Weapon | How it works | Good against | Bad against | From the start |
 |---|---|---|---|---|---|
@@ -222,9 +222,10 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [x] new enemies for the lower floors: bloated spitter and hollow knight
   - [x] pits in rooms: nobody falls in, they only block the way, and shots fly over them
   - [ ] items that let the hero cross pits
-  - [ ] own drawings for the other nine heroes, the new weapons and upgrade icons (stand-ins for now)
+  - [x] own drawings for all ten heroes, and icons for damage and range
+  - [ ] own drawings for the icons of the newest weapons, the hourglass, coins and double pickups (drawn by a script for now)
   - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
-  - [ ] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
+  - [x] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
   - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
   - [x] **furnishings seen straight from the front**, above all shelves, crates and chests, instead of at an angle
   - [x] better looking doors: arches on all four walls and bars that slide down and up; the boss door is black and gold, with red bars and a padlock
@@ -251,7 +252,8 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
   - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
 - [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
 - [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
-- [ ] **Next up: a better hero selection screen,** in the style of the new main menu
+- [x] **A better hero selection screen:** the party around a campfire at the gate, the chosen hero steps forward and attacks, bars compare the heroes
+- [ ] heroes to unlock, once progress is saved (the camp of stage 3)
 - [ ] **Stage 4, release:** balance, remaining sounds
   - [x] main menu, logo, icon and cover
   - [x] first release: v0.1.0 "Baby's First Slop"

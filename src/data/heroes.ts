@@ -10,6 +10,8 @@ export interface Hero {
   /** Health and armor in half hearts. */
   hp: number;
   armor?: number;
+  /** How hard the hero is to play, from 1 to 8, only shown on the selection screen. */
+  skill: number;
   /** Multipliers; 1 is normal. */
   moveSpeed?: number;
   dodgeWait?: number;
@@ -23,14 +25,14 @@ export interface Hero {
 }
 
 export const HEROES: Record<WeaponId, Hero> = {
-  sword: { hp: 10, dropChance: 0.15, keys: 1 },
-  axe: { hp: 12, moveSpeed: 0.94 },
-  daggers: { hp: 8, moveSpeed: 1.1, dodgeWait: 0.75 },
-  spear: { hp: 10, armor: 4 },
-  bow: { hp: 10, vision: 1.3 },
-  crossbow: { hp: 10, bombs: 3 },
-  chakram: { hp: 8, dodgeWait: 0.6 },
-  staff: { hp: 8, spell: 'spirits' },
-  tome: { hp: 8, spell: 'frost' },
-  orbs: { hp: 10, spell: 'ward' },
+  sword: { hp: 10, skill: 2, dropChance: 0.15, keys: 1 },
+  axe: { hp: 12, skill: 4, moveSpeed: 0.94 },
+  daggers: { hp: 8, skill: 7, moveSpeed: 1.1, dodgeWait: 0.75 },
+  spear: { hp: 10, skill: 3, armor: 4 },
+  bow: { hp: 10, skill: 5, vision: 1.3 },
+  crossbow: { hp: 10, skill: 5, bombs: 3 },
+  chakram: { hp: 8, skill: 6, dodgeWait: 0.6 },
+  staff: { hp: 8, skill: 3, spell: 'spirits' },
+  tome: { hp: 8, skill: 6, spell: 'frost' },
+  orbs: { hp: 10, skill: 4, spell: 'ward' },
 };

@@ -25,6 +25,9 @@ export interface PlayerInput {
   spellPressed: number | null;
 }
 
+/** How far the hero leans up or down in a fight, in radians. */
+const LEAN = 0.3;
+
 /** The position (x, y) is the point at the feet; the body centre is 7 pixels higher. */
 export class Player {
   x = 240;
@@ -103,8 +106,8 @@ export class Player {
 
   readonly sprite: Phaser.GameObjects.Image;
   private shadow: Phaser.GameObjects.Image;
-  private held: Phaser.GameObjects.Image;
-  private nocked: Phaser.GameObjects.Image;
+  /** Shows where a drawn bow aims. */
+  private sight: Phaser.GameObjects.Image[] = [];
   /** A weapon that acts outside the hand: chakram, runes or orbs. */
   readonly arm: Arm | null = null;
 
@@ -127,9 +130,7 @@ export class Player {
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
     this.sprite = g.add.image(0, 0, `hero-${weapon}`, 'f0');
     this.threads = g.add.image(0, 0, 'web-net', 'f1').setScale(scaleOf('web-net') * 0.5).setAngle(-90).setVisible(false);
-    this.held = g.add.image(0, 0, weapon).setScale(scaleOf(weapon));
-    const ammo = w.kind === 'crossbow' ? 'bolt' : 'arrow';
-    this.nocked = g.add.image(0, 0, ammo).setScale(scaleOf(ammo)).setVisible(false);
+    if (w.kind === 'bow') this.sight = [0, 1, 2].map(() => g.add.image(0, 0, 'px').setVisible(false));
   }
 
   get cy(): number { return this.y - 7; }
@@ -609,8 +610,7 @@ export class Player {
     this.dead = true;
     this.imp?.destroy();
     this.candleGlow?.setVisible(false);
-    this.held.setVisible(false);
-    this.nocked.setVisible(false);
+    this.sight.forEach((dot) => dot.setVisible(false));
     this.arm?.clear();
     flash(this.sprite, null);
     this.sprite.setAlpha(1);
@@ -633,22 +633,27 @@ export class Player {
   private pose(moving: boolean): number {
     if (this.dodgeT > 0) return 5;
     if (this.delayT > 0 || this.charging) return 3;
+    // The hand of the Dancer is empty until the chakram is back
+    if (this.arm instanceof Chakram && this.arm.away) return 4;
     if (this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3)) return 4;
     return moving ? [1, 0, 2, 0][Math.floor(this.anim) % 4] : 0;
   }
 
   draw(dt: number): void {
-    const moving = Math.hypot(this.vx, this.vy) > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key);
+    const moving = Math.hypot(this.vx, this.vy) > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key), pose = this.pose(moving);
     this.anim += dt * (moving ? 9 : 2.2);
     const left = rolling ? this.dodgeX < 0 : Math.cos(this.aim) < 0;
     this.flashT -= dt;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : null);
+    // The next hit will be stronger
+    if (this.flashT <= 0 && (this.featherT > 0 || this.vengeanceT > 0)) this.sprite.setTint(this.featherT > 0 ? 0xdcb8ff : 0xff9a8a);
     const blink = this.invulnerable > 0 && this.dodgeT <= 0 && Math.floor(this.invulnerable * 16) % 2 === 0;
     const hop = moving && !rolling ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0, breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
-    this.sprite.setFrame(`f${this.pose(moving)}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
+    this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
     // The roll turns around the middle of the ball, every other pose stands on its feet
     if (rolling) this.sprite.setOrigin(0.5, 0.66).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
-    else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1 - hop).setAngle(0);
+    // In a fight the hero leans towards the target above or below
+    else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1 - hop).setRotation(pose >= 3 ? Math.sin(this.aim) * (left ? -LEAN : LEAN) : 0);
     this.shadow.setPosition(this.x, this.y);
     this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
     if (moving && dt > 0) {
@@ -656,61 +661,16 @@ export class Player {
       if (this.stepT <= 0) { this.stepT = 0.3; this.g.fx.burst('dust', this.x, this.y, 1); }
     }
 
-    this.drawHeld(WEAPONS[this.weapon], this.dodgeT <= 0);
+    this.drawSight();
   }
 
-  /** The weapon in hand. Hands of the drawing are slightly above the body centre used in fights. */
-  private drawHeld(w: Weapon, show: boolean): void {
-    const cos = Math.cos(this.aim), sin = Math.sin(this.aim), hand = this.cy - 1, held = this.held;
-    if (this.featherT > 0) held.setTint(0xc79bf0); else if (this.vengeanceT > 0) held.setTint(0xff7a6a); else held.clearTint();
-    held.setVisible(show).setDepth(this.y + (sin < -0.35 ? -0.5 : 0.5));
-    this.nocked.setVisible(false);
-    switch (w.kind) {
-      case 'melee': {
-        if (w.thrust) {
-          // The spear points at the cursor, pulls back before a thrust and shoots forward
-          const push = this.swingT > 0 ? 15 : this.delayT > 0 ? -7 : 0;
-          held.setOrigin(0.35, 0.5).setPosition(this.x + cos * (3 + push), hand + sin * (3 + push)).setRotation(this.aim);
-          break;
-        }
-        const wide = this.weapon === 'axe' ? 1.75 : 1.25;
-        const since = 1 - Math.max(0, this.swingT) / w.active;
-        const windup = this.delayT > 0 ? 0.35 : 0;
-        const angle = this.swingT > 0 ? this.aim - this.swingSide * wide + this.swingSide * 2 * wide * since : this.aim + this.swingSide * (wide + windup);
-        held.setOrigin(0.18, 0.5).setPosition(this.x + Math.cos(angle) * 6, hand + Math.sin(angle) * 5).setRotation(angle).setFlipY(this.swingSide < 0);
-        break;
-      }
-      case 'staff': {
-        const kick = this.attackReady < 0.25 ? 3 : 0;
-        held.setOrigin(0.45, 0.5).setPosition(this.x + cos * (7 - kick), hand + sin * (6 - kick)).setRotation(this.aim);
-        break;
-      }
-      case 'crossbow': {
-        // Tilted towards the ground while it is being wound up
-        const loaded = this.attackCooldown <= 0, kick = this.attackReady < 0.12 ? 4 : 0, tilt = loaded ? 0 : (cos < 0 ? -0.35 : 0.35);
-        const x = this.x + cos * (8 - kick), y = hand + sin * (7 - kick);
-        held.setOrigin(0.4, 0.5).setPosition(x, y).setRotation(this.aim + tilt).setFlipY(cos < 0);
-        this.nocked.setVisible(show && loaded).setPosition(x + cos * 2, y + sin * 2).setRotation(this.aim).setDepth(held.depth + 0.1);
-        break;
-      }
-      case 'chakram':
-        held.setVisible(show && this.arm!.ready > 0).setPosition(this.x + cos * 8, hand + sin * 6);
-        break;
-      case 'tome': {
-        // The book floats at the hero's side and jumps when a rune is laid
-        const hop = this.attackReady < 0.3 ? 2 : 0;
-        held.setPosition(this.x + (cos < 0 ? -9 : 9), hand + 1 - hop + Math.sin(this.anim * 0.8)).setFlipX(cos < 0);
-        break;
-      }
-      case 'orbs':
-        held.setVisible(false);
-        break;
-      case 'bow': {
-        const jitter = this.charge >= 1 ? Math.random() * 0.8 - 0.4 : 0, back = 9 - this.charge * 5;
-        held.setPosition(this.x + cos * 9 + jitter, hand + sin * 8).setRotation(this.aim);
-        this.nocked.setVisible(show && this.charging).setPosition(this.x + cos * back, hand + sin * back).setRotation(this.aim).setDepth(held.depth + 0.1);
-        flash(this.nocked, this.charge >= 1 ? 0xffe9a3 : null);
-      }
-    }
+  /** Three dots in front of a drawn bow show the direction, because the drawing only looks left or right. They light up with the draw and blink when it is full. */
+  private drawSight(): void {
+    const show = this.charging && this.dodgeT <= 0, full = this.charge >= 1, blink = full && Math.floor(this.g.time.now / 90) % 3 === 0;
+    this.sight.forEach((dot, i) => {
+      const d = 17 + i * 5, lit = this.charge >= (i + 1) / this.sight.length;
+      dot.setVisible(show).setPosition(this.x + Math.cos(this.aim) * d, this.cy - 2 + Math.sin(this.aim) * d).setDepth(this.y + 0.5)
+        .setTint(blink ? 0xffffff : lit ? 0xffd36a : 0xa596a0).setAlpha(lit ? 1 : 0.45).setScale(blink ? 1 : 0.75);
+    });
   }
 }

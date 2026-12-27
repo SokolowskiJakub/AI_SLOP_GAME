@@ -5,6 +5,7 @@ import { FLOORS } from '../../src/data/floors';
 import { PROPS } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
+import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { generateDungeon, stockArmory } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
@@ -321,5 +322,28 @@ describe('map', () => {
     expect(cell(last.id)!.mark).toBe('final');
     last.cleared = true;
     expect(cell(last.id)!.mark).toBe('stairs');
+  });
+});
+
+describe('bars on the hero selection screen', () => {
+  const all = WEAPON_IDS.map((id) => ({ id, ...traitsOf(id) }));
+
+  it('are whole steps that fit on the board', () => {
+    for (const hero of all) for (const trait of TRAITS) {
+      expect(Number.isInteger(hero[trait]), `${hero.id} ${trait}`).toBe(true);
+      expect(hero[trait]).toBeGreaterThanOrEqual(1);
+      expect(hero[trait]).toBeLessThanOrEqual(TRAIT_MAX);
+    }
+  });
+
+  it('follow the weapons', () => {
+    const { axe, daggers, bow } = Object.fromEntries(all.map((h) => [h.id, h]));
+    expect(axe.damage).toBeGreaterThan(daggers.damage);
+    expect(daggers.pace).toBeGreaterThan(axe.pace);
+    expect(bow.reach).toBe(TRAIT_MAX);
+  });
+
+  it('no two heroes look the same', () => {
+    expect(new Set(all.map((h) => TRAITS.map((t) => h[t]).join())).size).toBe(all.length);
   });
 });

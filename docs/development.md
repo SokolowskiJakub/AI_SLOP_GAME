@@ -29,7 +29,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
 | `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
-| `src/scenes/` | screens: title, game and the interface bar |
+| `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
 | `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
@@ -61,11 +61,13 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Drawing from a file:** put a PNG into one of the `assets/gfx/` folders. It replaces the code drawing of the same name. Files have double density: 2 drawing pixels per world pixel, so a tile is 32x32. Whole sheets are cut again with the scripts in `tools/`; sizes are in the `SHEET` tables there. Things drawn at an angle on the sheet are straightened to face the player (`FRONTS` in `cut_props.py`). Arches and bars of the doors come from `cut_dungeon.py`, with five frames of bars from raised to closed.
 
-**Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. `tools/cut_characters.py` makes all of them from the sheets.
+**Animated character:** a strip in `assets/gfx/characters/` with six frames: standing, two steps, wind-up, attack and a special pose (stagger, stun or roll). Bosses have four: standing, wind-up, attack, stunned. Files ending in `-eyes` hold the glowing eyes drawn over the darkness. Heroes hold their weapon in the drawing; since it looks only left or right, `Player.draw` leans the hero towards targets above and below. `tools/cut_characters.py` makes all of them from the sheets, and `repaired` in it corrects mistakes of a sheet.
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 
 **Main menu:** `tools/cut_menu.py` makes the background, both logos, the buttons, the cursor and the icon in `assets/gfx/menu/`, and the store cover in `docs/images/`. The texture keys start with `menu-`; the lights and eyes that move over the picture are listed at the top of `TitleScene.ts`.
+
+**Hero selection screen:** places in the camp are in `CAMP` in `HeroScene.ts`, and the attacks shown there in `src/ui/AttackShow.ts`. The bars are counted from the weapons in `src/data/traits.ts`, so they follow the balance; only the difficulty (`skill` in `heroes.ts`) is set by hand. The background, the fire, the board and the banners come from `camp.png` and `camp-parts.png`, cut by `tools/cut_menu.py`.
 
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
@@ -102,9 +104,9 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **New weapon and its hero** (every hero owns one weapon and shares its key):
 1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
-2. health and extras of the hero in `heroes.ts`
+2. health, difficulty and extras of the hero in `heroes.ts`, a place in `CAMP` in `HeroScene.ts` and the attack in `AttackShow.ts`
 3. texts in `weapons`, `heroNames` and `hints.weapon` in every language
-4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`; `tools/draw_stand_ins.py` can recolour the Wanderer until there is a sheet
+4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a strip of six poses with the weapon in the hands
 5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
 **New spell:**

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 /** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
 const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects}/*.png', { eager: true, query: '?inline', import: 'default' });
-/** Pictures of the main menu in screen pixels; their texture keys start with "menu-". The icon is used by index.html. */
+/** Pictures of the menu screens in screen pixels; their texture keys start with "menu-". The icon is used by index.html. */
 const menu = import.meta.glob<string>(['../../assets/gfx/menu/*', '!**/icon.png'], { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 export const DENSITY = 2;
@@ -10,7 +10,7 @@ export const DENSITY = 2;
 const FRAMES: Record<string, number> = {
   characters: 6, bosses: 4, 'torch.png': 3,
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
-  'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
+  'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3, 'fire.webp': 4,
 };
 /** Frames of the bars in a door, from raised to closed. */
 export const GATE_FRAMES = 5;

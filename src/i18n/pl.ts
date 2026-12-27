@@ -3,6 +3,7 @@ import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
+import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 import type { Texts } from './en';
 
@@ -88,10 +89,12 @@ export const pl: Texts = {
   changeHero: 'H: wybierz innego bohatera',
   heroes: {
     title: 'Kto schodzi w głąb?',
-    hint: 'Kliknięcie lub Enter: zejdź     A / D: wybór     Esc: wróć',
+    hint: 'A / D lub kliknięcie: wybór     Enter: zejdź     Esc: wróć',
+    go: 'Zejdź w głąb',
     strong: 'Dobra na',
     weak: 'Słaba na',
     perk: 'Od początku',
+    traits: { damage: 'Obrażenia', pace: 'Szybkość', reach: 'Zasięg', skill: 'Trudność' } as Record<Trait, string>,
   },
   schools: { melee: 'Broń biała', ranged: 'Broń dystansowa', magic: 'Magia' } as Record<School, string>,
   stats: { time: 'Czas', kills: 'Pokonani', rooms: 'Komnaty', coins: 'Monety', damage: 'Utracone serca' },

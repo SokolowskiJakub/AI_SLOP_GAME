@@ -66,7 +66,7 @@ That one file is the whole game: nothing to install, and it works offline. You n
 | ![The Sleeper](docs/images/sleeper.jpg) | ![The armory](docs/images/armory.jpg) |
 | **The Sleeper.** The bell was ringing for him | **The armory.** Somebody left in a hurry |
 | ![The Nests](docs/images/nests.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
-| **The Nests.** Glowing mushrooms, spiders and worse | **Ten heroes.** One weapon each, for the whole run |
+| **The Nests.** Glowing mushrooms, spiders and worse | **The camp.** Ten heroes, one weapon each, for the whole run |
 
 ## Controls
 
@@ -88,16 +88,16 @@ The language can be changed in the main menu.
 
 | | Hero | Weapon | How it plays |
 |:---:|---|---|---|
-| <img src="docs/images/heroes/sword.png" alt="" width="56"> | The Wanderer | Sword | three quick cuts, and the third one stuns |
-| <img src="docs/images/heroes/axe.png" alt="" width="56"> | The Executioner | Axe | slow, very wide swings that stun everyone they hit |
-| <img src="docs/images/heroes/daggers.png" alt="" width="56"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
-| <img src="docs/images/heroes/spear.png" alt="" width="56"> | The Warden | Spear | long thrusts that pierce everyone in line |
-| <img src="docs/images/heroes/bow.png" alt="" width="56"> | The Hunter | Bow | hold to draw; a full draw pierces enemies |
-| <img src="docs/images/heroes/crossbow.png" alt="" width="56"> | The Sapper | Crossbow | one great bolt, then a long reload |
-| <img src="docs/images/heroes/chakram.png" alt="" width="56"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
-| <img src="docs/images/heroes/staff.png" alt="" width="56"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
-| <img src="docs/images/heroes/tome.png" alt="" width="56"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
-| <img src="docs/images/heroes/orbs.png" alt="" width="56"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
+| <img src="docs/images/heroes/sword.png" alt="" width="60"> | The Wanderer | Sword | three quick cuts, and the third one stuns |
+| <img src="docs/images/heroes/axe.png" alt="" width="60"> | The Executioner | Axe | slow, very wide swings that stun everyone they hit |
+| <img src="docs/images/heroes/daggers.png" alt="" width="60"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
+| <img src="docs/images/heroes/spear.png" alt="" width="60"> | The Warden | Spear | long thrusts that pierce everyone in line |
+| <img src="docs/images/heroes/bow.png" alt="" width="60"> | The Hunter | Bow | hold to draw; a full draw pierces enemies |
+| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one great bolt, then a long reload |
+| <img src="docs/images/heroes/chakram.png" alt="" width="60"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
+| <img src="docs/images/heroes/staff.png" alt="" width="60"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
+| <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
+| <img src="docs/images/heroes/orbs.png" alt="" width="60"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
 
 ## Roadmap
 

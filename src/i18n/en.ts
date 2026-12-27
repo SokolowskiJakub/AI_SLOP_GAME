@@ -4,6 +4,7 @@ import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
+import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
@@ -87,10 +88,12 @@ export const en = {
   changeHero: 'H: choose another hero',
   heroes: {
     title: 'Who goes down?',
-    hint: 'Click or Enter: go down     A / D: choose     Esc: back',
+    hint: 'A / D or a click: choose     Enter: go down     Esc: back',
+    go: 'Go down',
     strong: 'Good against',
     weak: 'Bad against',
     perk: 'From the start',
+    traits: { damage: 'Damage', pace: 'Attack speed', reach: 'Range', skill: 'Difficulty' } as Record<Trait, string>,
   },
   schools: { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' } as Record<School, string>,
   stats: { time: 'Time', kills: 'Kills', rooms: 'Rooms', coins: 'Coins', damage: 'Hearts lost' },

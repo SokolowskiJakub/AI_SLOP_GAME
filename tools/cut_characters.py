@@ -2,15 +2,22 @@
 Glowing eyes of enemies go into a second strip, because the game draws them over the darkness.
 
 Usage: python tools/cut_characters.py
-Input: assets/gfx/sources/characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
+Input: assets/gfx/sources/heroes-1.png, heroes-2.png, characters.png, enemies.png, bosses.png   Output: assets/gfx/characters/*.png, assets/gfx/bosses/*.png
 Needs Pillow (pip install pillow).
 """
-from PIL import Image, ImageFilter
+import colorsys
+
+from PIL import Image, ImageDraw, ImageFilter
 
 from sheet import DENSITY, GFX, cut, outlined, shrink
 
 # One row of the sheet per character: name and height of the standing pose in world pixels.
-CHARACTERS = [('hero-sword', 21), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
+HEROES = {
+    'heroes-1': [('hero-sword', 21), ('hero-axe', 22), ('hero-daggers', 21), ('hero-spear', 22), ('hero-bow', 22)],
+    'heroes-2': [('hero-crossbow', 21), ('hero-chakram', 22), ('hero-staff', 21), ('hero-tome', 22), ('hero-orbs', 22)],
+}
+# The first row is the old Wanderer with empty hands, replaced by the sheets above.
+CHARACTERS = [(None, 0), ('skeleton', 21), ('cultist', 21), ('ghoul', 18), ('spitter', 23), ('knight', 23)]
 ENEMIES = [('skitter', 12), ('host', 22), ('weaver', 24), ('drowner', 22), ('toller', 21), ('prism', 20)]
 BOSSES = [('ringer', 36), ('matron', 32), ('sleeper', 38)]
 # Four-legged ones are aligned by the middle of the body, because their feet are spread unevenly.
@@ -34,13 +41,50 @@ def regular(sheet, name):
     return out
 
 
+def repaired(sheet, name):
+    """Two slips of the first sheet of heroes: a second sword in the hand of the Wanderer, and the Executioner rolling in the clothes of the Wanderer."""
+    if name != 'heroes-1':
+        return sheet
+    out = sheet.copy()
+    ImageDraw.Draw(out).polygon([(284, 198), (308, 198), (380, 255), (380, 268), (278, 251), (276, 235), (283, 219)], fill=(255, 0, 255))
+    w, h = sheet.width / 6, sheet.height / 5
+    px = out.load()
+    for y in range(round(h), round(h * 2)):
+        for x in range(round(w * 5), sheet.width):
+            r, g, b = px[x, y]
+            hue, sat, val = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if val < 0.2 or min(r, b) - g > 60:
+                continue
+            if 0.55 < hue < 0.8 or (sat < 0.34 and 0.55 < hue < 0.97):  # hood
+                hue, sat, val = 0.04, 0.45, val * 0.5
+            elif hue > 0.8 or hue < 0.035:  # cape
+                hue, sat, val = 0.06, 0.72, val * 0.95
+            else:
+                continue
+            px[x, y] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(hue, sat, val))
+    return out
+
+
 def red(r, g, b):
     return r > 95 and r - max(g, b) > 70
 
 
+def amber(r, g, b):
+    return r > 215 and g > 110 and b < 110
+
+
 # How to find the glowing eyes: pixel test, range of height (0 is the top) and of width to look in, and the colour to draw.
 EYES = {
-    'hero-sword': (lambda r, g, b: r > 200 and g > 180 and b < 110, 0.1, 0.42, 0, (255, 226, 90)),
+    'hero-sword': (amber, 0.15, 0.36, 0, (255, 226, 90)),
+    'hero-axe': (amber, 0.12, 0.36, 0, (255, 150, 60)),
+    'hero-daggers': (lambda r, g, b: r > 150 and b > 180 and b - g > 50, 0.15, 0.36, 0, (214, 150, 255)),
+    'hero-spear': (lambda r, g, b: g > 170 and b > 210 and b - r > 60, 0.15, 0.36, 0, (150, 225, 255)),
+    'hero-bow': (lambda r, g, b: r > 190 and g > 180 and b < 130, 0.15, 0.36, 0, (232, 246, 110)),
+    'hero-crossbow': (amber, 0.15, 0.36, 0, (255, 190, 80)),
+    'hero-chakram': (lambda r, g, b: r > 220 and g > 215 and b < 200, 0.12, 0.36, 0, (255, 246, 170)),
+    'hero-staff': (lambda r, g, b: g > 200 and b > 160 and g - r > 60, 0.15, 0.36, 0, (95, 240, 210)),
+    'hero-tome': (lambda r, g, b: g > 170 and b > 210 and b - r > 60, 0.15, 0.36, 0, (130, 215, 255)),
+    'hero-orbs': (amber, 0.15, 0.36, 0.32, (255, 225, 120)),
     'skeleton': (red, 0.05, 0.3, 0, (255, 74, 58)),
     'cultist': (lambda r, g, b: g > 170 and b > 150 and r < 170, 0.1, 0.33, 0, (95, 240, 210)),
     'ghoul': (red, 0.08, 0.5, 0.55, (255, 74, 58)),
@@ -104,8 +148,19 @@ def middle(img, name):
         column = a.point(lambda v: 255 if v else 0).resize((img.width, 1), Image.BOX).load()
         weights = [column[x, 0] for x in range(img.width)]
         return sum(x * v for x, v in enumerate(weights)) / sum(weights)
-    box = a.crop((0, round(img.height * 0.93), img.width, img.height)).getbbox()
-    return (box[0] + box[2]) / 2
+    feet = a.crop((0, round(img.height * 0.93), img.width, img.height)).resize((img.width, 1), Image.BOX).load()
+    # Something as narrow as the end of a staff is not a foot
+    runs, start = [], None
+    for x in range(img.width + 1):
+        on = x < img.width and feet[x, 0] > 0
+        if on and start is None:
+            start = x
+        elif not on and start is not None:
+            runs.append((start, x))
+            start = None
+    if name.startswith('hero-'):
+        runs = [r for r in runs if r[1] - r[0] > img.height * 0.09]
+    return (runs[0][0] + runs[-1][1]) / 2
 
 
 def dot(out, x, y, color):
@@ -180,11 +235,14 @@ def strip(frames, half):
 
 
 def run(source, rows, cols, folder, share):
-    sheet = regular(Image.open(GFX / f'sources/{source}.png').convert('RGB'), source)
+    sheet = repaired(regular(Image.open(GFX / f'sources/{source}.png').convert('RGB'), source), source)
     out = GFX / folder
     out.mkdir(parents=True, exist_ok=True)
     for r, (name, height) in enumerate(rows):
-        cells = [solid_parts(cut(sheet, r * cols + c, cols, len(rows), name in ('cultist', 'sleeper', 'prism')), LOOSE.get(name, share)) for c in range(cols)]
+        if not name:
+            continue
+        # The eyes of the Shade are violet
+        cells = [solid_parts(cut(sheet, r * cols + c, cols, len(rows), name in ('cultist', 'sleeper', 'prism'), 100 if name == 'hero-daggers' else 60), LOOSE.get(name, share)) for c in range(cols)]
         scale = height * DENSITY / cells[0].height
         frames, glow = [], []
         for c, img in enumerate(cells):
@@ -201,12 +259,14 @@ def run(source, rows, cols, folder, share):
             frames.append((done, x))
         half = max(max(x, img.width - x) for img, x in frames)
         strip(frames, half).save(out / f'{name}.png')
-        if name != 'hero-sword':
+        if not name.startswith('hero-'):
             strip(glow, half).save(out / f'{name}-eyes.png')
         print(name, strip(frames, half).size, [round(x) for _, x in frames])
 
 
 if __name__ == '__main__':
+    for source, rows in HEROES.items():
+        run(source, rows, 6, 'characters', 1)
     run('characters', CHARACTERS, 6, 'characters', 1)
     run('enemies', ENEMIES, 6, 'characters', 1)
     run('bosses', BOSSES, 4, 'bosses', 0.03)

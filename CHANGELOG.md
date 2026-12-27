@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- A new hero selection screen: the party rests around a campfire, the chosen hero steps forward and shows the attack, and bars compare damage, speed, range and difficulty
+- All ten heroes have their own drawings and hold their weapons, in the camp and in the game
+- A drawn bow shows its direction and how far it is drawn
+
 ## v0.1.1: Now With Paperwork (26 December 2026)
 
 - Added a license: the game is free for noncommercial use

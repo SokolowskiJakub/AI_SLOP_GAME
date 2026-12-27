@@ -10,10 +10,11 @@ DENSITY = 2
 OUTLINE = (11, 9, 16, 255)
 
 
-def cut(sheet, index, cols, rows, keep_violet=False):
+def cut(sheet, index, cols, rows, keep_violet=False, limit=60):
     """The object from the given cell: transparent background, no pink fringe, cropped to its content.
 
     keep_violet: removes only almost pure pink, so violet parts of the drawing are not cut out.
+    limit: how pink a pixel must be to be removed.
     """
     w, h = sheet.width / cols, sheet.height / rows
     c, r = index % cols, index // cols
@@ -22,7 +23,7 @@ def cut(sheet, index, cols, rows, keep_violet=False):
     for y in range(cell.height):
         for x in range(cell.width):
             cr, cg, cb, _ = px[x, y]
-            if min(cr, cb) - cg > (120 if keep_violet else 60):
+            if min(cr, cb) - cg > (120 if keep_violet else limit):
                 px[x, y] = (0, 0, 0, 0)
     if keep_violet:  # removes the fringe where the pink background blends with the drawing
         cell.putalpha(cell.getchannel('A').filter(ImageFilter.MinFilter(7)))
