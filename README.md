@@ -1,10 +1,14 @@
 <p align="center">
-  <a href="../../releases/latest"><img src="docs/images/banner.jpg" alt="Slop &amp; Sorcery" width="100%"></a>
+  <a href="https://sokolowskijakub.github.io/slop-and-sorcery/"><img src="docs/images/banner.jpg" alt="Slop &amp; Sorcery" width="100%"></a>
 </p>
 
 <p align="center">
   <b>A dark fantasy roguelike in pixel art that runs in your browser.</b><br>
   <i>Designed and directed by a human. Code, art and sound made with AI.</i>
+</p>
+
+<p align="center">
+  <a href="https://sokolowskijakub.github.io/slop-and-sorcery/"><img src="docs/images/play.png" alt="Play in the browser" width="395"></a>
 </p>
 
 <p align="center">
@@ -17,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="#download-and-play"><b>Download</b></a> ·
+  <a href="#play"><b>Play</b></a> ·
   <a href="#controls"><b>Controls</b></a> ·
   <a href="#heroes"><b>Heroes</b></a> ·
   <a href="#roadmap"><b>Roadmap</b></a> ·
@@ -47,13 +51,13 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 
 <br clear="right">
 
-## Download and play
+## Play
 
-1. Open the [latest release](../../releases/latest).
-2. Under **Assets**, download `slop-and-sorcery-….html`.
-3. Double-click it. The game opens in your browser.
+**[Play in the browser](https://sokolowskijakub.github.io/slop-and-sorcery/)**. The link always holds the newest release.
 
-That one file is the whole game: nothing to install, and it works offline. You need a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
+To play offline, download `slop-and-sorcery-….html` from the [latest release](../../releases/latest) (under **Assets**) and double-click it. That one file is the whole game, with nothing to install.
+
+You need a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
 
 > [!NOTE]
 > The game is in active development. Runs are not saved yet: death, or closing the tab, means a new start.
