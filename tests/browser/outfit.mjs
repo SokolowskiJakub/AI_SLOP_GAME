@@ -12,7 +12,7 @@ const results = await page.evaluate(() => {
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const HEROES = ['sword', 'axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'], FRAMES = 28;
   const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
-    'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
+    'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'breath'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
   /** The pixels of a strip; with a frame, only of that one, w pixels wide around its middle. */
   const pixels = (key, frame = null, w = 0) => {
     const img = s.textures.get(key).getSourceImage(), c = document.createElement('canvas'), wide = img.width / FRAMES;
@@ -63,7 +63,10 @@ const results = await page.evaluate(() => {
     dress(id, WORN, DODGE);
     edges(id);
   }
-  check('every drawn artifact can be seen on every hero', unseen.length === 0, unseen);
+  check('every artifact and every transformation of the dodge can be seen on every hero', unseen.length === 0, unseen);
+  dress('sword');
+  const still = Array.from({ length: 28 }, (_, f) => f).filter((f) => f !== 3).filter((f) => { dress('sword'); const a = pixels('hero-dressed', f, 80); dress('sword', ['ironBoots']); return same(a, pixels('hero-dressed', f, 80)); });
+  check('iron boots are on the feet in every pose', still.length === 0, still);
 
   const FORMS = ['whirl', 'giantEdge', 'shockwave'], EXTRA = ['bloodSteel', 'glassScythe', 'afterimage'];
   for (const id of ['sword', 'axe']) {
@@ -119,11 +122,11 @@ const results = await page.evaluate(() => {
   return out;
 });
 if (shots) {
-  const sets = [['daggers', [], ['whirl', 'giantEdge']], ['daggers', ['belt', 'spark'], ['shockwave', 'vampirism']], ['spear', [], ['whirl', 'giantEdge', 'shockwave']], ['spear', ['ember', 'whetstone'], ['rampage', 'bloodSteel']],
-    ['bow', [], ['soulHunters', 'fan']], ['bow', ['magnet', 'hourglass'], ['ricochet', 'blastTips', 'chainLightning']], ['crossbow', [], ['fan', 'ricochet']], ['crossbow', ['glass', 'dice'], ['soulHunters', 'hungryMagic']],
-    ['staff', [], ['fan', 'blastTips']], ['staff', ['keyring', 'bile'], ['ricochet', 'vampirism']], ['chakram', ['chalice', 'split'], ['vampirism']], ['chakram', ['echo'], ['rampage', 'chainLightning', 'voidStep']],
-    ['tome', [], ['hungryMagic', 'fireTrail']], ['tome', ['echo'], ['rampage', 'cuttingDodge']], ['sword', ['mirror', 'crown'], ['whirl', 'vampirism', 'rampage']], ['axe', ['gauntlet'], ['giantEdge', 'hungryMagic', 'chainLightning']],
-    ['orbs', ['belt', 'hourglass', 'ember', 'spark'], ['cuttingDodge']], ['orbs', ['split', 'echo', 'whetstone', 'dice'], ['fireTrail', 'voidStep']]];
+  const sets = [['daggers', ['ironBoots'], ['whirl', 'giantEdge']], ['daggers', ['belt', 'spark'], ['shockwave', 'vampirism']], ['spear', ['breath'], ['whirl', 'giantEdge', 'shockwave']], ['spear', ['ember', 'whetstone', 'ironBoots'], ['rampage', 'bloodSteel']],
+    ['bow', ['breath'], ['soulHunters', 'fan']], ['bow', ['magnet', 'hourglass'], ['ricochet', 'blastTips', 'chainLightning']], ['crossbow', ['ironBoots'], ['fan', 'ricochet']], ['crossbow', ['glass', 'dice'], ['soulHunters', 'hungryMagic']],
+    ['staff', ['breath'], ['fan', 'blastTips']], ['staff', ['keyring', 'bile'], ['ricochet', 'vampirism']], ['chakram', ['chalice', 'split'], ['vampirism']], ['chakram', ['echo'], ['rampage', 'chainLightning', 'voidStep']],
+    ['tome', ['ironBoots', 'thorns'], ['hungryMagic', 'fireTrail']], ['tome', ['echo'], ['rampage', 'cuttingDodge']], ['sword', ['mirror', 'crown', 'breath'], ['whirl', 'vampirism', 'rampage']], ['axe', ['gauntlet', 'ironBoots', 'chainmail'], ['giantEdge', 'hungryMagic', 'chainLightning']],
+    ['orbs', ['belt', 'hourglass', 'ember', 'spark'], ['cuttingDodge']], ['orbs', ['split', 'ironBoots', 'whetstone', 'dice', 'breath'], ['voidStep']]];
   await page.evaluate((list) => {
     const { s, setup } = window.arena, rows = document.createElement('canvas');
     Object.assign(rows, { id: 'outfits', width: 124 * 6 * 2 + 10, height: 74 * 6 }); rows.style.cssText = 'position:fixed;left:0;top:0;z-index:99;width:1498px;image-rendering:pixelated;background:#5c5266';

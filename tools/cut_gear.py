@@ -3,7 +3,7 @@
 Usage: python tools/cut_gear.py   (after cut_characters.py)
 Input: assets/gfx/sources/wear-1.png, wear-2.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
 Output in assets/gfx/gear/:
-  parts-<weapon>.png  three rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone
+  parts-<weapon>.png  four rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, iron boots on both feet
   worn.png            artifacts on the standing hero, one cell each, in the order of WORN
   look-<weapon>.png   the transformed weapon: a row per look and four rows of ornaments, a column per stance (two for weapons with two ends); the hand (or the socket of the axe) is in the middle of a cell
   ../items/chakram-*.png, star-orb-*.png  both weapons in flight
@@ -11,11 +11,14 @@ Output in assets/gfx/gear/:
 src/art/outfit.ts puts it all together. Needs Pillow and numpy (pip install pillow numpy).
 """
 import json
+import math
 from multiprocessing import Pool
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
+from draw_walk_guide import HERO, leg
+from runs import SCALE as RUN_SCALE
 from sheet import DENSITY, GFX, OUTLINE, outlined, quantized
 
 OUT = GFX / 'gear'
@@ -183,6 +186,8 @@ for name, parts in SHAPED.items():
         HEROES[name][part] = {**HEROES[name].get(part, {}), **stances}
     HEROES[name].setdefault('bare', {stance: (0, 0) for stance in STANCES})
 
+# In this pose of the run the far foot is behind the near leg.
+HIDDEN = 2
 # Glowing eyes, the same colours as in cut_characters.py; they stay visible through a hood.
 EYES = {'sword': (255, 226, 90), 'axe': (255, 150, 60), 'daggers': (214, 150, 255), 'spear': (150, 225, 255), 'bow': (232, 246, 110),
         'crossbow': (255, 190, 80), 'chakram': (255, 246, 170), 'staff': (95, 240, 210), 'tome': (130, 215, 255), 'orbs': (255, 225, 120)}
@@ -319,13 +324,103 @@ def filled(frame, gone, reach):
     return out
 
 
+def feet_of(pose):
+    """The legs of the pose guide in the size of the game: for the near and the far one the hip, the knee, the ankle, the heel and the toe,
+    from the middle of the head and above the ground. All heroes run like the guide."""
+    legs = [leg(HERO, pose), leg(HERO, pose + 4)]
+    low = max(y for points in legs for _, y in points) + 8 + HERO['flight'].get(pose, 0)
+    head = math.sin(math.radians(HERO['lean'])) * HERO['body'] + 10
+    return [[((x + side - head) * RUN_SCALE, (low - y) * RUN_SCALE) for x, y in points] for points, side in zip(legs, (-5, 5))]
+
+
+def legs_at(on, legs, sinks):
+    """How far the drawn legs are from those of the guide: the best match of everything near the ground."""
+    h, w = on.shape
+    big = Image.new('L', (w * 4, h * 4))
+    d = ImageDraw.Draw(big)
+    for points in legs:
+        at = [((w / 2 + x) * 4, (h - y) * 4) for x, y in points]
+        d.line(at[1:3], fill=255, width=20, joint='curve')
+        d.line(at[3:], fill=255, width=20)
+    drawn = np.array(big.resize((w, h), Image.BOX)) > 100
+    low = np.zeros_like(on)
+    low[h - 9:] = True
+    score = lambda dx, dy: ((moved(drawn, dx, dy) & on & low).sum() / ((moved(drawn, dx, dy) | on) & low).sum(), -abs(dx) - abs(dy))
+    return max(((dx, dy) for dx in range(-12, 16) for dy in ((-1, 0, 1) if sinks else (-1, 0))), key=lambda v: score(*v))
+
+
+def boot_pictures():
+    """Both drawn boots without the figure, with the ankle in the middle: the one seen from the front and the one from the side."""
+    cell = keyed(cell_of(Image.open(GFX / 'sources/wear-2.png').convert('RGB'), 12), True)
+    px = np.array(cell)
+    columns = np.nonzero(px[..., 3].sum(axis=0))[0]
+    gap = int(np.argmax(np.diff(columns)))
+    out = []
+    for x0, x1, ankle in ((columns[0], columns[gap] + 1, 0.5), (columns[gap + 1], columns[-1] + 1, 0.38)):
+        ys = np.nonzero(px[:, x0:x1, 3].sum(axis=1))[0]
+        big = Image.new('RGBA', (240, 240))
+        big.paste(cell.crop((x0, ys[0], x1, ys[-1] + 1)), (round(120 - (x1 - x0) * ankle), 120 + 22 - (ys[-1] + 1 - ys[0])))
+        out.append(big)
+    return out
+
+
+def boot(img, angle, scale):
+    """A boot turned around the ankle, in the size of the game."""
+    size = 2 * round(120 * scale)
+    small = quantized(img.convert('RGBa').rotate(-angle, Image.BICUBIC).resize((size - 2, size - 2), Image.BOX, box=(1 / scale, 1 / scale, 240 - 1 / scale, 240 - 1 / scale)).convert('RGBA'), 12)
+    return outlined(small)
+
+
+def booted(frame, i, pictures):
+    """Iron boots on both feet of a frame."""
+    h, w = frame.shape[:2]
+    on, out, scale = frame[..., 3] > 0, Image.new('RGBA', (w, h)), 0.1608
+
+    def put(img, x, y):
+        layer = Image.new('RGBA', (w + 80, h + 80))
+        layer.paste(img, (round(x - img.width / 2) + 40, round(y - img.height / 2) + 40))
+        out.alpha_composite(layer.crop((40, 40, 40 + w, 40 + h)))
+
+    if i < STEPS // 2:
+        # Both feet stand on the ground; what is narrower is the end of a staff or a cape
+        line, parts = on[h - 3], []
+        x = 0
+        while x < w:
+            if line[x]:
+                x0 = x
+                while x < w and line[x]:
+                    x += 1
+                if x - x0 >= 6:
+                    parts.append((x0, x))
+            x += 1
+        parts = sorted(sorted(parts, key=lambda p: p[0] - p[1])[:2])
+        for img, (x0, x1) in zip(pictures, parts):
+            put(boot(img, 0, scale), (x0 + x1) / 2 + (0 if img is pictures[0] else -1.5), h - 22 * scale)
+        return np.array(out)
+    pose = (i - 4) % STEPS
+    legs = feet_of(pose)
+    if pose == HIDDEN:
+        legs = legs[:1]
+    dx, dy = legs_at(on, legs, pose % 4 in (0, 3))
+    at = lambda p: (w / 2 + p[0] + dx, h - p[1] + dy)
+    for k in reversed(range(len(legs))):
+        hip, knee, ankle, heel, toe = map(at, legs[k])
+        put(boot(pictures[1], math.degrees(math.atan2(toe[1] - heel[1], toe[0] - heel[0])), scale), *ankle)
+        if k:  # the near leg covers the far boot
+            mask = Image.new('L', (w, h))
+            ImageDraw.Draw(mask).line([at(p) for p in legs[0][:3]], fill=255, width=7, joint='curve')
+            out.paste((0, 0, 0, 0), (0, 0), mask)
+    return np.array(out)
+
+
 def split(name):
-    """Three rows of layers, and the places of the head, the body and the hands in every frame."""
+    """Four rows of layers, and the places of the head, the body and the hands in every frame."""
     hero = HEROES[name]
     strip = np.array(Image.open(GFX / f'characters/hero-{name}.png').convert('RGBA'))
     h, w = strip.shape[0], strip.shape[1] // FRAMES
     frame = lambda i: strip[:, i * w:(i + 1) * w]
-    rows = np.zeros((h * 3, w * FRAMES, 4), np.uint8)
+    rows = np.zeros((h * 4, w * FRAMES, 4), np.uint8)
+    pictures = boot_pictures()
     places = [None] * FRAMES
     for stance in STANCES:
         model = frame(MODEL[stance])
@@ -352,7 +447,8 @@ def split(name):
             rows[h:h * 2, at[0]:at[1]][gone] = px[gone]
             if gone.any() and hero['bare'][stance][1]:
                 reach = [e + dx for e in hero['bare'][stance]]
-                rows[h * 2:, at[0]:at[1]] = filled(px, gone, reach)
+                rows[h * 2:h * 3, at[0]:at[1]] = filled(px, gone, reach)
+            rows[h * 3:, at[0]:at[1]] = booted(px, i, pictures)
             place = dict(head=[round(float(xs.mean()) + 0.5 - w / 2, 1), int(h - top)], hands=[[x + dx - w / 2, h - y - dy] for x, y in hero['hands'][stance]])
             if name in LOOKS:
                 first = sum(len(LOOKS[name]['hold'][s]) for s in STANCES[:STANCES.index(stance)])

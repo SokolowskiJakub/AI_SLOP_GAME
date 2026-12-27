@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A dark fantasy roguelike in pixel art that runs in your browser.</b><br>
-  <i>Code, art and sound: AI. The human only had the idea.</i>
+  <i>Designed and directed by a human. Code, art and sound made with AI.</i>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Three floors**, each with its own look, music, enemies and boss
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
-- **32 artifacts**, level-ups and boss boons that combine
+- **32 artifacts** that combine, and that you can see on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **Darkness that matters**: fog, torches, and eyes that look back
@@ -104,15 +104,13 @@ The language can be changed in the main menu.
 
 ## Roadmap
 
-- [x] Three floors, three bosses, ten heroes, 32 artifacts
-- [x] First release
-- [x] A better hero selection screen, and own drawings for every hero
-- [x] Weapon transformations as boss rewards
-- [ ] Hidden rooms, a shop, a witch and a cleric
-- [ ] About ten floors, with alternative paths
-- [ ] A camp with permanent upgrades, saves and more story
+1. **Hidden rooms and a shop.** Walls that give way to a bomb, and somewhere to spend the coins.
+2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
+3. **More rooms and artifacts.** Each of the lower floors gets a full set of its own hand-made rooms.
+4. **A deeper dungeon.** About ten floors, with alternative paths between them.
+5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 
-The full plan with all the numbers is in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).
+The rules and all the numbers are in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).
 
 ## Building from source
 
@@ -128,15 +126,13 @@ npm test         # fast tests of the dungeon logic
 | Document | What is in it |
 |---|---|
 | [Weapon combinations](docs/weapon-combinations.md) | every combination of transformations: what it gives, what it costs and how it looks |
-| [Prompts](docs/prompts.md) | what Gemini is asked for to draw items and weapons |
-| [Game design](docs/game-design.md) | rules, enemies, items, balance and the plan |
+| [Game design](docs/game-design.md) | rules, enemies, items and balance |
 | [Development](docs/development.md) | project structure, tests, how to add things |
-| [Handoff](docs/handoff.md) | where the work stands and what comes next |
 | [Contributing](CONTRIBUTING.md) | how to report a bug or suggest an idea |
 
 ## Credits
 
-The game was made mostly by AI. [Claude](https://claude.com/) wrote the code, the texts, the music and the rooms, and [Gemini](https://gemini.google.com/) made the drawings and sounds. A human came up with the idea, made the choices and played it.
+Idea, game design, art direction and testing: the author, [SokolowskiJakub](https://github.com/SokolowskiJakub). Code, texts, music and rooms were written with [Claude](https://claude.com/), and drawings and sounds were made with [Gemini](https://gemini.google.com/).
 
 Built with [Phaser](https://phaser.io/) and [Vite](https://vite.dev/).
 

@@ -1,4 +1,4 @@
-# Game design and plan
+# Game design
 
 ## Foundations
 
@@ -10,7 +10,7 @@
 | Combat | real time, aimed with the mouse |
 | Hero | one of ten, each with a different weapon and play style |
 | Dungeon | randomly connected rooms |
-| Length of a winning run | 20 to 30 minutes in the end |
+| Length of a winning run | 20 to 30 minutes (planned) |
 | After death | the run is lost, permanent upgrades stay (planned) |
 | Difficulty | medium: the first win after several attempts |
 | Platform | desktop browser, later perhaps itch.io |
@@ -203,71 +203,7 @@ There are 32, and each appears at most once per run. They come from three places
 
 Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn Cloak with Raven Feather.
 
-## Plan
-
-- [x] **Stage 1, prototype:** movement, dodge, 2 weapons, 3 kinds of enemies, connected rooms
-- [ ] **Stage 2, a full run**
-  - [x] level-ups with a choice of 1 out of 3 upgrades, and 12 artifacts
-  - [x] 10 heroes with one weapon each (4 melee, 3 ranged, 3 magic), separate upgrades for each kind of weapon
-  - [x] 6 spells recharged by clearing rooms
-  - [x] 30 ready-made rooms, 6 themes, 3 kinds of light, chests, keys, powder kegs and spikes
-  - [x] loot after a fight: half hearts and armor laid over hearts
-  - [x] bombs, breakable rocks and stashes
-  - [x] interface: top bar, pause window with stats and upgrades, enemy health bars, a map with room kinds and things left behind
-  - [x] 3 floors with bosses, their arenas and gates, boons after a boss
-  - [x] English and Polish
-  - [x] double pickups (two keys, bombs, hearts or armors at once, rare), with their own drawings
-  - [x] coins: silver worth 1, gold worth 5, a pile worth 10, a gold bar worth 20; the more valuable, the rarer
-  - [x] shadows under items on the floor, and items lying at different angles
-  - [x] hero, enemies, bosses and floors with new drawings; poses for walking, attacks, stuns and the roll
-  - [x] new enemies for the lower floors: bloated spitter and hollow knight
-  - [x] pits in rooms: nobody falls in, they only block the way, and shots fly over them
-  - [ ] items that let the hero cross pits
-  - [x] own drawings for all ten heroes, and icons for damage and range
-  - [x] own drawings for the icons of the newest weapons, the hourglass, coins and double pickups
-  - [x] a walk for heroes and enemies on two legs: only the legs move, and weapons and shields stay in the same hand
-  - [x] **a drawn run** of all ten heroes, in which the whole body moves
-  - [x] **a drawn walk** of enemies on two legs, with arms that swing
-  - [x] **the Grimoire as a library** with its own four layouts, furniture and bright light
-  - [x] **darkness:** a smaller field of view, so that sight upgrades matter more; better looking fog; a darker game overall
-  - [x] heroes really hold their weapon in every pose, instead of a drawing laid over the hand
-  - [x] furnishings turned left or right: large ones face the middle of the room, small ones lie either way
-  - [x] **furnishings seen straight from the front**, above all shelves, crates and chests, instead of at an angle
-  - [x] better looking doors: arches on all four walls and bars that slide down and up; the boss door is black and gold, with red bars and a padlock
-  - [x] rooms with an artifact or a spell have a single entrance and are never on the way to other rooms
-  - [x] **music:** its own track for every floor and every boss fight
-  - [x] **volume settings** (V on the title screen or in the pause): separate levels for everything, music, hero, enemies, spells and the dungeon
-  - [x] **stats on the screen during a run:** each with its own icon, so the effect of an item or upgrade is visible at once; a change for the better shows in green, for the worse in red
-  - [x] **17 weapon transformations** after bosses, each with an advantage and a drawback (table below)
-  - [ ] **items visible on the hero**, as in The Binding of Isaac: every artifact shows on the figure (iron boots on the feet, the crown on the hood, bombs at the belt). 28 are done; the Iron Boots and Last Breath are left
-  - [x] **weapons that look like their transformations**, in every combination: a double-headed axe with Whirl, a bow with three pairs of limbs with Fan. How the looks combine is in [prompts.md](prompts.md). All ten weapons are done; every combination with a picture is in [weapon-combinations.md](weapon-combinations.md)
-  - [x] more rooms per floor, a random number that grows with depth
-  - [x] floors 2 and 3 look ruined, each in its own way, with their own furnishings and 6 rooms each
-  - [x] weaker circling orbs: less damage and a longer way back after being sent, because they could be spammed
-  - [x] more enemies for floors 2 and 3, three melee and three ranged
-  - [x] bile of the spitter with animations of firing, flight, splash and bubbling
-  - [x] **spell rooms:** renamed to Grimoire. Guaranteed on floor 1, a 60% chance on each lower floor
-  - [x] **iron chest:** an artifact only in a quarter of them, usually two other things (hearts, armor, bombs, coins, souls, spell charges)
-  - [x] **armory:** a new kind of room, one per floor, without a fight, with a choice of one of two items
-  - [x] **20 new artifacts,** most of them for the armory
-  - [x] **item pools:** separate lists for the boss reward, the armory and the iron chest; the Grimoire has the spells. An item may belong to more than one pool. The strongest ones come after a boss and in the armory
-  - [ ] pools for the witch and the cleric, together with their rooms
-  - [ ] 30 rooms each for floors 2 and 3, more artifacts
-  - [ ] **hidden rooms:** a bomb opens the way in
-  - [ ] **shop:** hearts, armor, keys and items for coins
-  - [ ] **witch:** a chance for her room after a boss, on floor 2 at the earliest. Strong items for lost hearts or nasty curses. You may take all of them
-  - [ ] **cleric:** the same chance instead of the witch. Shows a few free items, and you may take only one
-- [ ] **Stage 3, camp:** permanent upgrades, saved progress, story, room for characters and dialogue
-  - [ ] **The Book of Transformed Weapons,** lying in the camp: a page for every combination of transformations of each weapon, with a picture, what it gains (green) and loses (red) and a few lines of lore. A combination appears only after it has been made in a run and stays known in later runs; until then its page is blank, or shows a black silhouette of the weapon with a question mark. Needs saved progress
-- [ ] **More floors:** about 10 in the end, plus alternative floors like in The Binding of Isaac
-- [x] **A better hero selection screen:** the party around a campfire at the gate, the chosen hero steps forward and attacks, bars compare the heroes
-- [ ] heroes to unlock, once progress is saved (the camp of stage 3)
-- [ ] **Stage 4, release:** balance
-  - [x] an own sound for every weapon, spell, enemy and boss
-  - [x] main menu, logo, icon and cover
-  - [x] first release: v0.1.0 "Baby's First Slop"
-
-### Weapon transformations (reward after a boss)
+## Weapon transformations
 
 One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. Only those that suit the weapon are offered, never the same one twice.
 
@@ -293,6 +229,14 @@ One of the three cards after a boss is a transformation; the others are an artif
 
 The numbers of hits for Vampirism and Hungry Magic are those of the sword. Weapons that hit more often need more of them, slow ones fewer (`LEECH` and `FEAST` in `transformations.ts`); the card shows the number for the weapon in hand. For the axe every hit is the last one of its combo. Iron Boots protect from the fire of Fire Trail.
 
-The first numbers of the plan made half of the transformations a loss. They were tuned with `npm run test:balance -- cards`, with the boon Wrath of the Fallen as the yardstick. The bot has perfect aim, hardly uses reach and never gathers a crowd, so Soul Hunters, Whirl, Shockwave and the three dodges are worth more to a human than it shows.
+The numbers were tuned with `npm run test:balance -- cards`, with the boon Wrath of the Fallen as the yardstick. The bot has perfect aim, hardly uses reach and never gathers a crowd, so Soul Hunters, Whirl, Shockwave and the three dodges are worth more to a human than it shows.
 
-Ideas to consider: a flying book as a guardian of the Grimoire (its drawing waits on `grimoire.png`), items that recharge spells without clearing a room.
+Every combination with a picture is in [weapon-combinations.md](weapon-combinations.md).
+
+## What comes next
+
+1. **Hidden rooms and a shop.** Walls that give way to a bomb, and somewhere to spend the coins.
+2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
+3. **More rooms and artifacts.** Each of the lower floors gets a full set of its own hand-made rooms.
+4. **A deeper dungeon.** About ten floors, with alternative paths between them.
+5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

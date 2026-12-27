@@ -41,6 +41,8 @@ const ON_HEAD: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', '
 const LAG = [0, 0, 2, 3];
 /** The mirror hangs on the back; only its strap, right of this column, crosses the chest. */
 const STRAP = 34;
+/** Last Breath: a cloud of cold air in front of the mouth, drawn with these pixels. */
+const PUFF = ['   ooo ', ' ooOOOo', 'oOOOOo ', ' oOOo  ', '  oo o '];
 const CANDLE_ON_CROWN = 5;
 
 /** Transformations that change the shape of a weapon. Their sum is the row of look-<weapon>.png, in the order in which the sheets are drawn. */
@@ -109,6 +111,15 @@ function forged(img: CanvasImageSource & { width: number; height: number }, bloo
 }
 
 /** The same picture as a ghost, in the colour of the afterimages. */
+/** From the middle of the face; it moves a little from frame to frame. */
+function breathe(ctx: Ctx, x: number, y: number): void {
+  PUFF.forEach((line, dy) => [...line].forEach((c, dx) => {
+    if (c === ' ') return;
+    ctx.fillStyle = c === 'O' ? 'rgba(236, 248, 255, 0.95)' : 'rgba(158, 202, 224, 0.8)';
+    ctx.fillRect(x + dx, y + dy, 1, 1);
+  }));
+}
+
 const ghostly = (img: CanvasImageSource & { width: number; height: number }): HTMLCanvasElement => canvas(img.width, img.height, (ctx) => {
   ctx.drawImage(img, 0, 0);
   ctx.globalCompositeOperation = 'source-atop';
@@ -155,8 +166,10 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
         wear('mirror', bodyX - 3);
         ctx.globalCompositeOperation = 'source-over';
       }
+      if (artifacts.has('ironBoots')) part(3);
       const on = (id: Worn): boolean => artifacts.has(id as ArtifactId) || forms.has(id as FormId);
       for (const id of ORDER) if (on(id)) wear(id, ON_HEAD.includes(id) ? headX : bodyX, id === 'mirror' ? STRAP : 0, ON_GROUND.includes(id) ? 0 : up);
+      if (artifacts.has('breath')) breathe(ctx, Math.round(mid + place.head[0]) + 5 + (i % 2), Math.round(H - place.head[1]) + 15 - (i % 3 ? 0 : 1));
       const hold = (img: CanvasImageSource, dx: number, dy: number): void => {
         if (row === null) ctx.drawImage(img, i * w, h, w, h, left + dx, H - h + dy, w, h);
         else lay(img, row, dx, dy);

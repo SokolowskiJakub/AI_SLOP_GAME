@@ -8,7 +8,7 @@ Open an [issue](../../issues/new/choose) and pick "Bug report". The version is i
 
 ## Suggesting an idea
 
-Look at the [plan](docs/game-design.md#plan) first, because the idea may already be there. If it is not, open an issue and pick "Idea".
+Look at the [roadmap](README.md#roadmap) first, because the idea may already be there. If it is not, open an issue and pick "Idea".
 
 ## Changing the code
 

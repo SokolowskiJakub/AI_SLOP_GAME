@@ -37,7 +37,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
-| `assets/gfx/` | `sources/` holds the original sheets, `guides/` pictures to attach to prompts, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own |
+| `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and the ones for characters also numpy) |
 | `docs/images/` | pictures for the README; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
@@ -67,9 +67,9 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Running heroes:** the eight frames of a run are whole drawings, made by Gemini over a pose guide (`sources/run-1.png` to `run-5.png`, two heroes on a sheet) and cut by `tools/runs.py`. The hood starts at the same place of a finished pixel in every frame and all eight share one palette, so nothing shimmers. Where a weapon or a hand jumps between frames, `SWAPS` takes the upper body from another frame. The run with a raised weapon is put together: the body of the attack pose, cut at the waist, on the lower half of the drawn run. `HALVES` says for every hero where to cut and what hangs in front of the legs. The pace follows the ground (`STRIDE` in `Player.ts`), and a hero who backs away from the target steps backwards.
 
-**Dressed heroes:** in a run the hero is one texture, `hero-dressed`, painted by `src/art/outfit.ts` whenever an artifact, a transformation or the Guardian Skull changes. A frame is put together from layers: the mirror on the back, the body, the artifacts in `ORDER`, the ghost of Echo, the weapon (a changed bow goes behind the body), its ornaments, the hands with the eyes, the gauntlets and what is wound around the back hand. The layers are made by `tools/cut_gear.py`. `HEROES` in it says for every hero and stance which part of the drawing is held and which hands hold it; the script finds the same part in the other frames of the run on its own. `LOOKS` says how a transformed weapon lies in each stance: the drawing is turned in full size and only then shrunk, so it stays sharp. Things worn are drawn on the standing Star Mage and follow the eyes and the top of the hood of every other hero. Blood Steel and Glass are colours put on the metal (`forged`). After a change in `cut_characters.py` run `cut_gear.py` again.
+**Dressed heroes:** in a run the hero is one texture, `hero-dressed`, painted by `src/art/outfit.ts` whenever an artifact, a transformation or the Guardian Skull changes. A frame is put together from layers: the mirror on the back, the body, the artifacts in `ORDER`, the ghost of Echo, the weapon (a changed bow goes behind the body), its ornaments, the hands with the eyes, the gauntlets and what is wound around the back hand. The layers are made by `tools/cut_gear.py`. `HEROES` in it says for every hero and stance which part of the drawing is held and which hands hold it; the script finds the same part in the other frames of the run on its own. `LOOKS` says how a transformed weapon lies in each stance: the drawing is turned in full size and only then shrunk, so it stays sharp. Things worn are drawn on the standing Star Mage and follow the eyes and the top of the hood of every other hero. Iron Boots are laid over the feet, whose places come from the same pose guide as the run (`booted`). Blood Steel and Glass are colours put on the metal (`forged`). After a change in `cut_characters.py` run `cut_gear.py` again.
 
-**Things and looks from a new sheet** (`docs/prompts.md`; every combination is shown in [weapon-combinations.md](weapon-combinations.md)): add the names to `WORN` in `cut_gear.py` and in `outfit.ts` in the same order, and a place in `ORDER`. For a weapon add `weapon` and `bare` to its entry in `HEROES`, an entry in `LOOKS` and one in `SHAPES` in `outfit.ts`. `npm run test:outfit` checks that everything can be seen, that all combinations differ and that nothing is cut off by the edge of a frame.
+**Things and looks from a new sheet** (every combination is shown in [weapon-combinations.md](weapon-combinations.md)): add the names to `WORN` in `cut_gear.py` and in `outfit.ts` in the same order, and a place in `ORDER`. For a weapon add `weapon` and `bare` to its entry in `HEROES`, an entry in `LOOKS` and one in `SHAPES` in `outfit.ts`. `npm run test:outfit` checks that everything can be seen, that all combinations differ and that nothing is cut off by the edge of a frame.
 
 **Walking enemies:** the six enemies on two legs have eight drawn frames of a walk, made the same way (`sources/walk-1.png` to `walk-3.png`) and cut by `tools/walks.py`. It repairs the mistakes of the sheets: `PARTS` puts a frame together from two others, and `LEGS` swaps light and shade when the wrong leg is in front. The size comes from the head of the standing pose, and the colours are moved to those of that pose, because the sheets differ a little. A new enemy needs an entry in `SHEETS` with the places of its eyes, one in `FOES` in `tools/draw_walk_guide.py` for the guide, and a place in `WALKERS` in `poses.ts`. The pace is `rate` in `Enemy.ts`: four units are one cycle.
 
@@ -82,6 +82,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
+
+All files have the same peak but not the same loudness: a low thump at full volume can be quieter than a small bell at a third of it. `volume` is set by loudness as the ear hears it (A-weighted): weapons at about -26 to -28 dB, enemies -24 to -32, big moments -22 to -24. A sound that repeats has to be shorter than its pause.
 
 **Music:** the tracks are written as text in `src/data/scores.ts`, and the game turns them into sound on its own. To use a recording instead, put `<track>.mp3` (or `.ogg`, `.wav`) into `assets/music/` and build the game; the tracks are `menu`, `floor1`, `floor2`, `floor3`, `ringer`, `matron` and `sleeper`. The end of a recording fades into its beginning, and its loudness is evened out.
 
@@ -125,7 +127,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
 2. health, difficulty and extras of the hero in `heroes.ts`, a place in `CAMP` in `HeroScene.ts` and the attack in `AttackShow.ts`
 3. texts in `weapons`, `heroNames` and `hints.weapon` in every language
-4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and a sheet with the run (the prompt is in [handoff.md](handoff.md)) with an entry in `HALVES` in `tools/runs.py`
+4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and a sheet with the run, drawn over `guides/run-poses.png`, with an entry in `HALVES` in `tools/runs.py`
 5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
 **New spell:**
@@ -151,3 +153,38 @@ npm run test:balance -- cards 12 whirl,shockwave,wrath axe
 ```
 
 The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy.
+
+## Before a push
+
+Build first, because the browser tests use the built file. After that they are independent, and up to four can run at once:
+
+```
+npm run build
+npm test
+npm run test:foes
+npm run test:rooms
+npm run test:gear
+npm run test:bosses
+npm run test:relics
+npm run test:outfit
+npm run test:transformations
+npm run test:controls
+npm run test:music
+```
+
+After a change to the balance also run the bot, a few different seeds at a time. Look at a screenshot of everything new: the tests do not notice that something is too dark to read. The workflow `.github/workflows/ci.yml` runs the unit tests and the build after every push; the browser tests run locally.
+
+## Making a release
+
+1. Set the version in `package.json` and `package-lock.json` (`npm version 0.2.2 --no-git-tag-version`).
+2. Write `docs/releases/v0.2.2.md`; its first line becomes the title. Move "Unreleased" in [CHANGELOG.md](../CHANGELOG.md) under the new version, and change the version badge at the top of the README.
+3. Commit, push, then `git tag v0.2.2` and `git push origin v0.2.2`.
+4. Record `docs/images/gameplay.webp` again if the look of the game changed.
+5. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
+
+## Good to know
+
+- `balance.mjs` opens 6 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
+- Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
+- Drawings of heroes look only left or right. The hero leans up or down, and a drawn bow shows three dots in the direction of the shot.
+- New packages and assets have to allow commercial use. Their licenses go to `NOTICES` in `vite.config.ts` if they end up in the game file.
