@@ -44,7 +44,7 @@ const results = await page.evaluate(() => {
   const missed = arrow([], [[260, 170]], 'crossbow'), found = arrow(['soulHunters'], [[260, 170]], 'crossbow');
   check('Soul Hunters: a bolt turns to an enemy it would miss', missed[0] === 0 && found[0] > 0, [missed, found]);
   const both = arrow(['soulHunters'], [[200, 134], [290, 175]], 'crossbow');
-  check('Soul Hunters: after piercing one enemy it looks for the next, once each', both.every((d) => near(d, 34)), both);
+  check('Soul Hunters: after piercing one enemy it looks for the next, once each', both.every((d) => near(d, 50)), both);
   check('Soul Hunters: shooting is slower', near(slower(['soulHunters'], 'crossbow') * 100, 90), slower(['soulHunters'], 'crossbow'));
 
   let far = arrow(['ricochet'], [[200, 134], [230, 90]], 'staff', 1.5);
@@ -55,7 +55,7 @@ const results = await page.evaluate(() => {
   check('Ricochet: a bolt bounces off walls twice and stays inside', turns === 2 && shot.dead && shot.x > 0 && shot.x < 480, [turns, shot.x]);
 
   const boom = arrow(['blastTips'], [[250, 134], [262, 150], [330, 134]], 'crossbow');
-  check('Blast Tips: the shot hurts everyone around and no longer pierces', near(boom[0], 34) && near(boom[1], 34) && boom[2] === 0, boom);
+  check('Blast Tips: the shot hurts everyone around and no longer pierces', near(boom[0], 50) && near(boom[1], 50) && boom[2] === 0, boom);
   p = setup(['blastTips'], [[118, 134]], 'crossbow'); attack(0.05); step(0.1);
   check('Blast Tips: a close blast hurts the hero', p.hp === 9, p.hp);
 
@@ -75,7 +75,7 @@ const results = await page.evaluate(() => {
   check('Echo: a ghost repeats a swing for half the damage', once === 10 && near(lost(s.enemies[0]), 15), [once, losses()]);
   check('Echo: attacks are slower', near(slower(['afterimage']) * 100, 90), slower(['afterimage']));
   const twin = arrow(['afterimage'], [[250, 134]], 'crossbow');
-  check('Echo: a ghost shoots', near(twin[0], 51), twin);
+  check('Echo: a ghost shoots', near(twin[0], 75), twin);
   p = setup(['afterimage'], [[170, 134]], 'chakram'); attack(0.05); step(2.2);
   check('Echo: a ghost throws a chakram, and the next throw does not wait for it', near(lost(s.enemies[0]), 30) && !p.arm.discs.length && p.attackReady === 1, [losses(), p.arm.discs.length]);
   p = setup(['afterimage'], [], 'tome'); input.aimX = 200; attack(0.05); step(0.6);
@@ -86,6 +86,8 @@ const results = await page.evaluate(() => {
   const seen = new Set(); for (let i = 0; i < 60; i++) { p.pendingLevels = 1; s.offerUpgrades('level'); s.choice.forEach((id) => seen.add(id)); s.choice = null; }
   check('Glass Scythe: hearts are no longer offered', !seen.has('vigor') && seen.size > 5, [...seen]);
 
+  const [still] = arrow(['chainLightning'], [[200, 134]], 'crossbow');
+  check('Chain Lightning: a bolt drags nobody', near(still, 50) && s.enemies[0].x === 200, [still, s.enemies[0].x]);
   p = setup(['chainLightning'], [[120, 134], [160, 134], [400, 60]]); const at = s.enemies[0].x; attack(0.1);
   check('Chain Lightning jumps to a neighbour and pushes nobody', near(lost(s.enemies[0]), 10) && near(lost(s.enemies[1]), 4) && lost(s.enemies[2]) === 0 && s.enemies[0].x === at, [losses(), at, s.enemies[0].x]);
 

@@ -111,8 +111,8 @@ The language can be changed in the main menu.
 | <img src="docs/images/heroes/axe.png" alt="" width="60"> | The Executioner | Axe | slow, very wide swings that stun everyone they hit |
 | <img src="docs/images/heroes/daggers.png" alt="" width="60"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
 | <img src="docs/images/heroes/spear.png" alt="" width="60"> | The Warden | Spear | long thrusts that pierce everyone in line |
-| <img src="docs/images/heroes/bow.png" alt="" width="60"> | The Hunter | Bow | hold to draw; a full draw pierces enemies |
-| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one great bolt, then a long reload |
+| <img src="docs/images/heroes/bow.png" alt="" width="60"> | The Hunter | Bow | light, quick arrows; let go right at the flash and the next draw is twice as fast |
+| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one huge bolt that drags enemies into walls, then a long reload |
 | <img src="docs/images/heroes/chakram.png" alt="" width="60"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
 | <img src="docs/images/heroes/staff.png" alt="" width="60"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
 | <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |

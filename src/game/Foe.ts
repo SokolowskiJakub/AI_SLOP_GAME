@@ -231,6 +231,17 @@ export abstract class Foe {
     this.flinch(heavy);
   }
 
+  /** Thrown into a wall: it hurts and stuns. Whoever stands firm after an earlier blow is only hurt. */
+  hitWall(damage: number, angle: number, time: number): void {
+    sfx.slam('hero');
+    this.g.fx.burst('dust', this.x + Math.cos(angle) * this.body.half, this.cy + Math.sin(angle) * this.body.half, 14);
+    this.hurt(damage, angle, 0, false, true);
+    if (this.dead || (this.firm > 0 && !this.reeling)) return;
+    const stun = Math.max(time, this.state === 'stun' ? this.t : 0);
+    this.firm = stun + STAGGER.grace;
+    this.enter('stun', stun);
+  }
+
   protected die(angle: number): void {
     this.dead = true;
     this.g.stats.kills++;

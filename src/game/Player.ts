@@ -104,6 +104,8 @@ export class Player implements Prey {
   aim = 0;
   charge = 0;
   charging = false;
+  /** How long the bow has been fully drawn, and whether the last arrow left at the right moment. */
+  private fullT = 0; private inRhythm = false;
   dodgeCooldown = 0;
   dead = false;
   /** Multipliers from items and upgrades; 1 = base value. */
@@ -189,6 +191,8 @@ export class Player implements Prey {
 
   get cy(): number { return this.y - 7; }
   /** Readiness of the weapon in hand: 0 right after an attack, 1 when it can attack again. */
+  /** The moment to let go of the string. */
+  get onBeat(): boolean { return this.charging && this.charge >= 1 && this.fullT <= WEAPONS.bow.beat; }
   get attackReady(): number { return Math.min(this.arm?.ready ?? 1, Phaser.Math.Clamp(1 - this.attackCooldown / this.cooldownFull, 0, 1)); }
   /** How many times faster than normal the hero attacks. */
   get pace(): number {
@@ -727,6 +731,10 @@ export class Player implements Prey {
   /** Fires a shot, changed by every transformation of the weapon. */
   private volley(speed: number, damage: number, shot: Volley): void {
     const total = damage * this.might * this.spendFeather(), changed = { ...shot };
+    if (shot.drag) {
+      if (this.turned('chainLightning') && !this.forgiven) changed.drag = undefined;
+      else if (this.has('gauntlet')) changed.drag = { ...shot.drag, range: shot.drag.range * ART.gauntletThrow };
+    }
     if (this.turned('soulHunters')) changed.homing = FORM.huntersTurn;
     if (this.turned('ricochet')) changed.bounces = FORM.bounces;
     // An exploding shot stops at the first enemy, but still hits as hard as a piercing one
@@ -769,7 +777,7 @@ export class Player implements Prey {
     // The click of a loaded weapon tells when to shoot without looking at the bar.
     if (this.attackCooldown <= 0 && this.attackCooldown > -dt) sfx.reload();
     if (!this.begins(input, w.cooldown)) return;
-    this.volley(w.speed * this.mods.reach, w.damage, { pierce: true, knockback: w.knockback, look: 'bolt' });
+    this.volley(w.speed * this.mods.reach, w.damage, { pierce: true, knockback: w.knockback, look: 'bolt', drag: w.drag });
     this.recoil(130);
     this.g.fx.burst('dust', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 6);
     sfx.crossbow();
@@ -809,16 +817,20 @@ export class Player implements Prey {
     }
     if (input.attackHeld) {
       const before = this.charge;
-      this.charge = Math.min(1, this.charge + (dt * this.pace) / w.chargeTime);
+      this.charge = Math.min(1, this.charge + (dt * this.pace) / (w.chargeTime * (this.inRhythm ? w.quick : 1)));
+      this.fullT = before < 1 ? 0 : this.fullT + dt;
       if (this.charge === 1 && before < 1) {
         sfx.charged();
         this.g.fx.burst('spark', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 5);
       }
       return;
     }
-    const q = this.charge;
-    this.volley((w.minSpeed + (w.maxSpeed - w.minSpeed) * q) * this.mods.reach, w.minDamage + (w.maxDamage - w.minDamage) * q, { pierce: q >= 1, knockback: 60 + q * 130 });
+    const q = this.charge, full = q >= 1;
+    // Arrows are light: they pierce, but only the crossbow breaks shields
+    this.volley((w.minSpeed + (w.maxSpeed - w.minSpeed) * q) * this.mods.reach, w.minDamage + (w.maxDamage - w.minDamage) * q, { pierce: full, heavy: false, ignites: full, knockback: 60 + q * 90 });
     this.recoil(40 * q);
+    this.inRhythm = this.onBeat;
+    if (this.inRhythm) this.g.fx.nova(this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 11, 0xffe9a3);
     this.charging = false;
     this.charge = 0;
     this.attackCooldown = this.cooldownFull = w.cooldown / this.pace;
@@ -988,13 +1000,16 @@ export class Player implements Prey {
     this.drawSight();
   }
 
-  /** Three dots in front of a drawn bow show the direction, because the drawing only looks left or right. They light up with the draw and blink when it is full. */
+  /**
+   * Three dots in front of a drawn bow show the direction, because the drawing only looks left or right.
+   * They light up with the draw, blue when it is a quick one, and flash white for as long as letting go keeps the rhythm.
+   */
   private drawSight(): void {
-    const show = this.charging && this.dodgeT <= 0, full = this.charge >= 1, blink = full && Math.floor(this.g.time.now / 90) % 3 === 0;
+    const show = this.charging && this.dodgeT <= 0, now = this.onBeat, gold = this.inRhythm ? 0x9fdcff : 0xffd36a;
     this.sight.forEach((dot, i) => {
       const d = 17 + i * 5, lit = this.charge >= (i + 1) / this.sight.length;
       dot.setVisible(show).setPosition(this.x + Math.cos(this.aim) * d, this.cy - 2 + Math.sin(this.aim) * d).setDepth(this.y + 0.5)
-        .setTint(blink ? 0xffffff : lit ? 0xffd36a : 0xa596a0).setAlpha(lit ? 1 : 0.45).setScale(blink ? 1 : 0.75);
+        .setTint(now ? 0xffffff : lit ? gold : 0xa596a0).setAlpha(lit ? 1 : 0.45).setScale(now ? 1.25 : 0.75);
     });
   }
 }

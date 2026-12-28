@@ -4,9 +4,10 @@
  * skill: chance to notice an attack and dodge it (0-1); first: first seed; budget: seconds of work; count: at most this many runs;
  * weapon: weapon in hand; spells: spells known from the start;
  * cards: transformations, boons or artifacts taken at the start; floor: number of floors to skip;
+ * late: how long after the full draw every arrow leaves, in seconds; without it, it varies;
  * measure: the hero cannot die, gets no rewards and the run ends with the floor it started on, so the results are comparable.
  */
-export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], cards = [], floor = 0, measure = false }) => {
+export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], cards = [], floor = 0, measure = false, late }) => {
   const game = window.__game;
   game.loop.stop();
   const s = game.scene.getScene('game');
@@ -27,7 +28,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     const seen = new WeakMap();
     // How many times it has used the thing in each hidden room
     const tried = {};
-    let spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
+    let held = 0, hand = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
     const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
     // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
@@ -202,7 +203,10 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           const short = hero.turned('fan');
           if (d < (short ? 45 : 75)) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
           else if ((short && d > 80) || (weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
-          input.attackHeld = p.charge < 0.95;
+          // A bow is let go a moment after the full draw: about two arrows out of three keep the rhythm, as with a practised hand
+          held = p.charge >= 1 ? held + DT / 1000 : 0;
+          if (!held) hand = late ?? 0.03 + Math.random() * 0.35;
+          input.attackHeld = held < hand;
         }
       } else [input.mx, input.my] = goTo(240, 131);
       const cast = spellToCast(p);

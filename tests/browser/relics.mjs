@@ -93,7 +93,7 @@ const results = await page.evaluate(() => {
   const slow = shotsIn(), quick = shotsIn((q) => { q.takeUpgrade('grip'); q.takeUpgrade('grip'); });
   check('Steady Hand: faster bow', quick > slow * 1.25, [slow, quick]);
   p = setup([], [], 'bow'); p.takeUpgrade('tip'); attack(1.1);
-  check('Keen Aim +18%', near(s.projectiles[0].damage, 34 * 1.18), s.projectiles[0].damage);
+  check('Keen Aim +18%', near(s.projectiles[0].damage, 26 * 1.18), s.projectiles[0].damage);
   const run = (prep) => { p = setup([], []); prep?.(p); input.mx = 1; step(1); return p.x - 100; };
   const walk = run(), jog = run((q) => q.takeUpgrade('boots'));
   check('Soft Boots +8%', Math.abs(jog / walk - 1.08) < 0.02, [walk, jog]);

@@ -236,8 +236,8 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 | Executioner | Axe | a slow, very wide swing; every hit stuns | groups, knights | fast enemies: a missed swing leaves you open | one more heart, slower run |
 | Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, one heart fewer |
 | Warden | Spear | a long thrust that pierces everyone in line | lines of enemies | enemies at your sides | two pieces of armor |
-| Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces | anything far away | enemies up close: drawing slows you down | sees further |
-| Sapper | Crossbow | one great piercing bolt at once, then a long reload; breaks shields | bosses, big enemies | groups from several sides, every miss | three bombs |
+| Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces, and letting go right at the flash makes the next draw twice as fast | anything far away, for as long as the rhythm lasts | shields; enemies up close: drawing slows you down | sees further |
+| Sapper | Crossbow | one huge bolt at once, then a long reload; breaks shields and drags everyone along, and a wall on the way hurts and stuns | big enemies, anyone with a wall behind them | groups from several sides, every miss | three bombs |
 | Dancer | Chakram | flies out and comes back, cutting both ways; no next throw until it returns | groups, enemies between you and the blade | a single distant enemy, tight rooms | much more frequent dodges, one heart fewer |
 | Medium | Staff | bolts turn towards the target, every fourth one stuns; spells are 40% stronger | moving targets | distant enemies, long fights without spells | Call of the Dead, one heart fewer |
 | Scribe | Rune Book | runes under the cursor explode when stepped on, four at once | charging ghouls, narrow passages | enemies that shoot from afar | Winter Breath, one heart fewer |
@@ -245,7 +245,7 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 
 Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
-**Balance:** with the same bot in the same dungeons, melee weapons clear the first floor in about 135 s, ranged and magic ones need 150 to 200 s but lose fewer hearts. Heroes with safer weapons have fewer hearts to make up for it. Check with `npm run test:balance weapons`.
+**Balance:** with the same bot in the same dungeons, melee weapons clear the first floor in about 135 s, ranged and magic ones need 150 to 200 s but lose fewer hearts. Heroes with safer weapons have fewer hearts to make up for it. The bow depends on the player most: whoever keeps the rhythm is as fast as with a sword, and without it a floor takes about 30% longer. Check with `npm run test:balance weapons`.
 
 ## Spells
 

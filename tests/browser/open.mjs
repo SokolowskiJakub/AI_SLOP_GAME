@@ -23,7 +23,8 @@ export async function openGame({ width = 1920, height = 1080 } = {}) {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.audioLog[this.loop ? 'loops' : 'played'].push(+this.buffer.duration.toFixed(2)); return start.apply(this, a); };
   });
-  await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
+  // GAME=<file> opens another build, to compare two versions
+  await page.goto(pathToFileURL(path.resolve(root, process.env.GAME ?? 'dist/index.html')).href);
   await page.waitForFunction(() => window.__game?.scene?.isActive('title'), null, { timeout: 15000 });
   return { browser, page, errors };
 }

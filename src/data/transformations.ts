@@ -40,9 +40,9 @@ export const FORM = {
 };
 
 /** Hits that heal with Vampirism. Weapons that hit more often need more of them. */
-export const LEECH: Record<WeaponId, number> = { sword: 20, axe: 16, daggers: 30, spear: 18, bow: 13, crossbow: 13, chakram: 26, staff: 20, tome: 16, orbs: 42 };
+export const LEECH: Record<WeaponId, number> = { sword: 20, axe: 16, daggers: 30, spear: 18, bow: 18, crossbow: 10, chakram: 26, staff: 20, tome: 16, orbs: 42 };
 /** Hits that charge the spells with Hungry Magic. */
-export const FEAST: Record<WeaponId, number> = { sword: 16, axe: 11, daggers: 24, spear: 14, bow: 10, crossbow: 10, chakram: 21, staff: 16, tome: 12, orbs: 34 };
+export const FEAST: Record<WeaponId, number> = { sword: 16, axe: 11, daggers: 24, spear: 14, bow: 14, crossbow: 8, chakram: 21, staff: 16, tome: 12, orbs: 34 };
 
 export interface Form {
   /** Weapons it suits; without it, all of them. */

@@ -238,6 +238,9 @@ const results = await page.evaluate(() => {
   p = furnish([], { weapon: 'crossbow', dummies: [[200, 134]] }, chasm);
   attack(0.1); step(0.5);
   check('shots fly over a pit', lost(s.enemies[0]) > 0, lost(s.enemies[0]));
+  p = furnish([], { weapon: 'crossbow', dummies: [[125, 134]] }, chasm);
+  p.placeAt(70, 134); attack(0.05); step(0.6);
+  check('a bolt drags an enemy only to the edge of a pit, and that does not hurt', s.enemies[0].x < 144 && s.enemies[0].x > 130 && near(lost(s.enemies[0]), 50), [s.enemies[0].x, lost(s.enemies[0])]);
   p = furnish([], { dummies: [[200, 134]] }, chasm);
   s.enemies[0].step(-80, 0);
   check('enemies cannot be pushed into a pit', s.enemies[0].x > 176, s.enemies[0].x);

@@ -61,8 +61,35 @@ const results = await page.evaluate(() => {
   const bolt = s.enemies.map(lost);
   attack(0.3);
   const early2 = lost(s.enemies[0]);
-  step(1.3); attack(0.1); step(0.4);
-  check('the crossbow pierces everyone, breaks a guard and needs a reload', near(bolt[0], 34) && near(bolt[1], 34) && bolt[2] > 20 && early2 === bolt[0] && near(lost(s.enemies[0]), 68), [bolt, early2, lost(s.enemies[0])]);
+  step(1.6); attack(0.1); step(0.4);
+  check('the crossbow pierces everyone, breaks a guard and needs a reload', near(bolt[0], 50) && near(bolt[1], 50) && near(bolt[2], 30) && early2 === bolt[0] && near(lost(s.enemies[0]), 100), [bolt, early2, lost(s.enemies[0])]);
+  // [distance, damage, state] of one enemy hit by a bolt
+  const thrown = (x, kind, relics) => { p = setup({ weapon: 'crossbow', relics, dummies: [[x, 134, 1000, kind]] }); p.placeAt(x - 60, 134); attack(0.05); step(0.7); const [e] = s.enemies; return [Math.round(e.x - x), Math.round(lost(e)), e.state]; };
+  const flown = thrown(200), heavy = thrown(200, 'ghoul'), wall = thrown(410), glove = thrown(150, 'skeleton', ['gauntlet']);
+  check('a bolt drags whoever it hits, heavy ones not so far', flown[0] > 75 && flown[0] < 110 && flown[1] === 50 && heavy[0] > 20 && heavy[0] < 45, [flown, heavy]);
+  check('a wall on the way hurts and stuns', wall[1] === 65 && wall[2] === 'stun', wall);
+  check('Titan Gauntlet: a bolt drags much further', glove[0] > flown[0] * 1.5, [glove, flown]);
+
+  // The bow: light arrows and a rhythm
+  p = setup({ weapon: 'bow', dummies: [[150, 134], [200, 134, 1000, 'knight']] });
+  s.enemies[1].dir = Math.PI;
+  attack(0.75); step(0.5);
+  check('a full arrow pierces, but does not break a guard', near(lost(s.enemies[0]), 26) && near(lost(s.enemies[1]), 5.2) && s.enemies[1].state === 'move', [s.enemies.map(lost), s.enemies[1].state]);
+  // Time of the next full draw after an arrow let go this long after the full one
+  const nextDraw = (late) => {
+    p = setup({ weapon: 'bow' });
+    let t = 0;
+    input.attackHeld = true;
+    while (p.charge < 1) step(1 / 60);
+    if (late) step(late);
+    input.attackHeld = false; step(0.6);
+    input.attackHeld = true;
+    while (p.charge < 1) { step(1 / 60); t++; }
+    input.attackHeld = false; step(0.05);
+    return t / 60;
+  };
+  const beat = nextDraw(0.1), offbeat = nextDraw(0.35);
+  check('an arrow let go right after the full draw makes the next draw twice as fast', Math.abs(beat - 0.325) < 0.04 && Math.abs(offbeat - 0.65) < 0.04, [beat, offbeat]);
 
   p = setup({ weapon: 'chakram', dummies: [[160, 134]] });
   attack(0.1); step(0.4);

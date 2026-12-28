@@ -15,8 +15,7 @@ const mean = (v: number[]): number => v.reduce((a, b) => a + b, 0) / v.length;
 function measure(w: Weapon): [damage: number, wait: number, reach: number] {
   switch (w.kind) {
     case 'melee': return [mean(w.combo.map((s) => s.damage)), mean(w.combo.map((s) => s.cooldown)) + w.delay, w.range];
-    // Halfway between a quick shot and a full draw
-    case 'bow': return [mean([w.minDamage, w.maxDamage]), w.chargeTime / 2 + w.cooldown, ROOM];
+    case 'bow': return [w.maxDamage, w.chargeTime + w.cooldown, ROOM];
     case 'crossbow': return [w.damage, w.cooldown, ROOM];
     case 'chakram': return [w.damage * 2, w.time * 2 + w.cooldown, w.range];
     case 'staff': return [(w.damage * (w.every - 1 + w.surge)) / w.every, w.cooldown, w.speed * w.life];

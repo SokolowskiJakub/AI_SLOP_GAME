@@ -182,7 +182,9 @@ npm run test:balance -- weapons 60
 npm run test:balance -- cards 12 whirl,shockwave,wrath axe
 ```
 
-The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy.
+The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy. With the bow it keeps the rhythm for two arrows out of three.
+
+To compare two versions of the game, keep a copy of the older `dist/index.html` and point any browser test at it: `GAME=<file> npm run test:balance -- weapons 60 bow`.
 
 ## Before a push
 

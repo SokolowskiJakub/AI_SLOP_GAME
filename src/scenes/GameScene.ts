@@ -24,7 +24,7 @@ import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
 import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
-import type { WeaponId } from '../data/weapons';
+import type { Drag, WeaponId } from '../data/weapons';
 import { Bargainer } from '../game/Bargainer';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
@@ -79,6 +79,8 @@ export interface Shot {
   bounces?: number;
   /** Blast Tips: hits as usual and also hurts everyone around, the hero included. */
   bursts?: boolean;
+  /** The crossbow: takes everyone it hits along. */
+  drag?: Drag;
 }
 
 const WEB_FRAMES = 3;
@@ -92,6 +94,8 @@ interface Projectile extends Shot {
   dead: boolean;
   life: number;
   hits: Set<Foe>;
+  /** Whom it drags, and how much further. */
+  dragged: Map<Foe, number>;
   image: Phaser.GameObjects.Image;
 }
 
@@ -1332,7 +1336,7 @@ export class GameScene extends Phaser.Scene {
     if (isPointed(s)) image.setRotation(Math.atan2(s.vy, s.vx));
     // A wave is as wide as what it hits
     if (s.look === 'slash') image.setFrame('f0').setScale(s.radius! / 22).setTint(0xbfe8ff).setAlpha(0.9);
-    this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
+    this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), dragged: new Map(), image });
   }
 
   onPlayerDead(by: Culprit): void {
@@ -1511,7 +1515,10 @@ export class GameScene extends Phaser.Scene {
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : 'violet', p.x, p.y, 6);
           if (isSolid(p)) sfx.thud();
-        } else if (p.fromPlayer) this.hitEnemies(p);
+        } else if (p.fromPlayer) {
+          this.dragAlong(p, (p.vx * dt) / steps, (p.vy * dt) / steps);
+          this.hitEnemies(p);
+        }
         else if (Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 10 && this.player.mirrors()) this.reflect(p);
         else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 - this.player.slack / 2 && this.player.hurt(p.damage, p.x, p.y, p.by!)) {
           p.dead = true;
@@ -1587,9 +1594,23 @@ export class GameScene extends Phaser.Scene {
       p.hits.add(e);
       if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
       if (p.bursts) this.burst(p, e);
+      // Bosses are too heavy, and one bolt of a fan is enough
+      if (p.drag && p.pierce && !e.dead && e !== this.boss && !this.projectiles.some((q) => q.dragged.has(e))) p.dragged.set(e, p.drag.range * e.body.weight);
       if (p.pierce) continue;
       if (p.bounces) this.bounceOff(p, e); else p.dead = true;
       return;
+    }
+  }
+
+  /** Whoever a heavy bolt has hit flies with it, until the way ends or a wall stops them. A pit stops them too, but does not hurt. */
+  private dragAlong(p: Projectile, dx: number, dy: number): void {
+    const length = Math.hypot(dx, dy);
+    for (const [e, left] of p.dragged) {
+      const { x, y } = e;
+      if (!e.dead) e.step(dx, dy);
+      const stuck = !e.dead && Math.hypot(e.x - x, e.y - y) < length / 2;
+      if (stuck && this.grid.boxHits(e.x + dx, e.y - 3 + dy, e.body.half, 3, true)) e.hitWall(p.damage * p.drag!.crash, Math.atan2(dy, dx), p.drag!.stun);
+      if (stuck || e.dead || left <= length) p.dragged.delete(e); else p.dragged.set(e, left - length);
     }
   }
 

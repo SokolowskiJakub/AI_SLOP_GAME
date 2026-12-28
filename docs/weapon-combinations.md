@@ -52,7 +52,7 @@ For the axe every hit is the last one of its combo.
 | --- | --- | --- | --- |
 | **Soul Hunters** | Your shots turn towards enemies on their own | You shoot 10% slower | A skull that looks for its prey |
 | **Ricochet** | Shots bounce twice off walls and enemies | They deal 30% less damage | Limbs of bent steel |
-| **Blast Tips** | Every shot explodes and hurts everyone around | You are part of everyone, and shots no longer pierce | Bombs and dynamite |
+| **Blast Tips** | Every shot explodes and hurts everyone around | You are part of everyone, and shots no longer pierce or drag anyone along | Bombs and dynamite |
 | **Fan** | 5 shots at once, each with 40% of the damage | They fly only a short way | Three pairs of limbs |
 
 | Combination | Damage of one shot | Shots | Shooting speed |
@@ -117,8 +117,8 @@ How many hits Vampirism and Hungry Magic need depends on how often the weapon hi
 
 | | Sword | Axe | Daggers | Spear | Bow | Crossbow | Chakram | Staff | Tome | Orbs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Vampirism** | 20 | 16 | 30 | 18 | 13 | 13 | 26 | 20 | 16 | 42 |
-| **Hungry Magic** | 16 | 11 | 24 | 14 | 10 | 10 | 21 | 16 | 12 | 34 |
+| **Vampirism** | 20 | 16 | 30 | 18 | 18 | 10 | 26 | 20 | 16 | 42 |
+| **Hungry Magic** | 16 | 11 | 24 | 14 | 14 | 8 | 21 | 16 | 12 | 34 |
 
 Pairs worth trying:
 

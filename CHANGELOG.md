@@ -10,6 +10,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - The Witch, the Cleric and the shopkeeper talk: they greet you, comment on what you take, and now and then say something funny, useful or rude
 - The statistics on the screen show the chance of a gate after the boss. It rises when the boss takes no heart
 - The statistics in the pause are a proper table now
+- The Hunter and the Sapper no longer feel the same. The Hunter shoots lighter arrows more often, and letting go right at the flash of a full draw makes the next draw twice as fast. The Sapper shoots less often, but the bolt drags everyone it hits along, and a wall on the way hurts and stuns. Of the two only the bolt breaks shields
 - No key? A bomb opens an iron chest as well. Only half of what is inside survives, and an artifact burns before your eyes. With the Sapper's Belt nothing is lost
 
 ## v0.5.0: Latent Space (28 December 2026)
