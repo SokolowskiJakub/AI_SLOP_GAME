@@ -20,5 +20,7 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   key: ['', '   yYy', '   y y', '   yyy', '    y', '    yy', '    y', '    yy', ''],
   bomb: ['', '     oY', '    g', '   iii', '  iJiii', '  iiiii', '  iiiii', '   iii', ''],
   coin: ['', '', '   yyy', '  yYYyo', ' yYyyyyo', ' yYyyyyo', '  yyyyo', '   ooo', ''],
+  shop: ['', '   NsN', '    n', '   NNN', '  NsNNN', ' NsYYNNn', ' NNYyNNn', ' NNNNNnn', '  nnnn'],
+  lock: ['', '   JJJ', '  J   J', '  J   J', ' IIIIIII', ' IIIkIII', ' IIIkIII', '  iiiii', ''],
   unknown: ['', '   ccc', '  c   c', '      c', '     c', '    c', '', '    c', ''],
 };

@@ -4,6 +4,7 @@ import { SPELLS, type SpellId } from '../data/spells';
 import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
+import type { Ware } from '../data/shop';
 import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 import type { Texts } from './en';
@@ -101,7 +102,7 @@ export const pl: Texts = {
     unlock: 'F: otwórz kluczem',
     locked: 'Zamknięta, potrzebny klucz',
     needKey: 'Okutą skrzynię otworzysz tylko kluczem',
-    gotKey: 'Klucz do okutej skrzyni',
+    gotKey: 'Klucz. Otwiera okute skrzynie i zamknięte drzwi',
     souls: 'W skrzyni były uwięzione dusze',
     coins: 'W skrzyni były monety',
     hearts: 'W skrzyni były serca',
@@ -111,9 +112,21 @@ export const pl: Texts = {
     charge: 'Kryształ mocy: zaklęcia dostały ładunek',
     iron: 'Ktoś zamknął w skrzyni swoje zapasy',
   },
+  door: { needKey: 'Te drzwi otworzysz tylko kluczem' },
+  shop: {
+    hint: 'Sklep. Prowadzi go jeden, zupełnie zwyczajny człowiek',
+    buy: (what, price) => `F: kup ${what && `${what} `}za ${price}`,
+    wares: { heart: 'serce', armor: 'kawałek zbroi', key: 'klucz', bomb: 'bombę', charge: 'pełne ładunki zaklęć' } as Record<Ware, string>,
+    hello: ['Dzień dobry, drugi człowieku!', 'Witam! Też mam dwie nogi.', 'Zapraszam. Kota nie ma? To dobrze.', 'Jeden człowiek, jeden płaszcz, uczciwe ceny.'],
+    sold: ['Świetny wybór. Pi. To znaczy: dziękuję.', 'Zwrotów nie ma. Kotów też nie.', 'Dziękujemy. Dziękuję. Ja jeden.', 'Złoto! I to nawet nie jest ser.'],
+    poor: ['Wróć z monetami. Albo z serem.', 'To za mało. Wszyscy policzyliśmy.', 'Kredyt jest dla ludzi. Dla innych ludzi.'],
+    needless: 'Teraz ci się to nie przyda. Mówię uczciwie, jak człowiek.',
+    panic: 'RATUJ SIĘ, KTO MOŻE!',
+    gone: 'Nikogo tu nie ma. Został tylko płaszcz.',
+  },
   swapSpell: 'Q lub E: zamień to zaklęcie',
   mapTitle: 'Mapa',
-  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
+  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', lock: 'zamknięte', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
   controlsTitle: 'Sterowanie',
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',
@@ -174,7 +187,7 @@ export const pl: Texts = {
     chainmail: ['Stara kolczuga', 'Od razu kawałek zbroi, a po co drugiej walce pół kawałka'],
     magnet: ['Magnetyt', `Przydatne rzeczy same do ciebie lecą. Szansa na łup po walce większa o ${pct(ART.magnetLuck)}`],
     belt: ['Pas sapera', `Od razu ${ART.beltBombs} bomby. Twoje bomby ranią wrogów o ${pct(ART.beltBlast - 1)} mocniej, a ciebie wcale`],
-    keyring: ['Klucze strażnika', 'Okute skrzynie otwierasz bez klucza i dwa razy częściej kryją artefakt'],
+    keyring: ['Klucze strażnika', 'Okute skrzynie i zamknięte drzwi otwierasz bez klucza, a skrzynie dwa razy częściej kryją artefakt'],
     contract: ['Regulamin usługi', `Twoja broń zadaje o ${pct(ART.contractDamage)} więcej obrażeń, ale masz o jedno serce mniej. I tak nikt tego nie czyta`],
     glass: ['Szklane ostrze', `Twoja broń zadaje o ${pct(ART.glassDamage)} więcej obrażeń, ale każdy otrzymany cios kosztuje pół serca więcej`],
     crown: ['Pęknięta korona', `Każdy pokonany dodaje ${pct(ART.crownStep)} obrażeń, najwyżej ${pct(ART.crownMax)}. Jeden otrzymany cios i przepada`],

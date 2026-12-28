@@ -95,7 +95,7 @@ export function paintGround(ctx: Ctx, room: Room, floorNo: number): void {
 /** The middles of the torches on the north wall. */
 export const torchSpots = (room: Room): number[] =>
   // Bookcases cover the wall of the Grimoire; candelabra stand between them.
-  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' ? [88, 136, 344, 392] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392];
+  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' || room.kind === 'shop' ? [88, 136, 344, 392] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392];
 
 /** Vines and webs, or holes and algae on the north wall, away from torches and the door. */
 export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {

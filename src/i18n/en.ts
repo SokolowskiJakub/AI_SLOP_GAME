@@ -5,6 +5,7 @@ import { SPELLS, type SpellId } from '../data/spells';
 import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
+import type { Ware } from '../data/shop';
 import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 
@@ -100,7 +101,7 @@ export const en = {
     unlock: 'F: open with a key',
     locked: 'Locked, needs a key',
     needKey: 'Only a key opens an iron chest',
-    gotKey: 'A key to the iron chest',
+    gotKey: 'A key. It opens iron chests and locked doors',
     souls: 'Souls were trapped in the chest',
     coins: 'There were coins in the chest',
     hearts: 'There were hearts in the chest',
@@ -110,9 +111,22 @@ export const en = {
     charge: 'Power crystal: your spells gained a charge',
     iron: 'Somebody locked their supplies in the chest',
   },
+  door: { needKey: 'This door only opens with a key' },
+  shop: {
+    hint: 'The shop. Run by one perfectly normal man',
+    /** what: name of a small thing, nothing for an artifact, which has its own label. */
+    buy: (what: string, price: number) => `F: buy ${what && `${what} `}for ${price}`,
+    wares: { heart: 'a heart', armor: 'a piece of armor', key: 'a key', bomb: 'a bomb', charge: 'full charge for spells' } as Record<Ware, string>,
+    hello: ['Good day, fellow human!', 'Welcome! I also have two legs.', 'Come in, come in. No cats? Good.', 'One man, one coat, fair prices.'],
+    sold: ['A fine choice. Squeak. I mean: thank you.', 'No refunds. No cats either.', 'We thank you. I. I thank you.', 'Gold! And it is not even cheese.'],
+    poor: ['Come back with more coins. Or with cheese.', 'That is not enough. All of us counted.', 'Credit is for humans. Other humans.'],
+    needless: 'You do not need that now. I am honest, for a man.',
+    panic: 'EVERY MAN FOR HIMSELF!',
+    gone: 'There is nobody here. Only a coat.',
+  },
   swapSpell: 'Q or E: replace that spell',
   mapTitle: 'Map',
-  legend: { start: 'entrance', final: 'boss', armory: 'armory', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
+  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', lock: 'locked', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   controlsTitle: 'Controls',
   gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',
@@ -173,7 +187,7 @@ export const en = {
     chainmail: ['Old Chainmail', `A piece of armor now and half a piece after every second fight`],
     magnet: ['Lodestone', `Useful things fly to you. Loot chance after a fight up by ${pct(ART.magnetLuck)}`],
     belt: ["Sapper's Belt", `${ART.beltBombs} bombs now. Your bombs hurt enemies ${pct(ART.beltBlast - 1)} more, and never you`],
-    keyring: ["Warden's Keyring", 'Iron chests open without a key and hide artifacts twice as often'],
+    keyring: ["Warden's Keyring", 'Iron chests and locked doors open without a key, and the chests hide artifacts twice as often'],
     contract: ['Terms of Service', `Your weapon deals ${pct(ART.contractDamage)} more damage, but you have one heart fewer. Nobody reads them anyway`],
     glass: ['Glass Blade', `Your weapon deals ${pct(ART.glassDamage)} more damage, but every hit you take costs half a heart more`],
     crown: ['Broken Crown', `Every kill adds ${pct(ART.crownStep)} damage, up to ${pct(ART.crownMax)}. One hit taken and it is gone`],

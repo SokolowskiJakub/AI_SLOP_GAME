@@ -93,6 +93,45 @@ const results = await page.evaluate(() => {
   s.enterRoom(s.dungeon.rooms[armory.doors[dir]], null); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.enterRoom(armory, dir); step(0.1);
   check('the armory does not fill up again', !s.pickups.length && armory.props.filter((q) => q.kind === 'pedestal').length === 2, s.pickups.length);
 
+  // The shop: goods with prices, a keeper who takes coins, and rats who do not like bombs
+  p = furnish([]);
+  const shop = s.dungeon.rooms.find((r) => r.kind === 'shop'), into = Object.keys(shop.doors)[0];
+  s.enterRoom(shop, into); step(0.5);
+  const ware = (test) => s.pickups.find((k) => test(k.spot));
+  const wares = s.pickups.map((k) => k.spot);
+  check('the shop sells two artifacts and three small things', wares.length === 5 && wares.every((g) => g.price > 0 && g.lift) && wares.filter((g) => g.id).length === 2 && s.room.cleared && !s.pending.length, wares.map((g) => [g.kind, g.price]));
+  const gem = ware((g) => g.id).spot;
+  p.coins = gem.price - 1; p.placeAt(gem.x, gem.y + 4); s.interact(); step(0.1);
+  const refused = p.coins === gem.price - 1 && !p.artifacts.size && s.pickups.length === 5;
+  p.coins = gem.price + 2; s.interact(); step(0.1);
+  check('an artifact is sold only for its full price, and the other one stays', refused && p.coins === 2 && p.has(gem.id) && s.pickups.length === 4, [refused, p.coins, s.pickups.length]);
+  const cheap = { kind: 'heart', x: 100, y: 200, price: 4 };
+  shop.pickups.push(cheap); s.showPickup(cheap);
+  p.coins = 9; p.hp = p.maxHp; p.placeAt(100, 200); step(0.2); s.interact(); step(0.1);
+  const honest = p.coins === 9 && ware((g) => g === cheap);
+  p.hp = p.maxHp - 2; step(0.2);
+  const waits = p.hp === p.maxHp - 2;
+  s.interact(); step(0.1);
+  check('a heart is not sold to the healthy, and nobody pays by walking over it', honest && waits && p.coins === 5 && p.hp === p.maxHp && !ware((g) => g === cheap), [!!honest, waits, p.coins, p.hp]);
+  p.bombs = 1; p.placeAt(240, 200); s.placeBomb(); p.placeAt(420, 60); step(3);
+  const coat = shop.props.find((q) => q.kind === 'keeper').open;
+  check('a bomb scares the rats out of the coat, and they take the goods along', coat && !ware((g) => g.price) && s.pickups.length > 0 && s.pickups.every((k) => k.spot.kind === 'silver'), s.pickups.map((k) => k.spot.kind));
+  s.enterRoom(s.dungeon.rooms[shop.doors[into]], null); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.enterRoom(shop, into); step(0.2);
+  check('the shop stays closed after that', !s.shop.open && !ware((g) => g.price), s.pickups.length);
+
+  // Locked doors: below the first floor special rooms want a key
+  p = furnish([]);
+  s.floor = 1; s.startFloor(); step(0.1);
+  const vault = s.dungeon.rooms.find((r) => r.locked), hall = s.dungeon.rooms[Object.values(vault.doors)[0]], side = Object.keys(hall.doors).find((d) => hall.doors[d] === vault.id);
+  hall.cleared = true; s.enterRoom(hall, null);
+  const AT = { n: [240, 46], s: [240, 216], w: [26, 132], e: [454, 132] }[side], PUSH = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[side];
+  p.keys = 0; p.placeAt(...AT); [input.mx, input.my] = PUSH; step(1); s.interact(); step(0.2);
+  const stopped = s.room === hall && vault.locked;
+  p.keys = 2; p.placeAt(...AT); s.interact(); const paid = p.keys; step(1.5);
+  input.mx = input.my = 0;
+  check('a locked door stops the hero until they spend a key', stopped && paid === 1 && !vault.locked && s.room === vault, [stopped, paid, vault.locked, s.room.kind]);
+  s.floor = 0;
+
   // The Grimoire: lecterns wait from the start, spells appear on them after the fight
   p = furnish([]);
   const library = s.dungeon.rooms.find((r) => r.reward === 'spell'), way = Object.keys(library.doors)[0];

@@ -16,6 +16,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
   const until = performance.now() + budget * 1000;
   const results = [], LIMIT = 60 * 2400;
   const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3 };
+  const DOORSTEP = { n: [240, 46], s: [240, 216], w: [26, 132], e: [454, 132] };
   const TARGET = { n: [240, 12], s: [240, 238], w: [4, 131], e: [476, 131] };
 
   for (let seed = first; performance.now() < until && seed < first + count; seed++) {
@@ -62,6 +63,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       return null;
     };
 
+    const canOpen = () => s.player.keys > 0 || s.player.has('keyring');
     // The way to the nearest unvisited room; the final room comes last.
     const nextDoor = () => {
       const rooms = s.dungeon.rooms, from = { [s.room.id]: null }, q = [s.room.id], open = [];
@@ -69,8 +71,9 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const id = q.shift();
         // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
-        if (!rooms[id].cleared || (!measure && rooms[id].kind === 'armory' && !rooms[id].visited)) { open.push(id); continue; }
-        for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from)) { from[to] = [id, d]; q.push(to); }
+        if (!rooms[id].cleared || (!measure && ['armory', 'shop'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
+        // Locked rooms are worth a key, and nothing important is behind them.
+        for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
       }
       let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0];
       if (id === undefined) return null;
@@ -89,13 +92,19 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
         const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)));
-        const loose = s.pickups.find((k) => s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
+        const loose = s.pickups.find((k) => !k.spot.price && s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
         const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
-        const item = loose || (!measure && items[0]);
+        // In the shop: an artifact if it can afford one, a heart if it is hurt, otherwise a key or a bomb.
+        const ware = !measure && s.pickups.filter((k) => k.spot.price <= p.coins && (k.spot.kind === 'heart' ? p.hp < p.maxHp : k.spot.kind === 'armor' ? p.armor < p.maxHp : k.spot.kind !== 'charge')).sort((a, b) => b.spot.price - a.spot.price)[0];
+        const item = loose || (!measure && (items[0] || ware));
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) s.interact();
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
-        if (item && item === items[0] && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
-        if (!t) { const d = nextDoor(); if (d) t = TARGET[d]; }
+        if (item && (item === items[0] || item === ware) && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
+        if (!t) {
+          const d = nextDoor();
+          if (d) t = TARGET[d];
+          if (d && s.lockedDoor(d)) { t = [DOORSTEP[d][0], DOORSTEP[d][1] - 3]; if (Math.hypot(t[0] - p.x, DOORSTEP[d][1] - p.y) < 12) s.interact(); }
+        }
         if (!item && s.stairs && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();
         if (t) [input.mx, input.my] = goTo(...t);
         return input;

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../../src/data/balance';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
+import { ARTIFACT_PRICE, WARES, type Ware } from '../../src/data/shop';
+import { Rng } from '../../src/core/rng';
+import { stockShop } from '../../src/world/shop';
 import { PROPS } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
@@ -42,7 +45,7 @@ describe('dungeon generator', () => {
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
-      expect(rooms).toHaveLength(fights + 3);
+      expect(rooms).toHaveLength(fights + 4);
       expect(fights >= fewest && fights <= most).toBe(true);
       sizes[floor].add(fights);
       // The map window has room for seven columns and five rows
@@ -81,6 +84,15 @@ describe('dungeon generator', () => {
       // On the first floor it is right next to the start
       if (floor === 0) expect(Object.values(armories[0].doors)).toEqual([rooms[0].id]);
       expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
+      // One shop per floor, just as peaceful; nobody comes in from behind the counter
+      const shops = rooms.filter((r) => r.kind === 'shop');
+      expect(shops).toHaveLength(1);
+      expect(Object.keys(shops[0].doors)).toHaveLength(1);
+      expect(shops[0].doors.n).toBeUndefined();
+      expect(shops[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
+      // Special rooms are open on the first floor and locked below; one key is always there, and never behind a locked door
+      for (const r of rooms) expect(r.locked).toBe(floor > 0 && (r.kind === 'armory' || r.kind === 'shop' || r.reward === 'spell'));
+      expect(rooms.filter((r) => r.hasKey && !r.locked)).toHaveLength(1);
       // Everybody finds a spell on the first floor; further down it takes some luck.
       if (floor === 0) expect(rewards('spell')).toHaveLength(1);
       else grimoires[floor][rewards('spell').length]++;
@@ -127,8 +139,8 @@ describe('dungeon generator', () => {
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
-    // Pedestals and lecterns are set up when the hero walks into the armory or the Grimoire
-    expect([...kinds, 'pedestal', 'lectern'].sort()).toEqual(Object.keys(PROPS).sort());
+    // Pedestals, lecterns and cushions are set up when the hero walks into the armory, the Grimoire or the shop
+    expect([...kinds, 'pedestal', 'lectern', 'cushion'].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
   it('the armory shows one, two or three artifacts on pedestals within reach', () => {
@@ -145,6 +157,28 @@ describe('dungeon generator', () => {
       for (const item of room.pickups) expect(grid.boxHits(item.x, item.y - 3, 4, 3)).toBe(false);
       for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
     }
+  });
+
+  it('the shop sells two artifacts and three different small things, all of them within reach', () => {
+    const sold = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const room = generateDungeon(seed, seed % FLOORS.length).rooms.find((r) => r.kind === 'shop')!, grid = new Grid(), used = new Set<string>();
+      stockShop(new Rng(seed), room, ['belt', 'fang']);
+      const rare = room.pickups.filter((p) => p.kind === 'artifact'), small = room.pickups.filter((p) => p.kind !== 'artifact');
+      expect(rare.map((p) => 'id' in p && p.id).sort()).toEqual(['belt', 'fang']);
+      for (const p of rare) expect(p.price! >= ARTIFACT_PRICE[0] && p.price! <= ARTIFACT_PRICE[1]).toBe(true);
+      expect(new Set(small.map((p) => p.kind)).size).toBe(3);
+      for (const p of small) { sold.add(p.kind); expect(p.price).toBe(WARES[p.kind as Ware]); }
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) {
+        expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+        used.add(`${p.c + i},${p.r}`);
+        grid.set(p.c + i, p.r, true);
+      }
+      expect(pockets(grid)).toEqual([]);
+      for (const at of room.pickups) expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) if (d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+    }
+    expect([...sold].sort()).toEqual(Object.keys(WARES).sort());
   });
 
   it('the Grimoire is a bright library on every floor, with lecterns within reach', () => {

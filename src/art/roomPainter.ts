@@ -200,6 +200,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, isBossDoor(room, dir));
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
+  if (room.kind === 'shop') stamp(ctx, 'sign-shop', 240, 2 * TILE + 1);
   if (room.theme === 'grimoire') {
     for (const x of [144, 336]) stamp(ctx, 'banner-grimoire', x, 2 * TILE + 1);
     stamp(ctx, 'carpet', 240, 192);

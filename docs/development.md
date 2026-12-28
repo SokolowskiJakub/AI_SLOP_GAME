@@ -119,6 +119,10 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
+**The shop:** furniture and goods are in `src/world/shop.ts`, prices in `src/data/shop.ts`, the keeper in `src/game/Shop.ts`. Anything on the floor with a `price` has to be bought with F. `tools/cut_shop.py` cuts the keeper, the furniture and the padlocks, and builds the pedestal of the armory.
+
+**Locked doors:** `Room.locked` belongs to the room behind the door. `GameScene.lockedDoor` tells whether a side of the current room is closed that way; the bot in `tests/browser/botPlayer.mjs` spends its keys on them too.
+
 **The Grimoire:** a fight room with its own plans (`GRIMOIRE_PLANS` in `rooms.ts`), the theme `grimoire` and the mood `bright`, where `glow` makes flames shine stronger. `placeStands` sets up the lecterns when the hero walks in, and `GameScene.offer` puts the spells on them after the fight. It is never flooded or overgrown. The furniture comes from `tools/cut_grimoire.py`; the banner and the carpet are painted in `roomPainter.ts`.
 
 **New upgrade:** an entry in `UPGRADES` (`upgrades.ts`) and a name and description in `src/i18n/`.

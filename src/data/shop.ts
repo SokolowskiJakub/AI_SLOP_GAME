@@ -1,0 +1,13 @@
+import type { Loose } from './loot';
+
+/** The shop: what is for sale and for how much. A careful hero finds 15 to 25 coins on a floor. */
+export type Ware = Extract<Loose, 'heart' | 'armor' | 'key' | 'bomb' | 'charge'>;
+
+/** Prices of small things, in coins. */
+export const WARES: Record<Ware, number> = { heart: 4, armor: 5, key: 5, bomb: 3, charge: 6 };
+/** The lowest and the highest price of an artifact. */
+export const ARTIFACT_PRICE: [number, number] = [18, 22];
+/** How many artifacts and small things lie on the cushions. */
+export const SHOP_ARTIFACTS = 2, SHOP_WARES = 3;
+/** Coins left in the coat after a bomb has scared the keeper away. */
+export const COAT_COINS = 4;

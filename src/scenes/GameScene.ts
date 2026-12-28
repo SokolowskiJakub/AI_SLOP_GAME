@@ -4,6 +4,7 @@ import { torchSpots } from '../art/decay';
 import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { forgetTaps, isHeld, wasTapped } from '../core/keys';
+import { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
@@ -12,6 +13,7 @@ import { FLOORS } from '../data/floors';
 import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, IRON_ARTIFACT, IRON_COINS, IRON_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type ChestLoot, type Loose, type Loot } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
+import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
 import { canTurn, FORM, FORM_IDS } from '../data/transformations';
@@ -26,8 +28,10 @@ import { Lighting } from '../game/Lighting';
 import { Ambience } from '../game/Ambience';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
+import { Shop } from '../game/Shop';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, isBossDoor, isItem, onStand, placeStands, stockArmory, type Decal, type Dungeon, type ItemId, type ItemSpot, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { generateDungeon, isBossDoor, isItem, onStand, placeStands, stockArmory, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { stockShop } from '../world/shop';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 /** Centres of the door bars. */
@@ -70,17 +74,19 @@ interface Projectile extends Shot {
   image: Phaser.GameObjects.Image;
 }
 
-interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Container }
+interface Pickup { spot: PickupSpot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Container; tag?: Phaser.GameObjects.Container }
 
 /** How far things on the floor may be turned, in degrees; long ones can lie almost any way. */
 const TILT: Partial<Record<Loose | Reward, number>> = { key: 80, twoKeys: 80, silver: 40, gold: 40, goldBar: 30, bomb: 22, twoBombs: 16 };
 /** Height at which they float above their shadow. */
 const HOVER = { item: 10, loose: 7 };
-const floatOf = (s: PickupSpot): number => (isItem(s) ? HOVER.item + (s.lift ?? 0) : HOVER.loose);
+const floatOf = (s: PickupSpot): number => (isItem(s) ? HOVER.item : HOVER.loose) + (s.lift ?? 0);
 
 /** An item can be taken from this distance. */
 const REACH = 24;
 const CHEST_REACH = 30;
+/** A locked door can be opened from this distance to the place where the hero would come in. */
+const LOCK_REACH = 24;
 
 const weighted = <K extends string>(weights: Partial<Record<K, number>>, allowed: (k: K) => boolean = () => true): K => {
   const keys = (Object.keys(weights) as K[]).filter(allowed);
@@ -128,7 +134,9 @@ export class GameScene extends Phaser.Scene {
   /** Objects that belong to the current room, removed when leaving it. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   /** Bars in the doors of this room; raised ones still show their spikes. */
-  private gates: { bars: Phaser.GameObjects.Image; dir: Dir }[] = [];
+  private gates: { bars: Phaser.GameObjects.Image; dir: Dir; padlock?: Phaser.GameObjects.Image }[] = [];
+  /** The keeper of the shop, while the hero is there. */
+  private shop: Shop | null = null;
   private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
@@ -173,6 +181,7 @@ export class GameScene extends Phaser.Scene {
     this.bombs = [];
     this.choice = null;
     this.boss = null;
+    this.shop = null;
     this.boonReady = false;
     this.floor = 0;
     this.seenPlans = [];
@@ -309,6 +318,8 @@ export class GameScene extends Phaser.Scene {
     this.torches = [];
     this.stairs = null;
     this.boss = null;
+    this.shop?.destroy();
+    this.shop = null;
     this.hazards.clear();
 
     this.room = room;
@@ -316,6 +327,7 @@ export class GameScene extends Phaser.Scene {
       room.visited = true;
       this.stats.rooms++;
       if (room.kind === 'armory') this.openArmory(room);
+      if (room.kind === 'shop') this.openShop(room);
       if (room.theme === 'grimoire') {
         placeStands(room, 'lectern', SPELL_CHOICES + this.more);
         this.events.emit('hint', T.grimoireHint);
@@ -329,6 +341,8 @@ export class GameScene extends Phaser.Scene {
     this.roomTex.refresh();
 
     this.props.build(room.props);
+    const keeper = this.props.imageOf('keeper');
+    if (keeper) this.shop = new Shop(this, keeper.spot, keeper.image);
     // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
     torchSpots(room).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
@@ -366,6 +380,19 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('hint', T.armoryHint);
   }
 
+  /** Rare goods of the shop: nothing that waits for the hero somewhere else on this floor. */
+  private openShop(room: Room): void {
+    const waiting = this.dungeon.rooms.flatMap((r) => r.pickups).filter(isItem).map((spot) => spot.id);
+    const ids = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])].filter((id) => canUse(id, this.player) && !waiting.includes(id));
+    stockShop(new Rng(room.seed), room, Phaser.Utils.Array.Shuffle(ids).slice(0, SHOP_ARTIFACTS));
+    this.events.emit('hint', T.shop.hint);
+  }
+
+  /** The rats have run away with everything that was for sale. */
+  emptyShelves(): void {
+    for (const p of [...this.pickups]) if (p.spot.price) this.removePickup(p, 'dust');
+  }
+
   /** The boss waits at the centre of the arena, or a bit further away when the hero enters from the top or bottom. */
   private wakeBoss(entry: { x: number; y: number }): void {
     const id = FLOORS[this.floor].boss;
@@ -390,13 +417,50 @@ export class GameScene extends Phaser.Scene {
   private hangGates(): void {
     this.gates = (Object.keys(this.room.doors) as Dir[]).map((dir) => {
       const key = doorKey('gate', dir, isBossDoor(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
-      return { dir, bars: this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9)) };
+      const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
+      if (!this.lockedDoor(dir)) return { dir, bars };
+      const lock = dir === 'n' || dir === 's' ? 'lock' : 'lock-side';
+      return { dir, bars: bars.setFrame(`f${GATE_FRAMES - 1}`), padlock: this.own(this.add.image(...GATE_AT[dir], lock).setScale(scaleOf(lock)).setDepth(10)) };
     });
   }
 
+  /** Whether the room behind this door is still locked. */
+  private lockedDoor(dir: Dir): boolean {
+    const to = this.room.doors[dir];
+    return to !== undefined && this.dungeon.rooms[to].locked;
+  }
+
+  /** A locked door at hand. */
+  private nearestLock(): Dir | undefined {
+    if (!this.room.cleared || this.transitioning) return undefined;
+    return this.gates.find(({ dir }) => this.lockedDoor(dir) && Math.hypot(this.player.x - ENTRY[dir].x, this.player.y - ENTRY[dir].y) < LOCK_REACH)?.dir;
+  }
+
+  /** A key opens a locked door for good. */
+  private unlock(dir: Dir): void {
+    const p = this.player, free = p.has('keyring'), gate = this.gates.find((g) => g.dir === dir)!, [x, y] = GATE_AT[dir];
+    if (!p.keys && !free) {
+      sfx.locked();
+      this.events.emit('hint', T.door.needKey);
+      this.tweens.add({ targets: gate.padlock, x: x + 1.5, duration: 45, yoyo: true, repeat: 3 });
+      return;
+    }
+    if (!free) p.keys--;
+    this.dungeon.rooms[this.room.doors[dir]!].locked = false;
+    sfx.unlock();
+    this.fx.burst('spark', x, y, 16);
+    const { padlock } = gate;
+    if (padlock) {
+      padlock.setTexture(dir === 'n' || dir === 's' ? 'lock-broken' : 'lock-broken-side');
+      this.tweens.add({ targets: padlock, y: y + 12, alpha: 0, delay: 180, duration: 380, ease: 'Quad.easeIn', onComplete: () => padlock.destroy() });
+    }
+    this.grid.setDoor(dir, true);
+    this.slideGates(false, [gate]);
+  }
+
   /** Slides the bars in all doors; closing they fall fast, opening they go up slowly. */
-  private slideGates(closing: boolean): void {
-    for (const { bars, dir } of this.gates) {
+  private slideGates(closing: boolean, gates = this.gates.filter(({ dir }) => !this.lockedDoor(dir))): void {
+    for (const { bars, dir } of gates) {
       const at = { q: closing ? 0 : 1 };
       this.tweens.add({
         targets: at, q: closing ? 1 : 0, delay: closing ? 90 : 0, duration: closing ? 170 : 420, ease: closing ? 'Quad.easeIn' : 'Sine.easeInOut',
@@ -413,7 +477,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openDoors(animated: boolean): void {
-    for (const { dir } of this.gates) this.grid.setDoor(dir, true);
+    for (const { dir } of this.gates) if (!this.lockedDoor(dir)) this.grid.setDoor(dir, true);
     if (animated) this.slideGates(false);
   }
 
@@ -604,6 +668,7 @@ export class GameScene extends Phaser.Scene {
     p.image.destroy();
     p.shadow.destroy();
     p.label?.destroy();
+    p.tag?.destroy();
   }
 
   /** Name and description over an item; panel: a dark background, for rooms with furniture behind the text. */
@@ -617,8 +682,17 @@ export class GameScene extends Phaser.Scene {
     return this.add.container(x, y - 25, [back, desc, title]).setDepth(9020);
   }
 
+  /** The price of a thing for sale, on the front of its cushion. */
+  private priceTag(spot: PickupSpot, price: number): Phaser.GameObjects.Container {
+    const text = this.add.text(-1, 0, String(price), { fontFamily: FONT, fontSize: '10px', color: '#ffcf5a', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(1, 0.5);
+    const coin = this.add.image(0, 0, 'coin').setOrigin(0, 0.5).setScale(scaleOf('coin') * 0.7), wide = text.width + coin.displayWidth;
+    text.setX(text.width - wide / 2 - 0.5);
+    coin.setX(text.x + 0.5);
+    return this.add.container(spot.x, spot.y - 8, [this.add.rectangle(0, 0, wide + 6, 11, 0x0b0910, 0.72), text, coin]).setDepth(spot.y - 1);
+  }
+
   private showPickup(spot: PickupSpot): void {
-    const lift = isItem(spot) ? spot.lift ?? 0 : 0;
+    const lift = spot.lift ?? 0;
     const image = this.add.image(spot.x, spot.y - floatOf(spot), isItem(spot) ? spot.id : LOOSE_ART[spot.kind] ?? spot.kind).setDepth(spot.y);
     image.setScale(scaleOf(image.texture.key));
     // The turn depends only on the spot, so a thing lies the same way when the hero comes back.
@@ -626,7 +700,7 @@ export class GameScene extends Phaser.Scene {
     image.setFlipX((turn * 10) % 1 < 0.5).setAngle((turn * 2 - 1) * (TILT[spot.kind] ?? 12));
     const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16)).setVisible(!lift);
     const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6), lift > 0) : undefined;
-    this.pickups.push({ spot, image, shadow, label });
+    this.pickups.push({ spot, image, shadow, label, tag: spot.price ? this.priceTag(spot, spot.price) : undefined });
   }
 
   private checkDoors(): void {
@@ -635,7 +709,7 @@ export class GameScene extends Phaser.Scene {
     const dir: Dir | null = y < 24 ? 'n' : y > 234 ? 's' : x < 9 ? 'w' : x > 471 ? 'e' : null;
     if (!dir) return;
     const to = this.room.doors[dir];
-    if (to === undefined) return;
+    if (to === undefined || this.lockedDoor(dir)) return;
     this.transitioning = true;
     this.cameras.main.fadeOut(130, 7, 5, 11);
     this.time.delayedCall(145, () => {
@@ -725,6 +799,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage * (belt ? ART.beltBlast : 1), Math.atan2(e.cy - y, e.x - x), 260, true);
     if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
     this.props.blast(x, y, blast.radius, true);
+    this.shop?.scare();
   }
 
   /** The R key: a bomb at the hero's feet. */
@@ -965,6 +1040,7 @@ export class GameScene extends Phaser.Scene {
     this.updateWeather(dt);
     this.updateSouls(dt);
     this.updatePickups(dt);
+    this.shop?.update(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
       if (this.room.cleared && this.levelDelay <= 0 && !this.souls.length) {
@@ -1127,8 +1203,9 @@ export class GameScene extends Phaser.Scene {
     return Math.hypot(p.spot.x - this.player.x, p.spot.y - this.player.y);
   }
 
-  private nearestItem(): Pickup & { spot: ItemSpot } | undefined {
-    return this.pickups.filter((p): p is Pickup & { spot: ItemSpot } => isItem(p.spot) && this.distanceTo(p) < REACH)
+  /** Something to take with a key at hand: an artifact, a spell or anything for sale. */
+  private nearestItem(): Pickup | undefined {
+    return this.pickups.filter((p) => (isItem(p.spot) || p.spot.price) && this.distanceTo(p) < REACH)
       .sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
   }
 
@@ -1148,6 +1225,37 @@ export class GameScene extends Phaser.Scene {
     p.shadow.setPosition(spot.x, spot.y + 1);
   }
 
+  /** Whether a thing would change anything; Blood Chalice turns hearts that would be left behind into armor. */
+  private useful(kind: Loose): boolean {
+    const me = this.player, { heal, armor, charge } = GAINS[kind], bare = me.armor < me.maxHp;
+    if (heal) return me.hp < me.maxHp || (me.has('chalice') && bare);
+    return armor ? bare : charge ? me.spells.some((id, i) => id && !me.spellReady(i)) : true;
+  }
+
+  /** Gives the hero what a thing on the floor or from the shop holds. */
+  private gain(kind: Loose): void {
+    const me = this.player, { heal, armor, keys, bombs, coins, charge } = GAINS[kind];
+    if (heal && me.hp >= me.maxHp) { me.addArmor(heal); sfx.armorUp(); }
+    else if (heal) { me.heal(heal); sfx.pickup(); }
+    else if (armor) { me.addArmor(armor); sfx.armorUp(); }
+    else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }
+    else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
+    else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
+    else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, LOOSE_ART[kind] ?? kind, kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
+  }
+
+  /** Pays for a thing on a cushion and takes it. */
+  private buy(p: Pickup, price: number): void {
+    const me = this.player, { spot } = p, needless = !isItem(spot) && !this.useful(spot.kind);
+    if (needless || me.coins < price) { this.shop?.refuse(needless); return; }
+    me.coins -= price;
+    this.fx.gain(me.x, me.y - 28, -price, 'coin', '#e8a93c');
+    this.shop?.sold();
+    if (isItem(spot)) return this.take(p, me.spells.indexOf(null));
+    this.gain(spot.kind);
+    this.removePickup(p, 'spark');
+  }
+
   private updatePickups(dt: number): void {
     if (this.finished) { this.prompt.setVisible(false); return; }
     const me = this.player;
@@ -1156,47 +1264,41 @@ export class GameScene extends Phaser.Scene {
       p.image.y = p.spot.y - floatOf(p.spot) + bob * (p.label ? 2 : 1.2);
       p.shadow.setAlpha(0.85 + bob * 0.15);
       p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
-      if (isItem(p.spot)) continue;
-      const { heal, armor, keys, bombs, coins } = GAINS[p.spot.kind];
-      // Blood Chalice turns hearts that would be left behind into armor.
-      const full = me.hp >= me.maxHp, brim = heal && full && me.has('chalice') && me.armor < me.maxHp;
-      if ((heal && full && !brim) || (armor && me.armor >= me.maxHp)) continue;
+      if (isItem(p.spot) || p.spot.price || !this.useful(p.spot.kind)) continue;
       if (me.has('magnet')) this.pull(p, dt);
       if (this.distanceTo(p) > 13) continue;
-      if (brim) { me.addArmor(heal); sfx.armorUp(); }
-      else if (heal) { me.heal(heal); sfx.pickup(); }
-      else if (armor) { me.addArmor(armor); sfx.armorUp(); }
-      else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
-      else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
-      else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, p.image.texture.key, p.spot.kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
+      this.gain(p.spot.kind);
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem(), chest = near ? null : this.nearestChest();
-    this.prompt.setVisible(!!near || !!chest || this.onStairs);
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock();
+    this.prompt.setVisible(!!near || !!chest || !!lock || this.onStairs);
+    const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     if (near) {
-      const { kind, x, y } = near.spot;
-      this.prompt.setPosition(x, y + 6).setText(kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
-    } else if (chest)
-      this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4)
-        .setText(chest.kind === 'chest' || me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked);
+      const { kind, x, y, price } = near.spot;
+      this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], price) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind === 'chest' ? T.chest.open : wayIn);
+    else if (lock) this.prompt.setPosition(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26).setText(wayIn);
     else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
-  /** The F key: takes the nearest item or opens a chest. */
+  /** The F key: takes or buys the nearest item, opens a chest or a locked door. */
   interact(): void {
     const p = this.nearestItem();
     if (!p) {
-      const chest = this.nearestChest();
+      const chest = this.nearestChest(), lock = this.nearestLock();
       if (chest) this.openChest(chest);
+      else if (lock) this.unlock(lock);
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }
+    if (p.spot.price) return this.buy(p, p.spot.price);
     const free = this.player.spells.indexOf(null);
     if (p.spot.kind === 'spell' && free < 0) return;
     this.take(p, free);
   }
 
-  private take(p: Pickup & { spot: ItemSpot }, spellSlot: number): void {
+  private take(p: Pickup, spellSlot: number): void {
+    if (!isItem(p.spot)) return;
     const { kind, id, x, y, offer } = p.spot;
     let dropped: ItemId | null = null, charge: number | undefined;
     if (kind === 'artifact') this.player.takeArtifact(id as ArtifactId);
@@ -1241,7 +1343,7 @@ export class GameScene extends Phaser.Scene {
       L.add(torch.sprite.x, torch.sprite.y + 5, 'torch', flicker);
     }
     for (const p of this.projectiles) if (!isSolid(p)) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
-    for (const p of this.pickups) { const lift = isItem(p.spot) ? p.spot.lift ?? 0 : 0; L.add(p.spot.x, p.spot.y - 6 - lift, lift ? 'torch' : 'small', 0.9); }
+    for (const p of this.pickups) { const lift = p.spot.lift ?? 0; L.add(p.spot.x, p.spot.y - 6 - lift, lift ? 'torch' : 'small', 0.9); }
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
     if (this.atEntrance) for (const [x, y] of CONTROLS_LIGHT) L.add(x, y, 'torch', 0.6);

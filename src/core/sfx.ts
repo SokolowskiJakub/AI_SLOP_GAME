@@ -84,6 +84,10 @@ const SOUNDS = {
   gaze: { group: 'foes', volume: 0.6 },
   gazeBeam: { group: 'foes', volume: 0.38 },
   rift: { group: 'foes', volume: 0.5, vary: 0.08 },
+  shopbell: { group: 'world', volume: 0.55 },
+  buy: { group: 'world', volume: 0.65 },
+  nomoney: { group: 'world', volume: 0.5 },
+  unlock: { group: 'world', volume: 0.65 },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

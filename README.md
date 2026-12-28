@@ -47,6 +47,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **32 artifacts** that combine, and that you can see on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
+- **A shop**, run by one perfectly normal man in a long coat
 - **Darkness that matters**: fog, torches, and eyes that look back
 - **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
 
@@ -84,7 +85,7 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | Mouse, left button | aim and attack; hold to draw the bow |
 | <kbd>Space</kbd> | dodge; nothing hurts you during it |
 | <kbd>Q</kbd> <kbd>E</kbd> | spells; they recharge as you clear rooms |
-| <kbd>F</kbd> | take an item, open a chest, use the stairs |
+| <kbd>F</kbd> | take or buy an item, open a chest or a locked door, use the stairs |
 | <kbd>R</kbd> | bomb |
 | <kbd>Tab</kbd> | map (hold) |
 | <kbd>Esc</kbd> or <kbd>P</kbd> | pause |
@@ -123,7 +124,7 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 
 ## Roadmap
 
-1. **Hidden rooms and a shop.** Walls that give way to a bomb, and somewhere to spend the coins.
+1. **Hidden rooms.** Walls that give way to a bomb, and eighteen different things that may wait behind them.
 2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
 3. **More rooms and artifacts.** Each of the lower floors gets a full set of its own hand-made rooms.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.

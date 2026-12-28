@@ -313,6 +313,12 @@ export class Player {
     if (ready) sfx.ready();
   }
 
+  /** Charges every spell to the full. */
+  fillSpells(): void {
+    this.spells.forEach((id, i) => { if (id) this.spellCharge[i] = SPELLS[id].rooms; });
+    sfx.ready();
+  }
+
   snare(time: number): void { if (!this.dodging && !this.has('ironBoots')) this.snareT = Math.max(this.snareT, time); }
 
   /** Caught by a web thrown straight at the hero. */

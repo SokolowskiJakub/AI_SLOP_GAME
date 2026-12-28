@@ -61,12 +61,12 @@ export class Fx {
     this.scene.tweens.add({ targets: t, y: y - 15, alpha: 0, duration: 620, ease: 'Quad.easeIn', onComplete: () => t.setVisible(false) });
   }
 
-  /** What the hero has just picked up: "+5" and a small picture of the thing. Several at once stand in a column. */
+  /** What the hero has just picked up or paid: "+5" and a small picture of the thing. Several at once stand in a column. */
   gain(x: number, y: number, amount: number, picture: string, color: string): void {
     const { scene } = this, now = scene.time.now;
     if (now - this.lastGain.time < GAIN.queue) y = this.lastGain.y - GAIN.row;
     this.lastGain = { time: now, y };
-    const text = scene.add.text(x, y, `+${amount}`, { ...NUMBER_STYLE, color }).setOrigin(0, 0.5).setDepth(9500).setName('gain');
+    const text = scene.add.text(x, y, `${amount > 0 ? '+' : ''}${amount}`, { ...NUMBER_STYLE, color }).setOrigin(0, 0.5).setDepth(9500).setName('gain');
     const icon = scene.add.image(x, y, picture).setOrigin(0, 0.5).setDepth(9500).setName('gain');
     icon.setScale(GAIN.icon / Math.sqrt(icon.width * icon.height));
     text.setX(x - (text.width + icon.displayWidth) / 2);

@@ -97,7 +97,9 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others two things from the usual loot, richer than after a fight. One key on the floor can always be found.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
-- **Special rooms:** the armory and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+- **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
+- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The boss gate never needs one. There are fewer keys than locks, so the hero has to choose.
+- **Special rooms:** the armory, the shop and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Loot after a fight
 
@@ -107,16 +109,16 @@ Clearing a room drops one thing in about 60% of cases, and only about 1 drop in 
 |---|---|
 | Half a heart, heart | heals; stays on the floor at full health |
 | Half an armor, armor | covers hearts and takes damage first; does not heal and there can never be more of it than hearts |
-| Key | for the iron chest |
+| Key | for the iron chest and for locked doors |
 | Bomb | for rocks, stashes and enemies |
 | Souls | experience |
-| Coins | silver 1, gold 5, a pile 10, a gold bar 20; the more valuable, the rarer. They wait for the shop and have no use yet |
+| Coins | silver 1, gold 5, a pile 10, a gold bar 20; the more valuable, the rarer. They are spent in the shop |
 
 Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins also come from chests, jars and crystals.
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, and rooms with an artifact or a spell. Visited rooms also show closed chests and things left on the floor.
+A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop and the Grimoire, with a padlock on those that are still locked. Visited rooms also show closed chests and things left on the floor.
 
 ## Heroes and weapons
 
@@ -187,7 +189,7 @@ There are 32, and each appears at most once per run. They come from three places
 | Old Chainmail | A | a piece of armor now and half a piece after every second fight |
 | Lodestone | C | useful things fly to the hero, and loot after a fight is more likely |
 | Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero |
-| Warden's Keyring | A | iron chests need no key and hide artifacts twice as often |
+| Warden's Keyring | A | iron chests and locked doors need no key, and the chests hide artifacts twice as often |
 | Terms of Service | A | 45% more weapon damage, one heart fewer |
 | Glass Blade | A, B | 80% more weapon damage, but every hit taken costs half a heart more |
 | Broken Crown | B | every kill adds 3% damage, up to 60%; one hit taken resets it |

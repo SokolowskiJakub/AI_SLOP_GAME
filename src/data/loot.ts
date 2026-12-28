@@ -1,7 +1,7 @@
 /** What drops and how often. Chances are 0 to 1, weights are relative. Health and armor are counted in half hearts. */
 
 /** Things picked up just by walking over them. */
-export type Loose = 'halfHeart' | 'heart' | 'twoHearts' | 'halfArmor' | 'armor' | 'twoArmors' | 'key' | 'twoKeys' | 'bomb' | 'twoBombs' | Coin;
+export type Loose = 'halfHeart' | 'heart' | 'twoHearts' | 'halfArmor' | 'armor' | 'twoArmors' | 'key' | 'twoKeys' | 'bomb' | 'twoBombs' | 'charge' | Coin;
 export type Coin = 'silver' | 'gold' | 'coinPile' | 'goldBar';
 /** Results of a draw: a thing on the floor, souls or a random coin. */
 export type Loot = Loose | 'souls' | 'coins';
@@ -11,11 +11,12 @@ export const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf
 /**
  * What a pickup gives. Armor covers hearts and takes hits first: it does not heal and there can never be more of it than hearts.
  */
-export const GAINS: Record<Loose, { heal?: number; armor?: number; keys?: number; bombs?: number; coins?: number }> = {
+export const GAINS: Record<Loose, { heal?: number; armor?: number; keys?: number; bombs?: number; coins?: number; /** Fills all spells. */ charge?: boolean }> = {
   halfHeart: { heal: 1 }, heart: { heal: 2 }, twoHearts: { heal: 4 },
   halfArmor: { armor: 1 }, armor: { armor: 2 }, twoArmors: { armor: 4 },
   key: { keys: 1 }, twoKeys: { keys: 2 },
   bomb: { bombs: 1 }, twoBombs: { bombs: 2 },
+  charge: { charge: true },
   silver: { coins: 1 }, gold: { coins: 5 }, coinPile: { coins: 10 }, goldBar: { coins: 20 },
 };
 /** Now and then two of the same thing drop together. */

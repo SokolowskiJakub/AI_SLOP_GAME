@@ -50,12 +50,17 @@ export class Props {
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright;
       const name = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
-      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1)).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
+      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), name === 'keeper' ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
+  }
+
+  /** The picture of a thing, for those who move it. */
+  imageOf(kind: PropKind): { spot: PropSpot; image: Phaser.GameObjects.Image } | undefined {
+    return this.list.find((p) => p.spot.kind === kind);
   }
 
   /** Everything tall enough to stop the light of the lamp. */

@@ -4,6 +4,11 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- A shop on every floor: two artifacts and three small things for coins, sold by one perfectly normal man
+- Below the first floor the shop, the armory and the Grimoire are locked and cost a key each. The boss never does
+- A new item in the shop, the power crystal: it charges all spells to the full
+- The Warden's Keyring opens locked doors too
+- The pedestals of the armory are drawn anew, straight from the front
 - Keys pressed in the heat of a fight no longer get lost: a dodge during the short stop after a hit, a spell during a dodge
 - Movement keys held through the choice of a card keep working after it
 - Void Step slides along a wall instead of stopping at it

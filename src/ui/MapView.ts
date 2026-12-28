@@ -27,7 +27,7 @@ export class MapView {
 
   update(rooms: Room[], here: Room): void {
     const cells = mapCells(rooms, here);
-    const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.mark}${c.left.map((l) => l.icon)}`).join();
+    const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.locked}${c.mark}${c.left.map((l) => l.icon)}`).join();
     if (state === this.drawn) return;
     this.drawn = state;
     this.root.removeAll(true);
@@ -52,7 +52,7 @@ export class MapView {
   }
 
   private drawCell(gfx: Phaser.GameObjects.Graphics, cell: MapCell, { x, y }: { x: number; y: number }): void {
-    const { w, h, glyph, icons } = this.size, { room, here, mark, left } = cell;
+    const { w, h, glyph, icons } = this.size, { room, here, mark, locked, left } = cell;
     const line = glyph, x0 = x - w / 2, y0 = y - h / 2;
     const [edge, fill, shine] = here ? [0xe8a93c, 0x7a5a34, 0x96703f]
       : room.kind === 'final' ? [0xc23a3a, 0x4a1822, 0x5f1f2b]
@@ -63,6 +63,7 @@ export class MapView {
     gfx.fillStyle(shine, 1).fillRect(x0 + line, y0 + line, w - 2 * line, line);
 
     const stamp = (key: string, sx: number, sy: number) => this.root.add(this.scene.add.image(sx, sy, `map-${key}`).setScale(glyph));
+    if (locked) this.root.add(this.scene.add.image(x0 + w - line * 3, y0 + h - line * 3, 'map-lock').setScale(Math.max(1, glyph - 1)));
     if (!icons) {
       // A small cell fits one glyph; a dot in the corner says there is something more.
       const marks = [...(mark ? [mark] : []), ...left.map((l) => l.mark)];

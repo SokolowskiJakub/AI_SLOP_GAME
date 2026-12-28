@@ -7,10 +7,11 @@ import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import type { SpellId } from '../data/spells';
 import { COLS, DIRS, FLOOR, ROOM_W, ROWS, TILE, type Dir } from './grid';
+import { SHOP } from './shop';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
-/** The armory is peaceful: no enemies, only artifacts to choose from. */
-export type RoomKind = 'start' | 'fight' | 'armory' | 'final';
+/** The armory and the shop are peaceful: no enemies, only things to choose from or to buy. */
+export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'spell';
@@ -25,10 +26,18 @@ export interface PropSpot {
   /** An opened chest. */
   open?: boolean;
 }
+interface Lying {
+  x: number;
+  y: number;
+  /** Lies this high on a pedestal, a lectern or a cushion. */
+  lift?: number;
+  /** For sale: it has to be paid for with this many coins. */
+  price?: number;
+}
 export type PickupSpot =
-  | { kind: Loose; x: number; y: number }
+  | Lying & { kind: Loose }
   /** offer: taking one item removes the others from the same offer. */
-  | { kind: Reward; id: ItemId; offer: boolean; x: number; y: number; /** Charges of a dropped spell. */ charge?: number; /** Lies this high on a pedestal. */ lift?: number };
+  | Lying & { kind: Reward; id: ItemId; offer: boolean; /** Charges of a dropped spell. */ charge?: number };
 
 export type ItemSpot = Extract<PickupSpot, { id: ItemId }>;
 export const isItem = (spot: PickupSpot): spot is ItemSpot => 'id' in spot;
@@ -59,6 +68,8 @@ export interface Room {
   reward: Reward | null;
   /** A key always drops after clearing it. */
   hasKey: boolean;
+  /** The way in needs a key. */
+  locked: boolean;
 }
 
 export interface Dungeon {
@@ -176,8 +187,10 @@ const ARMORY: [PropKind, readonly [number, number][]][] = [
 const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
 const STAND_ROW = 8;
 
-/** Where the hero stands to take a thing from a pedestal or a lectern, and how high it lies. */
-export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + 1) * TILE, y: (r + 1) * TILE + 6, lift: kind === 'lectern' ? 25 : 20 });
+/** Heights of things that other things lie on. */
+const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, lectern: 25, cushion: 17 };
+/** Where the hero stands to take a thing from a pedestal, a lectern or a cushion, and how high it lies. */
+export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + 1) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
 
 /** Sets up a row of pedestals or lecterns. */
 export function placeStands(room: Room, kind: 'pedestal' | 'lectern', count: number): PropSpot[] {
@@ -229,7 +242,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false,
+      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false, locked: false,
     };
     rooms.push(room);
     return room;
@@ -268,24 +281,26 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
   const spells = rng.chance(def.grimoire) ? 1 : 0;
-  if (ends.length < spells + 1) return null;
+  if (ends.length < spells + 2) return null;
   // On the first floor the armory is next door to the start; lower down it is as far away as the dungeon allows.
   const nextDoor = floor ? -1 : ends.findIndex((r) => r.depth === 1);
   if (!floor && nextDoor < 0) return null;
   const [close] = floor ? [] : ends.splice(nextDoor, 1);
   // Spells are close to the start, so they can be enjoyed for longer.
-  for (const room of ends.splice(0, spells)) room.reward = 'spell';
-  const armory = close ?? ends.pop()!;
-  armory.kind = 'armory';
-  armory.cleared = true;
-  armory.theme = 'store';
-  armory.mood = 'calm';
-  armory.props = ARMORY.flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r })));
-  fights.splice(fights.indexOf(armory), 1);
+  const [grimoire] = ends.splice(0, spells);
+  if (grimoire) grimoire.reward = 'spell';
+  const armory = close ?? ends.pop()!, shop = rng.shuffle(ends).find((r) => r.doors.n === undefined);
+  if (!shop) return null;
+  for (const [room, kind, furniture] of [[armory, 'armory', ARMORY], [shop, 'shop', SHOP]] as const) {
+    Object.assign(room, { kind, cleared: true, theme: 'store', mood: 'calm', props: furniture.flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r }))) });
+    fights.splice(fights.indexOf(room), 1);
+  }
+  // The first floor shows what the special rooms are; further down each of them costs a key.
+  if (floor) for (const room of [armory, shop, grimoire]) if (room) room.locked = true;
   const plain = fights.filter((r) => !r.reward).sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
   const strongbox = plain.shift()!;
   plain.sort((a, b) => a.depth - b.depth);
-  // One of the rooms without a main reward always gives the key to the iron chest.
+  // One of the rooms without a main reward always gives a key. Below the first floor it is not enough for everything that is locked.
   plain[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
@@ -307,7 +322,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
 
 /** avoid: names of plans already used on higher floors. */
 export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = []): Dungeon {
-  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 3;
+  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 4;
   for (;;) {
     const d = tryGenerate(rng, seed, floor, count, avoid);
     if (d) return d;

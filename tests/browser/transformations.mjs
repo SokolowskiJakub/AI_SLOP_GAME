@@ -49,7 +49,8 @@ const results = await page.evaluate(() => {
 
   let far = arrow(['ricochet'], [[200, 134], [230, 90]], 'staff', 1.5);
   check('Ricochet: a bolt flies from one enemy to the next, a bit weaker', near(far[0] / 7.7, Math.round(far[0] / 7.7)) && far[1] > 0, far);
-  p = setup(['ricochet'], [], 'crossbow'); attack(0.05); let turns = 0, was = s.projectiles[0].vx; const shot = s.projectiles[0];
+  // Somebody has to be alive, or the doors open and the bolt may leave
+  p = setup(['ricochet'], [[240, 60]], 'crossbow'); attack(0.05); let turns = 0, was = s.projectiles[0].vx; const shot = s.projectiles[0];
   for (let i = 0; i < 400 && !shot.dead; i++) { step(1 / 60); if (Math.sign(shot.vx) !== Math.sign(was)) { turns++; was = shot.vx; } }
   check('Ricochet: a bolt bounces off walls twice and stays inside', turns === 2 && shot.dead && shot.x > 0 && shot.x < 480, [turns, shot.x]);
 

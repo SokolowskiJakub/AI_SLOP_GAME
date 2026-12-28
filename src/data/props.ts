@@ -10,6 +10,8 @@ export type PropKind =
   | 'chest' | 'strongbox'
   // The armory
   | 'pedestal' | 'swords' | 'rack' | 'armorstand' | 'anvil' | 'forge'
+  // The shop; the keeper stands here like a piece of furniture
+  | 'keeper' | 'counter' | 'cushion' | 'junk' | 'cheese' | 'lanterns'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Nests
@@ -66,6 +68,12 @@ export const PROPS: Record<PropKind, PropDef> = {
   armorstand: { w: 1, solid: true, tall: true },
   anvil: { w: 2, solid: true },
   forge: { w: 3, solid: true, tall: true, light: 'torch' },
+  keeper: { w: 2, solid: true },
+  counter: { w: 4, solid: true },
+  cushion: { w: 2, solid: true },
+  junk: { w: 2, solid: true, tall: true },
+  cheese: { w: 1, solid: true },
+  lanterns: { w: 1, solid: true, light: 'torch', flame: 18 },
   bookcase: { w: 3, solid: true, tall: true },
   curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
   ladder: { w: 2, solid: true, tall: true },
