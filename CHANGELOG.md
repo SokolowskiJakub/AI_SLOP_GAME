@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.5.0: Latent Space (28 December 2026)
 
 - 48 new hand-made rooms, 24 for each of the lower floors, so 90 in all: groves of giant mushrooms, burrows and overgrown halls in the Nests, crystal caverns, a sunken chapel and the hold of a lost ship under the Bell. Three rooms out of four on a lower floor can now be met only there
 - Every floor has statues, ruins, rocks and small things of its own: angels, tombstones and urns in the Crypts, statues wrapped in webs and split by roots in the Nests, a sunken angel and a stone hand reaching out of the water under the Bell. There are 48 new drawings, and bigger things now stand by the walls of fight rooms and of the entrance

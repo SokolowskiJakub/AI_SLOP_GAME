@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.4.3-7a1f2b?labelColor=1b1622" alt="Release v0.4.3"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.5.0-7a1f2b?labelColor=1b1622" alt="Release v0.5.0"></a>
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/slop-and-sorcery/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
@@ -79,6 +79,8 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The Nests.** Glowing mushrooms, spiders and worse | **The Grimoire.** Quiet, please. The readers would rather fight |
 | ![The Crypts](docs/images/crypts.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
 | **The Crypts.** Something out there can see you better | **The camp.** Ten heroes, one weapon each, for the whole run |
+| ![The sunken chapel](docs/images/chapel.jpg) | ![The crystal cavern](docs/images/cavern.jpg) |
+| **The sunken chapel.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
 | ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
