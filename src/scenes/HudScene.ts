@@ -3,10 +3,12 @@ import { isHeld } from '../core/keys';
 import { playMusic, switchSound } from '../core/music';
 import { sfx, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
+import { CURSE_IDS, sealOf } from '../data/curses';
 import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
+import { isGuest } from '../world/dungeon';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
-import { xpToNext } from '../data/upgrades';
+import { xpToNext, type Card } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { writeDown, type Book } from '../core/chronicle';
@@ -40,7 +42,9 @@ const MAP = { x: 1610, y: 4, w: 300, h: 160 };
 const HOLD = { restart: 4, sign: 0.5 };
 
 /** The most hearts the hero can have after all upgrades. */
-const MAX_HEARTS = 10;
+const MAX_HEARTS = 15;
+/** Seals of the curses hang on the wall under the map. */
+const SEALS = { x: VIEW_W - 38, y: HUD_H + 92, size: 48, gap: 54 };
 /** Boss health bar at the top of the room. */
 const BOSS_BAR = { x: 510, y: HUD_H + 34, w: 900, h: 20 };
 
@@ -71,6 +75,7 @@ export class HudScene extends Phaser.Scene {
   private choicePanel: Phaser.GameObjects.Container | null = null;
   private level!: Phaser.GameObjects.Text;
   private relics: Phaser.GameObjects.Image[] = [];
+  private seals: Phaser.GameObjects.Image[] = [];
   private keys!: Phaser.GameObjects.Text;
   private keyIcon!: Phaser.GameObjects.Image;
   private bombs!: Phaser.GameObjects.Text;
@@ -105,6 +110,7 @@ export class HudScene extends Phaser.Scene {
     this.add.image(42, 80, 'boot');
     this.level = this.add.text(262, 80, '', { fontFamily: FONT, fontSize: '28px', color: '#c2b6ab' }).setOrigin(0, 0.5);
     this.relics = ARTIFACT_IDS.map(() => this.add.image(0, 0, 'fang').setVisible(false));
+    this.seals = CURSE_IDS.map((_, i) => this.add.image(SEALS.x - i * SEALS.gap, SEALS.y, 'px').setVisible(false));
 
     const counter = (y: number) => this.add.text(1004, y, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2' }).setOrigin(0, 0.5);
     fitIcon(this.add.image(976, 21, 'px'), 'coin', 32);
@@ -133,7 +139,8 @@ export class HudScene extends Phaser.Scene {
       this.g.events.on(event, fn);
       this.events.once('shutdown', () => this.g.events.off(event, fn));
     };
-    on('banner', (text: string) => this.show(this.banner, text, 1500));
+    // Below whoever sells or gives something, or the title would cover what they say
+    on('banner', (text: string) => this.show(this.banner.setY(this.g.room.kind === 'shop' || isGuest(this.g.room.kind) ? 610 : 330), text, 1500));
     on('hint', (text: string) => this.show(this.hint, text, 5500));
     on('player-hurt', () => {
       this.vignette.setAlpha(0.28);
@@ -156,6 +163,7 @@ export class HudScene extends Phaser.Scene {
     for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.turn(1));
     for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.turn(-1));
     kb.on('keydown-H', () => this.changeHero());
+    kb.on('keydown-F', () => this.redraw());
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
     const blur = () => { if (!this.panel) this.togglePause(); };
@@ -198,11 +206,19 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const c = choiceWindow(this, this.g.choiceKind, this.g.choice!, this.g.player, (i) => this.choose(i));
+    const c = choiceWindow(this, this.g, (i) => this.choose(i), () => this.redraw());
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 200 });
     this.choicePanel = c;
+    this.shown = this.g.choice;
     this.choiceAge = 0;
+  }
+
+  /** Cards that the window shows; others may come in their place. */
+  private shown: Card[] | null = null;
+
+  private redraw(): void {
+    if (this.choicePanel && this.choiceAge >= 0.35) this.g.redraw();
   }
 
   private choiceAge = 0;
@@ -294,8 +310,8 @@ export class HudScene extends Phaser.Scene {
     this.holdToRestart(deltaMs / 1000);
     const p = this.g.player;
     if (!p || !this.g.room) return;
+    if (this.choicePanel && this.g.choice !== this.shown) { this.choicePanel.destroy(); this.choicePanel = null; }
     if (this.g.choice && !this.choicePanel) this.showChoice();
-    else if (!this.g.choice && this.choicePanel) { this.choicePanel.destroy(); this.choicePanel = null; }
     const gap = Math.min(50, 400 / (p.maxHp / 2 - 1));
     this.hearts.forEach((h, i) => {
       h.setVisible(i < p.maxHp / 2).setX(HEART_X + i * gap);
@@ -323,8 +339,9 @@ export class HudScene extends Phaser.Scene {
     this.stats.update(this.panel || this.choicePanel ? 0 : deltaMs / 1000);
     this.drawForms();
     this.drawRelics();
+    this.drawSeals();
     this.drawBoss();
-    this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'));
+    this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'));
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
   }
 
@@ -369,6 +386,15 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
+  private drawSeals(): void {
+    const curses = [...this.g.player.curses];
+    this.seals.forEach((seal, i) => {
+      const id = curses[i];
+      seal.setVisible(!!id);
+      if (id && seal.texture.key !== sealOf(id)) fitIcon(seal, sealOf(id), SEALS.size);
+    });
+  }
+
   private drawSlots(): void {
     const p = this.g.player, half = FRAME / 2;
     this.slots.forEach(({ frame, icon }, i) => {
@@ -392,9 +418,10 @@ export class HudScene extends Phaser.Scene {
   private drawCharge(x: number, id: SpellId, charge: number): void {
     const { rooms } = SPELLS[id], gap = 4, h = (FRAME - gap * (rooms - 1)) / rooms, left = x + FRAME / 2 + 4;
     for (let n = 0; n < rooms; n++) {
-      const y = FRAME_Y + FRAME / 2 - h - n * (h + gap), full = charge >= rooms;
+      // Charges of the second use, from the Sixth Finger, turn the segments gold
+      const y = FRAME_Y + FRAME / 2 - h - n * (h + gap), full = charge >= rooms, second = n < charge - rooms;
       this.gfx.fillStyle(0x07050b, 1).fillRect(left, y, 14, h).fillStyle(0x574a64, 1).fillRect(left + 2, y + 2, 10, h - 4);
-      this.gfx.fillStyle(n >= charge ? 0x0e0b14 : full ? 0xc79bf0 : 0x7a49ad, 1).fillRect(left + 4, y + 4, 6, h - 8);
+      this.gfx.fillStyle(second ? 0xffcf5a : n >= charge ? 0x0e0b14 : full ? 0xc79bf0 : 0x7a49ad, 1).fillRect(left + 4, y + 4, 6, h - 8);
     }
   }
 }

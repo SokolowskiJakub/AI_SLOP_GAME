@@ -44,10 +44,11 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Three floors**, each with its own look, music, enemies and boss
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
-- **34 artifacts** that combine, and that you can see on your hero
+- **74 artifacts** that combine, and most of them show on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
+- **The Witch and the Cleric**, who may open a gate after a boss. She sells power for hearts and curses, he gives away one thing for free
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
 - **A chronicle** that writes down how every run ended, and who ended it
 - **Seeds**: play the same dungeon once more, or send it to a friend
@@ -117,7 +118,7 @@ The language can be changed in the main menu.
 | <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
 | <img src="docs/images/heroes/orbs.png" alt="" width="60"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
 
-Whatever you pick up shows on your hero, and every weapon looks like its transformations:
+Most of what you pick up shows on your hero, and every weapon looks like its transformations:
 
 ![The ten heroes with artifacts and transformed weapons](docs/images/outfits.png)
 
@@ -134,7 +135,7 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 ## Roadmap
 
 1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
-2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
+2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

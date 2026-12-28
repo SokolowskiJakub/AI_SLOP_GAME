@@ -148,6 +148,34 @@ There are eighteen, and none repeats within a run:
 | Prisoner | freed with a key, fights with a chain at the hero's side until the end of the floor. Enemies ignore him |
 | Generator | three wishes a day. It makes coins, supplies, now and then an artifact, and sometimes a skeleton, always very sure of itself |
 
+### The Witch and the Cleric
+
+After a boss that is neither the first nor the last one, a gate may grow out of the wall of the arena, once the hero has chosen the power of the boss. Behind it is one of two rooms, never both. Both are peaceful, laid out facing the player like the shop, and lead nowhere else.
+
+- **Whether anybody comes:** a chance of 50%, or 75% when the boss took no health
+- **Who comes:** the Witch or the Cleric, 50% each. Blood given at an altar adds 25 points to the Witch, a shrine or a freed prisoner adds 25 to the Cleric
+- **The Witch** has three of her twenty things on stands and sells as many as the hero can bear. Some cost one or two hearts for ever, some a curse that luck has picked. The price hangs on the stand. She never takes the last heart
+- **The Cleric** gives away one of three things out of his twenty and asks for nothing. Then his candle goes out
+
+They talk, and so does the keeper of the shop: a greeting at the door, another one when the hero comes back or can hardly stand, a remark every 7 to 13 seconds, and a word about the thing that changed hands. Some of it is useful, some of it is rude. No line returns before all the others have been said.
+
+| Curse | What it does until the end of the run |
+|---|---|
+| Moth in the Eyes | sight 25% shorter, thicker fog |
+| Legs of Lead | the dodge takes 50% longer to come back |
+| Hole in the Purse | every hit taken loses 3 coins |
+| Cold Blood | hearts heal half as much |
+| Restless Dead | one in 8 slain enemies gets up again, with half of its health |
+| The Last Word | dying enemies spit an orb at the hero |
+| Rust | hits take twice as much armor |
+| Short Context Window | the map remembers only this room and the ones next to it |
+| Bad Reputation | everything in the shop costs 50% more |
+| Scattered Thoughts | every hit taken costs one of the spells a charge |
+| Thick Skins | enemies have 15% more health |
+| Bad Luck | loot chance after a fight down by 25% |
+| Uninvited Guest | one more enemy in every fight |
+| Last One Standing | the last enemy in a room is 40% faster |
+
 ### Loot
 
 Nothing is certain. First a roll decides whether anything drops at all: 60% after a fight, 15% from a broken barrel, crate or jar. Stroke of Luck, Plunderer and the Lodestone raise the first chance, and about 1 drop in 17 after a fight comes with a second one. The chance can exceed 100%: half of what is above it is the chance that the thing comes from the better part of the pool, from a whole armor up. That way a point above 100% is worth as much as a point below. Then everything is drawn from one common pool, in which the more valuable is the rarer:
@@ -240,7 +268,7 @@ Killed enemies release souls, which give experience. After a level-up, once the 
 
 ## Artifacts
 
-There are 34, and each appears at most once per run. They come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
+There are 74, and each appears at most once per run. The first 34 come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
 - **A, armory:** one out of two, on every floor
 - **C, iron chest:** a quarter of the chests hide one, the more modest kind
@@ -283,6 +311,54 @@ There are 34, and each appears at most once per run. They come from three places
 | Map | C | the map shows the outlines of every floor, but not what the rooms are; the hidden one stays hidden |
 | Bloody Note | C | on every floor the map shows one special room that has not been seen yet, sometimes the hidden one |
 
+The Witch and the Cleric have twenty things each that cannot be found anywhere else (pools `witch` and `cleric`, prices and numbers in `src/data/bargains.ts`). Their stands hold three at a time.
+
+| From the Witch | Price | Effect |
+|---|---|---|
+| Frog Prince | a heart | hops behind the hero and swallows the weakest enemy nearby every 8 s, bosses excluded |
+| Voodoo Doll | a heart | 30% of the damage dealt goes to all other enemies of the same kind |
+| Drink Me | a curse | the hero is 25% smaller and harder to hit |
+| Necromancer's Needle | a heart | every 6th slain enemy gets up and fights for the hero until the end of the fight |
+| Blood Ink | a curse | a spell without charges can still be cast, for half a heart |
+| Witching Hour | a heart | double damage for the first 6 s of every fight |
+| Venomous Blood | a curse | whoever hits the hero loses half of the health they have left, a boss 60 |
+| Sixth Finger | a heart | every spell can hold a second use |
+| Blood Moon | a curse | 12% more damage for every missing heart |
+| Philosopher's Stone | a curse | 1% more damage for every coin carried, 40% at most |
+| Bottled Abyss | a heart | every 12th hit opens a whirl that pulls enemies in |
+| Broom | a curse | the hero flies over pits, and nobody on foot can follow |
+| Giant's Bone | a heart | bosses take 40% more damage |
+| Kiss of the Witch | a heart | every 12th hit charms an enemy, who fights for the hero for 6 s |
+| Straw Man | a curse | when the hero is hit, a straw man takes their place, and enemies attack it for 4 s or until it falls apart after 3 blows |
+| Coffin Nail | a heart | 12% of hits deal triple damage |
+| Second Signature | two hearts | two cards instead of one at every new level |
+| Poisoned Apple | a curse | three more hearts and full health; after every third fight it takes one of them back |
+| Witchfire | a heart | every 5th hit sets on fire, and fire and poison never go out |
+| Borrowed Time | two hearts | a hit hurts only after 4 s, and not at all if an enemy dies before that |
+
+| From the Cleric | Effect |
+|---|---|
+| Holy Water | enemies start every fight with 15% less health |
+| Rosary | a fight without a scratch heals half a heart |
+| Halo | 30% more damage at full health |
+| Small Wings | two dodges in a row |
+| Grave Light | every slain enemy leaves a light, and enemies near it are 20% slower |
+| Pilgrim's Bread | full health now and at the start of every next floor |
+| Candle of the Last One | no fog in any room, and 25% longer sight |
+| Indulgence | transformations of the weapon have no drawbacks any more; offered only to a hero who has one |
+| Serenity | shots of enemies fly 25% slower |
+| Moment of Silence | after standing still for 1.5 s the next hit does no harm |
+| Altar Bell | rings every 15 s of a fight and stuns everybody |
+| Alms | everything in the shop costs half |
+| Book of Penance | half of the health lost in a fight comes back after it |
+| Exorcism | bosses call for help, and nobody comes |
+| The First Word | the first hit on every enemy deals double damage |
+| Quiet Prayer | the first spell in every fight heals half a heart |
+| Veil | nobody sees the hero for the first 3 s of a fight |
+| Second Chance | cards can be drawn anew, once per choice |
+| Pilgrim's Staff | every fight won adds 2% damage |
+| Cloak of Care | after a hit nothing hurts for 1.5 s longer |
+
 Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn Cloak with Raven Feather.
 
 ## Weapon transformations
@@ -318,7 +394,7 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 ## What comes next
 
 1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
-2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
+2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

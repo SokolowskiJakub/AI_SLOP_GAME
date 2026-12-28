@@ -1,6 +1,8 @@
 import { Rng } from '../core/rng';
 import { ENEMIES, waveBudget, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
+import type { GuestId } from '../data/bargains';
+import type { CurseId } from '../data/curses';
 import type { BossId } from '../data/bosses';
 import { FLOORS } from '../data/floors';
 import { RICH_POOL, type Loose } from '../data/loot';
@@ -12,8 +14,11 @@ import { furnishSecret } from './secrets';
 import { SHOP } from './shop';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
-/** The armory and the shop are peaceful: no enemies, only things to choose from or to buy. The secret one hides behind a cracked wall. */
-export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'secret' | 'final';
+/**
+ * The armory and the shop are peaceful: no enemies, only things to choose from or to buy. The secret one hides behind a cracked wall.
+ * The Witch and the Cleric have rooms next to an arena, which are not there until its boss falls.
+ */
+export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'secret' | 'final' | GuestId;
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'spell';
@@ -27,6 +32,8 @@ export interface PropSpot {
   gone?: boolean;
   /** An opened chest, or a thing in a hidden room that has been used. */
   open?: boolean;
+  /** Its light has gone out. */
+  dark?: boolean;
   /** An iron chest opened with a bomb, and the artifact that burned in it. */
   blown?: boolean;
   lost?: ArtifactId;
@@ -40,7 +47,10 @@ interface Lying {
   lift?: number;
   /** For sale: it has to be paid for with this many coins. */
   price?: number;
+  /** What the Witch wants for it: this many hearts for ever, or a curse. */
+  cost?: Cost;
 }
+export type Cost = { hearts: number; curse?: undefined } | { curse: CurseId; hearts?: undefined };
 export type PickupSpot =
   | Lying & { kind: Loose }
   /** offer: taking one item removes the others from the same offer. */
@@ -59,6 +69,8 @@ export interface Room {
   doors: Partial<Record<Dir, number>>;
   /** This door leads to the boss arena. */
   bossDoor?: Dir;
+  /** The gate that has opened in an arena, and who waits behind it. */
+  guest?: { dir: Dir; kind: GuestId };
   theme: ThemeId;
   /** Name of the plan from rooms.ts. */
   plan: string;
@@ -93,8 +105,21 @@ export interface Dungeon {
   rooms: Room[];
 }
 
-/** Whether the passage on this side of the room looks like a boss gate. */
-export const isBossDoor = (room: Room, dir: Dir): boolean => room.kind === 'final' || room.bossDoor === dir;
+export const isGuest = (kind: RoomKind | DoorLook): kind is GuestId => kind === 'witch' || kind === 'cleric';
+/** Whose gate a passage is. Those of the Witch and the Cleric have no bars and stay open. */
+export type DoorLook = 'plain' | 'boss' | GuestId;
+export function doorLook({ kind, guest, bossDoor }: Room, dir: Dir): DoorLook {
+  if (guest?.dir === dir) return guest.kind;
+  if (isGuest(kind)) return kind;
+  return kind === 'final' || bossDoor === dir ? 'boss' : 'plain';
+}
+
+/** An empty room. */
+export const newRoom = (id: number, gx: number, gy: number, depth: number, seed: number): Room => ({
+  id, gx, gy, depth, seed, kind: 'fight',
+  doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, locked: false,
+  uses: 0, sleepers: [], noted: false,
+});
 
 /** Chance of a wooden chest in a room without a main reward. */
 const CHEST_CHANCE = 0.45;
@@ -235,11 +260,11 @@ const ARMORY: [PropKind, readonly [number, number][]][] = [
   ['crate', [[3, 12], [26, 12]]], ['brazier', [[8, 11], [21, 11]]],
 ];
 /** Left tiles of the pedestals or lecterns for one, two or three things to choose from; they stand in this row. */
-const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
+export const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] };
 const STAND_ROW = 8;
 
 /** Heights of things that other things lie on. */
-const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, lectern: 25, cushion: 17, maptable: 22 };
+const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, lectern: 25, cushion: 17, maptable: 22, rootstand: 25, marblestand: 26 };
 /** Where the hero stands to take a thing from a pedestal, a lectern or a cushion, and how high it lies. */
 export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + PROPS[kind].w / 2) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
 
@@ -288,17 +313,17 @@ function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
 
 /** The map window fits this many rooms across and down. */
 const MAP_W = 7, MAP_H = 5;
+const fits = (all: number[], one: number, most: number): boolean => Math.max(one, ...all) - Math.min(one, ...all) < most;
+/** Whether a new room can lie here: nothing is there yet, and it is still on the map. */
+export const isFree = (rooms: readonly Room[], gx: number, gy: number): boolean =>
+  !rooms.some((r) => r.gx === gx && r.gy === gy) && fits(rooms.map((r) => r.gx), gx, MAP_W) && fits(rooms.map((r) => r.gy), gy, MAP_H);
 
 function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid: readonly string[]): Dungeon | null {
   const def = FLOORS[floor];
   const rooms: Room[] = [];
   const at = (gx: number, gy: number) => rooms.find((r) => r.gx === gx && r.gy === gy);
   const add = (gx: number, gy: number, depth: number): Room => {
-    const room: Room = {
-      id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, locked: false,
-      uses: 0, sleepers: [], noted: false,
-    };
+    const room = newRoom(rooms.length, gx, gy, depth, rng.int(1, 1e9));
     rooms.push(room);
     return room;
   };
@@ -308,8 +333,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     const from = rng.pick(rooms);
     const dir = rng.pick(['n', 'e', 's', 'w'] as const);
     const gx = from.gx + DIRS[dir].dx, gy = from.gy + DIRS[dir].dy;
-    const span = (all: number[]) => Math.max(...all) - Math.min(...all) + 1;
-    if (at(gx, gy) || span([gx, ...rooms.map((r) => r.gx)]) > MAP_W || span([gy, ...rooms.map((r) => r.gy)]) > MAP_H) continue;
+    if (!isFree(rooms, gx, gy)) continue;
     // At most one neighbour: the dungeon is a tree and the map stays readable.
     const neighbours = Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length;
     if (neighbours > 1) continue;
@@ -371,11 +395,10 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
 
   // The hidden room lies next to one of the fights, where nothing else is, preferably away from all other rooms.
   // Its wall never cracks at the bottom of a room, because nobody would see it there.
-  const fits = (all: number[], one: number, most: number) => Math.max(one, ...all) - Math.min(one, ...all) < most;
   const places = rng.shuffle(rooms.filter((r) => r.kind === 'fight' && !r.reward).flatMap((host) => (['n', 'e', 'w'] as const).map((dir) => {
     const gx = host.gx + DIRS[dir].dx, gy = host.gy + DIRS[dir].dy;
     return { host, dir, gx, gy, close: Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length };
-  }))).filter(({ gx, gy }) => !at(gx, gy) && fits(rooms.map((r) => r.gx), gx, MAP_W) && fits(rooms.map((r) => r.gy), gy, MAP_H)).sort((a, b) => a.close - b.close);
+  }))).filter(({ gx, gy }) => isFree(rooms, gx, gy)).sort((a, b) => a.close - b.close);
   if (!places.length) return null;
   const { host, dir, gx, gy } = places[0], secret = add(gx, gy, host.depth + 1), id = rng.pick(SECRET_IDS.filter((name) => !avoid.includes(name)));
   host.crack = { dir, to: secret.id };

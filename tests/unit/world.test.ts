@@ -11,13 +11,21 @@ import { LOOKS, PROPS, type PropKind } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
-import { generateDungeon, onStand, placeStands, stockArmory } from '../../src/world/dungeon';
+import { CURSE_IDS } from '../../src/data/curses';
+import { addGuest, stockGuest } from '../../src/world/bargains';
+import { generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { POOL, type Loose } from '../../src/data/loot';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
+/** A dungeon of a single arena. */
+function court(): { arena: Room; rooms: Room[] } {
+  const arena = { ...generateDungeon(1, 1).rooms.find((r) => r.kind === 'final')!, id: 0, gx: 2, gy: 2, doors: {} };
+  return { arena, rooms: [arena] };
+}
+const tileAt = (x: number, y: number): [number, number] => [Math.floor(x / TILE), Math.floor(y / TILE)];
 const drawings = import.meta.glob('../../assets/gfx/props/*.png');
 
 /** Free tiles that cannot be reached from the north door, grouped into sealed pockets. */
@@ -179,8 +187,34 @@ describe('dungeon generator', () => {
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
-    // Pedestals, lecterns and cushions are set up when the hero walks into the armory, the Grimoire or the shop
-    expect([...new Set([...kinds, 'pedestal', 'lectern', 'cushion'])].sort()).toEqual(Object.keys(PROPS).sort());
+    // The rooms of the Witch and the Cleric come later, and stands are set up when the hero walks into the armory, the Grimoire or the shop
+    const guests = (['witch', 'cleric'] as const).flatMap((kind) => { const { arena, rooms } = court(); addGuest(rooms, arena, kind); return rooms.at(-1)!.props.map((p) => p.kind); });
+    expect([...new Set([...kinds, ...guests, 'pedestal', 'lectern', 'cushion', 'rootstand', 'marblestand'])].sort()).toEqual(Object.keys(PROPS).sort());
+  });
+
+  it('the room of the Witch or the Cleric fits on any free side of the arena, and nothing blocks the way in', () => {
+    for (const kind of ['witch', 'cleric'] as const) for (const free of dirs) {
+      const { arena, rooms } = court();
+      for (const d of dirs) if (d !== free) { rooms.push({ ...arena, id: rooms.length, gx: arena.gx + DIRS[d].dx, gy: arena.gy + DIRS[d].dy, doors: {} }); arena.doors[d] = rooms.length - 1; }
+      expect(addGuest(rooms, arena, kind)).toBe(free);
+      const room = rooms.at(-1)!, grid = new Grid(), used = new Set<string>(), back = DIRS[free].opposite;
+      expect([room.kind, room.cleared, room.doors[back], rooms[arena.doors[free]!]]).toEqual([kind, true, arena.id, room]);
+      stockGuest(new Rng(7), room, kind, POOLS[kind].slice(0, 3), CURSE_IDS);
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) {
+        expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+        used.add(`${p.c + i},${p.r}`);
+        if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
+      }
+      expect(grid.boxHits(ENTRY[back].x, ENTRY[back].y - 3, 4, 3)).toBe(false);
+      const flow = new FlowField();
+      flow.build(grid, ENTRY[back].x, ENTRY[back].y - 3);
+      expect(room.pickups).toHaveLength(3);
+      for (const p of room.pickups) expect(flow.at(...tileAt(p.x, p.y + 12))).toBeGreaterThanOrEqual(0);
+    }
+    // With all sides taken nobody comes
+    const { arena, rooms } = court();
+    for (const d of dirs) { rooms.push({ ...arena, id: rooms.length, doors: {} }); arena.doors[d] = rooms.length - 1; }
+    expect(addGuest(rooms, arena, 'witch')).toBeNull();
   });
 
   it('the armory shows one, two or three artifacts on pedestals within reach', () => {

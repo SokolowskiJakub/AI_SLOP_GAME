@@ -3,7 +3,7 @@ import type { BossId } from './bosses';
 import type { Mood, PropKind, ThemeId } from './props';
 
 /** Small animals in the background; see game/Critters.ts. */
-export type CritterKind = 'rat' | 'moth' | 'bat' | 'beetle' | 'fish' | 'crab';
+export type CritterKind = 'rat' | 'moth' | 'bat' | 'beetle' | 'fish' | 'crab' | 'frog';
 
 /** Colours of a dungeon floor; the floor and wall textures are in assets/gfx/dungeon. */
 export interface FloorLook {

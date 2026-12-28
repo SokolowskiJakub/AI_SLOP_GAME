@@ -2,7 +2,8 @@ import type Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT } from '../view';
 
-const TIME = 3.4;
+/** The shortest time a line stays, and how much longer every letter keeps it. */
+const TIME = 2.2, PER_LETTER = 0.045;
 
 /** Words next to somebody, on a dark strip, for a few seconds. */
 export class Speech {
@@ -19,7 +20,9 @@ export class Speech {
     this.root = g.add.container(x, y, [this.back, this.words]).setDepth(9022).setVisible(false);
   }
 
-  say(text: string, time = TIME): void {
+  get speaking(): boolean { return this.left > 0; }
+
+  say(text: string, time = TIME + text.length * PER_LETTER): void {
     this.words.setText(text);
     this.back.setSize(this.words.width + 14, this.words.height + (this.centred ? 4 : 5));
     this.root.setVisible(true);

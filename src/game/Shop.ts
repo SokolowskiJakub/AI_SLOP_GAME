@@ -1,24 +1,22 @@
 import type Phaser from 'phaser';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
-import { COAT_COINS } from '../data/shop';
+import { COAT_COINS, type Ware } from '../data/shop';
 import { T } from '../i18n';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
 import { FLOOR, TILE } from '../world/grid';
-import { Speech } from './Speech';
+import { Chatter, nextLine } from './Chatter';
 
 /** Frames of the keeper: idle, one of the rats peeks out of the coat, welcome, a coin under the loupe, no money, panic. */
 const FRAME = { idle: 0, peek: 1, welcome: 2, coin: 3, poor: 4, panic: 5 };
-const FEELING_TIME = 1.5, PANIC_TIME = 0.9;
+const FEELING_TIME = 1.8, PANIC_TIME = 0.9;
 /** How many rats carry the coat, and how fast they run away. */
 const RATS = 7, RAT_SPEED = 130;
 
-const any = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
-
 /** The keeper of the shop: several rats in one coat, who are sure that nobody has noticed. */
 export class Shop {
-  private speech: Speech;
+  private chatter: Chatter;
   private feelingT = 0;
   private peekT = 3;
   private panicT = 0;
@@ -26,29 +24,36 @@ export class Shop {
   private clock = 0;
 
   constructor(private g: GameScene, private spot: PropSpot, private image: Phaser.GameObjects.Image) {
-    this.speech = new Speech(g, image.x + 17, image.y - 25);
-    if (this.open) { sfx.shopbell(); this.feel(FRAME.welcome, any(T.shop.hello)); }
-    else this.speech.say(T.shop.gone);
+    this.chatter = new Chatter(g, image.x + 17, image.y - 25);
+    if (!this.open) { this.chatter.say(T.sayings.shop.gone); return; }
+    sfx.shopbell();
+    this.show(FRAME.welcome);
+    this.chatter.greet(spot, T.sayings.shop);
   }
 
   /** Whether there is still somebody behind the counter. */
   get open(): boolean { return !this.spot.open && !this.panicT; }
 
-  private feel(frame: number, text: string): void {
+  private show(frame: number): void {
     this.image.setFrame(`f${frame}`);
     this.feelingT = FEELING_TIME;
-    this.speech.say(text);
   }
 
-  sold(): void {
+  private feel(frame: number, text: string): void {
+    this.show(frame);
+    this.chatter.say(text);
+  }
+
+  /** ware: a small thing; an artifact has no line of its own. */
+  sold(ware?: Ware): void {
     sfx.buy();
-    this.feel(FRAME.coin, any(T.shop.sold));
+    this.feel(FRAME.coin, ware && Math.random() < 0.5 ? T.sayings.shop.wares[ware] : nextLine(T.sayings.shop.sold));
   }
 
   /** needless: the hero has the coins, but the thing would be of no use. */
   refuse(needless: boolean): void {
     sfx.nomoney();
-    this.feel(FRAME.poor, needless ? T.shop.needless : any(T.shop.poor));
+    this.feel(FRAME.poor, nextLine(needless ? T.sayings.shop.needless : T.sayings.shop.poor));
   }
 
   /** A bomb: every rat runs its own way and takes something from the cushions. The coat stays. */
@@ -56,7 +61,7 @@ export class Shop {
     if (!this.open) return;
     this.panicT = PANIC_TIME;
     this.image.setFrame(`f${FRAME.panic}`);
-    this.speech.say(T.shop.panic);
+    this.chatter.say(T.sayings.shop.panic);
   }
 
   private scatter(): void {
@@ -74,7 +79,7 @@ export class Shop {
 
   update(dt: number): void {
     this.clock += dt;
-    this.speech.update(dt);
+    if (this.chatter.update(dt, this.open ? T.sayings.shop.talk : null)) this.show(FRAME.welcome);
     if (this.panicT > 0 && (this.panicT -= dt) <= 0) this.scatter();
     if (this.open && (this.feelingT -= dt) <= 0) {
       // Now and then one of the rats has to breathe
@@ -92,7 +97,7 @@ export class Shop {
   }
 
   destroy(): void {
-    this.speech.destroy();
+    this.chatter.destroy();
     for (const r of this.rats) r.image.destroy();
   }
 }

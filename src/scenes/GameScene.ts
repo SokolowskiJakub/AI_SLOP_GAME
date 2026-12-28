@@ -11,6 +11,8 @@ import { VERSION } from '../core/version';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import type { Culprit } from '../data/culprits';
+import { CLERIC, GUEST, LAST_HEART, type GiftId, type GuestId } from '../data/bargains';
+import { CURSE, CURSE_IDS, sealOf } from '../data/curses';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
@@ -23,6 +25,7 @@ import { T } from '../i18n';
 import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
+import { Bargainer } from '../game/Bargainer';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
 import { Companion } from '../game/Companion';
@@ -34,12 +37,14 @@ import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
 import { Ambience } from '../game/Ambience';
 import { Critters } from '../game/Critters';
+import { Pacts } from '../game/Pacts';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
 import { FONT, HUD_H, ZOOM } from '../view';
-import { generateDungeon, isBossDoor, isItem, onStand, placeStands, stockArmory, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { addGuest, stockGuest } from '../world/bargains';
 import { stockShop } from '../world/shop';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
@@ -110,6 +115,9 @@ const describe = (kind: Reward, id: ItemId): [string, string] =>
 /** What the cards are for: a new level, the power of a fallen boss or a visit to the forgotten forge. */
 export type ChoiceKind = 'level' | 'boss' | 'forge';
 
+/** A new gate that grows in the wall of an arena; t: seconds since it began, below zero before that. */
+interface Growth { kind: GuestId; t: number; dir?: Dir; image?: Phaser.GameObjects.Image }
+
 interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; image: Phaser.GameObjects.Image }
 
 export class GameScene extends Phaser.Scene {
@@ -118,6 +126,7 @@ export class GameScene extends Phaser.Scene {
   grid!: Grid;
   flow!: FlowField;
   player!: Player;
+  pacts!: Pacts;
   fx!: Fx;
   props!: Props;
   enemies: Foe[] = [];
@@ -136,6 +145,9 @@ export class GameScene extends Phaser.Scene {
   /** Upgrades waiting to be chosen; the world stands still while they are here. */
   choice: Card[] | null = null;
   choiceKind: ChoiceKind = 'level';
+  /** Second Chance: the cards may still be drawn anew. Second Signature: this many cards of a level are still to be taken. */
+  canRedraw = false;
+  picks = 1;
 
   /** Decides everything about a run that chance decides, apart from what happens in a fight. */
   seed = 0;
@@ -164,12 +176,17 @@ export class GameScene extends Phaser.Scene {
   private shop: Shop | null = null;
   /** What can be done in the hidden room, while the hero is there. */
   private secret: Secret | null = null;
+  /** The Witch or the Cleric, while the hero is in their room. */
+  private host: Bargainer | null = null;
+  /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
+  leaning = 0;
+  private growth: Growth | null = null;
   /** The freed prisoner, until the end of the floor. */
   companion: Companion | null = null;
   torches: Torch[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
-  private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image; egg?: boolean }[] = [];
+  private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image; egg?: boolean; risen?: boolean }[] = [];
   private waves: EnemyKind[][] = [];
   private souls: Soul[] = [];
   private blasts: { x: number; y: number; t: number }[] = [];
@@ -212,9 +229,13 @@ export class GameScene extends Phaser.Scene {
     this.blasts = [];
     this.bombs = [];
     this.choice = null;
+    this.picks = 1;
     this.boss = null;
     this.shop = null;
     this.secret = null;
+    this.host = null;
+    this.leaning = 0;
+    this.growth = null;
     this.companion = null;
     this.boonReady = false;
     this.floor = 0;
@@ -259,6 +280,7 @@ export class GameScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.props = new Props(this);
     this.hazards = new Hazards(this);
+    this.pacts = new Pacts(this);
     this.player = new Player(this, data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
@@ -302,6 +324,7 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('hint', T.secret.farewell);
     }
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
+    if (this.floor && p.has('bread')) p.heal(p.maxHp);
     this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
     // The boss track must be ready the moment its gate closes.
     this.time.delayedCall(4000, () => prepareMusic(FLOORS[this.floor].boss));
@@ -333,6 +356,10 @@ export class GameScene extends Phaser.Scene {
 
   /** The boss calls regular enemies for help. */
   callHelpers(again: boolean): void {
+    if (this.player.has('exorcism')) {
+      this.events.emit('hint', T.hints.exorcism);
+      return this.fx.nova(this.player.x, this.player.cy, 120, 0xffe9a3);
+    }
     const { from, budgets } = FLOORS[this.floor].helpers, helpers: EnemyKind[] = [], luck = this.luck('helpers');
     for (let left = budgets[again ? 1 : 0]; ;) {
       const fit = from.filter((kind) => ENEMIES[kind].cost <= left);
@@ -345,6 +372,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Without the boss its servants crumble to dust. */
   onBossDead(): void {
+    this.pacts.wakeCharmed();
     this.boss = null;
     this.hazards.clear();
     this.pending.forEach((p) => p.rune.destroy());
@@ -379,6 +407,9 @@ export class GameScene extends Phaser.Scene {
     this.boss = null;
     this.shop?.destroy();
     this.shop = null;
+    this.host?.destroy();
+    this.host = null;
+    this.growth = null;
     this.hazards.clear();
 
     this.room = room;
@@ -388,6 +419,7 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'armory') this.openArmory(room);
       if (room.kind === 'shop') this.openShop(room);
       if (room.kind === 'secret') this.openSecret(room);
+      if (isGuest(room.kind)) this.openGuest(room, room.kind);
       if (room.theme === 'grimoire') {
         placeStands(room, 'lectern', SPELL_CHOICES + this.more);
         this.events.emit('hint', T.grimoireHint);
@@ -401,19 +433,20 @@ export class GameScene extends Phaser.Scene {
     const keeper = this.props.imageOf('keeper');
     if (keeper) this.shop = new Shop(this, keeper.spot, keeper.image);
     if (room.kind === 'secret') this.secret = new Secret(this, room);
+    if (isGuest(room.kind)) this.host = new Bargainer(this, room, room.kind, this.props.imageOf(room.kind)!.image);
     for (const { x, y } of room.sleepers) this.enemies.push(new Enemy(this, 'ghoul', x, y, true));
     // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
     torchSpots(room).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
-    this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.1, 0.07][i] * mood.fog)));
     for (const p of room.pickups) this.showPickup(p);
 
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
     this.player.placeAt(entry.x, entry.y);
     this.companion?.join(entry.x, entry.y);
+    this.pacts.enter(entry.x, entry.y);
     this.player.shield = this.player.has('guard');
     this.player.rampage = 0;
-    this.flow.build(this.grid, this.player.x, this.player.y - 3);
+    this.findWays();
 
     this.hangGates();
     if (room.cleared) {
@@ -422,10 +455,17 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.closeDoors();
       this.waves = room.waves.map((w) => [...w]);
+      if (this.player.cursed('guest')) this.waves[0]?.push(this.luck('guest').pick(FLOORS[this.floor].late));
       if (room.kind === 'final') this.wakeBoss(entry);
       else this.spawnWave();
     }
     this.critters.fill();
+  }
+
+  /** The map of ways to whoever the enemies are after. Over a pit, on the Broom, nobody can reach the hero. */
+  private findWays(): void {
+    const { prey } = this.pacts, { x, y } = prey === this.player ? this.player.footing : prey;
+    this.flow.build(this.grid, x, y - 3);
   }
 
   private paint(): void {
@@ -488,7 +528,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hangGates(): void {
-    this.gates = (Object.keys(this.room.doors) as Dir[]).map((dir) => this.hangGate(dir));
+    const { room } = this, open = (dir: Dir) => isGuest(doorLook(room, dir)), dirs = Object.keys(room.doors) as Dir[];
+    this.gates = dirs.filter((dir) => !open(dir)).map((dir) => this.hangGate(dir));
+    for (const dir of dirs) if (open(dir)) this.grid.setDoor(dir, true);
   }
 
   private hangGate(dir: Dir): Gate {
@@ -496,7 +538,7 @@ export class GameScene extends Phaser.Scene {
       const [x, y] = HEAP_AT[dir];
       return { dir, hole: true, bars: this.own(this.add.image(x, y, 'heap').setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
     }
-    const key = doorKey('gate', dir, isBossDoor(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
+    const key = doorKey('gate', dir, doorLook(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
     const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
     if (!this.lockedDoor(dir)) return { dir, bars, hole: false };
     const lock = dir === 'n' || dir === 's' ? 'lock' : 'lock-side';
@@ -612,32 +654,46 @@ export class GameScene extends Phaser.Scene {
     this.pending.push({ kind, x, y, t: delay, rune: egg, egg: true });
   }
 
+  /** Restless Dead: somebody the hero has just killed gets up once more. */
+  riseAgain(kind: EnemyKind, x: number, y: number): void {
+    const rune = this.add.image(x, y - 1, 'rune').setDepth(9002).setTint(0x7fd08a).setAlpha(0).setScale(0.4);
+    this.tweens.add({ targets: rune, alpha: 0.8, scale: 0.8, duration: CURSE.restlessTime * 800 });
+    this.pending.push({ kind, x, y, t: CURSE.restlessTime, rune, risen: true });
+  }
+
+  /** Whether only one enemy is left in this fight. */
+  get lastOne(): boolean { return this.enemies.length === 1 && !this.pending.length && !this.waves.length; }
+
   private updateSpawns(dt: number): void {
     for (const p of this.pending) {
       p.t -= dt;
       if (p.t > 0) continue;
       p.rune.destroy();
       const enemy = new Enemy(this, p.kind, p.x, p.y);
+      if (p.risen) { enemy.risen = true; enemy.hp = enemy.barHp = enemy.maxHp * CURSE.restlessHp; }
       if (this.frostLeft > 0) enemy.freeze(this.frostLeft);
       this.enemies.push(enemy);
       if (p.egg) sfx.hatch();
       this.fx.burst(p.egg ? 'ichor' : 'ember', p.x, p.y - 6, 12);
     }
     this.pending = this.pending.filter((p) => p.t > 0);
-    if (this.room.cleared || this.enemies.length || this.pending.length || this.finished) return;
+    if (this.room.cleared || this.enemies.length || this.pending.length || this.finished || this.pacts.wakeCharmed()) return;
     if (this.waves.length) this.spawnWave();
     else this.clearRoom();
   }
 
   private clearRoom(): void {
+    const unhurt = !this.pacts.wounds;
     this.room.cleared = true;
     this.player.roomCleared();
+    this.pacts.fightEnds();
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
-    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism');
+    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism') && !p.forgiven;
     const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
     if (this.room.kind === 'final') {
+      this.expectGuest(unhurt);
       this.showStairs(true);
       this.levelDelay = 1.6;
       this.boonReady = this.floor < FLOORS.length - 1;
@@ -684,13 +740,13 @@ export class GameScene extends Phaser.Scene {
 
   /** The nearest spot the hero can reach, so nothing drops inside a pillar or behind rocks. */
   private freeSpot(x: number, y: number): { x: number; y: number } {
-    this.flow.build(this.grid, this.player.x, this.player.y - 3);
+    this.findWays();
     for (let d = 0; d < 160; d += 6)
       for (let a = 0; a < 6.28; a += 0.785) {
         const at = { x: x + Math.cos(a + 1.57) * d, y: y + Math.sin(a + 1.57) * d };
         if (!this.grid.boxHits(at.x, at.y - 3, 5, 4) && this.reachable(at.x, at.y)) return at;
       }
-    return { x: this.player.x, y: this.player.y };
+    return { ...this.player.footing };
   }
 
   /** Opens a chest: a wooden one always, an iron one with a key. One of the odd ones has teeth. */
@@ -783,15 +839,26 @@ export class GameScene extends Phaser.Scene {
     p.tag?.destroy();
   }
 
-  /** Name and description over an item; panel: a dark background, for rooms with furniture behind the text. */
-  private itemLabel(kind: Reward, id: ItemId, x: number, y: number, panel: boolean): Phaser.GameObjects.Container {
+  /** Name and description over an item; panel: a dark background, for rooms with furniture behind the text; cost: what the Witch wants for it. */
+  private itemLabel(kind: Reward, id: ItemId, x: number, y: number, panel: boolean, cost?: Cost): Phaser.GameObjects.Container {
     const [name, about] = describe(kind, id);
     const style = { fontFamily: FONT, resolution: 4, stroke: '#0b0910', strokeThickness: 2 };
     const color = { artifact: '#5fe0c4', spell: '#c79bf0' }[kind];
-    const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap: { width: 126 } }).setOrigin(0.5, 1);
-    const title = this.add.text(0, -desc.height - 1, name, { ...style, fontSize: '11px', color }).setOrigin(0.5, 1);
-    const back = this.add.rectangle(0, 2, Math.max(desc.width, title.width) + 10, desc.height + title.height + 5, 0x0b0910, 0.72).setOrigin(0.5, 1).setVisible(panel);
-    return this.add.container(x, y - 25, [back, desc, title]).setDepth(9020);
+    // The Witch and the Cleric should be seen behind their goods, so there only the nearest thing is described, in fewer lines
+    const wordWrap = { width: isGuest(this.room.kind) ? 196 : 126 };
+    const desc = this.add.text(0, 0, about, { ...style, fontSize: '8px', color: '#c2b6ab', align: 'center', wordWrap }).setOrigin(0.5, 1);
+    const text = cost && (cost.curse ? `${T.curses[cost.curse][0]}: ${T.curses[cost.curse][1]}` : T.witch.forever(cost.hearts));
+    const price = text ? this.add.text(0, 0, text, { ...style, fontSize: '8px', color: '#f0776a', align: 'center', wordWrap }).setOrigin(0.5, 1) : null;
+    if (price) desc.setY(-price.height - 1);
+    const title = this.add.text(0, desc.y - desc.height - 1, name, { ...style, fontSize: '11px', color }).setOrigin(0.5, 1);
+    const back = this.add.rectangle(0, 2, Math.max(desc.width, title.width, price?.width ?? 0) + 10, title.height - title.y + 4, 0x0b0910, 0.72).setOrigin(0.5, 1).setVisible(panel);
+    return this.add.container(Phaser.Math.Clamp(x, 14 + back.width / 2, ROOM_W - 14 - back.width / 2), y - 25, [back, desc, title, ...(price ? [price] : [])]).setDepth(9020);
+  }
+
+  /** Chained hearts or the seal of a curse, hung on the front of a stand. */
+  private costTag(spot: PickupSpot, { hearts, curse }: Cost): Phaser.GameObjects.Container {
+    const pictures = curse ? [sealOf(curse)] : new Array<string>(hearts!).fill('heartBound');
+    return this.add.container(spot.x, spot.y - 7, pictures.map((key, i) => { const image = this.add.image((i - (pictures.length - 1) / 2) * 13, 0, key); return image.setScale(15 / Math.max(image.width, image.height)); })).setDepth(spot.y - 1);
   }
 
   /** The price of a thing for sale, on the front of its cushion. */
@@ -811,8 +878,8 @@ export class GameScene extends Phaser.Scene {
     const turn = Math.abs(Math.sin(spot.x * 12.9898 + spot.y * 78.233) * 43758.5453) % 1;
     image.setFlipX((turn * 10) % 1 < 0.5).setAngle((turn * 2 - 1) * (TILT[spot.kind] ?? 12));
     const shadow = this.add.image(spot.x, spot.y + 1, 'item-shadow').setDepth(6).setScale(Math.max(0.6, image.displayWidth / 16)).setVisible(!lift);
-    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6), lift > 0) : undefined;
-    this.pickups.push({ spot, image, shadow, label, tag: spot.price ? this.priceTag(spot, spot.price) : undefined });
+    const label = isItem(spot) ? this.itemLabel(spot.kind, spot.id, spot.x, spot.y - (lift && lift - 6), lift > 0, spot.cost) : undefined;
+    this.pickups.push({ spot, image, shadow, label, tag: spot.price ? this.priceTag(spot, this.priceOf(spot.price)) : spot.cost ? this.costTag(spot, spot.cost) : undefined });
   }
 
   private checkDoors(): void {
@@ -829,6 +896,67 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.fadeIn(180, 7, 5, 11);
       this.transitioning = false;
     });
+  }
+
+  // --- The Witch and the Cleric --------------------------------------------
+
+  /** After a boss that is neither the first nor the last one, luck decides whether somebody comes, and the way of playing helps to decide who. */
+  private expectGuest(unhurt: boolean): void {
+    if (!this.floor || this.floor === FLOORS.length - 1) return;
+    const luck = this.luck('guest'), comes = luck.chance(GUEST.chance + (unhurt ? GUEST.unhurt : 0)), witch = luck.chance(GUEST.witch - Math.sign(this.leaning) * GUEST.lean);
+    if (comes) this.growth = { kind: witch ? 'witch' : 'cleric', t: -GUEST.delay };
+  }
+
+  /** The gate waits until the hero has chosen the power of the boss, and then grows out of the wall. */
+  private grow(dt: number): void {
+    const g = this.growth, { room } = this;
+    if (!g || this.boonReady || this.player.pendingLevels > 0 || this.souls.length) return;
+    const before = g.t;
+    g.t += dt;
+    if (g.t < 0) return;
+    if (before < 0) {
+      const dir = addGuest(this.dungeon.rooms, room, g.kind);
+      if (!dir) { this.growth = null; return; }
+      const key = doorKey('arch', dir, g.kind), { x, y } = doorSpot(dir, key);
+      Object.assign(g, { dir, image: this.own(this.add.image(x, y, key).setOrigin(0).setScale(1 / DENSITY).setDepth(8)) });
+      if (g.kind === 'witch') sfx.thorngate(); else sfx.whitegate();
+      this.shake('thud');
+    }
+    const q = Math.min(1, g.t / GUEST.growth), { width, height } = g.image!, [x, y] = GATE_AT[g.dir!];
+    g.image!.setCrop(0, height * (1 - q), width, height * q).setAlpha(0.4 + q * 0.6);
+    if (Math.random() < 0.5) this.fx.burst(g.kind === 'witch' ? 'ichor' : 'spark', x + Math.random() * 36 - 18, y + 14 - q * 26 + Math.random() * 8, 1);
+    if (Math.random() < 0.3) this.fx.burst('stone', x + Math.random() * 32 - 16, y + 12, 1);
+    if (q < 1) return;
+    this.growth = null;
+    g.image!.destroy();
+    this.paint();
+    this.grid.setDoor(g.dir!, true);
+    this.fx.burst(g.kind === 'witch' ? 'blood' : 'spark', x, y, 40);
+    this.fx.burst('dust', x, y, 20);
+    this.events.emit('hint', T.gates[g.kind]);
+  }
+
+  private openGuest(room: Room, kind: GuestId): void {
+    const free = CURSE_IDS.filter((id) => !this.player.cursed(id));
+    stockGuest(this.luck('bargain'), room, kind, this.artifacts(kind).slice(0, GUEST.goods), free);
+    this.events.emit('hint', T[kind].hint);
+  }
+
+  /** The hero stands in front of something that the Witch or the Cleric has laid out. */
+  get browsing(): boolean { return !!this.host && !!this.nearestItem(); }
+
+  /** Pays the Witch with hearts or with a curse. She never takes the last heart. */
+  private strike(p: Pickup, { hearts, curse }: Cost): void {
+    const me = this.player;
+    if (!isItem(p.spot)) return;
+    if (hearts && me.maxHp - hearts * 2 < LAST_HEART) { this.host?.refuse(); return; }
+    this.host?.sold(p.spot.id as GiftId, !!curse);
+    this.fx.burst(curse ? 'violet' : 'blood', me.x, me.cy, 30);
+    this.shake('thud');
+    if (hearts) me.loseHearts(hearts * 2);
+    if (curse) me.takeCurse(curse);
+    this.take(p, 0);
+    if (curse) this.events.emit('hint', T.witch.regret(...T.curses[curse]));
   }
 
   // --- Hidden rooms --------------------------------------------------------
@@ -915,6 +1043,8 @@ export class GameScene extends Phaser.Scene {
     const cards: Card[] = [...forms.slice(0, 1), ...plain.slice(0, 1)];
     if (!cards.length) return this.giveArtifact(240, 134);
     this.choiceKind = 'forge';
+    this.canRedraw = false;
+    this.picks = 1;
     this.choice = cards;
   }
 
@@ -931,6 +1061,7 @@ export class GameScene extends Phaser.Scene {
     this.spawnSouls(e.x, e.cy, e.body.xp);
     const p = this.player;
     p.rampage++;
+    this.pacts.killed(e);
     if (p.has('crown')) p.pride = Math.min(ART.crownMax, p.pride + ART.crownStep);
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
@@ -1106,16 +1237,32 @@ export class GameScene extends Phaser.Scene {
 
   /** Cards to choose from: regular upgrades after a level-up or boss boons. */
   private offerUpgrades(kind: 'level' | 'boss'): void {
+    if (kind === 'boss') this.boonReady = false; else this.player.pendingLevels--;
+    this.canRedraw = this.player.has('secondchance');
+    this.picks = kind === 'level' && this.player.has('signature') ? 2 : 1;
+    this.drawCards(kind);
+  }
+
+  /** Second Chance: other cards instead of these. */
+  redraw(): void {
+    if (!this.choice || !this.canRedraw || this.choiceKind === 'forge') return;
+    this.canRedraw = false;
+    sfx.pageturn();
+    this.drawCards(this.choiceKind, this.choice);
+  }
+
+  /** without: cards that should not come again while there are others. */
+  private drawCards(kind: 'level' | 'boss', without: Card[] = []): void {
     const p = this.player, luck = kind === 'boss' ? this.luck('boon') : this.luck('level', this.seed);
     const cards: Card[] = luck.shuffle(Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
-      !!UPGRADES[id].boss === (kind === 'boss') && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
-    if (kind === 'boss') this.boonReady = false; else p.pendingLevels--;
+      !!UPGRADES[id].boss === (kind === 'boss') && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p)).sort((a, b) => Number(without.includes(a)) - Number(without.includes(b)));
     if (!cards.length) return;
     this.choiceKind = kind;
     if (kind === 'level') this.choice = cards.slice(0, 3);
     else {
       // A weapon transformation and a strong artifact among the boons; whoever wants neither takes a boon
-      const won: Card[] = [...this.artifacts('boss').slice(0, CHOICES.boss), ...luck.shuffle([...FORM_IDS]).filter((id) => canTurn(id, p)).slice(0, 1)];
+      const fresh = (id: Card) => !without.includes(id);
+      const won: Card[] = [...this.artifacts('boss').filter(fresh).slice(0, CHOICES.boss), ...luck.shuffle([...FORM_IDS]).filter((id) => canTurn(id, p) && fresh(id)).slice(0, 1)];
       this.choice = luck.shuffle([...won, ...cards.slice(0, 3 + this.more - won.length)]);
     }
   }
@@ -1124,12 +1271,15 @@ export class GameScene extends Phaser.Scene {
   pick(index: number): void {
     const id = this.choice?.[index];
     if (!id) return;
+    const others = this.choice!.filter((_, i) => i !== index);
     this.choice = null;
     this.levelDelay = 0.35;
     if (isUpgrade(id)) this.player.takeUpgrade(id);
     else if (isForm(id)) this.player.transform(id);
     else this.player.takeArtifact(id);
     if (isForm(id)) sfx.artifact(); else sfx.choose();
+    // The same upgrade may have reached its limit, but the others on the table are still good
+    if (--this.picks > 0 && others.length) { this.choice = others; this.canRedraw = false; }
     this.releaseInput();
   }
 
@@ -1282,11 +1432,12 @@ export class GameScene extends Phaser.Scene {
     this.flowT -= dt;
     if (this.flowT <= 0) {
       this.flowT = 0.15;
-      this.flow.build(this.grid, this.player.x, this.player.y - 3);
+      this.findWays();
     }
     this.updateSpawns(dt);
     const slow = this.player.slowT > 0;
-    for (const e of this.enemies) if (!e.dead) e.update(slow ? dt * (e === this.boss ? ART.hourglassBoss : ART.hourglassSlow) : dt);
+    for (const e of this.enemies) if (!e.dead) e.update(dt * this.pacts.pace(e) * (!slow ? 1 : e === this.boss ? ART.hourglassBoss : ART.hourglassSlow));
+    this.pacts.update(dt);
     this.companion?.update(dt);
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
@@ -1302,6 +1453,7 @@ export class GameScene extends Phaser.Scene {
     this.updatePickups(dt);
     this.shop?.update(dt);
     this.secret?.update(dt);
+    this.host?.update(dt);
     this.crumble(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
@@ -1309,6 +1461,7 @@ export class GameScene extends Phaser.Scene {
         if (this.boonReady) return this.offerUpgrades('boss');
         if (this.player.pendingLevels > 0) return this.offerUpgrades('level');
       }
+      this.grow(dt);
       this.checkDoors();
       this.stairsDelay -= dt;
     }
@@ -1334,7 +1487,7 @@ export class GameScene extends Phaser.Scene {
   private updateProjectiles(time: number): void {
     for (const p of this.projectiles) {
       if (p.dead) continue;
-      const dt = !p.fromPlayer && this.player.slowT > 0 ? time * ART.hourglassSlow : time;
+      const dt = p.fromPlayer ? time : time * (this.player.slowT > 0 ? ART.hourglassSlow : 1) * (this.player.has('serenity') ? CLERIC.serenity : 1);
       p.life -= dt;
       if (p.homing) this.steer(p, p.homing * dt);
       const steps = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vy) * dt) / 4));
@@ -1351,7 +1504,7 @@ export class GameScene extends Phaser.Scene {
           if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) this.hitEnemies(p);
         else if (Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 10 && this.player.mirrors()) this.reflect(p);
-        else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y, p.by!)) {
+        else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 - this.player.slack / 2 && this.player.hurt(p.damage, p.x, p.y, p.by!)) {
           p.dead = true;
           // A web holds the hero instead of pushing them away, and opens under their feet
           if (p.look === 'web-ball') { this.player.tangle(ENEMIES.weaver.web.stuck); p.x = this.player.x; p.y = this.player.y - 8; }
@@ -1407,7 +1560,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.blast(p.x, p.y, radius);
     this.props.blast(p.x, p.y, radius);
     for (const e of this.enemiesNear(p.x, p.y, radius)) if (e !== struck && e.vulnerable) me.strike(e, p.damage * tipDamage, Math.atan2(e.cy - p.y, e.x - p.x), 90, false, true);
-    if (Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
+    if (!me.forgiven && Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
   }
 
   /** Mirror Shield: the shot turns around and works for the hero. */
@@ -1490,19 +1643,25 @@ export class GameScene extends Phaser.Scene {
   private useful(kind: Loose): boolean {
     const me = this.player, { heal, armor, charge } = GAINS[kind], bare = me.armor < me.maxHp;
     if (heal) return me.hp < me.maxHp || (me.has('chalice') && bare);
-    return armor ? bare : charge ? me.spells.some((id, i) => id && !me.spellReady(i)) : true;
+    return armor ? bare : charge ? me.spells.some((id, i) => id && !me.spellFull(i)) : true;
   }
 
   /** Gives the hero what a thing on the floor or from the shop holds. */
   private gain(kind: Loose): void {
     const me = this.player, { heal, armor, keys, bombs, coins, charge } = GAINS[kind];
     if (heal && me.hp >= me.maxHp) { me.addArmor(heal); sfx.armorUp(); }
-    else if (heal) { me.heal(heal); sfx.pickup(); }
+    else if (heal) { me.warm(heal); sfx.pickup(); }
     else if (armor) { me.addArmor(armor); sfx.armorUp(); if (!this.armorSeen) this.events.emit('hint', T.hints.armor); this.armorSeen = true; }
     else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }
     else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
     else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
     else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, LOOSE_ART[kind] ?? kind, kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
+  }
+
+  /** What a thing in the shop costs this hero: Bad Reputation raises prices, Alms lower them. */
+  priceOf(price: number): number {
+    const me = this.player;
+    return Math.ceil(price * (me.cursed('fame') ? CURSE.famePrice : 1) * (me.has('alms') ? CLERIC.almsPrice : 1));
   }
 
   /** Pays for a thing on a cushion and takes it. */
@@ -1511,7 +1670,7 @@ export class GameScene extends Phaser.Scene {
     if (needless || me.coins < price) { this.shop?.refuse(needless); return; }
     me.coins -= price;
     this.fx.gain(me.x, me.y - 28, -price, 'coin', '#e8a93c');
-    this.shop?.sold();
+    this.shop?.sold(isItem(spot) ? undefined : spot.kind as Ware);
     if (isItem(spot)) return this.take(p, me.spells.indexOf(null));
     this.gain(spot.kind);
     this.removePickup(p, 'spark');
@@ -1524,7 +1683,7 @@ export class GameScene extends Phaser.Scene {
       const bob = Math.sin(this.clock * 3.5 + p.spot.x);
       p.image.y = p.spot.y - floatOf(p.spot) + bob * (p.label ? 2 : 1.2);
       p.shadow.setAlpha(0.85 + bob * 0.15);
-      p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : 0.7);
+      p.label?.setAlpha(this.distanceTo(p) < 50 ? 1 : this.host ? 0 : 0.7);
       if (isItem(p.spot) || p.spot.price || !this.useful(p.spot.kind)) continue;
       if (me.has('magnet')) this.pull(p, dt);
       if (this.distanceTo(p) > 13) continue;
@@ -1535,8 +1694,8 @@ export class GameScene extends Phaser.Scene {
     this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     if (near) {
-      const { kind, x, y, price } = near.spot;
-      this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], price) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+      const { kind, x, y, price, cost } = near.spot;
+      this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
     } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
     else if (lock) this.prompt.setPosition(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26).setText(wayIn);
     else if (thing) this.prompt.setPosition(thing.x, thing.y).setText(thing.text);
@@ -1554,7 +1713,8 @@ export class GameScene extends Phaser.Scene {
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }
-    if (p.spot.price) return this.buy(p, p.spot.price);
+    if (p.spot.price) return this.buy(p, this.priceOf(p.spot.price));
+    if (p.spot.cost) return this.strike(p, p.spot.cost);
     const free = this.player.spells.indexOf(null);
     if (p.spot.kind === 'spell' && free < 0) return;
     this.take(p, free);
@@ -1563,6 +1723,7 @@ export class GameScene extends Phaser.Scene {
   private take(p: Pickup, spellSlot: number): void {
     if (!isItem(p.spot)) return;
     const { kind, id, x, y, offer } = p.spot;
+    if (this.host?.kind === 'cleric') this.host.sold(id as GiftId, false);
     let dropped: ItemId | null = null, charge: number | undefined;
     if (kind === 'artifact') this.player.takeArtifact(id as ArtifactId);
     else {
@@ -1591,6 +1752,12 @@ export class GameScene extends Phaser.Scene {
     this.room.pickups = this.room.pickups.filter((q) => q !== p.spot);
   }
 
+  /** How thick the fog is for this hero. The candle of the Cleric keeps it away. */
+  private get mist(): number {
+    const p = this.player;
+    return p.has('whitecandle') ? 0 : MOODS[this.room.mood].fog * (p.cursed('moth') ? CURSE.mothFog : 1);
+  }
+
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
@@ -1598,11 +1765,12 @@ export class GameScene extends Phaser.Scene {
     const left = this.dying?.light ?? 1, dark = MOODS[this.room.mood].gloom;
     L.dim = 1;
     L.mist = this.dying?.lamp ?? 1;
-    L.begin(t, MOODS[this.room.mood].fog, 1 - (1 - dark) * left);
+    L.begin(t, this.mist, 1 - (1 - dark) * left);
+    this.fog.forEach((f, i) => f.setAlpha(Math.min(0.62, [0.1, 0.07][i] * this.mist)));
     // The hero's lamp trembles slightly.
     const flare = (0.95 + Math.sin(t * 13) * 0.03) * (this.dying?.lamp ?? 1);
     L.lamp(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, this.player.y - 3, flare, this.props.blockers);
-    this.lampGlow.setPosition(this.player.x, this.player.cy).setAlpha(0.13 * flare).setScale(this.vision / 52);
+    this.lampGlow.setPosition(this.player.x, this.player.cy).setTint(this.player.has('whitecandle') ? 0xe6dcc0 : 0xe08a45).setAlpha(0.13 * flare).setScale(this.vision / 52);
     L.dim = left;
     this.props.light(L, t, (MOODS[this.room.mood].glow ?? 1) * left);
     L.dim = 1;
@@ -1621,10 +1789,12 @@ export class GameScene extends Phaser.Scene {
     // An enemy in the dark gives itself away only when it winds up or is trapped in ice.
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
     // Open passages glow faintly, so they can be found in the dark.
-    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], isBossDoor(this.room, d) ? 'torch' : 'small', 0.8);
+    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], doorLook(this.room, d) === 'plain' ? 'small' : 'torch', 0.8);
+    if (this.growth?.dir) L.add(...GATE_AT[this.growth.dir], 'torch', Math.min(1, this.growth.t));
     if (this.room.crack && this.dust > 0) L.add(...GATE_AT[this.room.crack.dir], 'torch', this.dust * 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
+    this.pacts.light(L, t);
     this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));
     for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
@@ -1642,6 +1812,7 @@ export class GameScene extends Phaser.Scene {
       this.overlay.lineStyle(1, 0x5fe0c4, 0.5 + Math.sin(t * 5) * 0.2).strokeEllipse(this.player.x, this.player.cy, 24, 26);
     }
     this.hazards.draw(this.overlay, t);
+    this.pacts.draw(this.overlay, t);
     for (const e of this.enemies) if (!e.dead) e.drawOverlay(this.overlay);
   }
 }

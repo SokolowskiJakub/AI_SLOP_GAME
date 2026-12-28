@@ -1,5 +1,7 @@
 import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
+import { CLERIC, WITCH, type GuestId } from '../data/bargains';
+import { CURSE, type CurseId } from '../data/curses';
 import type { Run } from '../core/chronicle';
 import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
@@ -11,6 +13,7 @@ import type { Generated, SecretId } from '../data/secrets';
 import type { Ware } from '../data/shop';
 import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
+import { en as sayings } from './sayings/en';
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 /** The cost of a spell in rooms. */
@@ -53,6 +56,8 @@ export const en = {
     armor: 'Armor. It takes a hit instead of a heart',
     soulJar: 'The spare soul brought you back. The jar is empty now',
     noBombs: 'You have no bombs',
+    apple: 'The apple takes one of its hearts back',
+    exorcism: 'The boss calls for help. Nobody dares to come',
   },
   stairsOpen: 'The way down is open',
   floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
@@ -167,18 +172,46 @@ export const en = {
     iron: 'Somebody locked their supplies in the chest',
   },
   door: { needKey: 'This door only opens with a key' },
+  /** What the Witch, the Cleric and the shopkeeper say. */
+  sayings,
   shop: {
     hint: 'The shop. Run by one perfectly normal man',
     /** what: name of a small thing, nothing for an artifact, which has its own label. */
     buy: (what: string, price: number) => `F: buy ${what && `${what} `}for ${price}`,
     wares: { heart: 'a heart', armor: 'a piece of armor', key: 'a key', bomb: 'a bomb', charge: 'full charge for spells' } as Record<Ware, string>,
-    hello: ['Good day, fellow human!', 'Welcome! I also have two legs.', 'Come in, come in. No cats? Good.', 'One man, one coat, fair prices.'],
-    sold: ['A fine choice. Squeak. I mean: thank you.', 'No refunds. No cats either.', 'We thank you. I. I thank you.', 'Gold! And it is not even cheese.'],
-    poor: ['Come back with more coins. Or with cheese.', 'That is not enough. All of us counted.', 'Credit is for humans. Other humans.'],
-    needless: 'You do not need that now. I am honest, for a man.',
-    panic: 'EVERY MAN FOR HIMSELF!',
-    gone: 'There is nobody here. Only a coat.',
   },
+  /** A new gate in the wall of an arena. */
+  gates: {
+    witch: 'Thorns have torn the wall open. Somebody behind them is humming',
+    cleric: 'A white gate stands where there was a wall. Somebody behind it is praying',
+  } as Record<GuestId, string>,
+  witch: {
+    hint: 'The Witch. Everything here has a price, and none of it is gold',
+    pay: (hearts: number) => `F: pay with ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,
+    sign: 'F: take it, curse and all',
+    forever: (hearts: number) => `Costs ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,
+    regret: (name: string, about: string) => `You are cursed. ${name}: ${about}`,
+  },
+  cleric: {
+    hint: 'The Cleric. He gives away one thing and asks for nothing',
+  },
+  curses: {
+    moth: ['Moth in the Eyes', `You see ${pct(1 - CURSE.mothVision)} less far, and the fog is thicker`],
+    lead: ['Legs of Lead', `Your dodge takes ${pct(CURSE.leadWait - 1)} longer to come back`],
+    purse: ['Hole in the Purse', `Every hit you take loses you ${CURSE.purseCoins} coins`],
+    cold: ['Cold Blood', 'Hearts you find heal half as much'],
+    restless: ['Restless Dead', `One in ${CURSE.restlessEvery} slain enemies gets up again`],
+    lastword: ['The Last Word', 'Dying enemies spit an orb at you'],
+    rust: ['Rust', 'Hits take twice as much armor'],
+    context: ['Short Context Window', 'The map remembers only this room and the ones next to it'],
+    fame: ['Bad Reputation', `Everything in the shop costs ${pct(CURSE.famePrice - 1)} more`],
+    scatter: ['Scattered Thoughts', 'Every hit you take costs one of your spells a charge'],
+    thick: ['Thick Skins', `Enemies have ${pct(CURSE.thickHp - 1)} more health`],
+    badluck: ['Bad Luck', `Loot chance after a fight down by ${pct(CURSE.badluck)}`],
+    guest: ['Uninvited Guest', 'One more enemy in every fight'],
+    laststand: ['Last One Standing', `The last enemy in a room is ${pct(CURSE.lastPace - 1)} faster`],
+  } as Record<CurseId, [string, string]>,
+  curse: 'curse',
   secret: {
     breach: 'There is something behind this wall',
     hints: {
@@ -242,7 +275,7 @@ export const en = {
   forgeHint: 'There is metal for one strike. Choose with a number key or the mouse',
   swapSpell: 'Q or E: replace that spell',
   mapTitle: 'Map',
-  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', lock: 'locked', secret: 'hidden', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
+  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   controlsTitle: 'Controls',
   gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',
@@ -256,6 +289,8 @@ export const en = {
   artifact: 'artifact',
   form: 'transformation',
   noArtifacts: 'None yet',
+  redraw: 'F: draw other cards',
+  another: 'Second Signature: choose one more',
   upgrades: {
     vigor: ['Vigor', 'One more heart, already full'],
     blade: ['Strong Arm', `Your weapon deals ${pct(UP.blade)} more damage`],
@@ -318,6 +353,46 @@ export const en = {
     chalice: ['Blood Chalice', 'One more heart. Hearts found at full health turn into armor'],
     map: ['Map', 'You know the outline of every floor, but not what waits in its rooms'],
     note: ['Bloody Note', 'On every floor it shows one special room. Best not to ask whose blood it is'],
+    frog: ['Frog Prince', `Hops behind you and swallows the weakest enemy nearby every ${WITCH.frogEvery} s. He is still waiting for that kiss`],
+    doll: ['Voodoo Doll', `${pct(WITCH.dollShare)} of the damage you deal goes to all other enemies of the same kind`],
+    drinkme: ['Drink Me', `You are ${pct(1 - WITCH.drinkSize)} smaller and harder to hit`],
+    needle: ["Necromancer's Needle", `Every ${WITCH.needleEvery}th slain enemy gets up and fights for you until the end of the fight`],
+    ink: ['Blood Ink', 'A spell without charges can still be cast, for half a heart'],
+    hour: ['Witching Hour', `Your hits deal double damage for the first ${WITCH.hourTime} s of every fight`],
+    venom: ['Venomous Blood', `Whoever hits you loses ${pct(WITCH.venomShare)} of the health they have left. Bosses lose ${WITCH.venomBoss}`],
+    sixth: ['Sixth Finger', 'Every spell can hold a second use. Any generated hand would be proud'],
+    moon: ['Blood Moon', `${pct(WITCH.moonStep)} more damage for every heart you are missing`],
+    stone: ["Philosopher's Stone", `${pct(WITCH.stoneStep)} more damage for every coin you carry, ${pct(WITCH.stoneMost)} at most`],
+    abyss: ['Bottled Abyss', `Every ${WITCH.abyssEvery}th hit opens a whirl that pulls enemies in`],
+    broom: ['Broom', 'You fly over pits. Nobody on foot can follow'],
+    giantbone: ["Giant's Bone", `Bosses take ${pct(WITCH.bonePower)} more damage from you`],
+    kiss: ['Kiss of the Witch', `Every ${WITCH.kissEvery}th hit charms an enemy, who fights for you for ${WITCH.kissTime} s`],
+    straw: ['Straw Man', `When you are hit, a straw man takes your place and enemies attack it for ${WITCH.strawTime} s`],
+    nail: ['Coffin Nail', `${pct(WITCH.nailChance)} of your hits deal triple damage`],
+    signature: ['Second Signature', 'You take two cards instead of one at every new level'],
+    apple: ['Poisoned Apple', `Three more hearts and full health. After every third fight it takes one of them back`],
+    witchfire: ['Witchfire', `Every ${WITCH.fireEvery}th hit sets on fire, and fire and poison never go out`],
+    borrowed: ['Borrowed Time', `A hit hurts you only after ${WITCH.borrowTime} s, and not at all if an enemy dies before that`],
+    holywater: ['Holy Water', `Enemies start every fight with ${pct(1 - CLERIC.waterHp)} less health. Water content: high. Holiness: self-reported`],
+    rosary: ['Rosary', 'A fight without a scratch heals half a heart'],
+    halo: ['Halo', `${pct(CLERIC.haloPower)} more damage while your health is full`],
+    wings: ['Small Wings', 'You can dodge twice in a row'],
+    gravelight: ['Grave Light', `Every slain enemy leaves a light, and enemies near it are ${pct(1 - CLERIC.lightSlow)} slower`],
+    bread: ["Pilgrim's Bread", 'Full health now and at the start of every next floor'],
+    whitecandle: ['Candle of the Last One', `No fog around you in any room, and you see ${pct(CLERIC.candleVision - 1)} further`],
+    indulgence: ['Indulgence', 'Transformations of your weapon have no drawbacks any more. Sins sold separately'],
+    serenity: ['Serenity', `Shots of enemies fly ${pct(1 - CLERIC.serenity)} slower`],
+    stillness: ['Moment of Silence', `Stand still for ${CLERIC.stillTime} s and the next hit will do you no harm`],
+    altarbell: ['Altar Bell', `Rings every ${CLERIC.bellEvery} s of a fight and stuns everybody`],
+    alms: ['Alms', 'Everything in the shop costs half'],
+    penance: ['Book of Penance', 'Half of the health you lose in a fight comes back after it'],
+    exorcism: ['Exorcism', 'Bosses call for help, and nobody comes'],
+    firstword: ['The First Word', 'Your first hit on every enemy deals double damage'],
+    prayer: ['Quiet Prayer', 'The first spell in every fight heals half a heart'],
+    veil: ['Veil', `Nobody sees you for the first ${CLERIC.veilTime} s of a fight`],
+    secondchance: ['Second Chance', 'You can draw your cards anew, once per choice'],
+    pilgrim: ["Pilgrim's Staff", `Every fight you win adds ${pct(CLERIC.pilgrimStep)} damage until the end of the run`],
+    cloak: ['Cloak of Care', `After a hit nothing can hurt you for ${CLERIC.cloakTime} s longer`],
   } as Record<ArtifactId, [string, string]>,
   /** Weapon transformations: name, what they give and what they cost. */
   forms: {

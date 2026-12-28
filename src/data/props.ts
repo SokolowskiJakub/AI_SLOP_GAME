@@ -14,6 +14,9 @@ export type PropKind =
   | 'keeper' | 'counter' | 'cushion' | 'junk' | 'cheese' | 'lanterns'
   // Hidden rooms
   | 'predecessor' | 'hoard' | 'bloodaltar' | 'wayshrine' | 'geode' | 'maptable' | 'gambler' | 'lookingglass' | 'obelisk' | 'oddchest' | 'prisoner'
+  // The Witch and the Cleric, who stand in their rooms like the keeper in his
+  | 'witch' | 'elixirs' | 'alembic' | 'rootstand' | 'ratcage' | 'frogjar' | 'cat' | 'herbs' | 'skullcandle' | 'spiltpot'
+  | 'cleric' | 'holyaltar' | 'marblestand' | 'kneeler' | 'votives' | 'font'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Crypts
@@ -91,6 +94,22 @@ export const PROPS: Record<PropKind, PropDef> = {
   obelisk: { w: 3, solid: true, tall: true, light: 'torch', glow: 0x4fb8ff, flame: 28 },
   oddchest: { w: 1, solid: true },
   prisoner: { w: 2, solid: true },
+  witch: { w: 2, solid: true, light: 'torch', glow: 0x86e05a, flame: 14 },
+  elixirs: { w: 2, solid: true, tall: true },
+  alembic: { w: 3, solid: true, light: 'small', glow: 0x86e05a, flame: 16 },
+  rootstand: { w: 2, solid: true },
+  ratcage: { w: 1, solid: true },
+  frogjar: { w: 1, solid: true },
+  cat: { w: 1, solid: true },
+  herbs: { w: 2, solid: true, tall: true },
+  skullcandle: { w: 1, solid: false, upright: true, light: 'small', flame: 16 },
+  spiltpot: { w: 1, solid: true, light: 'small', glow: 0x86d84a },
+  cleric: { w: 2, solid: true, light: 'small', flame: 20 },
+  holyaltar: { w: 4, solid: true, light: 'torch', glow: 0xe8c26a, flame: 30 },
+  marblestand: { w: 2, solid: true },
+  kneeler: { w: 1, solid: true },
+  votives: { w: 2, solid: true, light: 'torch', flame: 22 },
+  font: { w: 1, solid: true, light: 'small', glow: 0x9fd8ff, flame: 18 },
   bookcase: { w: 3, solid: true, tall: true },
   curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
   ladder: { w: 2, solid: true, tall: true },

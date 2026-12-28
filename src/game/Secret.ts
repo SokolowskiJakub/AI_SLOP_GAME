@@ -80,6 +80,7 @@ export class Secret {
       case 'altar':
         if (p.hp <= ALTAR_COST) { sfx.locked(); return; }
         p.hp -= ALTAR_COST;
+        g.leaning--;
         sfx.altar();
         g.fx.burst('blood', p.x, p.cy, 26);
         g.shake('thud');
@@ -87,9 +88,10 @@ export class Secret {
         g.fx.burst('blood', x, y - 24, 30);
         return this.wait(0.8, () => g.giveArtifact(x, y + 18));
       case 'shrine':
-        if (p.hp >= p.maxHp && p.spells.every((id, i) => !id || p.spellReady(i))) { this.speech.say(S.needless); return; }
+        if (p.hp >= p.maxHp && p.spells.every((id, i) => !id || p.spellFull(i))) { this.speech.say(S.needless); return; }
         p.heal(p.maxHp);
         p.fillSpells();
+        g.leaning++;
         sfx.shrine();
         g.props.open(this.spot!);
         for (const at of [[x, y - 26], [p.x, p.cy]]) g.fx.burst('soul', at[0], at[1], 40);
@@ -115,6 +117,7 @@ export class Secret {
         sfx.unlock();
         g.fx.burst('spark', x, y - 8, 20);
         g.freePrisoner(this.spot!);
+        g.leaning++;
         this.speech.say(any(S.freed));
         this.spot = undefined;
         return;

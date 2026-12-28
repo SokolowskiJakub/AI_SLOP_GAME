@@ -54,24 +54,24 @@ export interface Form {
 const MELEE = ['sword', 'axe', 'daggers', 'spear'] as const, ARROWS = ['bow', 'crossbow'] as const, SHOTS = [...ARROWS, 'staff'] as const;
 
 export const FORMS: Record<FormId, Form> = {
-  whirl: { weapons: MELEE, apply: (p) => { p.form.pace *= FORM.whirlPace; } },
-  giantEdge: { weapons: MELEE, apply: (p) => { p.form.pace *= FORM.giantPace; p.form.damage *= FORM.giantDamage; p.mods.reach += FORM.giantReach; } },
+  whirl: { weapons: MELEE, apply: (p) => { p.burden.pace *= FORM.whirlPace; } },
+  giantEdge: { weapons: MELEE, apply: (p) => { p.burden.pace *= FORM.giantPace; p.form.damage *= FORM.giantDamage; p.mods.reach += FORM.giantReach; } },
   shockwave: { weapons: MELEE },
   bloodSteel: { weapons: MELEE, apply: (p) => { p.form.damage *= FORM.bloodDamage; } },
   // Bolts of the staff already find their targets
-  soulHunters: { weapons: ARROWS, apply: (p) => { p.form.pace *= FORM.huntersPace; } },
-  ricochet: { weapons: SHOTS, apply: (p) => { p.form.damage *= FORM.bounceDamage; } },
+  soulHunters: { weapons: ARROWS, apply: (p) => { p.burden.pace *= FORM.huntersPace; } },
+  ricochet: { weapons: SHOTS, apply: (p) => { p.burden.damage *= FORM.bounceDamage; } },
   blastTips: { weapons: SHOTS },
   fan: { weapons: SHOTS },
   vampirism: {},
   // Orbs hurt by circling, so there would be hardly anything to repeat
-  afterimage: { weapons: [...MELEE, ...SHOTS, 'chakram', 'tome'], apply: (p) => { p.form.pace *= FORM.echoPace; } },
+  afterimage: { weapons: [...MELEE, ...SHOTS, 'chakram', 'tome'], apply: (p) => { p.burden.pace *= FORM.echoPace; } },
   glassScythe: { apply: (p) => { p.form.damage *= FORM.scytheDamage; p.capHearts(FORM.scytheHp); } },
   chainLightning: {},
-  cuttingDodge: { apply: (p) => { p.mods.dodgeWait *= FORM.cutWait; } },
+  cuttingDodge: { apply: (p) => { p.burden.dodgeWait *= FORM.cutWait; } },
   voidStep: { apply: (p) => { p.mods.dodgeWait *= FORM.voidWait; } },
   fireTrail: {},
-  hungryMagic: { apply: (p) => { p.form.damage *= FORM.hungryDamage; } },
+  hungryMagic: { apply: (p) => { p.burden.damage *= FORM.hungryDamage; } },
   rampage: {},
 };
 

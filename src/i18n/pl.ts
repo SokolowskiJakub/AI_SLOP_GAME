@@ -1,4 +1,6 @@
 import { ART, type ArtifactId } from '../data/artifacts';
+import { CLERIC, WITCH, type GuestId } from '../data/bargains';
+import { CURSE, type CurseId } from '../data/curses';
 import type { Run } from '../core/chronicle';
 import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
@@ -11,6 +13,7 @@ import type { Ware } from '../data/shop';
 import type { Trait } from '../data/traits';
 import { WEAPONS, type School, type WeaponId } from '../data/weapons';
 import type { Texts } from './en';
+import { pl as sayings } from './sayings/pl';
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 /** The cost of a spell in rooms. */
@@ -55,6 +58,8 @@ export const pl: Texts = {
     armor: 'Zbroja. Przyjmie cios zamiast serca',
     soulJar: 'Zapasowa dusza przywróciła ci życie. Słój jest już pusty',
     noBombs: 'Nie masz bomb',
+    apple: 'Jabłko odbiera jedno ze swoich serc',
+    exorcism: 'Boss woła pomoc. Nikt nie ma odwagi przyjść',
   },
   stairsOpen: 'Zejście stoi otworem',
   floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
@@ -171,17 +176,43 @@ export const pl: Texts = {
     iron: 'Ktoś zamknął w skrzyni swoje zapasy',
   },
   door: { needKey: 'Te drzwi otworzysz tylko kluczem' },
+  sayings,
   shop: {
     hint: 'Sklep. Prowadzi go jeden, zupełnie zwyczajny człowiek',
     buy: (what, price) => `F: kup ${what && `${what} `}za ${price}`,
     wares: { heart: 'serce', armor: 'kawałek zbroi', key: 'klucz', bomb: 'bombę', charge: 'pełne ładunki zaklęć' } as Record<Ware, string>,
-    hello: ['Dzień dobry, drugi człowieku!', 'Witam! Też mam dwie nogi.', 'Zapraszam. Kota nie ma? To dobrze.', 'Jeden człowiek, jeden płaszcz, uczciwe ceny.'],
-    sold: ['Świetny wybór. Pi. To znaczy: dziękuję.', 'Zwrotów nie ma. Kotów też nie.', 'Dziękujemy. Dziękuję. Ja jeden.', 'Złoto! I to nawet nie jest ser.'],
-    poor: ['Wróć z monetami. Albo z serem.', 'To za mało. Wszyscy policzyliśmy.', 'Kredyt jest dla ludzi. Dla innych ludzi.'],
-    needless: 'Teraz ci się to nie przyda. Mówię uczciwie, jak człowiek.',
-    panic: 'RATUJ SIĘ, KTO MOŻE!',
-    gone: 'Nikogo tu nie ma. Został tylko płaszcz.',
   },
+  gates: {
+    witch: 'Ciernie rozdarły ścianę. Ktoś za nimi cicho nuci',
+    cleric: 'W ścianie stoi biała brama, której tu nie było. Ktoś za nią się modli',
+  } as Record<GuestId, string>,
+  witch: {
+    hint: 'Wiedźma. Wszystko ma tu swoją cenę i nie jest nią złoto',
+    pay: (hearts: number) => `F: zapłać ${hearts === 1 ? 'sercem' : `${hearts} sercami`}, na zawsze`,
+    sign: 'F: weź razem z klątwą',
+    forever: (hearts: number) => `Kosztuje ${hearts === 1 ? 'serce' : `${hearts} serca`}, na zawsze`,
+    regret: (name: string, about: string) => `Ciąży na tobie klątwa. ${name}: ${about}`,
+  },
+  cleric: {
+    hint: 'Kleryk. Oddaje jedną rzecz i nie chce nic w zamian',
+  },
+  curses: {
+    moth: ['Ćma w oczach', `Widzisz o ${pct(1 - CURSE.mothVision)} bliżej, a mgła jest gęstsza`],
+    lead: ['Ołowiane nogi', `Unik odnawia się o ${pct(CURSE.leadWait - 1)} dłużej`],
+    purse: ['Dziurawa sakiewka', `Każdy cios, który cię trafi, gubi ${CURSE.purseCoins} monety`],
+    cold: ['Zimna krew', 'Znalezione serca leczą o połowę słabiej'],
+    restless: ['Niespokojni umarli', `Jeden na ${CURSE.restlessEvery} pokonanych wrogów wstaje jeszcze raz`],
+    lastword: ['Ostatnie słowo', 'Ginący wrogowie plują w ciebie kulą'],
+    rust: ['Rdza', 'Ciosy zabierają dwa razy więcej zbroi'],
+    context: ['Krótkie okno kontekstu', 'Mapa pamięta tylko tę komnatę i sąsiednie'],
+    fame: ['Zła sława', `Wszystko w sklepie kosztuje o ${pct(CURSE.famePrice - 1)} więcej`],
+    scatter: ['Rozproszone myśli', 'Każdy cios, który cię trafi, zabiera ładunek jednemu z zaklęć'],
+    thick: ['Grube skóry', `Wrogowie mają o ${pct(CURSE.thickHp - 1)} więcej zdrowia`],
+    badluck: ['Pech', `Szansa na łup po walce mniejsza o ${pct(CURSE.badluck)}`],
+    guest: ['Nieproszony gość', 'O jednego wroga więcej w każdej walce'],
+    laststand: ['Ostatni na nogach', `Ostatni wróg w komnacie jest o ${pct(CURSE.lastPace - 1)} szybszy`],
+  } as Record<CurseId, [string, string]>,
+  curse: 'klątwa',
   secret: {
     breach: 'Za tą ścianą coś jest',
     hints: {
@@ -245,7 +276,7 @@ export const pl: Texts = {
   forgeHint: 'Metalu starczy na jedno uderzenie. Wybierz klawiszem z cyfrą albo myszą',
   swapSpell: 'Q lub E: zamień to zaklęcie',
   mapTitle: 'Mapa',
-  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', lock: 'zamknięte', secret: 'ukryta', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
+  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', witch: 'Wiedźma', cleric: 'Kleryk', lock: 'zamknięte', secret: 'ukryta', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
   controlsTitle: 'Sterowanie',
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',
@@ -259,6 +290,8 @@ export const pl: Texts = {
   artifact: 'artefakt',
   form: 'przemiana',
   noArtifacts: 'Jeszcze żadnych',
+  redraw: 'F: wylosuj inne karty',
+  another: 'Drugi podpis: wybierz jeszcze jedną',
   upgrades: {
     vigor: ['Krzepa', 'Jedno serce więcej, od razu pełne'],
     blade: ['Silne ramię', `Twoja broń zadaje o ${pct(UP.blade)} więcej obrażeń`],
@@ -321,6 +354,46 @@ export const pl: Texts = {
     chalice: ['Kielich krwi', 'Jedno serce więcej. Serca znalezione przy pełnym zdrowiu zmieniają się w zbroję'],
     map: ['Mapa', 'Znasz zarys każdego piętra, ale nie to, co czeka w komnatach'],
     note: ['Krwawa notka', 'Na każdym piętrze pokazuje jedną wyjątkową komnatę. Lepiej nie pytać, czyja to krew'],
+    frog: ['Żabi książę', `Skacze za tobą i co ${WITCH.frogEvery} s połyka najsłabszego wroga w pobliżu. Na pocałunek wciąż czeka`],
+    doll: ['Laleczka voodoo', `${pct(WITCH.dollShare)} zadanych obrażeń dostają też wszyscy inni wrogowie tego samego rodzaju`],
+    drinkme: ['Wypij mnie', `Twoja postać jest o ${pct(1 - WITCH.drinkSize)} mniejsza i trudniej ją trafić`],
+    needle: ['Igła nekromantki', `Co ${WITCH.needleEvery}. pokonany wróg wstaje i walczy po twojej stronie do końca walki`],
+    ink: ['Krwawy atrament', 'Zaklęcie bez ładunków też można rzucić, za pół serca'],
+    hour: ['Wiedźmia godzina', `Przez pierwsze ${WITCH.hourTime} s każdej walki zadajesz podwójne obrażenia`],
+    venom: ['Jadowita krew', `Kto cię trafi, traci ${pct(WITCH.venomShare)} zdrowia, które mu zostało. Bossowie tracą ${WITCH.venomBoss}`],
+    sixth: ['Szósty palec', 'Każde zaklęcie mieści drugie użycie. Każda wygenerowana dłoń byłaby dumna'],
+    moon: ['Krwawy księżyc', `${pct(WITCH.moonStep)} więcej obrażeń za każde brakujące serce`],
+    stone: ['Kamień filozoficzny', `${pct(WITCH.stoneStep)} więcej obrażeń za każdą monetę w sakiewce, najwyżej ${pct(WITCH.stoneMost)}`],
+    abyss: ['Otchłań w butelce', `Co ${WITCH.abyssEvery}. trafienie otwiera wir, który wciąga wrogów`],
+    broom: ['Miotła', 'Latasz nad dziurami. Nikt pieszy tam za tobą nie pójdzie'],
+    giantbone: ['Kość olbrzyma', `Zadajesz bossom ${pct(WITCH.bonePower)} więcej obrażeń`],
+    kiss: ['Pocałunek wiedźmy', `Co ${WITCH.kissEvery}. trafienie oczarowuje wroga, który przez ${WITCH.kissTime} s walczy za ciebie`],
+    straw: ['Słomiana kukła', `Gdy dostaniesz cios, zostaje po tobie kukła i wrogowie przez ${WITCH.strawTime} s atakują ją`],
+    nail: ['Gwóźdź do trumny', `${pct(WITCH.nailChance)} twoich trafień zadaje potrójne obrażenia`],
+    signature: ['Drugi podpis', 'Na każdym nowym poziomie bierzesz dwie karty zamiast jednej'],
+    apple: ['Zatrute jabłko', 'Trzy dodatkowe serca i pełne zdrowie. Po co trzeciej walce odbiera jedno z nich'],
+    witchfire: ['Wiedźmi ogień', `Co ${WITCH.fireEvery}. trafienie podpala, a ogień i trucizna nigdy nie gasną`],
+    borrowed: ['Pożyczony czas', `Cios boli dopiero po ${WITCH.borrowTime} s, a wcale, jeśli przedtem zginie jakiś wróg`],
+    holywater: ['Święcona woda', `Wrogowie zaczynają każdą walkę z ${pct(1 - CLERIC.waterHp)} mniejszym zdrowiem. Skład: woda. Świętość: deklarowana`],
+    rosary: ['Różaniec', 'Walka bez draśnięcia leczy pół serca'],
+    halo: ['Aureola', `${pct(CLERIC.haloPower)} więcej obrażeń przy pełnym zdrowiu`],
+    wings: ['Małe skrzydła', 'Możesz zrobić dwa uniki pod rząd'],
+    gravelight: ['Znicz', `Każdy pokonany wróg zostawia światło, a wrogowie w pobliżu są o ${pct(1 - CLERIC.lightSlow)} wolniejsi`],
+    bread: ['Chleb pielgrzyma', 'Pełne zdrowie teraz i na początku każdego kolejnego piętra'],
+    whitecandle: ['Świeca ostatniego', `Wokół ciebie nie ma mgły w żadnej komnacie i widzisz o ${pct(CLERIC.candleVision - 1)} dalej`],
+    indulgence: ['Odpust', 'Przemiany broni nie mają już wad. Grzechy sprzedawane osobno'],
+    serenity: ['Spokój', `Pociski wrogów lecą o ${pct(1 - CLERIC.serenity)} wolniej`],
+    stillness: ['Chwila ciszy', `Postój bez ruchu ${dec(CLERIC.stillTime)} s, a następny cios nie zrobi ci krzywdy`],
+    altarbell: ['Dzwonek mszalny', `Dzwoni co ${CLERIC.bellEvery} s walki i ogłusza wszystkich`],
+    alms: ['Jałmużna', 'Wszystko w sklepie kosztuje połowę'],
+    penance: ['Księga pokuty', 'Połowa zdrowia straconego w walce wraca po jej końcu'],
+    exorcism: ['Egzorcyzm', 'Bossowie wołają pomoc, ale nikt nie przychodzi'],
+    firstword: ['Pierwsze słowo', 'Pierwsze trafienie każdego wroga zadaje podwójne obrażenia'],
+    prayer: ['Cicha modlitwa', 'Pierwsze zaklęcie w każdej walce leczy pół serca'],
+    veil: ['Welon', `Przez pierwsze ${CLERIC.veilTime} s walki nikt cię nie widzi`],
+    secondchance: ['Druga szansa', 'Możesz wylosować karty od nowa, raz na wybór'],
+    pilgrim: ['Kij pielgrzyma', `Każda wygrana walka dodaje ${pct(CLERIC.pilgrimStep)} obrażeń do końca wyprawy`],
+    cloak: ['Płaszcz opieki', `Po ciosie nic nie zrobi ci krzywdy o ${dec(CLERIC.cloakTime)} s dłużej`],
   } as Record<ArtifactId, [string, string]>,
   forms: {
     whirl: ['Młynek', `Ostatni cios każdej serii tnie dookoła ciebie, o ${pct(FORM.whirlDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.whirlPace)} wolniej`],

@@ -32,7 +32,7 @@ const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
 const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor' };
 /** Things with more than one drawing in a strip. */
-const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner'];
+const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner', 'witch', 'cleric'];
 /** Used things: most have a drawing of their own, some only stop glowing. */
 const openedName = ({ kind, blown }: PropSpot): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-${blown ? 'blown' : 'open'}`);
 /** Among the odd chests there is a mimic, and until it blinks nobody can tell it from a plain one. */
@@ -69,7 +69,7 @@ export class Props {
       const name = spot.open ? openedName(spot) : lookOf(spot, this.g.floor, this.g.room.seed);
       const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
-      if (def.light && !spot.open) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
+      if (def.light && !spot.open && !spot.dark) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       if (spot.lost) p.ash = this.ashes(p, spot.lost);
       this.list.push(p);
@@ -261,12 +261,20 @@ export class Props {
     return { x: p.x, y: p.y };
   }
 
+  /** The light of a thing goes out for good. */
+  snuff(spot: PropSpot): void {
+    const p = this.list.find((q) => q.spot === spot);
+    spot.dark = true;
+    p?.glow?.destroy();
+    if (p) p.glow = undefined;
+  }
+
   /** glow: how strongly flames shine in this room, 1 is normal. */
   light(L: Lighting, time: number, glow = 1): void {
     for (const p of this.list) {
       const { light: size, flame = 10 } = PROPS[p.spot.kind], up = flame - 10;
       const flicker = 0.85 + Math.sin(time * 9 + p.phase) * 0.06 + Math.sin(time * 23 + p.phase * 2) * 0.05;
-      if (size && !p.spot.open) {
+      if (size && !p.spot.open && !p.spot.dark) {
         L.add(p.x, p.y - 4 - up, size, flicker);
         p.glow!.setAlpha(flicker * 0.3 * glow);
         if (size === 'torch' && Math.random() < 0.06) this.g.fx.burst('ember', p.x, p.y - 10 - up, 1);

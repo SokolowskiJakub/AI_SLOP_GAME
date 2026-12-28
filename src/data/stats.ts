@@ -35,13 +35,13 @@ export const judge = (s: Stat, change: number): number => (Math.abs(change) < 0.
 export function heroStats(p: Player): Stat[] {
   const m = p.mods, hero = HEROES[p.weapon];
   return [
-    { id: 'damage', icon: 'might', now: p.might * (1 + p.pride), start: 1 },
+    { id: 'damage', icon: 'might', now: p.might * (1 + p.fury), start: 1 },
     { id: 'attackSpeed', icon: 'haste', now: p.pace, start: 1 },
     { id: 'reach', icon: 'reach', now: m.reach, start: 1 },
     { id: 'spellPower', icon: 'fireball', now: p.spellPower, start: p.spellPower - m.spellPower + 1 },
     { id: 'freeCast', icon: 'spirits', now: m.freeCast, start: 0 },
     { id: 'moveSpeed', icon: 'boot', now: m.moveSpeed, start: hero.moveSpeed ?? 1 },
-    { id: 'dodge', icon: 'cape', now: PLAYER.dodgeCooldown * m.dodgeWait, start: PLAYER.dodgeCooldown * (hero.dodgeWait ?? 1), less: true, seconds: true },
+    { id: 'dodge', icon: 'cape', now: PLAYER.dodgeCooldown * p.dodgeWait, start: PLAYER.dodgeCooldown * (hero.dodgeWait ?? 1), less: true, seconds: true },
     { id: 'vision', icon: 'lantern', now: m.vision, start: hero.vision ?? 1 },
     { id: 'loot', icon: 'clover', now: CLEAR_CHANCE + m.dropChance, start: CLEAR_CHANCE + (hero.dropChance ?? 0) },
     { id: 'xp', icon: 'insight', now: m.xp, start: 1 },
@@ -50,6 +50,6 @@ export function heroStats(p: Player): Stat[] {
 
 /** Damage range of one attack, with upgrades. */
 export function damageRange(p: Player): string {
-  const [low, high] = hitRange(WEAPONS[p.weapon]).map((d) => dec(d * p.might * (1 + p.pride)));
+  const [low, high] = hitRange(WEAPONS[p.weapon]).map((d) => dec(d * p.might * (1 + p.fury)));
   return low === high ? low : `${low} - ${high}`;
 }

@@ -4,6 +4,10 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- The Witch and the Cleric. After a boss a gate may grow out of the wall of the arena: thorns on one side of the bargain, white stone on the other. The Witch sells things for hearts, for ever, or for a curse. The Cleric gives away one thing and asks for nothing. How you have treated altars, shrines and prisoners helps to decide who comes
+- 40 new artifacts, twenty from each of them: a frog prince who swallows enemies, a broom that flies over pits, a needle that raises the dead, a straw man who takes your blows, a second dodge, a second card at every level
+- 14 curses that stay until the end of the run, from a moth in the eyes to a short context window. Their seals hang on the screen, and the pause explains them
+- The Witch, the Cleric and the shopkeeper talk: they greet you, comment on what you take, and now and then say something funny, useful or rude
 - No key? A bomb opens an iron chest as well. Only half of what is inside survives, and an artifact burns before your eyes. With the Sapper's Belt nothing is lost
 
 ## v0.5.0: Latent Space (28 December 2026)

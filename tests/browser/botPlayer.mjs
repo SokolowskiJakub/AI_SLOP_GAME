@@ -73,11 +73,12 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const id = q.shift();
         // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
-        if (!rooms[id].cleared || (!measure && ['armory', 'shop', 'secret'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
+        if (!rooms[id].cleared || (!measure && ['armory', 'shop', 'secret', 'witch', 'cleric'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
         // Locked rooms are worth a key, and nothing important is behind them.
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
       }
-      let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0];
+      // After the Witch or the Cleric only the stairs are left, and they are in the arena
+      let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0] ?? (s.room.kind === 'final' ? undefined : rooms.find((r) => r.kind === 'final' && r.id in from)?.id);
       if (id === undefined) return null;
       while (from[id][0] !== s.room.id) id = from[id][0];
       return from[id][1];
@@ -96,16 +97,19 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         // A bomb is burning: out of its reach first. Then the wall that it opens.
         const bomb = s.bombs[0], crack = !measure && s.room.crack, secret = !measure && s.secret;
         if (bomb && Math.hypot(bomb.x - p.x, bomb.y - p.y) < 75) { const a = Math.atan2(134 - bomb.y, 240 - bomb.x); [input.mx, input.my] = goTo(bomb.x + Math.cos(a) * 95, bomb.y + Math.sin(a) * 95); return input; }
-        if (bomb || secret?.busy > 0) return input;
+        if (bomb || secret?.busy > 0 || (s.growth && !measure)) return input;
         const items = s.pickups.filter((k) => (k.spot.offer || (secret && k.spot.id)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
         const loose = s.pickups.find((k) => !k.spot.price && s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
         const chest = !measure && s.room.props.find((q) => !q.open && !q.gone && (q.kind === 'chest' || q.kind === 'oddchest' || (q.kind === 'strongbox' && (p.keys || (p.bombs && !p.has('keyring'))))));
         // In the shop: an artifact if it can afford one, a heart if it is hurt, otherwise a key or a bomb.
         const ware = !measure && s.pickups.filter((k) => k.spot.price <= p.coins && (k.spot.kind === 'heart' ? p.hp < p.maxHp : k.spot.kind === 'armor' ? p.armor < p.maxHp : k.spot.kind !== 'charge')).sort((a, b) => b.spot.price - a.spot.price)[0];
-        const item = loose || (!measure && (items[0] || ware));
+        // From the Witch: anything while there are hearts to spare, and at most two curses
+        const deal = !measure && s.pickups.find(({ spot: { cost } }) => cost && (cost.curse ? p.curses.size < 2 : p.maxHp - cost.hearts * 2 >= 8));
+        const behind = !measure && s.stairs && s.room.guest && !s.dungeon.rooms[s.room.doors[s.room.guest.dir]].visited;
+        const item = loose || (!measure && (items[0] || deal || ware));
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) { if (chest.kind === 'strongbox' && !canOpen()) s.placeBomb(); else s.interact(); }
-        let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
-        if (item && (item === items[0] || item === ware) && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
+        let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs && !behind ? [240, 127] : null;
+        if (item && (item === items[0] || item === ware || item === deal) && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
         if (!t) {
           const d = nextDoor();
           if (d) t = TARGET[d];
@@ -120,7 +124,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           t = { n: [240, 47], w: [34, 131], e: [446, 131] }[crack.dir];
           if (Math.hypot(t[0] - p.x, t[1] - p.y + 3) < 12) s.placeBomb();
         }
-        if (!item && s.stairs && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();
+        if (!item && s.stairs && !behind && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
       }
@@ -217,10 +221,12 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
 
     // Hidden rooms found on the floors that are already behind
     let steps = 0, found = 0, open = false, floorWas = s.floor;
+    const guests = new Set();
     while (!s.finished && !(measure && s.floor > floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
       for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp - 1; }
       steps += 60;
+      if (s.host) guests.add(s.host.kind);
       if (floorWas !== s.floor) { found += +open; floorWas = s.floor; }
       open = s.dungeon.rooms.some((r) => r.kind === 'secret' && r.visited);
       const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
@@ -231,7 +237,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

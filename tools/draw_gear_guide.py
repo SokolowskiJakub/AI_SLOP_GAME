@@ -1,8 +1,8 @@
-"""Draws what Gemini needs to make things worn by the heroes and transformed weapons: grids of 4x4 cells to paint over.
+"""Draws what Gemini needs to make things worn by the heroes and transformed weapons: grids of 4x4 cells to paint over, and one of 5x4.
 
 Usage: python tools/draw_gear_guide.py
 Input: assets/gfx/sources/heroes-1.png, heroes-2.png and assets/gfx/items/star-orb.png
-Output in assets/gfx/guides/: wear.png (green mannequins) and forge-1.png to forge-6.png (weapons, pointing right)
+Output in assets/gfx/guides/: wear.png and wear-wide.png (16 and 20 green mannequins) and forge-1.png to forge-6.png (weapons, pointing right)
 Needs Pillow and numpy (pip install pillow numpy).
 
 Everything green on a guide is a mannequin: the finished drawing covers it, and the cutting script removes what is left of it.
@@ -126,25 +126,26 @@ def green(img):
     return Image.fromarray(px)
 
 
-def mannequin():
+def mannequin(width=CELL_W):
     """The standing hero with empty hands. Every hero has the same hood and nearly the same body."""
     hero = piece(sheet(2), (141, 1205, 318, 1456))
     big = hero.resize((round(hero.width * 1.2), round(hero.height * 1.2)), Image.NEAREST)
-    cell = Image.new('RGBA', (CELL_W, CELL_H))
-    cell.alpha_composite(big, ((CELL_W - big.width) // 2, CELL_H - 30 - big.height))
+    cell = Image.new('RGBA', (width, CELL_H))
+    cell.alpha_composite(big, ((width - big.width) // 2, CELL_H - 30 - big.height))
     return green(cell)
 
 
-def save(name, cells):
-    page = Image.new('RGBA', (W, H), (*PINK, 255))
+def save(name, cells, cols=COLS):
+    page = Image.new('RGBA', (cells[0].width * cols, H), (*PINK, 255))
     for i, cell in enumerate(cells):
-        page.alpha_composite(cell, (i % COLS * CELL_W, i // COLS * CELL_H))
+        page.alpha_composite(cell, (i % cols * cell.width, i // cols * CELL_H))
     page.convert('RGB').save(OUT / f'{name}.png', optimize=True)
 
 
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     save('wear', [mannequin()] * 16)
+    save('wear-wide', [mannequin(540)] * 20, 5)
     save('forge-1', [weapon('sword')] * 8 + [weapon('axe')] * 8)
     save('forge-2', [weapon('dagger')] * 8 + [weapon('spear')] * 8)
     save('forge-3', [weapon('bow')] * 16)

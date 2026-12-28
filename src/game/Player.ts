@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, ON_TAKE, type ArtifactId } from '../data/artifacts';
 import { ENEMIES, PLAYER, VISION } from '../data/balance';
+import { CLERIC, LAST_HEART, WITCH } from '../data/bargains';
 import type { Culprit } from '../data/culprits';
+import { CURSE, ON_CURSE, type CurseId } from '../data/curses';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { FEAST, FORM, FORMS, LEECH, type FormId } from '../data/transformations';
@@ -12,7 +14,7 @@ import { HEROES } from '../data/heroes';
 import { hitRange, WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
 import { Afterimages, type Stand } from './Afterimages';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
-import type { Foe } from './Foe';
+import type { Foe, Prey } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
 import { dressHero, ROLL_ORIGIN } from '../art/outfit';
@@ -50,7 +52,7 @@ type Volley = Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot>;
 const STRIDE = 32;
 
 /** The position (x, y) is the point at the feet; the body centre is 7 pixels higher. */
-export class Player {
+export class Player implements Prey {
   x = 240;
   y = 132;
   maxHp: number;
@@ -63,9 +65,22 @@ export class Player {
   readonly artifacts = new Set<ArtifactId>();
   /** Weapon transformations and what they multiply. Unlike the bonuses in mods these do not add up, so a drawback always hurts equally. */
   readonly forms = new Set<FormId>();
-  readonly form = { damage: 1, pace: 1 };
-  /** Glass Scythe: there can never be more hearts than this. */
+  readonly form = { damage: 1 };
+  /** Drawbacks of the transformations. The Indulgence takes them all away. */
+  readonly burden = { damage: 1, pace: 1, dodgeWait: 1 };
+  /** Curses taken from the Witch. */
+  readonly curses = new Set<CurseId>();
+  /** Glass Scythe: there can never be more hearts than this. It remembers those it took. */
   heartCap = Infinity;
+  private shattered = 0;
+  /** The last place on firm ground; the Broom flies over pits, and nobody can follow it there. */
+  readonly footing = { x: 240, y: 132 };
+  /** No key of movement is held. */
+  idle = true;
+  /** Small Wings: the second dodge is still to be had. */
+  private wing = false;
+  /** Half hearts lost to Cold Blood that add up to a whole one. */
+  private warmth = 0;
   /** Rampage: kills in this room. */
   rampage = 0;
   /** Hits counted by Vampirism and Hungry Magic. */
@@ -141,6 +156,8 @@ export class Player {
   /** What the picture of the hero was painted with. */
   private dressed = 0;
   private shadow: Phaser.GameObjects.Image;
+  /** Shows up under the hero over a pit. */
+  private broom: Phaser.GameObjects.Image;
   /** Shows where a drawn bow aims. */
   private sight: Phaser.GameObjects.Image[] = [];
   /** A weapon that acts outside the hand: chakram, runes or orbs. */
@@ -164,6 +181,7 @@ export class Player {
     else if (w.kind === 'orbs') this.arm = new Orbs(g, this, w);
 
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
+    this.broom = g.add.image(0, 0, 'broom').setVisible(false);
     this.sprite = g.add.image(0, 0, dressHero(g, weapon, this.artifacts, this.forms), 'f0');
     this.threads = g.add.image(0, 0, 'web-net', 'f1').setScale(scaleOf('web-net') * 0.5).setAngle(-90).setVisible(false);
     if (w.kind === 'bow') this.sight = [0, 1, 2].map(() => g.add.image(0, 0, 'px').setVisible(false));
@@ -174,36 +192,84 @@ export class Player {
   get attackReady(): number { return Math.min(this.arm?.ready ?? 1, Phaser.Math.Clamp(1 - this.attackCooldown / this.cooldownFull, 0, 1)); }
   /** How many times faster than normal the hero attacks. */
   get pace(): number {
-    const rage = this.turned('rampage') ? FORM.rampageStart + FORM.rampageStep * Math.min(this.rampage, FORM.rampageKills) : 1;
-    return this.mods.attackSpeed * this.form.pace * rage * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1);
+    const rage = this.turned('rampage') ? (this.forgiven ? 1 : FORM.rampageStart) + FORM.rampageStep * Math.min(this.rampage, FORM.rampageKills) : 1;
+    return this.mods.attackSpeed * (this.forgiven ? 1 : this.burden.pace) * rage * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1);
   }
   /** Damage of the weapon with everything that changes it; 1 = base value. */
-  get might(): number { return this.mods.damage * this.form.damage; }
+  get might(): number { return this.mods.damage * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
+  /** Damage added for as long as something lasts: the Broken Crown, missing hearts, coins or full health. */
+  get fury(): number {
+    return this.pride + (this.has('moon') ? ((this.maxHp - this.hp) / 2) * WITCH.moonStep : 0) + (this.has('stone') ? Math.min(WITCH.stoneMost, this.coins * WITCH.stoneStep) : 0)
+      + (this.has('halo') && this.hp >= this.maxHp ? CLERIC.haloPower : 0);
+  }
+  /** How long the dodge takes to come back, compared with the usual time. */
+  get dodgeWait(): number { return this.mods.dodgeWait * (this.forgiven ? 1 : this.burden.dodgeWait); }
   /** Whether the spell in this slot has all its charges. */
   spellReady(slot: number): boolean {
     const id = this.spells[slot];
     return id !== null && this.spellCharge[slot] >= SPELLS[id].rooms;
   }
+  /** Whether no more charges fit into this slot. Sixth Finger holds a second set. */
+  spellFull(slot: number): boolean {
+    const id = this.spells[slot];
+    return id !== null && this.spellCharge[slot] >= this.room(id);
+  }
+  private room(id: SpellId): number { return SPELLS[id].rooms * (this.has('sixth') ? 2 : 1); }
   /** Spell power: upgrades and the staff. */
   get spellPower(): number { return this.mods.spellPower + (this.weapon === 'staff' ? WEAPONS.staff.spellPower : 0); }
-  get dodgeReady(): number { return Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
-  get visionRadius(): number { return VISION.radius * this.mods.vision * MOODS[this.g.room.mood].vision; }
+  get dodgeReady(): number { return this.wing ? 1 : Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
+  get visionRadius(): number {
+    const light = MOODS[this.g.room.mood].vision;
+    return VISION.radius * this.mods.vision * (this.has('whitecandle') ? Math.max(1, light) * CLERIC.candleVision : light);
+  }
+  /** Drink Me: a smaller hero is harder to hit. */
+  private get size(): number { return this.has('drinkme') ? WITCH.drinkSize : 1; }
+  get slack(): number { return this.has('drinkme') ? 4 : 0; }
   get dodging(): boolean { return this.dodgeT > 0; }
 
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
   /** Whether the weapon went through this transformation. */
   turned(form: FormId): boolean { return this.forms.has(form); }
+  cursed(curse: CurseId): boolean { return this.curses.has(curse); }
+  /** Transformations of the weapon have no drawbacks any more. */
+  get forgiven(): boolean { return this.has('indulgence'); }
 
   heal(halves: number): void { this.hp = Math.min(this.maxHp, this.hp + halves); }
+  /** A heart found or bought. Cold Blood takes half of it; what is left of a half waits for the next one. */
+  warm(halves: number): void {
+    if (this.cursed('cold')) {
+      this.warmth += halves * CURSE.coldHeal;
+      halves = Math.floor(this.warmth);
+      this.warmth -= halves;
+    }
+    this.heal(halves);
+  }
   /** There can never be more armor than hearts. */
   addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
 
   addHearts(halves: number): void { this.maxHp = Math.min(this.heartCap, this.maxHp + halves); }
   capHearts(halves: number): void {
+    if (this.forgiven) return;
     this.heartCap = halves;
-    this.maxHp = Math.min(this.maxHp, halves);
+    this.shattered = Math.max(0, this.maxHp - halves);
+    this.loseHearts(this.shattered);
+  }
+  /** Hearts gone for ever, or as good as that. The last one always stays. */
+  loseHearts(halves: number): void {
+    this.maxHp = Math.max(LAST_HEART, this.maxHp - halves);
     this.hp = Math.min(this.hp, this.maxHp);
     this.armor = Math.min(this.armor, this.maxHp);
+  }
+  /** The Indulgence gives back the room for hearts that the Glass Scythe took. */
+  forgive(): void {
+    this.heartCap = Infinity;
+    this.maxHp += this.shattered;
+    this.shattered = 0;
+  }
+
+  takeCurse(id: CurseId): void {
+    this.curses.add(id);
+    ON_CURSE[id]?.(this);
   }
 
   gainXp(amount: number): void {
@@ -247,7 +313,7 @@ export class Player {
 
   /** Every hit dealt by the hero goes through here, so this is where artifacts work. */
   strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy, sly = false): void {
-    let power = 1 + this.pride;
+    let power = 1 + this.fury + this.g.pacts.power(e);
     if (this.vengeanceT > 0) power += ART.vengeanceBonus;
     if (this.has('eye') && Math.hypot(e.x - this.x, e.cy - this.cy) > this.visionRadius) power += ART.eyeBonus;
     if (this.has('bile')) e.poison();
@@ -256,8 +322,14 @@ export class Player {
       knockback *= ART.gauntletThrow;
       if (++this.fistCount % ART.gauntletEvery === 0) heavy = true;
     }
-    if (this.turned('chainLightning')) knockback = 0;
+    if (this.turned('chainLightning') && !this.forgiven) knockback = 0;
+    if (this.has('nail') && Math.random() < WITCH.nailChance) {
+      power *= WITCH.nailPower;
+      sfx.crit();
+      this.g.fx.burst('spark', e.x, e.cy, 14);
+    }
     e.hurt(damage * power, angle, knockback, heavy, sly);
+    this.g.pacts.struck(e, damage * power);
     if (this.turned('chainLightning')) this.g.chain(e, damage * power * FORM.chainDamage, FORM.chainRange, FORM.chainTargets, 0);
     this.feed();
     if (this.has('icicle') && !e.dead && ++this.chillCount % ART.icicleEvery === 0) { e.freeze(ART.icicleTime); this.g.fx.burst('crystal', e.x, e.cy, 10); }
@@ -273,7 +345,7 @@ export class Player {
       sfx.pickup('hero');
       this.g.fx.burst('blood', this.x, this.cy, 12);
     }
-    if (this.turned('hungryMagic') && ++this.feast >= FEAST[this.weapon] && this.spells.some((id, i) => id && !this.spellReady(i))) {
+    if (this.turned('hungryMagic') && ++this.feast >= FEAST[this.weapon] && this.spells.some((id, i) => id && !this.spellFull(i))) {
       this.feast = 0;
       this.chargeSpells();
       this.g.fx.burst('soul', this.x, this.cy, 16);
@@ -281,7 +353,7 @@ export class Player {
   }
 
   /** Learns a spell in the given slot and returns the one that was there. A new spell comes fully charged. */
-  learn(spell: SpellId, slot: number, charge: number = SPELLS[spell].rooms): SpellId | null {
+  learn(spell: SpellId, slot: number, charge: number = this.room(spell)): SpellId | null {
     const old = this.spells[slot];
     this.spells[slot] = spell;
     this.wasFree[slot] = false;
@@ -311,16 +383,16 @@ export class Player {
   chargeSpells(): void {
     let ready = false;
     this.spells.forEach((id, i) => {
-      if (!id || this.spellCharge[i] >= SPELLS[id].rooms) return;
+      if (!id || this.spellFull(i)) return;
       this.spellCharge[i]++;
-      ready ||= this.spellReady(i);
+      ready ||= this.spellCharge[i] % SPELLS[id].rooms === 0;
     });
     if (ready) sfx.ready();
   }
 
   /** Charges every spell to the full. */
   fillSpells(): void {
-    this.spells.forEach((id, i) => { if (id) this.spellCharge[i] = SPELLS[id].rooms; });
+    this.spells.forEach((id, i) => { if (id) this.spellCharge[i] = this.room(id); });
     sfx.ready();
   }
 
@@ -368,7 +440,9 @@ export class Player {
     if (this.comboTimer <= 0) this.combo = 0;
     if (this.swingT <= 0) this.aim = Math.atan2(input.aimY - this.cy, input.aimX - this.x);
 
-    if (this.dodgeBuffer > 0 && this.dodgeCooldown <= 0 && this.dodgeT <= 0) this.startDodge(input);
+    this.idle = !input.mx && !input.my && this.dodgeT <= 0;
+    if (this.dodgeCooldown <= 0) this.wing = this.has('wings');
+    if (this.dodgeBuffer > 0 && (this.dodgeCooldown <= 0 || this.wing) && this.dodgeT <= 0) this.startDodge(input);
 
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
@@ -442,10 +516,14 @@ export class Player {
 
   private step(dx: number, dy: number): void {
     const b = this.feet();
-    this.g.grid.move(b, dx, dy, 4, 3);
+    this.g.grid.move(b, dx, dy, 4, 3, this.has('broom'));
     this.x = b.x;
     this.y = b.y + 3;
+    if (!this.flying) Object.assign(this.footing, { x: this.x, y: this.y });
   }
+
+  /** Over a pit, on the Broom. */
+  get flying(): boolean { return this.has('broom') && this.g.grid.boxHits(this.x, this.y - 3, 4, 3); }
 
   private startDodge(input: PlayerInput): void {
     let dx = input.mx, dy = input.my;
@@ -454,7 +532,9 @@ export class Player {
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
     this.snareT = 0;
-    this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.mods.dodgeWait;
+    // The first of two dodges leaves the second one; that one leaves nothing
+    this.wing = this.has('wings') && this.dodgeCooldown <= 0;
+    this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.dodgeWait;
     this.grazed.clear();
     this.flameGap = 4;
     if (this.has('hourglass')) { this.slowT = ART.hourglassTime; this.g.fx.nova(this.x, this.cy, 60, 0x5fe0c4); }
@@ -471,7 +551,7 @@ export class Player {
   /** Void Step: the hero vanishes and comes out a little further on, also behind an obstacle. */
   private slip(): void {
     const { x, y } = this;
-    const full = PLAYER.dodgeSpeed * PLAYER.dodgeTime * FORM.voidShare, to = { x, y };
+    const full = PLAYER.dodgeSpeed * PLAYER.dodgeTime * (this.forgiven ? 1 : FORM.voidShare), to = { x, y };
     /** Jumps as far as there is room in the given direction and returns the distance. */
     const jump = (dx: number, dy: number, far: number): number => {
       while (far > 0 && !this.g.canStand(to.x + dx * far, to.y + dy * far)) far -= 3;
@@ -530,13 +610,21 @@ export class Player {
   private updateSpells(dt: number): void {
     if (!this.spellBuffer) return;
     const { slot } = this.spellBuffer, id = this.spells[slot];
+    // Blood Ink pays for what the charges do not cover, but never with the last drop
+    const ready = this.spellReady(slot), blood = !ready && this.has('ink') && this.hp > WITCH.inkCost;
     // Without enemies the spell does nothing, so nobody wastes charges collected over several rooms.
-    if (id && this.spellReady(slot) && this.g.enemies.length) {
+    if (id && (ready || blood) && this.g.enemies.length) {
       this.spellBuffer = null;
-      const free = !this.wasFree[slot] && Math.random() < this.mods.freeCast;
-      this.wasFree[slot] = free;
+      const free = ready && !this.wasFree[slot] && Math.random() < this.mods.freeCast;
+      if (ready) this.wasFree[slot] = free;
       if (free) this.g.fx.burst('soul', this.x, this.cy, 24);
-      else this.spellCharge[slot] = 0;
+      else if (ready) this.spellCharge[slot] -= SPELLS[id].rooms;
+      else {
+        this.hp -= WITCH.inkCost;
+        sfx.altar('hero');
+        this.g.fx.burst('blood', this.x, this.cy, 18);
+      }
+      this.g.pacts.spell();
       castSpell(this.g, id, this.cursor);
     } else if ((this.spellBuffer.t -= dt) <= 0) this.spellBuffer = null;
   }
@@ -617,7 +705,7 @@ export class Player {
 
   /** Hurts everyone inside the swing, each one once. */
   private land(from: Stand, cut: Cut): void {
-    const { w, swing: { damage, knockback, heavy, sly }, hits } = cut, power = cut.power * (cut.finale && this.turned('shockwave') ? FORM.waveHit : 1) * (this.around(cut) ? FORM.whirlDamage : 1);
+    const { w, swing: { damage, knockback, heavy, sly }, hits } = cut, power = cut.power * (cut.finale && this.turned('shockwave') && !this.forgiven ? FORM.waveHit : 1) * (this.around(cut) ? FORM.whirlDamage : 1);
     for (const e of this.g.enemies) {
       if (hits.has(e) || !e.vulnerable || !this.inSwing(from, cut, e.x, e.cy, e.radius)) continue;
       hits.add(e);
@@ -640,8 +728,8 @@ export class Player {
     if (this.turned('soulHunters')) changed.homing = FORM.huntersTurn;
     if (this.turned('ricochet')) changed.bounces = FORM.bounces;
     // An exploding shot stops at the first enemy, but still hits as hard as a piercing one
-    if (this.turned('blastTips')) Object.assign(changed, { bursts: true, heavy: shot.heavy ?? shot.pierce, pierce: false });
-    if (this.turned('fan')) {
+    if (this.turned('blastTips')) Object.assign(changed, { bursts: true, heavy: shot.heavy ?? shot.pierce, pierce: this.forgiven && shot.pierce });
+    if (this.turned('fan') && !this.forgiven) {
       changed.life = Math.min(shot.life ?? Infinity, (FORM.fanRange * this.mods.reach) / speed);
       if (shot.homing) changed.homing = shot.homing * FORM.fanTurn;
     }
@@ -738,9 +826,10 @@ export class Player {
   /** Returns false when the hit did not land (dodge or brief invulnerability). */
   hurt(damage: number, fromX: number, fromY: number, by: Culprit): boolean {
     if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
-    if (this.wardT > 0 || this.shield) {
+    if (this.wardT > 0 || this.shield || this.g.pacts.serene) {
       if (this.wardT > 0) this.burstWard();
-      else this.shield = false;
+      else if (this.shield) this.shield = false;
+      else this.g.pacts.spendCalm();
       this.invulnerable = 0.6;
       sfx.block();
       this.g.fx.burst('spark', this.x, this.cy, 16);
@@ -749,29 +838,41 @@ export class Player {
       return true;
     }
     if (this.has('glass')) damage += ART.glassHurt;
-    if (this.turned('bloodSteel')) damage += FORM.bloodHurt;
-    this.pride = 0;
-    const soaked = Math.min(this.armor, damage), lost = damage - soaked;
-    this.armor -= soaked;
-    this.hp = Math.max(0, this.hp - lost);
-    if (this.has('vengeance')) this.vengeanceT = ART.vengeanceTime;
-    this.g.stats.damage += lost;
-    if (lost) this.g.toll.set(by, (this.g.toll.get(by) ?? 0) + lost);
-    this.invulnerable = PLAYER.hurtInvulnerable;
-    this.flashT = 0.12;
+    if (this.turned('bloodSteel') && !this.forgiven) damage += FORM.bloodHurt;
+    this.invulnerable = PLAYER.hurtInvulnerable + (this.has('cloak') ? CLERIC.cloakTime : 0);
     const a = Math.atan2(this.y - fromY, this.x - fromX);
     this.kx = Math.cos(a) * 210;
     this.ky = Math.sin(a) * 210;
     this.charging = false;
     this.charge = 0;
     this.delayT = 0;
+    if (!this.g.pacts.borrow(damage, fromX, fromY, by)) this.suffer(damage, fromX, fromY, by);
+    else {
+      this.flashT = 0.12;
+      sfx.web('hero');
+      this.g.freeze(0.05);
+    }
+    return true;
+  }
+
+  /** Takes the damage of a hit from armor and health, now or when borrowed time runs out. */
+  suffer(damage: number, fromX: number, fromY: number, by: Culprit): void {
+    this.pride = 0;
+    // Under Rust every half of a heart costs more armor than that
+    const thick = this.cursed('rust') ? CURSE.rustArmor : 1, soaked = Math.min(damage, Math.ceil(this.armor / thick)), lost = damage - soaked;
+    this.armor = Math.max(0, this.armor - soaked * thick);
+    this.hp = Math.max(0, this.hp - lost);
+    if (this.has('vengeance')) this.vengeanceT = ART.vengeanceTime;
+    this.g.stats.damage += lost;
+    if (lost) this.g.toll.set(by, (this.g.toll.get(by) ?? 0) + lost);
+    this.flashT = 0.12;
     if (soaked) { sfx.armor(); this.g.fx.burst('spark', this.x, this.cy, 14); }
     if (lost) { sfx.hurt(); this.g.fx.burst('blood', this.x, this.cy, 14); }
     this.g.freeze(0.08);
     this.g.shake('hurt');
     this.g.events.emit('player-hurt');
+    this.g.pacts.wounded(lost, fromX, fromY, by);
     if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
-    return true;
   }
 
   /** Soul Ward takes the hit and pushes enemies away. */
@@ -801,6 +902,7 @@ export class Player {
     this.dead = true;
     this.imp?.destroy();
     this.candleGlow?.setVisible(false);
+    this.broom.setVisible(false);
     this.sight.forEach((dot) => dot.setVisible(false));
     this.arm?.clear();
     this.echoes.clear();
@@ -819,6 +921,7 @@ export class Player {
     this.y = y;
     this.vx = this.vy = this.kx = this.ky = 0;
     this.dodgeT = 0;
+    Object.assign(this.footing, { x, y });
     this.cancelAttack();
     this.arm?.clear();
     this.echoes.clear();
@@ -850,7 +953,7 @@ export class Player {
 
   draw(dt: number): void {
     this.dress();
-    const speed = Math.hypot(this.vx, this.vy), moving = speed > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key), stance = this.stance;
+    const speed = Math.hypot(this.vx, this.vy), moving = speed > 18, rolling = this.dodgeT > 0, size = scaleOf(this.sprite.texture.key) * this.size, stance = this.stance;
     const left = rolling ? this.dodgeX < 0 : Math.cos(this.aim) < 0;
     this.anim += dt * 2.2;
     // The legs keep pace with the ground and go backwards when the hero backs away from the target
@@ -863,12 +966,19 @@ export class Player {
     if (this.flashT <= 0 && (this.featherT > 0 || this.vengeanceT > 0)) this.sprite.setTint(this.featherT > 0 ? 0xdcb8ff : 0xff9a8a);
     const blink = this.invulnerable > 0 && this.dodgeT <= 0 && Math.floor(this.invulnerable * 16) % 2 === 0;
     const breath = moving ? 0 : Math.sin(this.anim * 1.4) * 0.018;
-    this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : 1).setScale(size, size * (1 + breath));
+    this.sprite.setFrame(`f${pose}`).setFlipX(left).setDepth(this.y).setAlpha(blink ? 0.35 : this.g.pacts.veiled ? 0.5 : 1).setScale(size, size * (1 + breath));
     // The roll turns around the middle of the ball, every other pose stands on its feet
     if (rolling) this.sprite.setOrigin(0.5, ROLL_ORIGIN).setPosition(this.x, this.y - 7).setAngle((1 - this.dodgeT / PLAYER.dodgeTime) * (left ? -330 : 330));
     // In a fight the hero leans towards the target above or below
     else this.sprite.setOrigin(0.5, 1).setPosition(this.x, this.y + 1).setRotation(stance === POSE.stand ? 0 : Math.sin(this.aim) * (left ? -LEAN : LEAN));
-    this.shadow.setPosition(this.x, this.y);
+    this.shadow.setPosition(this.x, this.y).setScale(this.size);
+    const flying = !rolling && this.flying;
+    this.broom.setVisible(flying);
+    if (flying) {
+      const lift = 4 + Math.sin(this.anim * 3) * 1.2;
+      this.sprite.y -= lift;
+      this.broom.setPosition(this.x, this.y - lift + 1).setDepth(this.y + 0.1).setAngle(left ? -45 : 45).setFlipX(left).setScale(1.25 * this.size);
+    }
     this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
     // A bit of dust from under every foot that lands
     if (moving && !rolling && Math.floor((before * 2) / STEPS) !== Math.floor((this.stride * 2) / STEPS)) this.g.fx.burst('dust', this.x, this.y, 1);

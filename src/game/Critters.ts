@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { inWater } from '../art/decay';
 import { DENSITY } from '../art/images';
 import { FLOORS, type CritterKind } from '../data/floors';
+import type { RoomKind } from '../world/dungeon';
 import type { GameScene } from '../scenes/GameScene';
 import { FLOOR, ROOM_W, TILE } from '../world/grid';
 
@@ -262,7 +263,46 @@ class Crab extends Critter {
   }
 }
 
-const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab };
+/** Sits, puffs up and leaps to another place; from the hero it leaps away. */
+class Frog extends Critter {
+  private rest = 0;
+  private hop = { t: 0, x0: 0, y0: 0, x1: 0, y1: 0 };
+
+  protected arrive(): boolean {
+    const c = Math.floor(between(FLOOR.c0, FLOOR.c1 + 1)), r = Math.floor(between(FLOOR.r0 + 1, FLOOR.r1 + 1));
+    if (this.g.grid.isSolid(c, r)) return false;
+    this.hop.t = 0;
+    this.rest = between(0.3, 3);
+    this.image.setOrigin(0.5, 1).setPosition((c + 0.5) * TILE, (r + 0.8) * TILE).setDepth((r + 0.8) * TILE).setFlipX(Math.random() < 0.5);
+    return !this.near(40);
+  }
+
+  protected live(dt: number): void {
+    const { image, hop } = this, time = 0.36;
+    if (hop.t > 0) {
+      hop.t -= dt;
+      const q = 1 - Math.max(0, hop.t) / time, y = hop.y0 + (hop.y1 - hop.y0) * q;
+      image.setPosition(hop.x0 + (hop.x1 - hop.x0) * q, y - Math.sin(q * Math.PI) * 11).setDepth(y).setFrame(`f${q < 0.5 ? 2 : 3}`);
+      if (hop.t <= 0) this.rest = between(1.2, 5);
+      return;
+    }
+    const scared = this.near(30);
+    this.rest -= dt;
+    // Now and then it puffs up its throat
+    image.setFrame(`f${Math.sin(this.clock * 2.4) > 0.75 ? 1 : 0}`);
+    if (this.rest > 0 && !scared) return;
+    const a = scared ? Math.atan2(image.y - this.g.player.y, image.x - this.g.player.x) + between(-0.7, 0.7) : between(0, Math.PI * 2), far = between(18, 32);
+    const x = image.x + Math.cos(a) * far, y = image.y + Math.sin(a) * far * 0.8;
+    if (this.g.grid.boxHits(x, y - 3, 5, 3) || !this.g.grid.lineClear(image.x, image.y - 3, x, y - 3, 3)) { this.rest = 0.1; return; }
+    this.hop = { t: time, x0: image.x, y0: image.y, x1: x, y1: y };
+    image.setFlipX(x < image.x);
+  }
+}
+
+const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab, frog: Frog };
+type Animals = Partial<Record<CritterKind, readonly [number, number]>>;
+/** Rooms with animals of their own. */
+const GUESTS: Partial<Record<RoomKind, Animals>> = { witch: { frog: [2, 4], rat: [1, 2], moth: [1, 2] }, cleric: { moth: [2, 3] } };
 
 /**
  * Small animals in the background. Those on the floor flee from the hero and from any fight, so in a fight nobody takes them for enemies;
@@ -278,7 +318,8 @@ export class Critters {
     this.clear();
     const { room } = this.g, tidy = room.kind === 'armory' || room.kind === 'shop' || room.theme === 'grimoire';
     if (room.kind === 'final' || room.kind === 'secret') return;
-    for (const [kind, [fewest, most]] of Object.entries(FLOORS[this.g.floor].animals) as [CritterKind, [number, number]][]) {
+    const animals: Animals = GUESTS[room.kind] ?? FLOORS[this.g.floor].animals;
+    for (const [kind, [fewest, most]] of Object.entries(animals) as [CritterKind, [number, number]][]) {
       if (tidy && kind !== 'moth') continue;
       for (let i = Math.floor(between(fewest, most + 1)); i > 0; i--) {
         const critter = new KINDS[kind](this.g, kind, AIR);

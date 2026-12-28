@@ -3,7 +3,10 @@ import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
 import { STAGGER, type EnemyKind } from '../data/balance';
+import { CLERIC } from '../data/bargains';
 import type { BossId } from '../data/bosses';
+import type { Culprit } from '../data/culprits';
+import { CURSE } from '../data/curses';
 import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
 import type { Decal } from '../world/dungeon';
@@ -28,6 +31,16 @@ export interface FoeBody {
   decal: Decal['kind'];
 }
 
+/** Whoever the enemies are after: the hero, or a straw man that they take for the hero. */
+export interface Prey {
+  x: number;
+  y: number;
+  readonly cy: number;
+  /** By how many pixels closer than usual a blow has to come. */
+  readonly slack: number;
+  hurt(damage: number, fromX: number, fromY: number, by: Culprit): boolean;
+}
+
 /** The part shared by regular enemies and bosses: health, movement with collisions, fire, poison, ice and hits. */
 export abstract class Foe {
   hp: number;
@@ -49,6 +62,10 @@ export abstract class Foe {
   asleep = false;
   /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
   barHp: number;
+  /** Nothing has hit it yet. */
+  fresh = true;
+  /** Stood up again after death, so it will not do that twice. */
+  risen = false;
   protected burnT = 0; protected poisonT = 0;
   private statusT: number = ART.statusTick;
   /** Seconds left in which nothing throws it off balance: while it staggers and for a while after. */
@@ -61,7 +78,8 @@ export abstract class Foe {
 
   /** texture: for those who look like somebody else. */
   constructor(protected g: GameScene, readonly kind: EnemyKind | BossId | 'shade', public x: number, public y: number, readonly body: FoeBody, texture: string = kind) {
-    this.maxHp = this.hp = this.barHp = body.hp;
+    this.maxHp = body.hp * (g.player.cursed('thick') ? CURSE.thickHp : 1);
+    this.hp = this.barHp = this.maxHp * (g.player.has('holywater') ? CLERIC.waterHp : 1);
     this.radius = body.radius;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6);
     this.sprite = g.add.image(x, y, texture, 'f0').setOrigin(0.5, 1).setScale(scaleOf(texture));
@@ -70,6 +88,7 @@ export abstract class Foe {
   }
 
   get cy(): number { return this.y - this.body.tall; }
+  protected get prey(): Prey { return this.g.pacts.prey; }
   get vulnerable(): boolean { return !this.dead; }
   get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
   get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
@@ -92,6 +111,8 @@ export abstract class Foe {
     this.frozenT = time;
     if (this.attacking) this.enter('recover', 0.2);
   }
+  /** Stunned by something that is not a blow, for example by the sound of a bell. */
+  daze(time: number): void { if (!this.dead && !this.asleep) this.enter('stun', time); }
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
 
@@ -105,6 +126,7 @@ export abstract class Foe {
       this.drain(burn + poison, burn ? '#ff9a4a' : '#a6c062', burn ? 'ember' : 'ichor');
       if (this.dead) return;
     }
+    if (this.g.player.has('witchfire')) return;
     this.burnT -= dt;
     this.poisonT -= dt;
   }
@@ -127,12 +149,12 @@ export abstract class Foe {
     this.moving = false;
     if (frozen) this.frozenT -= dt;
     else {
-      const p = this.g.player;
+      const p = this.prey;
       this.t -= dt;
       this.cooldown -= dt;
       this.firm -= dt;
       if (this.asleep) { /* nothing disturbs it */ }
-      else if (p.dead) {
+      else if (this.g.player.dead || (this.g.pacts.veiled && this.state !== 'intro')) {
         if (this.state !== 'move') this.enter('move', 0);
       } else this.think(dt, Math.hypot(p.x - this.x, p.y - this.y));
       // Its own blow may have been its last: Soul Shield and thorns strike back
@@ -166,7 +188,7 @@ export abstract class Foe {
   protected flinch(_heavy: boolean): void {}
 
   protected angleToPlayer(): number {
-    return Math.atan2(this.g.player.cy - this.cy, this.g.player.x - this.x);
+    return Math.atan2(this.prey.cy - this.cy, this.prey.x - this.x);
   }
 
   /** Moves with collisions. Also used when others push: a narrower box would press wide enemies into rocks. */
@@ -180,7 +202,7 @@ export abstract class Foe {
 
   /** Walks towards the player; straight when the way is clear, otherwise along the distance map. sway: turns away from that way, in radians. */
   protected chase(dt: number, speed: number, sway = 0): void {
-    const p = this.g.player;
+    const p = this.prey;
     this.walk(dt, heading(this.g.grid, this.g.flow, this.x, this.y - 3, p.x, p.y - 3, Math.max(5, this.body.half)) + sway, speed);
   }
 

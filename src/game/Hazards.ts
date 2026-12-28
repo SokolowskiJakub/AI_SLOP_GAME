@@ -111,7 +111,7 @@ export class Hazards {
       if (left <= 0) { f.image.destroy(); return false; }
       f.image.setFrame(`f${Math.floor(f.age * 10 + f.x) & 3}`).setScale(0.5 * Math.min(1, 0.4 + left * 1.5, 0.4 + f.age * 5)).setAlpha(Math.min(1, left * 3));
       for (const e of this.g.enemies) if (e.vulnerable && inside(f, e.x, e.y, e.radius * 0.6)) e.ignite();
-      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y, 'trail');
+      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && !p.forgiven && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y, 'trail');
       if (Math.random() < dt * 2) this.g.fx.burst('ember', f.x, f.y - 6, 1);
       return true;
     });

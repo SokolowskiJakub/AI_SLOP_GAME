@@ -1,7 +1,7 @@
 import { Rng } from '../core/rng';
 import type { BossId } from '../data/bosses';
 import { FLOORS, type FloorLook } from '../data/floors';
-import { isBossDoor, type Decal, type Room } from '../world/dungeon';
+import { doorLook, type Decal, type DoorLook, type Room } from '../world/dungeon';
 import { paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
@@ -87,7 +87,10 @@ function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
   pebbles(13, () => cx + side * Math.pow(rng.next(), 1.6) * 13 - (side < 0 ? 3 : 0), () => cy + rng.range(-15, 14));
 }
 
-function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean, hole: boolean): void {
+/** What shines out of a passage. */
+const THRESHOLD: Record<DoorLook, string | null> = { plain: null, boss: 'rgba(194,58,58,0.22)', witch: 'rgba(214,52,66,0.26)', cleric: 'rgba(255,236,196,0.3)' };
+
+function doorway(ctx: Ctx, rng: Rng, dir: Dir, whose: DoorLook, hole: boolean): void {
   const tiles = DOOR_TILES[dir];
   for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE);
   const x = tiles[0][0] * TILE, y = tiles[0][1] * TILE;
@@ -101,13 +104,44 @@ function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean, hole: boolean): vo
   grad.addColorStop(1, 'rgba(10,7,15,0.95)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
-  if (boss) rect(ctx, 'rgba(194,58,58,0.22)', x, y, w, h);
-  const key = hole ? `hole-${dir}` : doorKey('arch', dir, boss), img = imageOf(key), at = doorSpot(dir, key);
+  const shine = THRESHOLD[whose];
+  if (shine) rect(ctx, shine, x, y, w, h);
+  const key = hole ? `hole-${dir}` : doorKey('arch', dir, whose), img = imageOf(key), at = doorSpot(dir, key);
   ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
 }
 
+/** Chalk and dried blood around the cauldron of the Witch. */
+function paintCircle(ctx: Ctx, room: Room): void {
+  const cx = ROOM_W / 2, cy = (room.props.find((p) => p.kind === 'witch')!.r + 1) * TILE - 6;
+  ctx.save();
+  ctx.lineWidth = 1;
+  for (const [color, rx] of [['rgba(214,52,66,0.32)', 62], ['rgba(196,214,150,0.28)', 55]] as const) {
+    ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, rx * 0.52, 0, 0, 7); ctx.stroke();
+  }
+  // A star with seven points, because five would be too ordinary
+  ctx.strokeStyle = 'rgba(214,52,66,0.24)';
+  ctx.beginPath();
+  for (let i = 0; i <= 7; i++) { const a = (i * 3 * Math.PI * 2) / 7 - Math.PI / 2; ctx.lineTo(cx + Math.cos(a) * 55, cy + Math.sin(a) * 55 * 0.52); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Tall windows of the Cleric, and the light that falls through them, although there is only rock behind the wall. */
+function paintWindows(ctx: Ctx): void {
+  const y = 2 * TILE;
+  for (const x of [120, 176, 304, 360]) {
+    stamp(ctx, 'window', x, y - 1);
+    const lean = (ROOM_W / 2 - x) * 0.16, light = ctx.createLinearGradient(0, y, 0, y + 96);
+    light.addColorStop(0, 'rgba(214,226,255,0.2)');
+    light.addColorStop(1, 'rgba(214,226,255,0)');
+    ctx.fillStyle = light;
+    ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x + 15 + lean, y + 96); ctx.lineTo(x - 15 + lean, y + 96); ctx.fill();
+  }
+}
+
 /** Pictures of a door: its arch and the bars that slide inside. */
-export const doorKey = (part: 'arch' | 'gate', dir: Dir, boss: boolean): string => `${part}${boss ? '-boss' : ''}-${dir}`;
+export const doorKey = (part: 'arch' | 'gate', dir: Dir, whose: DoorLook): string => `${part}${whose === 'plain' ? '' : `-${whose}`}-${dir}`;
 
 /** Upper left corner of a door picture; frames: how many of them lie side by side in it. */
 export function doorSpot(dir: Dir, key: string, frames = 1): { x: number; y: number } {
@@ -246,7 +280,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   }
 
   if (room.kind === 'final') paintArena(ctx, rng, room, FLOORS[floor].boss);
-  for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, isBossDoor(room, dir), room.hole === dir);
+  for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, doorLook(room, dir), room.hole === dir);
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
   if (room.kind === 'shop') stamp(ctx, 'sign-shop', room.doors.n === undefined ? 240 : 292, 2 * TILE + 1);
@@ -254,6 +288,9 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     for (const x of [144, 336]) stamp(ctx, 'banner-grimoire', x, 2 * TILE + 1);
     stamp(ctx, 'carpet', 240, 192);
   }
+
+  if (room.kind === 'witch') paintCircle(ctx, room);
+  if (room.kind === 'cleric') paintWindows(ctx);
 
   if (room.kind === 'start') {
     // The well shaft the hero came down

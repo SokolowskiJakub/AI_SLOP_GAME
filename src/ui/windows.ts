@@ -1,15 +1,15 @@
 import type Phaser from 'phaser';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
 import type { ArtifactId } from '../data/artifacts';
+import { sealOf } from '../data/curses';
 import { HEROES } from '../data/heroes';
-import type { Player } from '../game/Player';
 import { seedText } from '../core/seed';
 import { VERSION } from '../core/version';
 import { T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
 import type { WeaponId } from '../data/weapons';
-import type { ChoiceKind, GameScene } from '../scenes/GameScene';
+import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
 import { fitIcon } from './icons';
@@ -42,14 +42,14 @@ function section(scene: Phaser.Scene, root: Root, x: number, y: number, w: numbe
   root.add(scene.add.rectangle(x + w / 2, y + 66, w - 80, 2, 0x4b5a6b));
 }
 
-interface ListItem { icon: string; name: string; about: string }
+interface ListItem { icon: string; name: string; about: string; color?: string }
 
 function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: number, items: ListItem[], row: number): void {
   const big = row >= 84, box = big ? 76 : 48;
-  items.forEach(({ icon, name, about }, i) => {
+  items.forEach(({ icon, name, about, color = WHITE }, i) => {
     const cy = y + i * row + row / 2;
     root.add([slot(scene, x + box / 2, cy, box, 'stone'), fitIcon(scene.add.image(x + box / 2, cy, 'px'), icon, box - 10)]);
-    const title = write(scene, root, x + box + 18, 0, name, big ? 30 : 25, WHITE);
+    const title = write(scene, root, x + box + 18, 0, name, big ? 30 : 25, color);
     const desc = write(scene, root, x + box + 18, 0, about, big ? 22 : 19, DIM, { wordWrap: { width: width - box - 18 }, lineSpacing: -2 });
     const gap = big ? 0 : -3, top = cy - (title.height + gap + desc.height) / 2;
     title.setY(top);
@@ -110,11 +110,14 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
   const map = new MapView(scene, 960, top + 650, MEDIUM);
-  map.update(g.dungeon.rooms, g.room, p.has('map'));
+  map.update(g.dungeon.rooms, g.room, p.has('map'), p.cursed('context'));
   root.add(map.root);
 
   section(scene, root, 1280, top, 600, 760, T.artifactsTitle);
-  const owned = [...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] }));
+  const owned: ListItem[] = [
+    ...[...p.curses].map((id) => ({ icon: sealOf(id), name: `${T.curses[id][0]} (${T.curse})`, about: T.curses[id][1], color: WORSE })),
+    ...[...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] })),
+  ];
   if (owned.length) list(scene, root, 1310, top + 74, 540, owned, Math.min(92, 672 / owned.length));
   else write(scene, root, 1580, top + 390, T.noArtifacts, 28, FAINT).setOrigin(0.5);
 
@@ -157,15 +160,19 @@ export class MapWindow {
 
   show(on: boolean, g: GameScene): void {
     this.root.setVisible(on);
-    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'));
+    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'), g.player.cursed('context'));
   }
 }
 
 /** Upgrade cards after a level-up, boss boons or what the forgotten forge can do. */
-export function choiceWindow(scene: Phaser.Scene, kind: ChoiceKind, options: Card[], hero: Player, choose: (i: number) => void): Root {
+export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: number) => void, redraw: () => void): Root {
+  const { choiceKind: kind, player: hero } = g, options: Card[] = g.choice!;
   const boss = kind === 'boss', [title, hint] = { level: [T.levelUp, T.levelUpHint], boss: [T.boon, T.boonHint], forge: [T.forge, T.forgeHint] }[kind];
   const root = backdrop(scene, title, boss ? '#e8655a' : GOLD, 250, kind === 'level' ? 170 : 140);
   write(scene, root, VIEW_W / 2, 380, hint, 34, DIM).setOrigin(0.5);
+  // What the Second Chance and the Second Signature allow
+  if (g.canRedraw) write(scene, root, VIEW_W / 2, 990, T.redraw, 36, '#5fe0c4').setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', redraw);
+  else if (hero.has('signature') && kind === 'level' && g.picks === 1) write(scene, root, VIEW_W / 2, 990, T.another, 36, '#5fe0c4').setOrigin(0.5);
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   options.forEach((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;

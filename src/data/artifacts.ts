@@ -1,4 +1,5 @@
 import type { Player } from '../game/Player';
+import { GUEST, WITCH } from './bargains';
 import { schoolOf } from './weapons';
 
 /** Artifacts: each appears once per run. Names and descriptions are in i18n, drawings use the same key. */
@@ -6,23 +7,34 @@ export const ARTIFACT_IDS = [
   'fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath',
   'whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'magnet', 'belt', 'keyring', 'contract', 'glass',
   'crown', 'soulJar', 'candle', 'imp', 'ironBoots', 'dice', 'hood', 'icicle', 'echo', 'chalice', 'map', 'note',
+  // Goods of the Witch
+  'frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone',
+  'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
+  // Gifts of the Cleric
+  'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness',
+  'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
 /**
  * Where artifacts come from; one may be in several places. The strongest wait behind a boss and in the armory,
  * the iron chest has the more modest ones. Spells of the Grimoire are in spells.ts.
+ * The Witch and the Cleric have things nobody else has; their numbers and prices are in bargains.ts.
  */
 export const POOLS = {
   armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
     'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather'],
   chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note'],
   boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
+  witch: ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone',
+    'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed'],
+  cleric: ['holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness',
+    'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'],
 } as const satisfies Record<string, readonly ArtifactId[]>;
 export type PoolId = keyof typeof POOLS;
 
 /** How many artifacts each place offers; the hero takes one. After a boss it is one card among the boons. */
-export const CHOICES: Record<PoolId, number> = { armory: 2, chest: 1, boss: 1 };
+export const CHOICES: Record<PoolId, number> = { armory: 2, chest: 1, boss: 1, witch: GUEST.goods, cleric: GUEST.goods };
 
 /** Numbers behind the effects. The descriptions in i18n use the same values. */
 export const ART = {
@@ -66,13 +78,17 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   contract: (p) => { p.mods.damage += ART.contractDamage; p.maxHp -= ART.contractHp; p.hp = Math.min(p.hp, p.maxHp); p.armor = Math.min(p.armor, p.maxHp); },
   glass: (p) => { p.mods.damage += ART.glassDamage; },
   chalice: (p) => { p.addHearts(ART.chaliceHp); p.heal(ART.chaliceHp); },
+  apple: (p) => { p.addHearts(WITCH.appleHearts); p.heal(p.maxHp); },
+  bread: (p) => { p.heal(p.maxHp); },
+  indulgence: (p) => { p.forgive(); },
 };
 
 /** Whether the hero can still get this artifact and make use of it. */
 export function canUse(id: ArtifactId, p: Player): boolean {
   if (p.has(id) || p.spent.has(id)) return false;
   if (id === 'split') return schoolOf(p.weapon) !== 'melee';
-  if (id === 'echo') return p.spells.some((s) => s !== null);
+  if (id === 'echo' || id === 'ink' || id === 'sixth' || id === 'prayer') return p.spells.some((s) => s !== null);
+  if (id === 'indulgence') return p.forms.size > 0;
   if (id === 'contract') return p.maxHp > ART.contractHp * 2;
   return true;
 }

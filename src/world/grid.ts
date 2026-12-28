@@ -79,19 +79,19 @@ export class Grid {
     return false;
   }
 
-  /** Movement that slides along walls. Changes the body position and tells whether it hit something. */
-  move(body: { x: number; y: number }, dx: number, dy: number, hw: number, hh: number): boolean {
-    if (this.boxHits(body.x, body.y, hw, hh)) this.free(body, hw, hh);
+  /** Movement that slides along walls. Changes the body position and tells whether it hit something. overPits: for those who fly. */
+  move(body: { x: number; y: number }, dx: number, dy: number, hw: number, hh: number, overPits = false): boolean {
+    if (this.boxHits(body.x, body.y, hw, hh, overPits)) this.free(body, hw, hh);
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
     const sx = dx / steps, sy = dy / steps;
     let hit = false;
     for (let i = 0; i < steps; i++) {
       if (sx !== 0) {
-        if (this.boxHits(body.x + sx, body.y, hw, hh)) hit = true;
+        if (this.boxHits(body.x + sx, body.y, hw, hh, overPits)) hit = true;
         else body.x += sx;
       }
       if (sy !== 0) {
-        if (this.boxHits(body.x, body.y + sy, hw, hh)) hit = true;
+        if (this.boxHits(body.x, body.y + sy, hw, hh, overPits)) hit = true;
         else body.y += sy;
       }
     }

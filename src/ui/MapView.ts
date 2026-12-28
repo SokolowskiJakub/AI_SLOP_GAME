@@ -25,9 +25,9 @@ export class MapView {
     this.root = scene.add.container(x, y);
   }
 
-  /** all: with the outlines of rooms that nobody has seen yet. */
-  update(rooms: Room[], here: Room, all = false): void {
-    const cells = mapCells(rooms, here, all);
+  /** all: with the outlines of rooms that nobody has seen yet; short: only what the hero still remembers. */
+  update(rooms: Room[], here: Room, all = false, short = false): void {
+    const cells = mapCells(rooms, here, all, short);
     const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.outline}${Object.keys(c.room.doors)}${c.locked}${c.mark}${c.left.map((l) => l.icon)}`).join();
     if (state === this.drawn) return;
     this.drawn = state;
@@ -38,7 +38,7 @@ export class MapView {
     const gfx = this.scene.add.graphics();
     this.root.add(gfx);
     const at = (c: MapCell) => ({ x: Math.round((c.room.gx - midX) * (w + gapX)), y: Math.round((c.room.gy - midY) * (h + gapY)) });
-    for (const c of cells) if (c.room.visited || (all && c.room.kind !== 'secret')) this.drawDoors(gfx, c, at(c));
+    for (const c of cells) if ((c.room.visited && !c.outline) || (all && c.room.kind !== 'secret')) this.drawDoors(gfx, c, at(c));
     for (const c of cells) this.drawCell(gfx, c, at(c));
   }
 
@@ -54,10 +54,10 @@ export class MapView {
 
   private drawCell(gfx: Phaser.GameObjects.Graphics, cell: MapCell, { x, y }: { x: number; y: number }): void {
     const { w, h, glyph, icons } = this.size, { room, outline, here, mark, locked, left } = cell;
-    const line = glyph, x0 = x - w / 2, y0 = y - h / 2;
+    const line = glyph, seen = room.visited && !outline, x0 = x - w / 2, y0 = y - h / 2;
     const [edge, fill, shine] = here ? [0xe8a93c, 0x7a5a34, 0x96703f]
       : room.kind === 'final' && !outline ? [0xc23a3a, 0x4a1822, 0x5f1f2b]
-      : room.visited ? [0x857a90, 0x4b4257, 0x5d526b] : [0x372d45, 0x15111c, 0x1d1826];
+      : seen ? [0x857a90, 0x4b4257, 0x5d526b] : [0x372d45, 0x15111c, 0x1d1826];
     gfx.fillStyle(0x07050b, 1).fillRect(x0 - line / 2, y0 - line / 2, w + line, h + line);
     gfx.fillStyle(edge, 1).fillRect(x0, y0, w, h);
     gfx.fillStyle(fill, 1).fillRect(x0 + line, y0 + line, w - 2 * line, h - 2 * line);
@@ -69,13 +69,13 @@ export class MapView {
       // A small cell fits one glyph; a dot in the corner says there is something more.
       const marks = [...(mark ? [mark] : []), ...left.map((l) => l.mark)];
       if (marks[0]) stamp(marks[0], x, y + 1);
-      else if (!room.visited) stamp('unknown', x, y + 1);
+      else if (!seen) stamp('unknown', x, y + 1);
       if (marks.length > 1) this.root.add(this.scene.add.rectangle(x0 + w - line * 2.5, y0 + line * 2.5, line * 1.5, line * 1.5, 0xffe9a3));
       return;
     }
     const shown = left.slice(0, 4);
     if (mark) stamp(mark, x, shown.length ? y - 18 : y);
-    else if (!room.visited) stamp('unknown', x, y);
+    else if (!seen) stamp('unknown', x, y);
     shown.forEach((l, i) => this.root.add(fitIcon(this.scene.add.image(x + (i - (shown.length - 1) / 2) * 33, mark ? y + 25 : y, 'px'), l.icon, 32)));
   }
 }

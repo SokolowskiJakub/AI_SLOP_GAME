@@ -29,7 +29,7 @@ export class Shade extends Foe {
   get vulnerable(): boolean { return super.vulnerable && this.dodgeT <= 0; }
 
   protected think(dt: number, dist: number): void {
-    const p = this.g.player;
+    const p = this.prey;
     this.dodgeWait -= dt;
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
@@ -39,7 +39,7 @@ export class Shade extends Foe {
     if (this.state !== 'windup') this.faceLeft = p.x < this.x;
     // It knows when the hero is about to strike, because it would do the same. The end of a rest counts too, or a steady rhythm of blows would never let it jump away.
     const ready = this.state === 'move' || (this.state === 'recover' && this.t < SHADE.dodge.rested);
-    if (ready && dist < 48 && p.striking && this.dodgeWait <= 0) {
+    if (ready && dist < 48 && this.g.player.striking && this.dodgeWait <= 0) {
       this.dodgeWait = SHADE.dodge.wait;
       if (Math.random() < SHADE.dodge.chance) {
         this.dir = this.angleToPlayer() + Math.PI * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? 1 : -1);
@@ -52,7 +52,7 @@ export class Shade extends Foe {
   }
 
   private duel(dt: number, dist: number): void {
-    const c = SHADE.melee, p = this.g.player;
+    const c = SHADE.melee, p = this.prey;
     if (this.state === 'move') {
       if (dist > c.reach - 6) this.chase(dt, SHADE.speed);
       if (dist < c.reach && this.cooldown <= 0 && this.g.canAttack()) { this.dir = this.angleToPlayer(); this.enter('windup', c.windup); sfx.warn(); }
@@ -65,12 +65,12 @@ export class Shade extends Foe {
       this.g.fx.slash(this.x, this.cy, this.dir, false, (c.reach + 5) / 34.6);
       sfx.heavy('foes');
       const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
-      if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.reach + 5 && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(SHADE.damage, this.x, this.y, 'shade');
+      if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.reach + 5 - p.slack && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(SHADE.damage, this.x, this.y, 'shade');
     } else if (this.t <= 0) this.rest(this.state === 'strike' ? c.recover : 0, 0.3);
   }
 
   private shoot(dt: number, dist: number): void {
-    const c = SHADE.ranged, p = this.g.player;
+    const c = SHADE.ranged, p = this.prey;
     if (this.state === 'move') {
       const sees = this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 3, true), to = Math.atan2(p.y - this.y, p.x - this.x);
       if ((this.strafeT -= dt) <= 0) { this.strafeT = 0.7 + Math.random(); if (Math.random() < 0.5) this.strafe *= -1; }

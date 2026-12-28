@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
+import { CLERIC } from '../data/bargains';
 import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -45,8 +46,11 @@ export class Boss extends Foe {
   /** Frost holds a boss for less time than regular enemies. */
   freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * 0.4); }
 
+  /** Only between attacks, and for a shorter time. */
+  daze(): void { if (this.state === 'move' || this.state === 'recover') super.daze(CLERIC.bellBoss); }
+
   protected think(dt: number, dist: number): void {
-    const p = this.g.player;
+    const p = this.prey;
     if (this.state !== 'strike' && this.state !== 'stun' && this.state !== 'intro') this.faceLeft = p.x < this.x;
     switch (this.state) {
       case 'intro':
@@ -75,7 +79,7 @@ export class Boss extends Foe {
 
   /** Movement between attacks. */
   private roam(dt: number, dist: number): void {
-    const p = this.g.player, { speed } = BOSSES[this.kind], fast = speed * (this.raging ? 1.2 : 1);
+    const p = this.prey, { speed } = BOSSES[this.kind], fast = speed * (this.raging ? 1.2 : 1);
     if (this.kind !== 'sleeper') { if (dist > 26) this.chase(dt, fast); return; }
     // The Sleeper circles at a safe distance.
     const to = Math.atan2(p.y - this.y, p.x - this.x), turn = dist < 80 ? Math.PI - this.strafe * 0.6 : dist > 130 ? 0 : this.strafe * 1.5;
@@ -112,7 +116,7 @@ export class Boss extends Foe {
   }
 
   private release(): void {
-    const p = this.g.player, rage = this.raging;
+    const p = this.prey, rage = this.raging;
     this.struck = false;
     this.beat = this.shots = 0;
     switch (this.attack) {
@@ -127,7 +131,7 @@ export class Boss extends Foe {
         this.g.fx.slash(this.x, this.cy, this.dir, false, c.range / 33, 'slash-wide');
         sfx.heavy('foes');
         const off = Math.abs(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir)), d = Math.hypot(p.x - this.x, p.cy - this.cy);
-        if (d < c.range && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y, this.kind);
+        if (d < c.range - p.slack && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y, this.kind);
         this.enter('recover', c.recover);
         break;
       }
@@ -165,7 +169,7 @@ export class Boss extends Foe {
   }
 
   private strike(dt: number): void {
-    const p = this.g.player, rage = this.raging;
+    const p = this.prey, rage = this.raging;
     this.beat -= dt;
     if (this.attack === 'charge') {
       const c = ATTACKS.charge, wall = this.walk(dt, this.dir, c.speed);
@@ -173,7 +177,7 @@ export class Boss extends Foe {
       const ahead = { x: this.x + Math.cos(this.dir) * 14, y: this.y - 3 + Math.sin(this.dir) * 12 };
       // Barrels and jars break on the way; a rock crumbles but stops the charge.
       if (wall && this.g.props.smashAt(ahead.x, ahead.y, 8)) return;
-      if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y, this.kind);
+      if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7 - p.slack) this.struck = p.hurt(c.damage, this.x, this.y, this.kind);
       if (wall) this.crash(ahead);
       else if (this.t <= 0) this.enter('recover', c.recover);
       return;
@@ -223,7 +227,7 @@ export class Boss extends Foe {
   private finishSpell(recover: number): void {
     this.enter('recover', recover);
     if (this.kind !== 'sleeper' || Math.random() < 0.3) return;
-    const p = this.g.player;
+    const p = this.prey;
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * 6.28, d = 85 + Math.random() * 60, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
       if (this.g.grid.boxHits(x, y - 3, 12, 8) || !this.g.reachable(x, y)) continue;

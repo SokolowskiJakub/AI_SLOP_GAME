@@ -59,9 +59,31 @@ export const installArena = (page) => page.evaluate(() => {
     step(0.3);
     return { p: s.player, room, host, dir };
   };
+  /** The arena of the second boss after the fight, with the gate of the Witch or the Cleric on the given side; inside: the hero has walked in. */
+  const guest = (kind, { inside = true, dir = 'n', weapon = 'sword', relics = [], floor = 1 } = {}) => {
+    Object.assign(input, idle);
+    game.scene.stop('game');
+    game.scene.start('game', { seed: 3, hero: weapon });
+    step(0.1);
+    Object.assign(s, { floor, seenPlans: [] });
+    s.startFloor();
+    // Four rooms are enough: the arena in the middle, and three around it, so that only one side is free
+    const den = s.dungeon.rooms.find((r) => r.kind === 'final'), sides = { n: [3, 2], e: [4, 3], w: [2, 3], s: [3, 4] }, taken = Object.keys(sides).filter((d) => d !== dir);
+    const around = taken.map((d, id) => ({ ...den, id, gx: sides[d][0], gy: sides[d][1], kind: 'fight', cleared: true, visited: !id, doors: {}, props: [], pits: [], pickups: [] }));
+    Object.assign(den, { id: 3, cleared: true, waves: [], pickups: [], gx: 3, gy: 3, doors: { [taken[0]]: 0 } });
+    around[0].doors[{ n: 's', s: 'n', w: 'e', e: 'w' }[taken[0]]] = 3;
+    s.dungeon.rooms = [...around, den];
+    s.enterRoom(den, null);
+    relics.forEach((r) => s.player.takeArtifact(r));
+    s.growth = { kind, t: -0.1 };
+    step(2);
+    const room = s.dungeon.rooms.find((r) => r.kind === kind);
+    if (inside) { s.enterRoom(room, Object.keys(room.doors)[0]); step(0.5); }
+    return { p: s.player, room, den, dir: den.guest?.dir };
+  };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
-  window.arena = { game, s, input, step, setup, hidden, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
+  window.arena = { game, s, input, step, setup, hidden, guest, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */
