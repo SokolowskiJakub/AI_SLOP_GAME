@@ -772,7 +772,7 @@ export class Player {
     this.g.freeze(0.08);
     this.g.shake(0.007, 170);
     this.g.events.emit('player-hurt');
-    if (this.hp === 0 && !this.wakeAgain()) this.die(by);
+    if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
     return true;
   }
 
@@ -798,7 +798,8 @@ export class Player {
     return true;
   }
 
-  private die(by: Culprit): void {
+  /** The hero falls facing whoever did it; the frames are turned by LastMoments. */
+  private die(by: Culprit, fromX: number): void {
     this.dead = true;
     this.imp?.destroy();
     this.candleGlow?.setVisible(false);
@@ -806,8 +807,11 @@ export class Player {
     this.arm?.clear();
     this.echoes.clear();
     flash(this.sprite, null);
-    this.sprite.setAlpha(1);
-    this.g.tweens.add({ targets: this.sprite, angle: this.sprite.flipX ? -90 : 90, y: this.y - 3, duration: 380, ease: 'Bounce.easeOut' });
+    const look = `death-${this.weapon}`;
+    this.sprite.setTexture(look, 'f0').setOrigin(0.5, 1).setScale(scaleOf(look)).setRotation(0).setPosition(this.x, this.y + 1).setDepth(this.y).setAlpha(1);
+    if (Math.abs(fromX - this.x) > 2) this.sprite.setFlipX(fromX < this.x);
+    this.shadow.setPosition(this.x, this.y);
+    this.threads.setVisible(false);
     this.g.fx.burst('blood', this.x, this.cy, 30);
     this.g.onPlayerDead(by);
   }
@@ -821,6 +825,12 @@ export class Player {
     this.arm?.clear();
     this.echoes.clear();
     this.draw(0);
+  }
+
+  /** One frame of the hero's death, and which way they are turned: 1 is right. */
+  fall(frame: number): 1 | -1 {
+    this.sprite.setFrame(`f${frame}`);
+    return this.sprite.flipX ? -1 : 1;
   }
 
   /** What the hero is doing with the weapon; the legs run on their own. */

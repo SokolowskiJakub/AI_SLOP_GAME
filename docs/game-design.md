@@ -150,9 +150,24 @@ A small map sits in the top right corner, and holding Tab shows a big one with a
 
 ## Death and the chronicle
 
-When the last heart is gone, the world slows down, the picture comes closer and the torches go out one after another, the furthest first. In the end only the eyes of the killer are left. It takes three and a half seconds, and Enter or Escape skips it.
+When the last heart is gone, the world slows down, the picture comes closer and the torches go out one after another, the furthest first. In the end only the eyes of the killer are left. It takes less than four seconds, and Enter or Escape skips it.
 
-Then a book opens. The left page shows the hero and the killer, and an old chronicler sums the run up in a few sentences; somebody else has added a remark on the margin in red. The right page holds:
+Meanwhile the hero falls, each in their own way, and the artifacts they wore scatter on the floor:
+
+| Hero | Last moments |
+|---|---|
+| Wanderer | drives the sword into the ground, kneels and rests his forehead on the hilt |
+| Executioner | drops the axe and falls on it like a felled tree |
+| Shade | turns to smoke; an empty cloak and two daggers stay |
+| Warden | leans on the spear and dies standing |
+| Hunter | shoots one last arrow up, and it comes back down next to him |
+| Sapper | drops a bomb, bends down to look, and only the smoking boots are left |
+| Dancer | one more pirouette, a bow, and the chakram rolls on without him |
+| Medium | the staff breaks and the ghost leaves the body |
+| Scribe | falls apart into pages around a closed book |
+| Stargazer | the orbs go out one by one, and the robe turns to stardust |
+
+Then a book opens. The left page shows the hero and the killer, and an old chronicler sums the run up in a few sentences; somebody else has added a remark on the margin in red. A quill writes the page before the eyes of the player, and a wax seal closes it. The right page holds:
 
 - the weapon with its transformations, the spells and the artifacts
 - time, rooms, kills and coins. A broken record is golden

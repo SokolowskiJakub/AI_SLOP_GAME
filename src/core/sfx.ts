@@ -35,7 +35,7 @@ const SOUNDS = {
   gate: { group: 'world', volume: 0.6 },
   pickup: { group: 'world', volume: 0.6 },
   win: { group: 'world', volume: 0.8 },
-  dead: { group: 'hero', volume: 0.9 },
+  dead: { group: 'hero', volume: 0.6 },
   levelup: { group: 'world', volume: 0.7 },
   choose: { group: 'world', volume: 0.6 },
   artifact: { group: 'world', volume: 0.75 },
@@ -94,12 +94,12 @@ const SOUNDS = {
   dice: { group: 'world', volume: 0.7 },
   mimic: { group: 'foes', volume: 0.65 },
   generator: { group: 'world', volume: 0.5 },
-  lightsout: { group: 'world', volume: 0.6, vary: 0.08, fallback: 'dodge' },
-  lastbeat: { group: 'hero', volume: 0.8, fallback: 'toll' },
-  pageturn: { group: 'world', volume: 0.6, vary: 0.06, fallback: 'choose' },
-  quill: { group: 'world', volume: 0.5, fallback: 'equip' },
-  seal: { group: 'world', volume: 0.7, fallback: 'thud' },
-  record: { group: 'world', volume: 0.7, fallback: 'shrine' },
+  lightsout: { group: 'world', volume: 0.6, vary: 0.08 },
+  lastbeat: { group: 'hero', volume: 0.8 },
+  pageturn: { group: 'world', volume: 0.6, vary: 0.06 },
+  quill: { group: 'world', volume: 1 },
+  seal: { group: 'world', volume: 0.7 },
+  record: { group: 'world', volume: 0.7 },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

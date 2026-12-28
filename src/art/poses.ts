@@ -9,12 +9,15 @@ export const FOE_POSE = { stand: 0, stepA: 1, stepB: 2, windup: 3, strike: 4, sp
 /** Frames of one run or walk: a step with each leg. */
 export const STEPS = 8;
 const HERO_STEP = 4, FOE_STEP = 6;
+/** Frames of a hero's death. */
+export const DEATH_FRAMES = 8;
 const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller'];
 export const walksUpright = (kind: EnemyKind): boolean => WALKERS.includes(kind);
 
 /** Number of frames in the drawing of a character. */
 export const framesOf = (name: string): number => {
   if (name.startsWith('hero-')) return HERO_STEP + 3 * STEPS;
+  if (name.startsWith('death-')) return DEATH_FRAMES;
   // The mimic also has itself closed, open and dead
   if (name.startsWith('mimic')) return FOE_STEP + 3;
   return WALKERS.some((kind) => name === kind || name === `${kind}-eyes`) ? FOE_STEP + STEPS : FOE_STEP;

@@ -217,21 +217,21 @@ export class HudScene extends Phaser.Scene {
     this.cameras.main.setAlpha(1);
     this.book = writeDown(this.g.report());
     this.page = 0;
-    this.openPage();
+    this.openPage(true);
     this.panel!.setAlpha(0);
     this.tweens.add({ targets: this.panel, alpha: 1, duration: 500 });
     sfx.pageturn();
-    if (this.book.runs[0].best.length) this.time.delayedCall(700, () => sfx.record());
     // The key that skipped the last moments must not start the next run
     this.time.delayedCall(250, () => { this.ended = true; });
   }
 
-  private openPage(): void {
+  /** fresh: the page of the run that has just ended is being written. */
+  private openPage(fresh = false): void {
     this.panel?.destroy();
-    this.panel = chroniclePage(this, this.book, this.page);
+    this.panel = chroniclePage(this, this.book, this.page, fresh);
     const keys = [T.again, T.changeHero, ...(this.book.runs.length > 1 ? [T.chronicle.turn] : [])];
-    this.panel.add(this.add.text(VIEW_W / 2, 1006, keys.join('     '), { fontFamily: FONT, fontSize: '36px', color: '#e8a93c' }).setOrigin(0.5));
-    if (this.page) this.panel.add(this.add.text(VIEW_W / 2, 1050, T.chronicle.page(this.page + 1, this.book.runs.length), { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(0.5));
+    this.panel.add(this.add.text(VIEW_W / 2, 1044, keys.join('     '), { fontFamily: FONT, fontSize: '32px', color: '#e8a93c' }).setOrigin(0.5));
+    if (this.page) this.panel.add(this.add.text(VIEW_W - 40, 1044, T.chronicle.page(this.page + 1, this.book.runs.length), { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(1, 0.5));
   }
 
   /** Turns the pages of the chronicle: 1 goes back in time. */

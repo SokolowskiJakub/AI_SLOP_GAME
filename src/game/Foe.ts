@@ -222,6 +222,7 @@ export abstract class Foe {
   /** Health bar: always after a hit, then for as long as the wounded enemy is within sight. always: also when it is healthy. */
   protected healthBar(gfx: Phaser.GameObjects.Graphics, always = false): void {
     const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
+    if (this.g.dying) return;
     if (!always && this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
     if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
     const w = Math.round(Phaser.Math.Clamp(8 + this.maxHp * 0.24, 14, 34)), h = 2.5;

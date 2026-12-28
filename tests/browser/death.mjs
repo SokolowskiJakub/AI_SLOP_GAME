@@ -12,6 +12,8 @@ const results = await page.evaluate((ALL) => {
   const out = [], hud = game.scene.getScene('hud');
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const texts = (o = hud.panel) => o.list.flatMap((c) => (c.list ? texts(c) : c.type === 'Text' ? [c.text] : []));
+  /** The newest page as it looks when the quill has finished. */
+  const finished = () => { hud.openPage(); return texts(); };
   const over = () => { hud.ended = false; hud.panel?.destroy(); hud.panel = null; };
   localStorage.removeItem(KEY);
 
@@ -41,16 +43,20 @@ const results = await page.evaluate((ALL) => {
   const slow = s.dying.pace, clock = s.stats.time;
   step(0.8);
   const fewer = s.torches.length;
-  step(1.6);
+  const falling = [p.sprite.texture.key, +p.sprite.frame.name.slice(1), s.dying.things.length];
+  step(1.85);
   const { x, y, width, height } = s.cameras.main.worldView;
   check('time slows down and the run clock stops', slow < 0.2 && s.stats.time === clock, [slow, clock]);
   check('torches go out one after another', torches === 3 && fewer > 0 && fewer < torches && !s.torches.length, [torches, fewer, s.torches.length]);
   check('the view comes closer and stays inside the room', s.cameras.main.zoom > zoom * 1.6 && x >= -0.5 && y >= -0.5 && x + width <= 480.5 && y + height <= 240.5, [s.cameras.main.zoom, x, y, width, height]);
   check('in the end only the eyes of the killer are left', s.dying.light === 0 && s.dying.lamp === 0 && s.dying.killer === ghoul && ghoul.eyes.alpha > 0.9, [s.dying.light, s.dying.lamp, ghoul.eyes.alpha]);
+  check('the hero falls in their own way, facing the killer, and what they wore falls off', falling[0] === 'death-sword' && falling[1] > 0 && falling[1] < 7 && falling[2] === 1 && p.sprite.frame.name === 'f7' && !p.sprite.flipX, [falling, p.sprite.frame.name]);
   check('the chronicle waits for the end', !hud.panel && !localStorage.getItem(KEY), '');
   step(1);
   check('then the chronicle opens and the run is written down', hud.panel && JSON.parse(localStorage.getItem(KEY)).runs.length === 1, localStorage.getItem(KEY));
-  let read = texts();
+  const writing = hud.panel.list.some((c) => c.type === 'Image' && c.texture.key === 'menu-quill');
+  let read = finished();
+  check('a quill writes the new page', writing && !hud.panel.list.some((c) => c.texture?.key === 'menu-quill'), writing);
   check('the page tells who died, how and with what', read.includes('The Wanderer') && read.some((t) => t.includes('a ghoul came running')) && read.includes('Ghoul'), read);
 
   // --- Skipping and turning pages
@@ -77,15 +83,25 @@ const results = await page.evaluate((ALL) => {
     hud.book = { runs: [{ ...RUN, hero: HEROES[i % 10], won, killer: won ? null : killer, floor: i % 3, share: won ? 1 : (i % 5) / 4, toll: [[killer, 5], ['spikes', 3], ['bomb', 2], ['keg', 1]], forms: ['whirl', 'vampirism', 'rampage'], relics: ['crown', 'candle', 'belt', 'eye', 'imp', 'guard', 'thorns', 'spark', 'split', 'soulJar', 'magnet', 'keyring', 'hood', 'glass', 'fang', 'urn'], ink: (i * 0.137) % 1 }], records: {} };
     hud.page = 0; hud.openPage();
     for (const image of pictures(hud.panel)) if (image.texture.key === '__MISSING') missing.push(killer);
-    for (const t of hud.panel.list) if (t.type === 'Text') { const b = t.getBounds(); if (b.bottom < 940) low = Math.max(low, b.bottom); if (b.left < 300 || b.right > 1620) missing.push(t.text); }
+    for (const t of hud.panel.list) if (t.type === 'Text') { const b = t.getBounds(); if (b.top < 120 || b.bottom > 1000) continue; low = Math.max(low, b.bottom); if (b.left < 335 || b.right > 1590 || (b.left < 905 && b.right > 905)) missing.push([t.text, b.left, b.right]); }
   }
-  check('every killer and every hero has a page with all its pictures and texts in place', !missing.length && low < 915, [missing, low]);
+  check('every killer and every hero has a page with all its pictures and texts in place', !missing.length && low < 870, [missing, low]);
+
+  // --- Every hero dies in their own way
+  const looks = [];
+  for (const weapon of HEROES) {
+    over(); p = setup({ weapon }); p.hp = 1; p.armor = 0; p.invulnerable = 0; p.hurt(1, p.x - 40, p.y, 'skeleton');
+    const seen = new Set();
+    for (let t = 0; t < 3; t += 0.1) { step(0.1); seen.add(p.sprite.frame.name); }
+    if (seen.size !== 8 || p.sprite.texture.key !== `death-${weapon}` || !p.sprite.flipX) looks.push([weapon, seen.size, p.sprite.texture.key]);
+  }
+  check('all ten deaths play all their frames', !looks.length, looks);
 
   // --- A won run
   over(); localStorage.removeItem(KEY);
   p = setup({ weapon: 'orbs' }); s.floor = 2; s.win(); s.events.emit('finished');
   const won = JSON.parse(localStorage.getItem(KEY)).runs[0];
-  read = texts();
+  read = finished();
   check('a won run gets its own page', won.won && won.killer === null && won.share === 1 && read.some((t) => t.includes('walked out into the light')), [won, read]);
   localStorage.removeItem(KEY);
   return out;
