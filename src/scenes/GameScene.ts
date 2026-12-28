@@ -10,7 +10,7 @@ import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, type Loose } from '../data/loot';
+import { BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
@@ -604,33 +604,32 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
+    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism');
+    const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
     if (this.room.kind === 'final') {
       this.showStairs(true);
       this.levelDelay = 1.6;
       this.boonReady = this.floor < FLOORS.length - 1;
-      if (!this.player.turned('vampirism')) this.dropLoose('heart', 200, 134);
-      this.dropLoose('armor', 280, 134);
+      for (let i = 0; i < BOSS_DRAWS; i++) this.dropLoot(200 + i * 80, 134, fits);
       this.events.emit('banner', T.stairsOpen);
       return;
     }
     if (this.room.kind === 'secret') { this.secret?.won(); return; }
     // One thing per room: an offer or a draw. A second one is a rare treat.
-    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism');
-    const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
     if (reward) this.offer(reward);
     const lucky = !reward && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
     if (lucky) this.dropLoot(240, 134, fits);
     if ((lucky || reward) && Math.random() < CLEAR_SECOND) this.dropLoot(264, 138, fits);
   }
 
-  /** One random thing from the common pool. */
-  dropLoot(x: number, y: number, fits?: (kind: Loose) => boolean): void {
-    this.dropLoose(weighted(POOL, fits), x, y);
+  /** One random thing from the common pool, or from the given part of it. */
+  dropLoot(x: number, y: number, fits?: (kind: Loose) => boolean, pool = POOL): void {
+    this.dropLoose(weighted(pool, fits), x, y);
   }
 
-  /** What falls out of a chest: this many random things in front of it. */
-  private spill(draws: number, x: number, y: number): void {
-    for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7);
+  /** What falls out of a chest: this many random things in front of it, the first few of them from the better part of the pool. */
+  private spill(draws: number, x: number, y: number, rich = 0): void {
+    for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7, undefined, i < rich ? RICH_POOL : POOL);
   }
 
   /** A heart, armor, key, bomb or coin on the floor; picked up by walking over it. */
@@ -684,7 +683,7 @@ export class GameScene extends Phaser.Scene {
       const { x, y } = this.props.open(spot);
       sfx.chest();
       if (Math.random() < IRON_ARTIFACT * (free ? ART.keyringLuck : 1)) return this.offer('artifact');
-      this.spill(IRON_DRAWS, x, y);
+      this.spill(IRON_DRAWS, x, y, 1);
       this.events.emit('hint', T.chest.iron);
       return;
     }

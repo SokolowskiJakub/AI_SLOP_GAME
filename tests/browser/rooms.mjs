@@ -145,15 +145,16 @@ const results = await page.evaluate(() => {
   check('piles of books fall apart', stack.length > 1 && stack.every((q) => q.gone), stack.length);
 
   chestRoom('strongbox'); s.room.cleared = true; p.keys = 40;
+  const RICH = ['armor', 'twoHearts', 'coinPile', 'twoKeys', 'twoBombs', 'twoArmors', 'goldBar'];
   let gems = 0, plain = 0, poor = 0;
   for (let i = 0; i < 40; i++) {
     props[0].open = false; s.enterRoom(s.room, null); s.room.cleared = true; p.placeAt(104, 140);
     s.interact();
     if (s.pickups.some((k) => k.spot.kind === 'artifact')) gems++;
-    else { plain++; if (s.pickups.length !== 4) poor++; }
+    else { plain++; if (s.pickups.length !== 4 || !s.pickups.some((k) => RICH.includes(k.spot.kind))) poor++; }
     s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = []; s.souls.forEach((q) => q.image.destroy()); s.souls = [];
   }
-  check('usually the iron chest holds four things', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
+  check('usually the iron chest holds four things, and one of them is worth the key', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
 
   // Drops after clearing: not always, and all from one pool in which the more valuable is the rarer
   p = furnish([]);

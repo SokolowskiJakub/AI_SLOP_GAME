@@ -131,8 +131,9 @@ const results = await page.evaluate(() => {
   p = setup(['belt'], [[120, 134]]); const packed = p.bombs; s.placeBomb(); step(1.6);
   check("Sapper's Belt: 3 bombs that hurt more and never the hero", packed === 4 && p.hp === p.maxHp && near(lost(s.enemies[0]), 67.5), [packed, p.hp, lost(s.enemies[0])]);
 
-  p = setup(['keyring'], []); p.keys = 0; const box = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = [box]; s.props.build(s.room.props); s.room.cleared = true; p.placeAt(104, 140); s.interact(); step(0.1);
-  check("Warden's Keyring opens the iron chest without a key", box.open && p.keys === 0, box);
+  p = setup(['keyring'], []); p.keys = 0; const box = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = [box]; s.props.build(s.room.props); s.room.cleared = true; p.placeAt(104, 140); s.interact();
+  // Checked at once: the chest may hold a key, and the hero is close enough to pick it up
+  check("Warden's Keyring opens the iron chest without a key", box.open && p.keys === 0, [box, p.keys]);
 
   p = setup(['contract'], [[120, 134]]); attack(0.2);
   check('Terms of Service: more damage, one heart fewer', near(lost(s.enemies[0]), 14.5) && p.maxHp === 8 && p.hp === 8, [lost(s.enemies[0]), p.maxHp]);

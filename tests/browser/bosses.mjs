@@ -145,7 +145,9 @@ const results = await page.evaluate(() => {
   check('the Ghoul Mother calls ghouls', pack.join() === 'ghoul,ghoul', pack);
   check('bones lie all over her arena', ['beastheap', 'ribcage', 'bonenest', 'giantskull'].every((k) => s.room.props.some((q) => q.kind === k)) && s.room.props.length > 34 && s.room.decals.length > 20, s.room.props.map((q) => q.kind));
   [p, b] = arena(2);
-  s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); step(3);
+  let left = 0; const drop = s.dropLoose; s.dropLoose = function (...a) { left++; return drop.apply(this, a); };
+  s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); step(3); s.dropLoose = drop;
+  check('a boss leaves two things', left === 2, left);
   for (let i = 0; i < 8 && s.choice; i++) { s.pick(0); step(0.6); }
   p.placeAt(240, 134); step(0.1); s.interact(); step(0.2);
   check('the stairs after the Sleeper win the run', s.finished === 'won', s.finished);

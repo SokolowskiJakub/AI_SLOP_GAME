@@ -30,8 +30,8 @@ export const POOL: Partial<Record<Loose, number>> = {
   twoKeys: 2.5, twoBombs: 2.5,
   twoArmors: 1.5, goldBar: 1.5,
 };
-/** Loot sealed behind rocks costs a bomb, so it is always worth more than one. */
-export const VAULT_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;
+/** The better part of the pool: everything worth more than a key or a bomb. Loot sealed behind rocks and one thing in every iron chest come from here, so the bomb or the key never goes to waste. */
+export const RICH_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;
 
 /** Chance that anything drops after clearing a room, and that a second thing lies next to it. */
 export const CLEAR_CHANCE = 0.6;
@@ -43,5 +43,7 @@ export const BREAK_CHANCE = 0.15;
 export const CHEST_DRAWS = 2;
 export const IRON_DRAWS = 4;
 export const MIMIC_DRAWS = 4;
+/** A boss leaves this many. */
+export const BOSS_DRAWS = 2;
 /** An iron chest may hide an artifact instead. */
 export const IRON_ARTIFACT = 0.25;

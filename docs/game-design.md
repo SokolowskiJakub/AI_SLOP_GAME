@@ -94,7 +94,7 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
 - **Wooden chest:** opens after the fight without a key. It holds two things from the common pool.
-- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool.
+- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
@@ -142,7 +142,7 @@ Nothing is certain. First a roll decides whether anything drops at all: 60% afte
 | Two keys, two bombs | 2.0% | |
 | Two armors, gold bar | 1.2% | a bar is worth 20 |
 
-A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks draws only from what is worth more than a bomb. A room with a spell counts as having dropped something already. A boss always leaves a heart and an armor. Souls come only from enemies.
+A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks, and one of the four draws of an iron chest, use only the better part of the pool: what is worth more than a key or a bomb. A room with a spell counts as having dropped something already. A boss leaves two draws. Souls come only from enemies.
 
 ## Map
 

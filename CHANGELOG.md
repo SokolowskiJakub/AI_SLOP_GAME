@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.4.0: Hidden Layers (28 December 2026)
 
 - A shop on every floor: two artifacts and three small things for coins, sold by one perfectly normal man
 - Below the first floor the shop, the armory and the Grimoire are locked and cost a key each. The boss never does
@@ -11,7 +11,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - Two new artifacts for the map: the Map and the Bloody Note
 - A new item in the shop, the power crystal: it charges all spells to the full
 - The Warden's Keyring opens locked doors too
-- Everything that drops now comes from one common pool: the more valuable a thing, the rarer it is, and neither a key nor a rescue heart is certain any more. Wooden chests hold two things, iron ones four
+- Everything that drops now comes from one common pool: the more valuable a thing, the rarer it is, and neither a key nor a rescue heart is certain any more. Wooden chests hold two things, iron ones four, one of them always something better. A boss leaves two draws instead of a heart and an armor
 - The pedestals of the armory are drawn anew, straight from the front
 - Keys pressed in the heat of a fight no longer get lost: a dodge during the short stop after a hit, a spell during a dodge
 - Movement keys held through the choice of a card keep working after it

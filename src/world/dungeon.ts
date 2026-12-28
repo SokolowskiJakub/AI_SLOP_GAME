@@ -3,7 +3,7 @@ import { ENEMIES, waveBudget, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { FLOORS } from '../data/floors';
-import { VAULT_POOL, type Loose } from '../data/loot';
+import { RICH_POOL, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import { SECRET_IDS } from '../data/secrets';
 import type { SpellId } from '../data/spells';
@@ -134,7 +134,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
       else if (row[x] === '.') free.push([c, r]);
       else if (row[x] === '~') pits.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
-      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
+      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, RICH_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
   });
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
