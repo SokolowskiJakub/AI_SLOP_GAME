@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## v0.4.3: Attention Span (28 December 2026)
+
+- Nobody can be kept stunned for ever any more. After a heavy hit an enemy stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood, and a guard that was just broken holds in the same way
+- The screen shakes far less. It used to jump many times further than meant, by more than a tenth of its width. Now a shake is a few pixels, fades out, and never adds up with another one. The hero's own hits do not shake the screen at all, so a shake always means something big: a lost heart, a boss against a wall, an explosion
+- Loot chance above 100% is no longer wasted: half of what is above it is the chance of better loot, from a whole armor up. The pause shows the real value
+
 ## v0.4.2: Temperature Zero (28 December 2026)
 
 - Every run has a seed of six signs, shown in the pause and on the last page of the chronicle. The same seed builds the same run: rooms, enemies, loot, goods in the shop and the cards to choose from. Press S while choosing a hero to play a chosen one, or on a page of the chronicle to go down there once more. Runs with a chosen seed do not count for records
