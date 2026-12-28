@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { weathered } from '../art/decay';
 import { DENSITY } from '../art/images';
+import type { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
 import { BREAK_CHANCE } from '../data/loot';
 import { isChest, KEG, PROPS, SPIKES, type PropKind } from '../data/props';
@@ -119,7 +120,7 @@ export class Props {
     this.g.fx.burst('stone', p.x, p.y, 22);
     if (p.spot.kind !== 'ore') return;
     this.g.fx.burst('soul', p.x, p.y, 16);
-    this.g.dropLoot(p.x, p.y + 4);
+    this.g.dropLoot(p.x, p.y + 4, this.luck(p));
   }
 
   private smash(p: Prop): void {
@@ -128,11 +129,15 @@ export class Props {
     sfx.smash();
     this.g.fx.burst(SPLINTERS[p.spot.kind] ?? 'wood', p.x, p.y - 2, 16);
     const { kind, holds } = p.spot;
-    if (kind === 'geode') { this.g.dropLoot(p.x, p.y + 4); return; }
+    if (kind === 'geode') { this.g.dropLoot(p.x, p.y + 4, this.luck(p)); return; }
     if (holds === 'foe') { this.g.release(p.x, p.y + 4); return; }
     if (holds && holds !== 'mimic') { this.g.dropLoose(holds, p.x, p.y + 4); return; }
-    if (Math.random() < BREAK_CHANCE) this.g.dropLoot(p.x, p.y + 4);
+    const luck = this.luck(p);
+    if (luck.chance(BREAK_CHANCE)) this.g.dropLoot(p.x, p.y + 4, luck);
   }
+
+  /** What hides in a thing depends on where it stands, not on what was broken before it. */
+  private luck({ spot }: Prop): Rng { return this.g.luck(`${spot.kind} ${spot.c} ${spot.r}`); }
 
   private remove(p: Prop): void {
     p.spot.gone = true;

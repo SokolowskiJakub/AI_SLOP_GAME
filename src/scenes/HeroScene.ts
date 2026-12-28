@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { POSE, runFrame } from '../art/poses';
 import { imageOf } from '../art/images';
 import { playMusic } from '../core/music';
+import { seedText } from '../core/seed';
 import { sfx, unlockAudio } from '../core/sfx';
 import { PLAYER } from '../data/balance';
 import { HEROES } from '../data/heroes';
@@ -11,6 +12,7 @@ import { T } from '../i18n';
 import { AttackShow, strikeTime, WIND_UP } from '../ui/AttackShow';
 import { Embers } from '../ui/Embers';
 import { fitIcon } from '../ui/icons';
+import { SeedWindow } from '../ui/SeedWindow';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 
 const KEY = 'slop-and-sorcery.hero';
@@ -61,6 +63,10 @@ export class HeroScene extends Phaser.Scene {
   /** Time since the chosen hero reached the stage or finished an attack, and the number of attacks so far. */
   private beat = 0; private turn = 0; private struck = false;
   private leaving = false;
+  /** The dungeon the player asked for; null is a random one. */
+  private seed: number | null = null;
+  private window: SeedWindow | null = null;
+  private seedLabel!: Phaser.GameObjects.Text;
 
   constructor() {
     super('heroes');
@@ -73,6 +79,7 @@ export class HeroScene extends Phaser.Scene {
     this.card = null;
     this.pointed = null;
     this.leaving = false;
+    this.seed = this.window = null;
 
     this.add.image(VIEW_W / 2, VIEW_H / 2, 'menu-camp').setDepth(-10);
     const glow = (x: number, y: number, size: number, color: number, depth: number) => this.add.image(x, y, 'glow').setScale(size, size * 0.7).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth);
@@ -100,17 +107,35 @@ export class HeroScene extends Phaser.Scene {
     this.add.text(FIRE.x, 74, T.heroes.title, { fontFamily: FONT_TITLE, fontSize: '104px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 6, '#7a1f2b', 0, true, true).setDepth(3000);
     this.add.image(BOARD.x, BOARD.y, 'menu-board').setOrigin(0).setDepth(3000);
 
+    this.seedLabel = this.add.text(26, 1040, '', { fontFamily: FONT, fontSize: '30px', padding: { x: 14, y: 8 } }).setOrigin(0, 0.5).setShadow(0, 2, '#07050b', 4).setDepth(3000).setName('seed-label').setInteractive();
+    this.seedLabel.on('pointerover', () => this.seedLabel.setColor('#ffe9a3'));
+    this.seedLabel.on('pointerout', () => this.showSeed());
+    this.seedLabel.on('pointerdown', () => this.askSeed());
+    this.showSeed();
+
     const kb = this.input.keyboard!;
     const move = (by: number) => this.choose(WEAPON_IDS[(WEAPON_IDS.indexOf(this.chosen) + by + WEAPON_IDS.length) % WEAPON_IDS.length]);
-    for (const key of ['LEFT', 'A']) kb.on(`keydown-${key}`, () => move(-1));
-    for (const key of ['RIGHT', 'D']) kb.on(`keydown-${key}`, () => move(1));
-    for (const key of ['ENTER', 'SPACE']) kb.on(`keydown-${key}`, () => this.begin());
-    kb.on('keydown-ESC', () => this.scene.start('title'));
+    const acts: Record<string, () => void> = {
+      ArrowLeft: () => move(-1), KeyA: () => move(-1), ArrowRight: () => move(1), KeyD: () => move(1),
+      Enter: () => this.begin(), NumpadEnter: () => this.begin(), Space: () => this.begin(), KeyS: () => this.askSeed(), Escape: () => this.scene.start('title'),
+    };
+    // While a seed is being typed, every key belongs to it
+    kb.on('keydown', (e: KeyboardEvent) => { if (this.window) this.window.key(e); else if (!e.repeat) acts[e.code]?.(); });
 
     let last: string | null = null;
     // Some browsers block storage for files opened from disk
     try { last = localStorage.getItem(KEY); } catch { /* the first hero is highlighted */ }
     this.choose(last !== null && last in HEROES ? last as WeaponId : 'sword', true);
+  }
+
+  private showSeed(): void {
+    this.seedLabel.setText(this.seed === null ? T.seed.choose : T.seed.chosen(seedText(this.seed))).setColor(this.seed === null ? '#a596a0' : '#e8a93c');
+  }
+
+  private askSeed(): void {
+    if (this.window || this.leaving) return;
+    const close = () => { this.window?.close(); this.window = null; this.showSeed(); };
+    this.window = new SeedWindow(this, this.seed, (seed) => { this.seed = seed; sfx.choose(); close(); }, close);
   }
 
   private begin(): void {
@@ -119,7 +144,7 @@ export class HeroScene extends Phaser.Scene {
     try { localStorage.setItem(KEY, this.chosen); } catch { /* not remembered */ }
     unlockAudio();
     sfx.choose();
-    this.scene.start('game', { hero: this.chosen });
+    this.scene.start('game', { hero: this.chosen, ...(this.seed !== null && { seed: this.seed, chosen: true }) });
     this.scene.launch('hud');
   }
 

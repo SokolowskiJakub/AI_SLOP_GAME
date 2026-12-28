@@ -18,6 +18,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
+| `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
@@ -36,7 +37,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
-| `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
+| `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own |
@@ -132,6 +133,8 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **The shop:** furniture and goods are in `src/world/shop.ts`, prices in `src/data/shop.ts`, the keeper in `src/game/Shop.ts`. Anything on the floor with a `price` has to be bought with F. `tools/cut_shop.py` cuts the keeper, the furniture and the padlocks, and builds the pedestal of the armory.
 
 **Death and the chronicle:** everything that hurts the hero says who did it: `Player.hurt` takes a `Culprit` from `src/data/culprits.ts`, and `GameScene.toll` counts the lost half hearts. A new enemy or trap needs its identifier there and a line in `chronicle.culprits` in both languages: its name, the end of the chronicler's sentence and the remark on the margin. A thing without a figure also needs a picture in `THINGS` in `src/ui/ChroniclePage.ts`. The times of the last moments are in `DYING` in `src/game/LastMoments.ts`, and `CUES` there says what is heard and seen with a frame of a death. `GameScene.report` sums a run up, `src/core/chronicle.ts` keeps the last 20 and the records in the browser, and `ChroniclePage.ts` draws a page. The deaths are strips of eight frames, `characters/death-<weapon>.png`, painted over the guides of `tools/draw_death_guide.py` and cut by `tools/cut_deaths.py`; the middle of a cell is where the hero stands, and `AWAKE` says how long the eyes glow. The book, the illustrations and the seals come from `tools/cut_chronicle.py`. A new hero needs a strip and an entry in `CUES`, a new floor an illustration `menu/plate-<floor>.webp`.
+
+**Seeds and luck:** whatever chance decides about a run has to come from its seed, so use `GameScene.luck(name)` instead of `Math.random`: loot, offers, cards, places where enemies appear. Every name is a stream of its own in every room, which keeps finds independent of the order in which things are done; give a chest or a barrel a name with its place. Shuffle the whole list first and only then leave out what does not fit the hero, otherwise one more artifact changes everything after it. `Math.random` stays for what only looks different and for the decisions of enemies in a fight. To look at a reported bug, choose its seed next to the campfire, in the version from the report.
 
 **Locked doors:** `Room.locked` belongs to the room behind the door. `GameScene.lockedDoor` tells whether a side of the current room is closed that way; the bot in `tests/browser/botPlayer.mjs` spends its keys on them too.
 

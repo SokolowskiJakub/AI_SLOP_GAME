@@ -50,6 +50,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **A shop**, run by one perfectly normal man in a long coat
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
 - **A chronicle** that writes down how every run ended, and who ended it
+- **Seeds**: play the same dungeon once more, or send it to a friend
 - **Darkness that matters**: fog, torches, and eyes that look back
 - **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
 

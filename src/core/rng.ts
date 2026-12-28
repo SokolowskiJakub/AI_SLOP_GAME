@@ -31,6 +31,14 @@ export class Rng {
     return arr[Math.floor(this.next() * arr.length)];
   }
 
+  /** One of the keys; the bigger its number, the more often it comes. */
+  weighted<K extends string>(weights: Partial<Record<K, number>>, allowed: (key: K) => boolean = () => true): K {
+    const all = (Object.entries(weights) as [K, number][]).filter(([key]) => allowed(key));
+    let roll = this.next() * all.reduce((sum, [, weight]) => sum + weight, 0);
+    return (all.find(([, weight]) => (roll -= weight) < 0) ?? all[0])[0];
+  }
+
+  /** Shuffles the given array itself. */
   shuffle<T>(arr: T[]): T[] {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = this.int(0, i);

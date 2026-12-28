@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Every run has a seed of six signs, shown in the pause and on the last page of the chronicle. The same seed builds the same run: rooms, enemies, loot, goods in the shop and the cards to choose from. Press S while choosing a hero to play a chosen one, or R on a page of the chronicle to go down there once more. Runs with a chosen seed do not count for records
+- The second wave of the raging Bell Ringer is announced like the first one. It used to break out without a warning, in the middle of his next attack
+- Every attack of a boss has a warning of its own: a slice for a swing, rays for orbs and a growing circle for a wave. The fan and the wave of the Bell Ringer used to look the same
+
 ## v0.4.1: End of Sequence (28 December 2026)
 
 - Every hero has a death of their own, eight drawn frames each: the Wanderer kneels at his sword, the Warden dies standing, and the Sapper takes one last look at his bomb. Whatever they wore falls off and lies around them

@@ -26,6 +26,12 @@ body:
     validations:
       required: true
   - type: input
+    id: seed
+    attributes:
+      label: Seed
+      description: It is in the bottom left corner of the pause and of the last page of a run. With it the same dungeon can be built again.
+      placeholder: K7Q-2XF
+  - type: input
     id: run
     attributes:
       label: Hero and floor

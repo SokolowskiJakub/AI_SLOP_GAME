@@ -8,6 +8,7 @@ import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { writeDown, type Book } from '../core/chronicle';
+import { seedText } from '../core/seed';
 import { chroniclePage } from '../ui/ChroniclePage';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
@@ -140,6 +141,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     for (const key of ['ENTER', 'ESC']) kb.on(`keydown-${key}`, () => this.skip());
     kb.on('keydown-ENTER', () => this.restart());
+    kb.on('keydown-R', () => this.restart(true));
     for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.turn(1));
     for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.turn(-1));
     kb.on('keydown-H', () => this.changeHero());
@@ -229,8 +231,10 @@ export class HudScene extends Phaser.Scene {
   private openPage(fresh = false): void {
     this.panel?.destroy();
     this.panel = chroniclePage(this, this.book, this.page, fresh);
-    const keys = [T.again, T.changeHero, ...(this.book.runs.length > 1 ? [T.chronicle.turn] : [])];
+    const { seed, version } = this.book.runs[this.page];
+    const keys = [T.again, ...(seed === null ? [] : [T.seed.again]), T.changeHero, ...(this.book.runs.length > 1 ? [T.chronicle.turn] : [])];
     this.panel.add(this.add.text(VIEW_W / 2, 1044, keys.join('     '), { fontFamily: FONT, fontSize: '32px', color: '#e8a93c' }).setOrigin(0.5));
+    if (seed !== null) this.panel.add(this.add.text(40, 1044, `${T.seed.of(seedText(seed))}  ·  ${version}`, { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(0, 0.5));
     if (this.page) this.panel.add(this.add.text(VIEW_W - 40, 1044, T.chronicle.page(this.page + 1, this.book.runs.length), { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(1, 0.5));
   }
 
@@ -243,11 +247,14 @@ export class HudScene extends Phaser.Scene {
     this.openPage();
   }
 
-  private restart(): void {
+  /** again: the run on the open page once more, with its hero and in its dungeon. */
+  private restart(again = false): void {
     if (!this.ended) return;
-    const hero = this.g.player.weapon;
+    const { hero, seed } = this.book.runs[this.page];
+    if (again && seed === null) return;
+    const run = again ? { hero, seed, chosen: true } : { hero: this.g.player.weapon };
     this.scene.stop('game');
-    this.scene.launch('game', { hero });
+    this.scene.launch('game', run);
     this.scene.restart();
     this.scene.bringToTop('hud');
   }

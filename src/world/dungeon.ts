@@ -134,7 +134,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
       else if (row[x] === '.') free.push([c, r]);
       else if (row[x] === '~') pits.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
-      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, RICH_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
+      else if (row[x] === 'X') pickups.push({ kind: rng.weighted(RICH_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
   });
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
@@ -142,12 +142,6 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
   return { props, pickups, pits };
-}
-
-function weighted<K extends string>(rng: Rng, weights: Partial<Record<K, number>>): K {
-  const all = Object.entries(weights) as [K, number][];
-  let roll = rng.next() * all.reduce((a, [, w]) => a + w, 0);
-  return (all.find(([, w]) => (roll -= w) < 0) ?? all[0])[0];
 }
 
 /** What stands in each boss arena; all of them are symmetrical. */

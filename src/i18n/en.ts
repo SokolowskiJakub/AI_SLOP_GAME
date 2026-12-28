@@ -86,6 +86,7 @@ export const en = {
     way: 'The way down',
     record: 'New record',
     best: (value: string): string => `Best run: ${value}`,
+    unranked: 'A chosen seed does not count for records',
     turn: 'A / D: turn the page',
     page: (n: number, all: number): string => `Run ${n} of the last ${all}`,
     /** What the chronicler writes about a run. */
@@ -122,6 +123,16 @@ export const en = {
       tips: ['Blast Tips', 'a shot exploded much too close', 'Works as designed.'],
       trail: ['Fire Trail', 'the fire of the last dodge caught up', 'A dodge too hot to handle.'],
     } as Record<Culprit, [string, string, string]>,
+  },
+  seed: {
+    title: 'Seed',
+    about: 'The same seed builds the same dungeon: its rooms, enemies and loot.\nIt is shown in the pause and at the end of every run. Records do not count here.',
+    empty: 'Leave it empty for a random one',
+    hint: 'Enter: done     Backspace: erase     Esc: back',
+    choose: 'S: play a chosen seed',
+    chosen: (seed: string): string => `Seed ${seed}     S: change`,
+    of: (seed: string): string => `Seed ${seed}`,
+    again: 'R: same seed',
   },
   heroes: {
     title: 'Who goes down?',

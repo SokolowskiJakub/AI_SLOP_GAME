@@ -29,6 +29,12 @@ export interface Run {
   ink: number;
   /** Records broken by this run. */
   best: RecordId[];
+  /** The seed of the dungeon; older pages do not know theirs. */
+  seed: number | null;
+  /** The player asked for this seed, so the run breaks no records. */
+  chosen: boolean;
+  /** The version of the game; another one may build a different dungeon from the same seed. */
+  version: string;
 }
 
 export interface Book { /** The newest first. */ runs: Run[]; records: Partial<Record<RecordId, number>> }
@@ -36,9 +42,9 @@ export interface Book { /** The newest first. */ runs: Run[]; records: Partial<R
 /** Deeper floors count for more than any number of rooms. */
 export const depthOf = (run: Pick<Run, 'floor' | 'rooms'>): number => run.floor * 1000 + run.rooms;
 
-/** Adds a run to the book and notes what it has beaten. The very first run only sets the marks. */
+/** Adds a run to the book and notes what it has beaten. The very first run only sets the marks, and a chosen seed does not count. */
 export function written({ runs, records }: Book, run: Run): Book {
-  const marks: Partial<Record<RecordId, number>> = { depth: depthOf(run), kills: run.kills, ...(run.won && { time: Math.floor(run.time) }) };
+  const marks: Partial<Record<RecordId, number>> = run.chosen ? {} : { depth: depthOf(run), kills: run.kills, ...(run.won && { time: Math.floor(run.time) }) };
   const best: RecordId[] = [], next = { ...records };
   for (const [id, mark] of Object.entries(marks) as [RecordId, number][]) {
     const old = records[id], beaten = old !== undefined && (id === 'time' ? mark < old : mark > old);
@@ -64,6 +70,7 @@ export function readBook(saved: string | null): Book {
       forms: known(FORM_IDS, r.forms), spells: known(Object.keys(SPELLS) as SpellId[], r.spells), relics: known(ARTIFACT_IDS, r.relics),
       toll: (Array.isArray(r.toll) ? r.toll : []).filter((row: any) => CULPRITS.includes(row?.[0]) && number(row[1])),
       best: known(['depth', 'kills', 'time'] as const, r.best),
+      seed: number(r.seed) ? r.seed : null, chosen: !!r.chosen, version: typeof r.version === 'string' ? r.version : '',
     });
   }
   for (const id of ['depth', 'kills', 'time'] as const) if (number(data?.records?.[id])) book.records[id] = data.records[id];

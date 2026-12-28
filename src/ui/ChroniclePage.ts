@@ -79,6 +79,7 @@ export function chroniclePage(scene: Phaser.Scene, { runs, records }: Book, inde
   const marks = ([['depth', (v: number) => `${T.floorName(Math.floor(v / 1000))}, ${T.stats.rooms.toLowerCase()} ${v % 1000}`], ['kills', (v: number) => `${T.stats.kills.toLowerCase()} ${v}`], ['time', (v: number) => `${T.stats.time.toLowerCase()} ${clock(v)}`]] as const)
     .filter(([id]) => run.best.includes(id)).map(([id, show]) => show(id === 'depth' ? depthOf(run) : id === 'kills' ? run.kills : run.time));
   if (marks.length) write(CENTRE, y + 4, `${C.record}: ${marks.join(', ')}`, 26, GOLD, { align: 'center', wordWrap: { width: RIGHT.w } }).setOrigin(0.5, 0);
+  else if (run.chosen) write(CENTRE, y + 4, C.unranked, 25, PALE).setOrigin(0.5, 0);
   else if (records.depth !== undefined && !run.won) write(CENTRE, y + 4, C.best(`${T.floorName(Math.floor(records.depth / 1000))}, ${T.stats.rooms.toLowerCase()} ${records.depth % 1000}, ${T.stats.kills.toLowerCase()} ${records.kills}`), 25, PALE).setOrigin(0.5, 0);
   y += 46;
 

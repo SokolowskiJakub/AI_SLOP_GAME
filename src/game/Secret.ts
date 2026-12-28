@@ -144,7 +144,7 @@ export class Secret {
     this.speech.say(S.rolling, GAMBLE.time);
     sfx.dice();
     this.wait(GAMBLE.time, () => {
-      const won = Math.random() < GAMBLE.luck, last = this.room.uses >= GAMBLE.throws;
+      const won = g.luck('dice').chance(GAMBLE.luck), last = this.room.uses >= GAMBLE.throws;
       this.image!.setFrame('f0');
       if (won) {
         this.stake *= 2;
@@ -160,9 +160,7 @@ export class Secret {
   }
 
   private generate(): void {
-    const { g, x, y } = this, weights = Object.entries(GENERATOR.results) as [Generated, number][], S = T.secret;
-    let roll = Math.random() * weights.reduce((sum, [, w]) => sum + w, 0);
-    const [result] = weights.find(([, w]) => (roll -= w) < 0) ?? weights[0], at = { x, y: y + 22 };
+    const { g, x, y } = this, S = T.secret, result: Generated = g.luck('wishes').weighted(GENERATOR.results), at = { x, y: y + 22 };
     this.image!.setFrame('f0');
     g.fx.burst('soul', x, y - 26, 30);
     g.shake(0.004, 150);

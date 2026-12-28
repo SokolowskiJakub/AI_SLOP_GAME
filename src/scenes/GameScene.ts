@@ -5,7 +5,9 @@ import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { forgetTaps, isHeld, wasTapped } from '../core/keys';
 import { Rng } from '../core/rng';
+import { luckOf, randomSeed } from '../core/seed';
 import { sfx } from '../core/sfx';
+import { VERSION } from '../core/version';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import type { Culprit } from '../data/culprits';
@@ -101,12 +103,6 @@ const CHEST_REACH = 30;
 /** A locked door can be opened from this distance to the place where the hero would come in. */
 const LOCK_REACH = 24;
 
-const weighted = <K extends string>(weights: Partial<Record<K, number>>, allowed: (k: K) => boolean = () => true): K => {
-  const keys = (Object.keys(weights) as K[]).filter(allowed);
-  let roll = Math.random() * keys.reduce((a, k) => a + weights[k]!, 0);
-  return keys.find((k) => (roll -= weights[k]!) < 0) ?? keys[0];
-};
-
 const describe = (kind: Reward, id: ItemId): [string, string] =>
   kind === 'artifact' ? T.artifacts[id as ArtifactId] : T.spells[id as SpellId];
 
@@ -140,7 +136,11 @@ export class GameScene extends Phaser.Scene {
   choice: Card[] | null = null;
   choiceKind: ChoiceKind = 'level';
 
-  private seed = 0;
+  /** Decides everything about a run that chance decides, apart from what happens in a fight. */
+  seed = 0;
+  /** The player asked for this seed. */
+  private chosen = false;
+  private streams = new Map<string, Rng>();
   /** Room plans from earlier floors, so they do not repeat. */
   private seenPlans: string[] = [];
   /** The power of the defeated boss waits to be chosen. */
@@ -193,8 +193,8 @@ export class GameScene extends Phaser.Scene {
     super('game');
   }
 
-  /** hero: the weapon chosen on the selection screen. */
-  create(data: { seed?: number; hero?: WeaponId }): void {
+  /** hero: the weapon chosen on the selection screen; chosen: the seed comes from the player. */
+  create(data: { seed?: number; hero?: WeaponId; chosen?: boolean }): void {
     this.input.setDefaultCursor('crosshair');
     this.enemies = [];
     this.projectiles = [];
@@ -230,7 +230,9 @@ export class GameScene extends Phaser.Scene {
     this.attackPressed = false;
     this.armed = false;
 
-    this.seed = data.seed ?? Math.floor(Math.random() * 1e9);
+    this.seed = data.seed ?? randomSeed();
+    this.chosen = data.chosen ?? false;
+    this.streams = new Map();
     this.flow = new FlowField();
 
     const cam = this.cameras.main;
@@ -268,6 +270,16 @@ export class GameScene extends Phaser.Scene {
 
     this.startFloor();
     cam.fadeIn(500, 7, 5, 11);
+  }
+
+  /**
+   * Luck that comes from the seed. Every name has a stream of its own in every room, so what is inside a chest
+   * does not depend on the barrels broken before it. of: the seed of a room, or of the run for what belongs to no room.
+   */
+  luck(name: string, of = this.room.seed): Rng {
+    const key = `${of} ${name}`, stream = this.streams.get(key) ?? luckOf(of, name);
+    this.streams.set(key, stream);
+    return stream;
   }
 
   // --- Floors --------------------------------------------------------------
@@ -316,11 +328,11 @@ export class GameScene extends Phaser.Scene {
 
   /** The boss calls regular enemies for help. */
   callHelpers(again: boolean): void {
-    const { from, budgets } = FLOORS[this.floor].helpers, helpers: EnemyKind[] = [];
+    const { from, budgets } = FLOORS[this.floor].helpers, helpers: EnemyKind[] = [], luck = this.luck('helpers');
     for (let left = budgets[again ? 1 : 0]; ;) {
       const fit = from.filter((kind) => ENEMIES[kind].cost <= left);
       if (!fit.length) break;
-      helpers.push(Phaser.Utils.Array.GetRandom(fit));
+      helpers.push(luck.pick(fit));
       left -= ENEMIES[helpers[helpers.length - 1]].cost;
     }
     this.summon(helpers);
@@ -433,14 +445,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Rare goods of the shop: nothing that waits for the hero somewhere else on this floor. */
   private openShop(room: Room): void {
-    stockShop(new Rng(room.seed), room, this.unclaimed().slice(0, SHOP_ARTIFACTS));
+    stockShop(new Rng(room.seed), room, this.unclaimed('shop').slice(0, SHOP_ARTIFACTS));
     this.events.emit('hint', T.shop.hint);
   }
 
   /** Artifacts in random order that the hero can use and that do not lie anywhere on this floor, from all places but the boss. */
-  private unclaimed(): ArtifactId[] {
+  private unclaimed(place: string): ArtifactId[] {
     const waiting = this.dungeon.rooms.flatMap((r) => r.pickups).filter(isItem).map((spot) => spot.id);
-    return Phaser.Utils.Array.Shuffle([...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])].filter((id) => canUse(id, this.player) && !waiting.includes(id)));
+    return this.luck(place).shuffle([...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])]).filter((id) => canUse(id, this.player) && !waiting.includes(id));
   }
 
   /** The rats have run away with everything that was for sale. */
@@ -567,22 +579,22 @@ export class GameScene extends Phaser.Scene {
 
   /** Summoning circles in free spots away from the hero; enemies step out of them after a moment. */
   private summon(wave: EnemyKind[]): void {
-    const taken: { x: number; y: number }[] = [];
+    const taken: { x: number; y: number }[] = [], luck = this.luck('places');
     for (const kind of wave) {
       let best = { x: 240, y: 134 }, bestScore = -1;
       for (let i = 0; i < 60; i++) {
-        const c = Phaser.Math.Between(FLOOR.c0 + 1, FLOOR.c1 - 1), r = Phaser.Math.Between(FLOOR.r0 + 1, FLOOR.r1 - 1);
+        const c = luck.int(FLOOR.c0 + 1, FLOOR.c1 - 1), r = luck.int(FLOOR.r0 + 1, FLOOR.r1 - 1), charm = luck.range(0, 25);
         const x = c * TILE + 8, y = r * TILE + 11;
         if (this.grid.boxHits(x, y - 3, 7, 4) || !this.reachable(x, y)) continue;
         const away = Math.min(110, Math.hypot(x - this.player.x, y - this.player.y));
         const apart = Math.min(50, ...taken.map((t) => Math.hypot(t.x - x, t.y - y)));
-        const score = away * 2 + apart + Math.random() * 25;
+        const score = away * 2 + apart + charm;
         if (score > bestScore) { bestScore = score; best = { x, y }; }
       }
       taken.push(best);
       const rune = this.add.image(best.x, best.y - 1, 'rune').setDepth(9002).setTint(0xc23a3a).setAlpha(0).setScale(0.4);
       this.tweens.add({ targets: rune, alpha: 0.9, scale: 1, duration: SPAWN_WARNING * 800 });
-      this.pending.push({ kind, ...best, t: SPAWN_WARNING + Math.random() * 0.25, rune });
+      this.pending.push({ kind, ...best, t: SPAWN_WARNING + luck.range(0, 0.25), rune });
     }
     sfx.spawn();
   }
@@ -623,26 +635,26 @@ export class GameScene extends Phaser.Scene {
       this.showStairs(true);
       this.levelDelay = 1.6;
       this.boonReady = this.floor < FLOORS.length - 1;
-      for (let i = 0; i < BOSS_DRAWS; i++) this.dropLoot(200 + i * 80, 134, fits);
+      for (let i = 0; i < BOSS_DRAWS; i++) this.dropLoot(200 + i * 80, 134, this.luck('spoils'), fits);
       this.events.emit('banner', T.stairsOpen);
       return;
     }
     if (this.room.kind === 'secret') { this.secret?.won(); return; }
     // One thing per room: an offer or a draw. A second one is a rare treat.
     if (reward) this.offer(reward);
-    const lucky = !reward && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
-    if (lucky) this.dropLoot(240, 134, fits);
-    if ((lucky || reward) && Math.random() < CLEAR_SECOND) this.dropLoot(264, 138, fits);
+    const luck = this.luck('spoils'), lucky = !reward && luck.chance(CLEAR_CHANCE + p.mods.dropChance);
+    if (lucky) this.dropLoot(240, 134, luck, fits);
+    if ((lucky || reward) && luck.chance(CLEAR_SECOND)) this.dropLoot(264, 138, luck, fits);
   }
 
   /** One random thing from the common pool, or from the given part of it. */
-  dropLoot(x: number, y: number, fits?: (kind: Loose) => boolean, pool = POOL): void {
-    this.dropLoose(weighted(pool, fits), x, y);
+  dropLoot(x: number, y: number, luck: Rng, fits?: (kind: Loose) => boolean, pool = POOL): void {
+    this.dropLoose(luck.weighted(pool, fits), x, y);
   }
 
   /** What falls out of a chest: this many random things in front of it, the first few of them from the better part of the pool. */
-  private spill(draws: number, x: number, y: number, rich = 0): void {
-    for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7, undefined, i < rich ? RICH_POOL : POOL);
+  private spill(draws: number, x: number, y: number, luck: Rng, rich = 0): void {
+    for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7, luck, undefined, i < rich ? RICH_POOL : POOL);
   }
 
   /** A heart, armor, key, bomb or coin on the floor; picked up by walking over it. */
@@ -689,25 +701,26 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('hint', T.secret.bites);
       return;
     }
+    const luck = this.luck(`${spot.kind} ${spot.c} ${spot.r}`);
     if (spot.kind === 'strongbox') {
       const free = p.has('keyring');
       if (!p.keys && !free) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
       if (!free) p.keys--;
       const { x, y } = this.props.open(spot);
       sfx.chest();
-      if (Math.random() < IRON_ARTIFACT * (free ? ART.keyringLuck : 1)) return this.offer('artifact');
-      this.spill(IRON_DRAWS, x, y, 1);
+      if (luck.chance(IRON_ARTIFACT * (free ? ART.keyringLuck : 1))) return this.offer('artifact');
+      this.spill(IRON_DRAWS, x, y, luck, 1);
       this.events.emit('hint', T.chest.iron);
       return;
     }
     const { x, y } = this.props.open(spot);
     sfx.chest();
-    this.spill(CHEST_DRAWS, x, y);
+    this.spill(CHEST_DRAWS, x, y, luck);
   }
 
   /** Random artifacts from the given place that the hero can use and does not have yet. */
   private artifacts(from: PoolId): ArtifactId[] {
-    return Phaser.Utils.Array.Shuffle(POOLS[from].filter((id) => canUse(id, this.player))).slice(0, CHOICES[from] + this.more);
+    return this.luck(`${from} artifacts`).shuffle([...POOLS[from]]).filter((id) => canUse(id, this.player)).slice(0, CHOICES[from] + this.more);
   }
 
   /** Bone Dice add one more thing to every choice, apart from the iron chest, which offers a single one. */
@@ -717,7 +730,7 @@ export class GameScene extends Phaser.Scene {
   private offer(kind: Reward): void {
     const p = this.player;
     const ids: ItemId[] = kind === 'artifact' ? this.artifacts('chest').slice(0, CHOICES.chest)
-      : Phaser.Utils.Array.Shuffle(SPELL_IDS.filter((id) => !p.spells.includes(id))).slice(0, SPELL_CHOICES + this.more);
+      : this.luck('spells').shuffle([...SPELL_IDS]).filter((id) => !p.spells.includes(id)).slice(0, SPELL_CHOICES + this.more);
     if (!ids.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
     const stands = kind === 'spell' ? this.room.props.filter((q) => q.kind === 'lectern') : [];
     ids.forEach((id, i) => {
@@ -732,7 +745,7 @@ export class GameScene extends Phaser.Scene {
 
   /** One random artifact on the floor. A hero who owns them all gets supplies. */
   giveArtifact(x: number, y: number): void {
-    const id = this.unclaimed()[0];
+    const id = this.unclaimed('gift')[0];
     if (!id) { this.dropLoose('heart', x - 12, y); this.dropLoose('armor', x + 12, y); return; }
     const spot: PickupSpot = { kind: 'artifact', id, offer: false, ...this.freeSpot(x, y) };
     this.room.pickups.push(spot);
@@ -831,7 +844,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Adds to a hidden room what depends on the hero. */
   private openSecret(room: Room): void {
-    const id = room.plan as SecretId, p = this.player, [first] = this.unclaimed();
+    const id = room.plan as SecretId, p = this.player, [first] = this.unclaimed('find');
     const lay = (what: ArtifactId | undefined, at: { x: number; y: number; lift?: number }) =>
       room.pickups.push(...(what ? [{ kind: 'artifact', id: what, offer: false, ...at } as const] : [{ kind: 'heart', x: at.x - 10, y: at.y } as const, { kind: 'armor', x: at.x + 10, y: at.y } as const]));
     const standing = (kind: PropSpot['kind']) => onStand(room.props.find((q) => q.kind === kind)!);
@@ -839,7 +852,7 @@ export class GameScene extends Phaser.Scene {
     if (id === 'lair') lay(first, { x: 240, y: 136 });
     if (id === 'maproom') lay((['map', 'note'] as const).find((what) => canUse(what, p)) ?? first, standing('maptable'));
     if (id === 'book') {
-      const spell = Phaser.Utils.Array.GetRandom(SPELL_IDS.filter((s) => !p.spells.includes(s)));
+      const spell = this.luck('spells').shuffle([...SPELL_IDS]).find((s) => !p.spells.includes(s))!;
       room.pickups.push({ kind: 'spell', id: spell, offer: false, ...standing('lectern') });
     }
     this.events.emit('hint', T.secret.hints[id]);
@@ -865,7 +878,7 @@ export class GameScene extends Phaser.Scene {
   /** What is left of the mimic: its empty shell and everything it has swallowed. */
   leaveMimic(x: number, y: number, frame: number, left: boolean): void {
     this.own(this.add.image(x, y + 1, 'mimic', `f${frame}`).setOrigin(0.5, 1).setScale(scaleOf('mimic')).setFlipX(left).setDepth(y - 1));
-    this.spill(MIMIC_DRAWS, x, y - 14);
+    this.spill(MIMIC_DRAWS, x, y - 14, this.luck('mimic'));
   }
 
   freePrisoner(spot: PropSpot): void {
@@ -875,9 +888,9 @@ export class GameScene extends Phaser.Scene {
 
   /** The forgotten forge: a transformation or a plain improvement of the weapon. */
   offerForge(): void {
-    const p = this.player, forms = p.forms.size < MOST_FORMS ? FORM_IDS.filter((id) => canTurn(id, p)) : [];
-    const plain = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => UPGRADES[id].school && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
-    const cards: Card[] = [forms, plain].flatMap((ids: Card[]) => Phaser.Utils.Array.Shuffle([...ids]).slice(0, 1));
+    const p = this.player, luck = this.luck('forge'), forms = p.forms.size < MOST_FORMS ? luck.shuffle([...FORM_IDS]).filter((id) => canTurn(id, p)) : [];
+    const plain = luck.shuffle(Object.keys(UPGRADES) as UpgradeId[]).filter((id) => UPGRADES[id].school && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
+    const cards: Card[] = [...forms.slice(0, 1), ...plain.slice(0, 1)];
     if (!cards.length) return this.giveArtifact(240, 134);
     this.choiceKind = 'forge';
     this.choice = cards;
@@ -887,7 +900,7 @@ export class GameScene extends Phaser.Scene {
   readNote(): void {
     const { rooms } = this.dungeon, seen = new Set(rooms.filter((r) => r.visited).flatMap((r) => [r.id, ...Object.values(r.doors)]));
     const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || r.kind === 'armory' || r.kind === 'shop' || r.kind === 'secret'));
-    if (hidden.length && !rooms.some((r) => r.noted)) Phaser.Utils.Array.GetRandom(hidden).noted = true;
+    if (hidden.length && !rooms.some((r) => r.noted)) this.luck('note', this.dungeon.seed).pick(hidden).noted = true;
   }
 
   // --- Level-ups and artifacts ---------------------------------------------
@@ -1061,18 +1074,17 @@ export class GameScene extends Phaser.Scene {
 
   /** Cards to choose from: regular upgrades after a level-up or boss boons. */
   private offerUpgrades(kind: 'level' | 'boss'): void {
-    const p = this.player;
-    const pool: Card[] = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
+    const p = this.player, luck = kind === 'boss' ? this.luck('boon') : this.luck('level', this.seed);
+    const cards: Card[] = luck.shuffle(Object.keys(UPGRADES) as UpgradeId[]).filter((id) =>
       !!UPGRADES[id].boss === (kind === 'boss') && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
     if (kind === 'boss') this.boonReady = false; else p.pendingLevels--;
-    if (!pool.length) return;
+    if (!cards.length) return;
     this.choiceKind = kind;
-    const cards = Phaser.Utils.Array.Shuffle(pool);
     if (kind === 'level') this.choice = cards.slice(0, 3);
     else {
       // A weapon transformation and a strong artifact among the boons; whoever wants neither takes a boon
-      const won: Card[] = [...this.artifacts('boss').slice(0, CHOICES.boss), ...Phaser.Utils.Array.Shuffle(FORM_IDS.filter((id) => canTurn(id, p))).slice(0, 1)];
-      this.choice = Phaser.Utils.Array.Shuffle([...won, ...cards.slice(0, 3 + this.more - won.length)]);
+      const won: Card[] = [...this.artifacts('boss').slice(0, CHOICES.boss), ...luck.shuffle([...FORM_IDS]).filter((id) => canTurn(id, p)).slice(0, 1)];
+      this.choice = luck.shuffle([...won, ...cards.slice(0, 3 + this.more - won.length)]);
     }
   }
 
@@ -1144,6 +1156,7 @@ export class GameScene extends Phaser.Scene {
       time: stats.time, rooms: stats.rooms, kills: stats.kills, level: p.level, coins: p.coins, lost: stats.damage,
       forms: [...p.forms], spells: p.spells.filter((id) => id !== null), relics: [...p.artifacts],
       toll: [...this.toll].sort((a, b) => b[1] - a[1]), ink: Math.random(), best: [],
+      seed: this.seed, chosen: this.chosen, version: VERSION,
     };
   }
 

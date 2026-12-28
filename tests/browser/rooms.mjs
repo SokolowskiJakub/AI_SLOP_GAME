@@ -22,7 +22,8 @@ const results = await page.evaluate(() => {
     s.props.build(props);
     return p;
   };
-  const roll = (value, fn) => { const r = Math.random; Math.random = () => value; try { fn(); } finally { Math.random = r; } };
+  /** The luck of the run gives only this value for a moment. */
+  const roll = (value, fn) => { s.luck = (...of) => Object.assign(Object.create(Object.getPrototypeOf(s).luck.apply(s, of)), { next: () => value }); try { fn(); } finally { delete s.luck; } };
 
   let props = [{ kind: 'barrel', c: 7, r: 7 }, { kind: 'pillar', c: 7, r: 8 }];
   let p = furnish(props);
@@ -74,9 +75,6 @@ const results = await page.evaluate(() => {
   const shut = !props[0].open;
   s.dropLoose('key', 104, 142); step(0.1);
   const got = p.keys;
-  // The offer itself needs real randomness: Phaser names the textures of its texts with it.
-  const random = Math.random;
-  s.offer = (kind) => { Math.random = random; delete s.offer; s.offer(kind); };
   roll(0.01, () => s.interact()); step(0.1);
   check('the iron chest wants a key and can hide an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 1, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
   s.enterRoom(s.room, null);
@@ -137,7 +135,7 @@ const results = await page.evaluate(() => {
   const library = s.dungeon.rooms.find((r) => r.reward === 'spell'), way = Object.keys(library.doors)[0];
   s.enterRoom(library, way); step(0.1);
   const lecterns = library.props.filter((q) => q.kind === 'lectern'), empty = !s.pickups.length && s.pending.length > 0;
-  s.waves = []; s.pending = []; s.enemies.forEach((e) => e.destroy()); s.enemies = []; Math.random = random; step(0.1);
+  s.waves = []; s.pending = []; s.enemies.forEach((e) => e.destroy()); s.enemies = []; step(0.1);
   const spells = s.pickups.map((k) => k.spot).filter((k) => k.kind === 'spell');
   check('spells of the Grimoire appear on its lecterns after the fight', lecterns.length === 2 && empty && spells.length === 2 && spells.every((k, i) => k.lift && k.x === (lecterns[i].c + 1) * 16), [lecterns, empty, spells]);
   const stack = library.props.filter((q) => ['books', 'bookpile'].includes(q.kind));

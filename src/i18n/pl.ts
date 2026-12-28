@@ -86,6 +86,7 @@ export const pl: Texts = {
     way: 'Droga w dół',
     record: 'Nowy rekord',
     best: (value: string): string => `Rekord: ${value}`,
+    unranked: 'Wybrane ziarno nie liczy się do rekordów',
     turn: 'A / D: przewróć stronę',
     page: (n: number, all: number): string => `Wyprawa ${n} z ostatnich ${all}`,
     story: ({ hero, won, floor, share, rooms, kills, killer, ink }: Run): string => {
@@ -126,6 +127,16 @@ export const pl: Texts = {
       tips: ['Wybuchowe groty', 'pocisk wybuchł o wiele za blisko', 'Działa zgodnie z projektem.'],
       trail: ['Ognisty ślad', 'dogonił ogień po własnym uniku', 'Za gorący unik.'],
     } as Record<Culprit, [string, string, string]>,
+  },
+  seed: {
+    title: 'Ziarno',
+    about: 'To samo ziarno buduje te same lochy: komnaty, wrogów i łupy.\nZnajdziesz je w pauzie i na końcu każdej wyprawy. Rekordy się tu nie liczą.',
+    empty: 'Puste pole oznacza losowe',
+    hint: 'Enter: gotowe     Backspace: skasuj     Esc: wróć',
+    choose: 'S: zagraj wybrane ziarno',
+    chosen: (seed: string): string => `Ziarno ${seed}     S: zmień`,
+    of: (seed: string): string => `Ziarno ${seed}`,
+    again: 'R: to samo ziarno',
   },
   heroes: {
     title: 'Kto schodzi w głąb?',

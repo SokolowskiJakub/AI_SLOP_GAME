@@ -57,9 +57,11 @@ Every attack is announced with an exclamation mark.
 
 Below half health a boss goes into a rage, and at 70% and 35% it calls helpers that fit it. Each one has its own arena, gate, emblem and attacks.
 
+Every kind of attack has a warning of its own, the same for bosses and regular enemies: a slice of a circle before a swing, a strip before a charge, rays before a volley of orbs and a growing circle before a wave. No attack comes without one, not even the second of two waves.
+
 | Floor | Boss | Attacks | Helpers | Trick |
 |---|---|---|---|---|
-| I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound | skeletons | dodge through the ring |
+| I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound (two rings, one after the other, in a rage) | skeletons | dodge through the ring |
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | ghouls, which charge like she does | a rock stops the charge and stuns her, but it breaks |
 | III. Under the Bell | The Sleeper | spiral of orbs, crystals bursting out of the floor under the hero, and the Gaze: the eye in the middle of the arena opens and its beam sweeps the room, two beams in a rage | random ones, but only humans, living or dead | hide from the beam behind a statue, outrun it close to the eye or dodge through it |
 
@@ -175,6 +177,8 @@ Then a book opens. The left page shows the hero and the killer, and an old chron
 - the way down with its three bosses, and a skull where it ended
 
 A won run gets a golden page. The browser keeps the last 20 runs, and A and D turn the pages. The records are the deepest place reached, the most kills and the shortest won run.
+
+**Seeds:** every run has a seed of six signs, such as `K7Q-2XF`, shown in the pause and on its page of the chronicle. The same seed builds the same floors and rooms with the same enemies, chests, goods and cards, in whatever order the player goes through them. What the hero already owns is never offered again, so different choices lead to slightly different finds, and the course of a fight is always left to chance. A seed can be typed in next to the campfire (S), and R on a page of the chronicle plays that run once more. Runs with a chosen seed break no records. A new version of the game may build a different dungeon from an old seed.
 
 ## Heroes and weapons
 

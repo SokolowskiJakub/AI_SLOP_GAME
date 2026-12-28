@@ -11,7 +11,7 @@ const results = await page.evaluate(() => {
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const IDS = ['treasury', 'remains', 'altar', 'shrine', 'empty', 'chests', 'jars', 'grotto', 'sapper', 'maproom', 'mimic', 'lair', 'gambler', 'mirror', 'smithy', 'book', 'prisoner', 'generator'];
   /** What the dice or the generator decide on happens at once, with the given luck from 0 to 1. */
-  const settle = (luck) => { const r = Math.random; let first = true; s.secret.busy = 0; Math.random = () => (first ? (first = false, luck) : r()); try { s.secret.then(); } finally { Math.random = r; } step(0.1); };
+  const settle = (luck) => { s.secret.busy = 0; s.luck = (...of) => { delete s.luck; return Object.assign(Object.create(s.luck(...of)), { next: () => luck }); }; try { s.secret.then(); } finally { delete s.luck; } step(0.1); };
   const kinds = () => s.pickups.map((k) => k.spot.id ?? k.spot.kind);
   const items = () => s.pickups.filter((k) => k.spot.id);
   /** The hero walks up to the thing in the middle of the room and presses F. */

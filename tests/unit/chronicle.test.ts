@@ -8,7 +8,7 @@ import { pl } from '../../src/i18n/pl';
 
 const run = (over: Partial<Run> = {}): Run => ({
   hero: 'sword', won: false, floor: 0, share: 0.4, killer: 'ghoul', time: 300, rooms: 5, kills: 12, level: 4, coins: 7, lost: 11,
-  forms: ['whirl'], spells: ['frost'], relics: ['crown'], toll: [['ghoul', 8], ['spikes', 3]], ink: 0.5, best: [], ...over,
+  forms: ['whirl'], spells: ['frost'], relics: ['crown'], toll: [['ghoul', 8], ['spikes', 3]], ink: 0.5, best: [], seed: 123456, chosen: false, version: 'v0.4.2', ...over,
 });
 const empty: Book = { runs: [], records: {} };
 
@@ -33,6 +33,18 @@ describe('The chronicle', () => {
     book = written(book, run({ won: true, killer: null, floor: 2, time: 1200.7 }));
     expect(book.runs[0].best).toContain('time');
     expect(book.records.time).toBe(1200);
+  });
+
+  it('writes a run with a chosen seed down, but not among the records', () => {
+    const first = written(empty, run()), book = written(first, run({ kills: 500, rooms: 90, won: true, time: 9, chosen: true }));
+    expect(book.runs[0].best).toEqual([]);
+    expect(book.records).toEqual(first.records);
+    expect(written(empty, run({ chosen: true })).records).toEqual({});
+  });
+
+  it('opens pages from before the seeds', () => {
+    const { seed, chosen, version, ...old } = run();
+    expect(readBook(JSON.stringify({ runs: [old] })).runs[0]).toEqual({ ...old, seed: null, chosen: false, version: '' });
   });
 
   it(`remembers the last ${PAGES} runs, the newest first`, () => {

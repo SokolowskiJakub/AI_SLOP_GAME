@@ -3,6 +3,8 @@ import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
 import type { ArtifactId } from '../data/artifacts';
 import { HEROES } from '../data/heroes';
 import type { Player } from '../game/Player';
+import { seedText } from '../core/seed';
+import { VERSION } from '../core/version';
 import { T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
@@ -122,6 +124,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
     write(scene, root, x + name.width + 12, y, what, 25, DIM);
   });
   write(scene, root, VIEW_W / 2, 1040, T.pausedHint, 34, GOLD).setOrigin(0.5);
+  write(scene, root, 40, 1040, `${T.seed.of(seedText(g.seed))}  ·  ${VERSION}`, 28, DIM).setOrigin(0, 0.5);
   return root;
 }
 

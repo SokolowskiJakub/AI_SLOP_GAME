@@ -1,0 +1,95 @@
+// Checks seeds: the same one gives the same run whatever the order of things, and it can be typed, pasted and played again.
+import { installArena, releaseArena, report } from './arena.mjs';
+import { finish, openGame, startRun } from './open.mjs';
+
+const { browser, page, errors } = await openGame();
+await startRun(page);
+await installArena(page);
+const results = await page.evaluate(() => {
+  const { game, s, step } = window.arena, out = [];
+  const check = (name, ok, info = '') => out.push([name, !!ok, info]);
+  /** Goes through all rooms of the first floor and writes down everything that chance has decided. */
+  const run = (seed, { backwards = false, barrels = 0, hero = 'sword' } = {}) => {
+    game.scene.stop('game'); game.scene.start('game', { seed, hero }); step(0.1);
+    const p = s.player, found = {}, order = (list) => (backwards ? [...list].reverse() : list);
+    const kinds = () => s.room.pickups.map((k) => k.id ?? k.kind);
+    const calm = () => { for (const q of s.pending) q.rune.destroy(); s.pending = []; for (const e of s.enemies) e.destroy(); s.enemies = []; };
+    p.placeAt = () => {}; p.hurt = () => false; s.updatePickups = () => {};
+    for (const room of order(s.dungeon.rooms)) {
+      if (room.kind === 'start') continue;
+      s.enterRoom(room, null);
+      const note = found[`${room.kind} ${room.id}`] = { plan: room.plan, mood: room.mood, at: kinds(), places: s.pending.map((q) => [q.kind, q.x, q.y]) };
+      calm();
+      if (room.kind !== 'fight') continue;
+      s.waves = []; s.clearRoom(); note.spoils = kinds(); room.pickups.length = 0;
+      for (const chest of room.props.filter((q) => q.kind === 'chest' || q.kind === 'strongbox')) { p.keys = 1; s.openChest(chest); note[chest.kind] = kinds(); room.pickups.length = 0; }
+      // Some players break everything, some only a little
+      const things = s.props.list.filter((q) => ['barrel', 'crate', 'jar', 'ore'].includes(q.spot.kind)).slice(barrels);
+      note.things = order(things).map((q) => { s.props.remove(q); const luck = s.props.luck(q); return [`${q.spot.c} ${q.spot.r}`, luck.next()]; }).sort();
+    }
+    found.levels = [0, 1, 2].map(() => { p.pendingLevels = 1; s.offerUpgrades('level'); return s.choice; });
+    s.enterRoom(s.dungeon.rooms.find((r) => r.kind === 'final'), null); calm(); s.boss = null;
+    s.offerUpgrades('boss'); found.boon = s.choice; s.choice = null;
+    s.floor = 1; s.startFloor(); found.below = s.dungeon.rooms.map((r) => [r.kind, r.plan, r.gx, r.gy, r.waves]); calm();
+    delete p.placeAt; delete p.hurt; delete s.updatePickups;
+    return found;
+  };
+  const same = (a, b) => Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  const first = run(77), again = run(77), other = run(78);
+  check('the same seed gives the same floors, enemies, loot, goods and cards', !same(first, again).length, same(first, again));
+  check('another seed gives another run', same(first, other).length > 5, same(first, other));
+  const back = run(77, { backwards: true });
+  check('the order of rooms changes nothing', !same(first, back).length, same(first, back).map((k) => [k, first[k], back[k]]));
+  const lazy = run(77, { barrels: 2 }), chests = (f) => Object.values(f).map((n) => [n.spoils, n.chest, n.strongbox]);
+  check('broken barrels change nothing in chests', JSON.stringify(chests(first)) === JSON.stringify(chests(lazy)), '');
+  const bow = run(77, { hero: 'bow' }), plans = (f) => Object.entries(f).map(([k, n]) => [k, n.plan, n.places]);
+  check('another hero meets the same enemies in the same rooms', JSON.stringify(plans(first)) === JSON.stringify(plans(bow)), '');
+  return out;
+});
+await releaseArena(page);
+
+// --- The window and the chronicle, with a real keyboard
+const check = (name, ok, info = '') => results.push([name, !!ok, info]);
+const wait = (ms) => page.waitForTimeout(ms);
+const typed = () => page.evaluate(() => { const w = window.__game.scene.getScene('heroes').window; return w && w.signs; });
+const label = () => page.evaluate(() => window.__game.scene.getScene('heroes').seedLabel.text);
+const current = () => page.evaluate(() => { const s = window.__game.scene.getScene('game'); return [s.seed, s.chosen, s.player.weapon]; });
+const heroes = async () => { await page.evaluate(() => { const g = window.__game; for (const key of ['game', 'hud']) g.scene.stop(key); g.scene.start('heroes'); }); await page.waitForFunction(() => window.__game.scene.isActive('heroes')); await wait(400); };
+const running = () => page.waitForFunction(() => window.__game.scene.isActive('game') && window.__game.scene.getScene('game').stats?.time > 0.2, null, { timeout: 30000 });
+
+await heroes();
+await page.keyboard.press('s'); await wait(100);
+const empty = await typed();
+await page.keyboard.type('a0d-1k7'); await wait(100);
+const letters = await typed();
+await page.keyboard.press('Enter'); await wait(100);
+check('S opens the window, and signs that a seed never has are skipped', empty === '' && letters === 'ADK7', [empty, letters]);
+check('half a seed is not accepted', (await typed()) === 'ADK7', await typed());
+await page.keyboard.press('Backspace'); await wait(60);
+const shorter = await typed();
+await page.evaluate(() => { const data = new DataTransfer(); data.setData('text', 'Seed K7Q-2XF · v0.4.2'); window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data })); }); await wait(60);
+check('Backspace erases, and a seed can be pasted with everything around it', shorter === 'ADK' && (await typed()) === 'K7Q2XF', [shorter, await typed()]);
+await page.keyboard.press('Escape'); await wait(100);
+check('Esc closes only the window and changes nothing', (await typed()) === null && !(await label()).includes('K7Q') && await page.evaluate(() => window.__game.scene.isActive('heroes')), await label());
+await page.keyboard.press('s'); await wait(60); await page.keyboard.type('k7q2xf'); await page.keyboard.press('Enter'); await wait(150);
+check('the chosen seed waits next to the heroes', (await label()).includes('K7Q-2XF') && await page.evaluate(() => window.__game.scene.isActive('heroes')), await label());
+await page.keyboard.press('Enter'); await running();
+const [seed, chosen, hero] = await current();
+check('the run begins in the chosen dungeon', chosen && seed === 332882597, [seed, chosen]);
+
+const die = async () => {
+  await page.evaluate(() => { const p = window.__game.scene.getScene('game').player; p.hp = 1; p.armor = 0; p.invulnerable = 0; p.hurt(9, 0, 0, 'skeleton'); });
+  await wait(600); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__game.scene.getScene('hud').ended, null, { timeout: 15000 });
+  return page.evaluate(() => window.__game.scene.getScene('hud').panel.list.filter((c) => c.type === 'Text').map((c) => c.text));
+};
+let read = await die();
+check('the last page shows the seed and says that it does not count', read.some((t) => t.startsWith('Seed K7Q-2XF')) && read.includes('A chosen seed does not count for records') && read.some((t) => t.includes('R: same seed')), read);
+await page.keyboard.press('r'); await running();
+const replay = await current();
+check('R plays the same seed with the same hero', replay[0] === seed && replay[1] && replay[2] === hero, replay);
+await die();
+await page.keyboard.press('Enter'); await running();
+const fresh = await current();
+check('Enter goes into a new random dungeon', fresh[0] !== seed && !fresh[1], fresh);
+await finish(browser, report('Seeds', results, errors));
