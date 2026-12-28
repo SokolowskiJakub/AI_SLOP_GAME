@@ -183,7 +183,7 @@ export class Secret {
     const spy = this.room.props.find((p) => p.holds === 'mimic' && !p.gone);
     if (!spy) return;
     this.blinkT -= dt;
-    this.g.props.picture(spy)?.setTexture(this.blinkT < 0 ? 'oddchest-eye' : 'oddchest');
+    this.g.props.picture(spy)?.setTexture(this.blinkT < 0 ? 'oddchest-eye' : 'chest');
     if (this.blinkT < -0.28) this.blinkT = 2.5 + Math.random() * 4;
   }
 

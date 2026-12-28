@@ -1,23 +1,19 @@
-"""Cuts the beings of the hidden rooms out of a Gemini sheet (4 columns, 5 rows, on pink): the mimic, the prisoner, the sleeping ghoul and two items.
+"""Cuts the beings of the hidden rooms out of a Gemini sheet (4 columns, 5 rows, on pink): the prisoner, the sleeping ghoul and two items. Its first two rows held a mimic seen at an angle; the one in the game comes from cut_chests.py.
 
 Usage: python tools/cut_beings.py
-Input: assets/gfx/sources/beings.png   Output: assets/gfx/characters/{mimic,mimic-eyes}.png, assets/gfx/props/{oddchest,oddchest-eye,prisoner,asleep}.png, assets/gfx/items/{map,note}.png
+Input: assets/gfx/sources/beings.png   Output: assets/gfx/props/{prisoner,asleep}.png, assets/gfx/items/{map,note}.png
 Needs Pillow and numpy (pip install pillow numpy).
 """
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 from sheet import DENSITY, GFX, OUTLINE, cut, outlined, shrink
 
 COLS, ROWS = 4, 5
-# Frames of the mimic in the order of FOE_POSE in src/art/poses.ts: stand, two steps, wind-up, attack, stagger; then closed, open and dead.
-MIMIC, MIMIC_WIDE = (5, 2, 4, 2, 3, 6, 0, 1, 7), 20
 # The prisoner: chained, free, four steps of a run, wind-up and lash. The height is that of the standing one.
 PRISONER, PRISONER_TALL = range(8, 16), 24
 # The ghoul: asleep, breathing in, waking up. As wide as the one in ghoul.png.
 GHOUL, GHOUL_WIDE = (16, 17, 18), 28
-# The yellow eye under the lid of the closed mimic, as shares of its picture: left, top, right, bottom.
-EYE = (0.72, 0.33, 0.95, 0.52)
 ITEMS_CELL, ITEM = 19, 15
 
 
@@ -42,31 +38,8 @@ def frames(sheet, cells, scale_cell, side, size, anchor='cell'):
     return strip
 
 
-def glowing(strip):
-    """Only the yellow eyes, for drawing over the darkness."""
-    a = np.array(strip).astype(int)
-    eye = (a[..., 0] > 200) & (a[..., 1] > 150) & (a[..., 2] < 120) & (a[..., 3] > 0)
-    a[~eye] = 0
-    return Image.fromarray(a.astype('uint8'))
-
-
-def blind(img):
-    """The closed mimic without its eye looks like any other chest: the other side of the lid is mirrored over it."""
-    a, b, c, d = (round(v * s) for v, s in zip(EYE, img.size * 2))
-    out = img.copy()
-    out.paste(ImageOps.mirror(img).crop((a, b, c, d)), (a, b))
-    return out
-
-
 def main():
     sheet = Image.open(GFX / 'sources/beings.png').convert('RGB')
-    mimic = frames(sheet, MIMIC, 0, 'w', MIMIC_WIDE, 'box')
-    mimic.save(GFX / 'characters/mimic.png', optimize=True)
-    glowing(mimic).save(GFX / 'characters/mimic-eyes.png', optimize=True)
-    closed = cut(sheet, 0, COLS, ROWS, limit=40)
-    closed = outlined(shrink(closed, MIMIC_WIDE * DENSITY / closed.width, 40), OUTLINE)
-    closed.save(GFX / 'props/oddchest-eye.png', optimize=True)
-    blind(closed).save(GFX / 'props/oddchest.png', optimize=True)
     frames(sheet, PRISONER, 9, 'h', PRISONER_TALL).save(GFX / 'props/prisoner.png', optimize=True)
     frames(sheet, GHOUL, 16, 'w', GHOUL_WIDE).save(GFX / 'props/asleep.png', optimize=True)
     both = cut(sheet, ITEMS_CELL, COLS, ROWS, limit=40)

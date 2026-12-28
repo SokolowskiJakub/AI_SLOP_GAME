@@ -42,8 +42,8 @@ type Shooter = 'cultist' | 'spitter' | 'weaver' | 'toller' | 'prism';
 /** Height of a crystal's eye above its feet. */
 const EYE = 14;
 
-/** Drawings of the mimic that only it has: with its jaws open, and dead. */
-const GAPE = 7, REMAINS = 8;
+/** Drawings of the mimic that only it has: waking up, with its jaws wide open, and dead. */
+const STIR = 6, GAPE = 7, REMAINS = 8;
 /** Ghouls that sleep and one that is getting up. */
 const SLEEP = { every: 1.3, wakes: 2, time: 0.5 };
 
@@ -376,7 +376,7 @@ export class Enemy extends Foe {
   }
 
   private get pose(): number {
-    if (this.kind === 'mimic' && this.rising > 0) return GAPE;
+    if (this.kind === 'mimic' && this.rising > 0) return this.rising > SLEEP.time * 0.6 ? STIR : GAPE;
     if (this.submerged) return Math.floor(this.anim) % 2 ? POSE.stepB : POSE.stepA;
     // After an attack it stands in the open, breathing
     if (this.kind === 'drowner' && this.state === 'recover' && !this.staggered) return this.t > ENEMIES.drowner.recover - 0.3 && this.t < ENEMIES.drowner.recover ? POSE.strike : POSE.stand;

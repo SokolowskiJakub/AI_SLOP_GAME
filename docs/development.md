@@ -127,7 +127,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 2. for that thing: what the prompt says in `Secret.offer` and what happens in `Secret.use`; what depends on the hero is laid out by `GameScene.openSecret`
 3. a line in `secret.hints` in both languages, and a check in `tests/browser/hidden.mjs`, where `arena.hidden(id)` walks the hero straight into the room
 
-`tools/cut_hidden.py` cuts the holes in the walls and the furniture, `tools/cut_beings.py` the mimic, the sleepers and the prisoner.
+`tools/cut_hidden.py` cuts the holes in the walls and the furniture, `tools/cut_beings.py` the sleepers and the prisoner. Both chests and the mimic share a sheet, drawn over `guides/chests.png` (made by `tools/draw_chest_guide.py`) and cut by `tools/cut_chests.py`: a chest has a closed, an ajar and an open picture, and the disguised mimic uses the closed wooden one.
 
 **The shop:** furniture and goods are in `src/world/shop.ts`, prices in `src/data/shop.ts`, the keeper in `src/game/Shop.ts`. Anything on the floor with a `price` has to be bought with F. `tools/cut_shop.py` cuts the keeper, the furniture and the padlocks, and builds the pedestal of the armory.
 

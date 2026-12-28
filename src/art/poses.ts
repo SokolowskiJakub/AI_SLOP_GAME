@@ -18,7 +18,7 @@ export const walksUpright = (kind: EnemyKind): boolean => WALKERS.includes(kind)
 export const framesOf = (name: string): number => {
   if (name.startsWith('hero-')) return HERO_STEP + 3 * STEPS;
   if (name.startsWith('death-')) return DEATH_FRAMES;
-  // The mimic also has itself closed, open and dead
+  // The mimic also has itself waking up, with its jaws wide open and dead
   if (name.startsWith('mimic')) return FOE_STEP + 3;
   return WALKERS.some((kind) => name === kind || name === `${kind}-eyes`) ? FOE_STEP + STEPS : FOE_STEP;
 };

@@ -11,7 +11,7 @@ const results = await page.evaluate((ALL) => {
   const { game, s, input, step, setup } = window.arena, KEY = 'slop-and-sorcery.chronicle';
   const out = [], hud = game.scene.getScene('hud');
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
-  const texts = (o = hud.panel) => o.list.flatMap((c) => (c.list ? texts(c) : c.type === 'Text' ? [c.text] : []));
+  const texts = (o = hud.panel) => o.list.flatMap((c) => (c.list ? texts(c) : c.type === 'Text' ? [c.text.replace(/\s+/g, ' ')] : []));
   /** The newest page as it looks when the quill has finished. */
   const finished = () => { hud.openPage(); return texts(); };
   const over = () => { hud.ended = false; hud.panel?.destroy(); hud.panel = null; };

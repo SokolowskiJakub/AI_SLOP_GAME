@@ -30,7 +30,11 @@ const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone
 /** Things with more than one drawing in a strip. */
 const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner'];
 /** Used things: most have a drawing of their own, some only stop glowing. */
-const openedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest-open' : kind === 'obelisk' ? kind : `${kind}-open`);
+const openedName = (kind: PropKind): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-open`);
+/** Among the odd chests there is a mimic, and until it blinks nobody can tell it from a plain one. */
+const closedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest' : kind);
+/** For this many milliseconds light falls out from under the lid of a chest before it opens. */
+const AJAR = 170;
 /** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
@@ -53,7 +57,7 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright;
-      const name = spot.open ? openedName(spot.kind) : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
+      const name = spot.open ? openedName(spot.kind) : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : closedName(spot.kind);
       const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light && !spot.open) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
@@ -190,7 +194,9 @@ export class Props {
   open(spot: PropSpot): { x: number; y: number } {
     const p = this.list.find((q) => q.spot === spot)!;
     spot.open = true;
-    p.image.setTexture(openedName(spot.kind), ANIMATED.includes(spot.kind) ? 'f0' : undefined);
+    const open = () => { if (p.image.active) p.image.setTexture(openedName(spot.kind), ANIMATED.includes(spot.kind) ? 'f0' : undefined); };
+    if (isChest(spot.kind)) { p.image.setTexture(`${closedName(spot.kind)}-ajar`); this.g.time.delayedCall(AJAR, open); }
+    else open();
     p.glow?.destroy();
     p.glow = undefined;
     this.g.fx.burst('spark', p.x, p.y - 6, 18);

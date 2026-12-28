@@ -9,6 +9,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - A run ends with a page of an old chronicle: who fell, where and to what, what the hero carried, who took the most hearts, how deep the way led, and the records of this computer. A quill writes the story, a seal closes it, and a record earns a golden one. A won run gets a golden page
 - The chronicle remembers the last 20 runs, and A and D turn its pages
 - New sounds of the torches, the last heartbeat, the quill, the pages and the seals
+- Both chests are drawn anew, straight from the front, and light escapes from under the lid when they open. The wooden one has a plain latch, so a keyhole now always means a key
+- The mimic is drawn anew too. Until it blinks, nothing tells it from a wooden chest
 
 ## v0.4.0: Hidden Layers (28 December 2026)
 

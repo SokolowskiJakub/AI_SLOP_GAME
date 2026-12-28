@@ -16,9 +16,9 @@ OUT = GFX / 'props'
 
 FRONT = 'front'
 # Same order as on the sheet; the size is in world pixels: ('w', width) or ('h', height).
-# '=name' means the same scale as that object, None has its own function and FRONT is described below.
+# '=name' means the same scale as that object, None is drawn elsewhere (chests: cut_chests.py) and FRONT is described below.
 SHEET = [
-    ('chest', FRONT), ('chest-open', FRONT), ('strongbox', FRONT), ('strongbox-open', FRONT), ('key', ('h', 13)),
+    ('chest', None), ('chest-open', None), ('strongbox', None), ('strongbox-open', None), ('key', ('h', 13)),
     ('barrel', ('h', 20)), ('crate', FRONT), ('jar', ('h', 17)), ('keg', '=barrel'), ('brazier', ('h', 25)),
     ('broken', ('h', 27)), ('statue', None), ('sarcophagus', FRONT), ('shelf', FRONT), ('altar', FRONT),
     ('bones', ('w', 18)), ('candles', ('h', 15)), ('rubble', ('w', 20)), ('spikes', None), ('spikes-up', None),
@@ -30,10 +30,6 @@ SHEET = [
 FRONTS = {
     'crate': (34, [(((449, 355), (544, 389), (457, 431), (358, 403)), 8), (((353, 408), (455, 439), (455, 555), (353, 517)), 30)]),
     'shelf': (62, [(((1010, 623), (1134, 659), (1090, 680), (966, 646)), 8), (((963, 652), (1092, 687), (1092, 872), (965, 834)), 62)]),
-    'chest': (36, [(((82, 68), (205, 97), (188, 164), (47, 127)), 14), (((46, 130), (187, 168), (187, 252), (46, 213)), 17)]),
-    'strongbox': (38, [(((680, 64), (808, 92), (790, 166), (642, 130)), 15), (((641, 133), (789, 172), (789, 254), (641, 216)), 18)]),
-    'chest-open': (36, [(((376, 42), (523, 80), (541, 152), (398, 121)), 14), (((400, 124), (540, 158), (492, 204), (342, 162)), 7), (((339, 163), (491, 209), (491, 268), (339, 230)), 15)]),
-    'strongbox-open': (38, [(((972, 40), (1122, 80), (1143, 150), (1000, 120)), 15), (((1000, 124), (1143, 158), (1092, 204), (938, 162)), 7), (((933, 163), (1093, 211), (1093, 273), (933, 235)), 16)]),
     'altar': (64, [(((1322, 722), (1384, 742), (1372, 765), (1300, 740)), 12), (((1236, 731), (1396, 787), (1396, 860), (1236, 804)), 26)]),
     'sarcophagus': (64, [(((622, 730), (797, 648), (870, 694), (714, 767)), 24), (((714, 771), (873, 694), (873, 766), (714, 858)), 22)]),
     # A plinth for the statue, made of the base of the altar
@@ -41,8 +37,6 @@ FRONTS = {
 }
 # Candles for the altar: a box on the same sheet, then the middle, the bottom edge and the height on the altar.
 CANDLES = [((368, 1010, 437, 1134), 9, 9, 14), ((425, 955, 477, 1112), 19, 7, 19), ((470, 1010, 530, 1134), 55, 10, 13)]
-# Lids are rounded: how many pixels are missing at both ends of the first rows.
-ROUND = {'chest': (3, 1, 1), 'strongbox': (3, 1, 1), 'chest-open': (2, 1), 'strongbox-open': (2, 1)}
 FINE = 6
 
 
@@ -68,10 +62,6 @@ def front(sheet, name):
     small = shrink(out, 1 / FINE, 32)
     if name == 'shelf':  # its right side is hidden on the sheet, so it is a mirror image of the left one
         small.paste(ImageOps.mirror(small.crop((0, 8, 6, small.height))), (width - 6, 8))
-    px = small.load()
-    for row, gap in enumerate(ROUND.get(name, ())):
-        for x in (*range(gap), *range(width - gap, width)):
-            px[x, row] = (0, 0, 0, 0)
     small = outlined(small)
     if name != 'altar':
         return small
