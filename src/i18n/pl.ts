@@ -282,7 +282,7 @@ export const pl: Texts = {
   statsTitle: 'Statystyki',
   heroStats: {
     hearts: 'Serca', armor: 'Zbroja', damage: 'Obrażenia broni', attackSpeed: 'Szybkość ataku', reach: 'Zasięg broni', spellPower: 'Moc zaklęć', freeCast: 'Zaklęcie bez ładunku',
-    moveSpeed: 'Szybkość biegu', dodge: 'Przerwa między unikami', vision: 'Zasięg wzroku', loot: 'Szansa na łup po walce', xp: 'Doświadczenie',
+    moveSpeed: 'Szybkość biegu', dodge: 'Przerwa między unikami', vision: 'Zasięg wzroku', loot: 'Szansa na łup po walce', xp: 'Doświadczenie', gate: 'Brama po bossie',
   },
   upgradesTitle: 'Ulepszenia',
   noUpgrades: 'Pierwsze dostaniesz po awansie',

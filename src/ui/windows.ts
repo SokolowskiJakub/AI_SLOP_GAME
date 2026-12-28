@@ -75,7 +75,8 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   write(scene, root, 1880, 78, T.floorName(g.floor), 40, SOFT).setOrigin(1, 0.5);
   write(scene, root, 40, 78, T.heroNames[p.weapon][0], 40, SOFT).setOrigin(0, 0.5);
 
-  section(scene, root, 40, top, 600, 416, T.statsTitle);
+  const ROW = 32, tall = 500;
+  section(scene, root, 40, top, 600, tall, T.statsTitle);
   const L = T.heroStats, base = HEROES[p.weapon];
   // Values better than at the start of the run are green, worse ones red.
   const lines: [string, string, string, number][] = [
@@ -83,21 +84,31 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
     ['armor', L.armor, dec(p.armor / 2), Math.max(0, p.armor - (base.armor ?? 0))],
     ...heroStats(p).map((s): [string, string, string, number] => [s.icon, L[s.id], s.id === 'damage' ? damageRange(p) : showStat(s), judge(s, s.now - s.start)]),
   ];
+  // A table: every other row is lighter, and lines keep a value next to its name
+  const grid = scene.add.graphics().lineStyle(2, 0x3a3348, 1);
+  root.add(grid);
+  lines.forEach((_, i) => {
+    const y = top + 72 + i * ROW;
+    if (i % 2 === 0) grid.fillStyle(0x2a2436, 0.75).fillRect(58, y, 564, ROW);
+    grid.lineBetween(58, y + ROW, 622, y + ROW);
+  });
+  for (const x of [104, 456]) grid.lineBetween(x, top + 72, x, top + 72 + lines.length * ROW);
   lines.forEach(([icon, label, value, verdict], i) => {
-    const y = top + 86 + i * 28;
-    root.add(fitIcon(scene.add.image(84, y, 'px'), icon, 26));
-    write(scene, root, 112, y, label, 27, SOFT).setOrigin(0, 0.5);
-    write(scene, root, 604, y, value, 27, verdict > 0 ? BETTER : verdict < 0 ? WORSE : WHITE).setOrigin(1, 0.5);
+    const y = top + 72 + (i + 0.5) * ROW, image = fitIcon(scene.add.image(81, y, 'px'), icon, 26);
+    root.add(image.setScale(Math.min(1, 32 / image.height, 34 / image.width)));
+    write(scene, root, 116, y, label, 26, SOFT).setOrigin(0, 0.5);
+    write(scene, root, 612, y, value, 26, verdict > 0 ? BETTER : verdict < 0 ? WORSE : WHITE).setOrigin(1, 0.5);
   });
 
-  section(scene, root, 40, top + 430, 600, 330, T.upgradesTitle);
-  const taken = [...p.upgrades], row = Math.min(39, 230 / Math.ceil(taken.length / 2));
-  if (!taken.length) write(scene, root, 340, top + 620, T.noUpgrades, 28, FAINT).setOrigin(0.5);
+  const below = top + tall + 14;
+  section(scene, root, 40, below, 600, 760 - tall - 14, T.upgradesTitle);
+  const taken = [...p.upgrades], row = Math.min(36, 134 / Math.max(1, Math.ceil(taken.length / 2) - 1)), size = Math.min(26, Math.round(row * 0.85));
+  if (!taken.length) write(scene, root, 340, below + 146, T.noUpgrades, 28, FAINT).setOrigin(0.5);
   taken.forEach(([id, count], i) => {
-    const x = 68 + (i % 2) * 280, y = top + 528 + Math.floor(i / 2) * row;
-    root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34));
-    write(scene, root, x + 44, y, T.upgrades[id][0], 26, UPGRADES[id].boss ? '#e8655a' : WHITE).setOrigin(0, 0.5);
-    if (!UPGRADES[id].boss) write(scene, root, x + 264, y, `x${count}`, 26, GOLD).setOrigin(1, 0.5);
+    const x = 68 + (i % 2) * 280, y = below + 88 + Math.floor(i / 2) * row;
+    root.add(fitIcon(scene.add.image(x + 18, y, 'px'), UPGRADES[id].icon, 34).setScale(Math.min(1, (row - 2) / 32)));
+    write(scene, root, x + 44, y, T.upgrades[id][0], size, UPGRADES[id].boss ? '#e8655a' : WHITE).setOrigin(0, 0.5);
+    if (!UPGRADES[id].boss) write(scene, root, x + 264, y, `x${count}`, size, GOLD).setOrigin(1, 0.5);
   });
 
   section(scene, root, 660, top, 600, 456, T.gearTitle);

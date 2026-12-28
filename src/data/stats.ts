@@ -1,11 +1,12 @@
 import type { Player } from '../game/Player';
 import { PLAYER } from './balance';
+import { GUEST } from './bargains';
 import { T } from '../i18n';
 import { CLEAR_CHANCE } from './loot';
 import { HEROES } from './heroes';
 import { hitRange, WEAPONS } from './weapons';
 
-export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot' | 'xp';
+export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot' | 'xp' | 'gate';
 
 export interface Stat {
   id: StatId;
@@ -31,7 +32,7 @@ export function showChange(s: Stat, change: number): string {
 /** 1 when a change is good for the hero, -1 when it is bad, 0 when nothing changed. */
 export const judge = (s: Stat, change: number): number => (Math.abs(change) < 0.001 ? 0 : change > 0 !== !!s.less ? 1 : -1);
 
-/** Everything upgrades and artifacts can change, apart from hearts and armor. */
+/** Everything upgrades and artifacts can change, apart from hearts and armor, and the chance that a gate opens after the boss of this floor. */
 export function heroStats(p: Player): Stat[] {
   const m = p.mods, hero = HEROES[p.weapon];
   return [
@@ -45,6 +46,7 @@ export function heroStats(p: Player): Stat[] {
     { id: 'vision', icon: 'lantern', now: m.vision, start: hero.vision ?? 1 },
     { id: 'loot', icon: 'clover', now: CLEAR_CHANCE + m.dropChance, start: CLEAR_CHANCE + (hero.dropChance ?? 0) },
     { id: 'xp', icon: 'insight', now: m.xp, start: 1 },
+    { id: 'gate', icon: 'twogates', now: p.gateChance, start: p.gateChance > 0 ? GUEST.chance : 0 },
   ];
 }
 

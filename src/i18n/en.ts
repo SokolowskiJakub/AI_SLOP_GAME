@@ -281,7 +281,7 @@ export const en = {
   statsTitle: 'Stats',
   heroStats: {
     hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
-    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight', xp: 'Experience',
+    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight', xp: 'Experience', gate: 'Gate after the boss',
   },
   upgradesTitle: 'Upgrades',
   noUpgrades: 'You get the first one at level 2',

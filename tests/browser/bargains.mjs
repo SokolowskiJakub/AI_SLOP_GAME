@@ -26,7 +26,7 @@ const results = await page.evaluate(() => {
   p = setup();
   const come = (floor, unhurt, leaning) => {
     const found = { witch: 0, cleric: 0 };
-    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, leaning, growth: null }); s.room.seed = seed * 7919; s.expectGuest(unhurt); if (s.growth) found[s.growth.kind]++; }
+    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, leaning, growth: null, flawless: unhurt }); s.room.seed = seed * 7919; s.expectGuest(); if (s.growth) found[s.growth.kind]++; }
     s.growth = null;
     return found;
   };
@@ -34,6 +34,10 @@ const results = await page.evaluate(() => {
   check('nobody comes after the first and the last boss', all(come(0, true, 0)) === 0 && all(come(2, true, 0)) === 0);
   check('half of the bosses let somebody in, three quarters when they took no heart', Math.abs(all(usual) - 0.5) < 0.07 && Math.abs(all(clean) - 0.75) < 0.07, [usual, clean]);
   check('blood draws the Witch, mercy the Cleric, and both can always come', Math.abs(usual.witch - usual.cleric) < 60 && bloody.witch > bloody.cleric * 2 && kind.cleric > kind.witch * 2 && bloody.cleric > 20 && kind.witch > 20, [usual, bloody, kind]);
+
+  p = setup(); const shows = (floor) => { s.floor = floor; return Math.round(s.guestChance * 100); }, floors = [0, 1, 2].map(shows);
+  s.floor = 1; const den0 = s.dungeon.rooms.find((r) => r.kind === 'final'); s.enterRoom(den0, null); const hopeful = s.guestChance; step(3); p.invulnerable = 0; p.hurt(1, 0, 0, 'ringer'); const spoiled = s.guestChance;
+  check('the screen shows the chance of a gate, and it falls with the first heart lost to the boss', floors.join() === '0,50,0' && hopeful === 0.75 && spoiled === 0.5, [floors, hopeful, spoiled]);
 
   // --- The gate
   for (const dir of ['n', 'e', 'w', 's']) {

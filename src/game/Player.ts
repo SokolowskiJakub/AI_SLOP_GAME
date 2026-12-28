@@ -230,6 +230,8 @@ export class Player implements Prey {
   has(artifact: ArtifactId): boolean { return this.artifacts.has(artifact); }
   /** Whether the weapon went through this transformation. */
   turned(form: FormId): boolean { return this.forms.has(form); }
+  /** The chance that the Witch or the Cleric comes after the boss of this floor. */
+  get gateChance(): number { return this.g.guestChance; }
   cursed(curse: CurseId): boolean { return this.curses.has(curse); }
   /** Transformations of the weapon have no drawbacks any more. */
   get forgiven(): boolean { return this.has('indulgence'); }

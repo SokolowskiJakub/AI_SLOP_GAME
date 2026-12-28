@@ -181,6 +181,8 @@ export class GameScene extends Phaser.Scene {
   /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
   leaning = 0;
   private growth: Growth | null = null;
+  /** The boss of this floor has not taken a single heart. */
+  private flawless = false;
   /** The freed prisoner, until the end of the floor. */
   companion: Companion | null = null;
   torches: Torch[] = [];
@@ -313,6 +315,7 @@ export class GameScene extends Phaser.Scene {
 
   private startFloor(): void {
     this.lighting.setFog(FLOORS[this.floor].look.fog);
+    this.flawless = false;
     this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans);
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.enterRoom(this.dungeon.rooms[0], null);
@@ -683,7 +686,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private clearRoom(): void {
-    const unhurt = !this.pacts.wounds;
+    if (this.room.kind === 'final') this.flawless = !this.pacts.wounds;
     this.room.cleared = true;
     this.player.roomCleared();
     this.pacts.fightEnds();
@@ -693,7 +696,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism') && !p.forgiven;
     const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
     if (this.room.kind === 'final') {
-      this.expectGuest(unhurt);
+      this.expectGuest();
       this.showStairs(true);
       this.levelDelay = 1.6;
       this.boonReady = this.floor < FLOORS.length - 1;
@@ -900,10 +903,16 @@ export class GameScene extends Phaser.Scene {
 
   // --- The Witch and the Cleric --------------------------------------------
 
+  /** The chance of a gate after the boss of this floor. A boss that takes no heart raises it, so during the fight it shows what is still to be won. */
+  get guestChance(): number {
+    if (!this.floor || this.floor === FLOORS.length - 1) return 0;
+    const flawless = this.room.kind === 'final' && !this.room.cleared ? !this.pacts.wounds : this.flawless;
+    return GUEST.chance + (flawless ? GUEST.unhurt : 0);
+  }
+
   /** After a boss that is neither the first nor the last one, luck decides whether somebody comes, and the way of playing helps to decide who. */
-  private expectGuest(unhurt: boolean): void {
-    if (!this.floor || this.floor === FLOORS.length - 1) return;
-    const luck = this.luck('guest'), comes = luck.chance(GUEST.chance + (unhurt ? GUEST.unhurt : 0)), witch = luck.chance(GUEST.witch - Math.sign(this.leaning) * GUEST.lean);
+  private expectGuest(): void {
+    const luck = this.luck('guest'), comes = luck.chance(this.guestChance), witch = luck.chance(GUEST.witch - Math.sign(this.leaning) * GUEST.lean);
     if (comes) this.growth = { kind: witch ? 'witch' : 'cleric', t: -GUEST.delay };
   }
 

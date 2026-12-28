@@ -200,6 +200,32 @@ def frogs(rooms):
         save(out, path)
 
 
+def twogates():
+    """The sign of both rooms among the statistics: one arch, half of thorns and half of white stone. Drawn here, because the real gates are too dark when small."""
+    w, h, mid, top = 28, 30, 13.5, 14
+    out = Image.new('RGBA', (w, h))
+    px, rng = out.load(), random.Random(4)
+    for y in range(h):
+        for x in range(w):
+            left, d = x < 14, math.hypot(x - mid, min(0, y - top)) if y < top else abs(x - mid)
+            if d <= 6.4:
+                glow = 0.45 + 0.55 * min(1, y / h)
+                px[x, y] = tuple(round(c * glow) for c in ((96, 196, 84) if left else (246, 206, 118))) + (255,)
+            elif d <= 12.4:
+                lit = (12.4 - d) / 6
+                if left:
+                    px[x, y] = rng.choice([(74, 52, 92), (98, 72, 120), (132, 104, 156)] if lit > 0.3 else [(98, 72, 120), (150, 122, 172)]) + (255,)
+                else:
+                    px[x, y] = ((236, 230, 212) if lit > 0.35 else (196, 186, 164)) + (255,)
+    # Berries on the thorns, a keystone where both halves meet
+    for x, y in ((2, 17), (4, 8), (3, 25), (9, 3)):
+        px[x, y] = px[x + 1, y] = (214, 52, 66, 255)
+    for y in range(1, 8):
+        for x in range(12, 16):
+            px[x, y] = (232, 196, 106, 255) if y < 6 else (176, 132, 62, 255)
+    save(outlined(out), 'items/twogates')
+
+
 def items():
     for name, keys in (('witch-items', WITCH_ITEMS), ('cleric-items', CLERIC_ITEMS)):
         img = sheet(name)
@@ -228,6 +254,7 @@ def main():
     arches(rooms)
     frogs(rooms)
     items()
+    twogates()
 
 
 if __name__ == '__main__':
