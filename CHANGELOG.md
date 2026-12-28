@@ -2,10 +2,10 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.4.1: End of Sequence (28 December 2026)
 
 - Every hero has a death of their own, eight drawn frames each: the Wanderer kneels at his sword, the Warden dies standing, and the Sapper takes one last look at his bomb. Whatever they wore falls off and lies around them
-- When the hero falls, time slows down, the torches go out one after another, and the last thing to be seen are the eyes of whoever did it. A key skips it
+- When the hero falls, time slows down, the torches go out one after another, and the last thing to be seen are the eyes of whoever did it. Enter or Esc skips it
 - A run ends with a page of an old chronicle: who fell, where and to what, what the hero carried, who took the most hearts, how deep the way led, and the records of this computer. A quill writes the story, a seal closes it, and a record earns a golden one. A won run gets a golden page
 - The chronicle remembers the last 20 runs, and A and D turn its pages
 - New sounds of the torches, the last heartbeat, the quill, the pages and the seals

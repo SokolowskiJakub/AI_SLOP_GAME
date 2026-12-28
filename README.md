@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.4.0-7a1f2b?labelColor=1b1622" alt="Release v0.4.0"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.4.1-7a1f2b?labelColor=1b1622" alt="Release v0.4.1"></a>
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/slop-and-sorcery/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
@@ -49,6 +49,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
+- **A chronicle** that writes down how every run ended, and who ended it
 - **Darkness that matters**: fog, torches, and eyes that look back
 - **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
 
@@ -79,6 +80,8 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The Crypts.** Something out there can see you better | **The camp.** Ten heroes, one weapon each, for the whole run |
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
+| ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
+| **The last moments.** The Warden dies standing | **The chronicle.** Every run ends with a page of its own |
 
 ## Controls
 
