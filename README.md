@@ -77,6 +77,8 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The Nests.** Glowing mushrooms, spiders and worse | **The Grimoire.** Quiet, please. The readers would rather fight |
 | ![The Crypts](docs/images/crypts.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
 | **The Crypts.** Something out there can see you better | **The camp.** Ten heroes, one weapon each, for the whole run |
+| ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
+| **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
 
 ## Controls
 
