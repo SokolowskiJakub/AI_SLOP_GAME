@@ -4,6 +4,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- 48 new hand-made rooms, 24 for each of the lower floors, so 90 in all: groves of giant mushrooms, burrows and overgrown halls in the Nests, crystal caverns, a sunken chapel and the hold of a lost ship under the Bell. Three rooms out of four on a lower floor can now be met only there
 - Every floor has statues, ruins, rocks and small things of its own: angels, tombstones and urns in the Crypts, statues wrapped in webs and split by roots in the Nests, a sunken angel and a stone hand reaching out of the water under the Bell. There are 48 new drawings, and bigger things now stand by the walls of fight rooms and of the entrance
 - Small life in the background: rats along the walls, moths around the torches, bats asleep under the ceiling, beetles, fish in the flooded parts and hermit crabs that live in small bells. They run away from the hero and from every fight, and come back when it is quiet
 - Dust falls in the Crypts, flies and fireflies circle in the Nests, and something breathes under the water of the third floor

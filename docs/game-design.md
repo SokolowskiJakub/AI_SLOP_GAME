@@ -71,7 +71,7 @@ After a boss you choose one of three cards: a **boon** (a much stronger version 
 
 ## Rooms
 
-There are 42 ready-made rooms: 30 in six themes for every floor, and six more for each of the lower two. A lower floor has up to four rooms of its own, and its things also turn up in the other rooms. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
+There are 90 ready-made rooms: 30 in six themes for every floor, and 30 more for each of the lower two. Three rooms out of four on a lower floor are its own, and its things also turn up in the others. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
 
 | Theme | What is inside |
 |---|---|
@@ -82,7 +82,13 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 | Chapel | altars, statues, braziers, paths of spikes |
 | Ruins | broken pillars, rubble, spikes |
 | Nest (floor 2) | hives, giant glowing mushrooms, cocoons and eggs that break from one hit |
+| Grove (floor 2) | a forest of giant mushrooms, stumps, sleeping stone faces, spore pods |
+| Burrow (floor 2) | tunnels between rocks, roots, wormholes in the floor, webs |
+| Overgrown halls (floor 2) | what is left of the crypt: tombs, shelves, altars and statues under moss and mushrooms |
 | Flood (floor 3) | pieces of broken bells, glowing crystals, reeds, chains |
+| Cavern (floor 3) | crystals in rows and rings, cracks in the rock, a hole without a bottom |
+| Sunken chapel (floor 3) | sunken angels, altars, pillars, stone hands reaching out of the water |
+| Hold (floor 3) | the cargo and the ribs of a ship that nobody remembers, powder kegs, gangways over the deep |
 
 Every floor also has things and animals of its own, so one look is enough to know where you are:
 
@@ -100,7 +106,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 | Dark | torches are out and the hero sees less far |
 | Foggy | every other torch burns, and thick fog hides even what is close |
 
-- **Breakable:** barrels, crates, jars, urns, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot"). Stumps and spore pods break too, but there is never anything inside.
+- **Breakable:** barrels, crates, jars, urns, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot"). Stumps break too, but there is never anything inside.
 - **Powder keg:** hisses after a hit, then explodes. It hurts everyone, the hero included, and sets off its neighbours.
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
 - **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast, and it is always worth more than the bomb it costs.
@@ -313,6 +319,6 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
 2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
-3. **Livelier floors.** A full set of hand-made rooms for each of the lower ones, and more of what moves, grows and crumbles in them.
+3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

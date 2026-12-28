@@ -12,7 +12,7 @@ import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { generateDungeon, onStand, placeStands, stockArmory } from '../../src/world/dungeon';
-import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
+import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { POOL, type Loose } from '../../src/data/loot';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
@@ -252,19 +252,27 @@ describe('dungeon generator', () => {
   });
 
   it('the lower floors have rooms and things found only there', () => {
-    const things = FLOORS.map(() => new Set<string>()), own = FLOORS.map(() => 0);
-    for (let seed = 1; seed <= 150; seed++) FLOORS.forEach((def, floor) => {
+    const things = FLOORS.map(() => new Set<string>()), met = FLOORS.map(() => new Set<string>()), share = FLOORS.map(() => 0);
+    const plans = FLOOR_PLANS.map((all, floor) => all.slice(all.length - OWN_PLANS[floor]).map((p) => p.name));
+    for (let seed = 1; seed <= 150; seed++) FLOORS.forEach((_, floor) => {
       const { rooms } = generateDungeon(seed, floor);
       for (const p of rooms.flatMap((r) => (r.kind === 'secret' ? [] : r.props))) things[floor].add(p.kind);
-      own[floor] += rooms.filter((r) => r.theme === def.own).length;
+      const fights = rooms.filter((r) => r.kind === 'fight' && r.theme !== 'grimoire'), own = fights.filter((r) => plans[floor].includes(r.plan));
+      own.forEach((r) => met[floor].add(r.plan));
+      share[floor] += own.length / fights.length / 150;
     });
     for (const kind of ['tombstone', 'urns', 'stubs', 'fence']) expect(things.map((t) => t.has(kind)), kind).toEqual([true, false, false]);
     for (const kind of ['stoneface', 'fern', 'stump', 'pod']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
     for (const kind of ['sunkangel', 'stonehand', 'kelp', 'shells', 'corals', 'handbell']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, false, true]);
     for (const kind of ['cocoon', 'hive', 'web']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
     for (const kind of ['crystal', 'wreck', 'weeds']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, false, true]);
-    expect(own[1] / 150).toBeGreaterThan(3);
-    expect(own[2] / 150).toBeGreaterThan(3);
+    // Most rooms of a lower floor cannot be met anywhere else, and every one of them turns up
+    expect(plans.map((own) => own.length)).toEqual([0, 30, 30]);
+    for (const floor of [1, 2]) {
+      expect(share[floor]).toBeGreaterThan(0.65);
+      expect(share[floor]).toBeLessThan(0.85);
+      expect([...met[floor]].sort()).toEqual([...plans[floor]].sort());
+    }
   });
 
   it('every floor has statues, ruins and rocks of its own, and all of them are drawn', () => {
@@ -283,7 +291,8 @@ describe('dungeon generator', () => {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       starts[floor] += rooms[0].props.length;
       for (const room of rooms) for (const { kind, c, r } of room.props) {
-        if (!wall.includes(kind)) continue;
+        // In rooms of their own themes they are a part of the plan
+        if (!wall.includes(kind) || ['grove', 'burrow', 'overgrown', 'flood', 'cavern', 'chapel', 'hold'].includes(room.theme)) continue;
         expect(['fight', 'start']).toContain(room.kind);
         expect(room.theme).not.toBe('grimoire');
         const end = c + PROPS[kind].w - 1;
@@ -317,7 +326,7 @@ describe('dungeon generator', () => {
 });
 
 describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-made rooms, floor %i', (_floor, plans) => {
-  const SOLID = '#PBSRFKTHAMYoC~WVLQDNG';
+  const SOLID = '#PBSRFKTHAMYIoC~WVLQDNG';
   /** The worst case: everything that can stand is standing, with a chest on every possible spot. */
   const build = (map: string[]) => {
     const grid = new Grid();
@@ -342,7 +351,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
     expect(map).toHaveLength(PLAN_H);
     for (const row of map) {
       expect(row).toHaveLength(PLAN_W);
-      expect(row).toMatch(/^[.,oCX#PBSRFK^THAMY~]*$/);
+      expect(row).toMatch(/^[.,oCX#PBSRFK^THAMYI~]*$/);
       for (const wide of row.match(/T+|H+|A+|M+/g) ?? []) expect(wide.length % 2).toBe(0);
     }
     expect(map.join('')).toContain('C');

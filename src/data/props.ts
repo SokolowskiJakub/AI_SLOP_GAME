@@ -117,7 +117,7 @@ export const PROPS: Record<PropKind, PropDef> = {
   stoneface: { w: 2, solid: true },
   fern: { w: 1, solid: false, upright: true },
   stump: { w: 1, solid: true, breaks: true, empty: true },
-  pod: { w: 1, solid: true, breaks: true, empty: true },
+  pod: { w: 1, solid: true, breaks: true },
   boneheap: { w: 1, solid: false, upright: true },
   beastheap: { w: 1, solid: false, upright: true },
   ribcage: { w: 1, solid: false, upright: true },
@@ -180,9 +180,15 @@ export const START_BOMBS = 1;
 export const SPIKES = { delay: 0.5, up: 0.55, rest: 1, damage: 14, playerDamage: 1 };
 
 /** Room theme: what stands on "o", ",", "MM" and "Y" tiles in the plans from world/rooms.ts. */
-export interface Theme { breakable: PropKind[]; floor: PropKind[]; landmark?: PropKind; growth?: PropKind }
+/** What stands in the rooms of a theme. landmark is two tiles wide, growth and idol one. */
+export interface Theme { breakable: PropKind[]; floor: PropKind[]; landmark?: PropKind; growth?: PropKind; idol?: PropKind }
 
-export const THEMES: Record<'hall' | 'store' | 'library' | 'grimoire' | 'crypt' | 'shrine' | 'ruin' | 'nest' | 'flood', Theme> = {
+export type ThemeId = 'hall' | 'store' | 'library' | 'grimoire' | 'crypt' | 'shrine' | 'ruin'
+  // The Nests
+  | 'nest' | 'grove' | 'burrow' | 'overgrown'
+  // Under the Bell
+  | 'flood' | 'cavern' | 'chapel' | 'hold';
+export const THEMES: Record<ThemeId, Theme> = {
   hall: { breakable: ['barrel', 'jar'], floor: ['bones'] },
   store: { breakable: ['barrel', 'crate', 'crate'], floor: ['candles'] },
   library: { breakable: ['jar', 'crate'], floor: ['candles'] },
@@ -191,9 +197,14 @@ export const THEMES: Record<'hall' | 'store' | 'library' | 'grimoire' | 'crypt' 
   shrine: { breakable: ['jar'], floor: ['candles'] },
   ruin: { breakable: ['jar', 'barrel'], floor: ['bones'] },
   nest: { breakable: ['cocoon', 'eggs', 'eggs'], floor: ['web', 'mushrooms'], landmark: 'hive', growth: 'stalk' },
-  flood: { breakable: ['barrel', 'crate', 'jar'], floor: ['weeds', 'debris'], landmark: 'wreck', growth: 'crystal' },
+  grove: { breakable: ['pod', 'pod', 'eggs'], floor: ['fern', 'fern', 'mushrooms'], landmark: 'stoneface', growth: 'stalk', idol: 'stump' },
+  burrow: { breakable: ['cocoon', 'cocoon', 'eggs'], floor: ['web', 'web', 'bones'], landmark: 'hive', growth: 'roots', idol: 'stump' },
+  overgrown: { breakable: ['jar', 'cocoon', 'pod'], floor: ['fern', 'web'], landmark: 'stoneface', growth: 'stalk', idol: 'stump' },
+  flood: { breakable: ['barrel', 'crate', 'jar'], floor: ['weeds', 'debris'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
+  cavern: { breakable: ['barrel', 'jar'], floor: ['shards', 'shards', 'corals', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
+  chapel: { breakable: ['jar', 'jar', 'crate'], floor: ['weeds', 'handbell', 'kelp'], landmark: 'sunkangel', growth: 'crystal', idol: 'stonehand' },
+  hold: { breakable: ['barrel', 'crate', 'crate'], floor: ['chains', 'debris', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
 };
-export type ThemeId = keyof typeof THEMES;
 /** Things that open like a chest. */
 export const isChest = (kind: PropKind): boolean => kind === 'chest' || kind === 'strongbox' || kind === 'oddchest';
 

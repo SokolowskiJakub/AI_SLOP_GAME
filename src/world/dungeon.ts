@@ -163,7 +163,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
-      const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = row[x] === 'M' ? theme.landmark : row[x] === 'Y' ? theme.growth : SYMBOLS[row[x]];
+      const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = row[x] === 'M' ? theme.landmark : row[x] === 'Y' ? theme.growth : row[x] === 'I' ? theme.idol : SYMBOLS[row[x]];
       if (kind) {
         props.push({ kind: kind === 'pillar' && rng.chance(decay) ? rng.pick(ruins) : kind, c, r });
         x += PROPS[kind].w - 1;
@@ -252,16 +252,19 @@ export function stockArmory(room: Room, ids: ArtifactId[]): void {
   placeStands(room, 'pedestal', ids.length).forEach((stand, i) => room.pickups.push({ kind: 'artifact', id: ids[i], offer: true, ...onStand(stand) }));
 }
 
-/** How many rooms of a floor may come from its own plans. */
-const OWN_ROOMS = 4;
+/** Share of the rooms on a lower floor that come from its own plans. */
+const OWN_ROOMS = 0.75;
 
 /** Plans for a floor: no repeats within a run, some rooms found only there and, while possible, at most two of the same theme. */
 function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly string[]): RoomPlan[] {
   const all = FLOOR_PLANS[floor], common = all.length - OWN_PLANS[floor];
-  const out = rng.shuffle(all.slice(common)).slice(0, Math.min(OWN_ROOMS, Math.ceil(count / 2)));
-  const pool = rng.shuffle(all.slice(0, common)).filter((p) => !avoid.includes(p.name));
-  for (let most = 2; out.length < count && most <= pool.length; most++)
-    for (const plan of pool) if (out.length < count && !out.includes(plan) && out.filter((p) => p.theme === plan.theme).length < most) out.push(plan);
+  const out: RoomPlan[] = [];
+  const add = (pool: RoomPlan[], until: number) => {
+    for (let most = 2; out.length < until && most <= pool.length; most++)
+      for (const plan of pool) if (out.length < until && !out.includes(plan) && out.filter((p) => p.theme === plan.theme).length < most) out.push(plan);
+  };
+  if (common < all.length) add(rng.shuffle(all.slice(common)), Math.round(count * OWN_ROOMS));
+  add(rng.shuffle(all.slice(0, common)).filter((p) => !avoid.includes(p.name)), count);
   return rng.shuffle(out);
 }
 

@@ -52,7 +52,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **A chronicle** that writes down how every run ended, and who ended it
 - **Seeds**: play the same dungeon once more, or send it to a friend
 - **Darkness that matters**: fog, torches, and eyes that look back
-- **Barrels, bombs, powder kegs, spikes and stashes** in hand-made rooms
+- **Barrels, bombs, powder kegs, spikes and stashes** in 90 hand-made rooms
 
 <br clear="right">
 
@@ -133,7 +133,7 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 
 1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
 2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
-3. **More rooms.** A full set of hand-made rooms for each of the lower floors, built around its own statues, ruins and small life.
+3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 
