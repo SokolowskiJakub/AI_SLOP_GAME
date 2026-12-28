@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.4.2: Temperature Zero (28 December 2026)
 
 - Every run has a seed of six signs, shown in the pause and on the last page of the chronicle. The same seed builds the same run: rooms, enemies, loot, goods in the shop and the cards to choose from. Press S while choosing a hero to play a chosen one, or on a page of the chronicle to go down there once more. Runs with a chosen seed do not count for records
 - Holding R for four seconds begins a new run with the same hero in a random dungeon, at any moment
