@@ -28,16 +28,22 @@ const PLACES = places as unknown as Record<WeaponId, (Place | null)[]>;
 const CELL = 72, COLUMNS = 8;
 type Worn = ArtifactId | FormId;
 const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
-  'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail'];
+  'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail',
+  // From the Witch and from the Cleric, in the order of their sheets
+  'frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
+  'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil',
+  'secondchance', 'pilgrim', 'cloak'];
 /** From the bottom one to the top one. */
-const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'chainmail', 'cuttingDodge', 'thorns', 'whetstone', 'ember', 'contract', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt',
-  'soulJar', 'urn', 'mirror', 'icicle', 'guard', 'fang', 'vengeance', 'hood', 'feather', 'spark', 'crown', 'candle', 'eye'];
+const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'chainmail', 'cloak', 'cuttingDodge', 'needle', 'pilgrim', 'broom', 'giantbone', 'wings', 'borrowed', 'stone', 'abyss',
+  'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
+  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'firstword', 'rosary', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'guard', 'fang', 'vengeance',
+  'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'crown', 'candle', 'eye', 'halo', 'serenity'];
 /** These lie on the ground. */
 const ON_GROUND: readonly Worn[] = ['voidStep', 'fireTrail'];
 /** These are wound around the back hand, which on the hero of the sheet is here: offset from the middle and height. */
 const ON_HAND: readonly Worn[] = ['split', 'echo'];
 /** These follow the head, everything else follows the body, which leans forward less in the wind-up and in the attack. */
-const ON_HEAD: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'spark'];
+const ON_HEAD: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'spark', 'halo', 'straw', 'nail', 'veil', 'secondchance'];
 const LAG = [0, 0, 2, 3];
 /** The mirror hangs on the back; only its strap, right of this column, crosses the chest. */
 const STRAP = 34;

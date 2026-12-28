@@ -394,6 +394,10 @@ export const en = {
     pilgrim: ["Pilgrim's Staff", `Every fight you win adds ${pct(CLERIC.pilgrimStep)} damage until the end of the run`],
     cloak: ['Cloak of Care', `After a hit nothing can hurt you for ${CLERIC.cloakTime} s longer`],
   } as Record<ArtifactId, [string, string]>,
+  /** Artifacts that do something else in the hands of one hero. */
+  ownArtifacts: {
+    gauntlet: { crossbow: 'Hits throw enemies much further. A bolt drags everyone along, and a wall on the way hurts and stuns' },
+  } as Partial<Record<ArtifactId, Partial<Record<WeaponId, string>>>>,
   /** Weapon transformations: name, what they give and what they cost. */
   forms: {
     whirl: ['Whirl', `The last hit of every combo cuts all around you, ${pct(FORM.whirlDamage - 1)} harder`, `You attack ${pct(1 - FORM.whirlPace)} slower`],
@@ -421,7 +425,7 @@ export const en = {
     daggers: ['Daggers', `Fast and short. ${WEAPONS.daggers.ambush}x damage while an enemy winds up, and the third cut slips past a shield`, 'single enemies and bosses, if you strike at the right moment', 'groups: you must stand very close and stun nobody'],
     spear: ['Spear', 'A long thrust that pierces everyone in line', 'enemies in a line, from a safe distance', 'enemies at your sides: the thrust is very narrow'],
     bow: ['Bow', 'Hold the attack to draw. A full draw pierces enemies, and letting go right at the flash makes the next draw twice as fast', 'anything far away, as long as you keep the rhythm', 'shields, and enemies up close: drawing slows you down'],
-    crossbow: ['Crossbow', 'One huge bolt, then a long reload. It breaks shields and drags everyone along, and a wall on the way hurts and stuns', 'big enemies, and anyone with a wall behind them', 'groups from several sides, and every miss hurts'],
+    crossbow: ['Crossbow', 'One huge bolt, then a long reload. It pierces everyone, breaks shields and throws enemies far back', 'big enemies and enemies in a line', 'groups from several sides, and every miss hurts'],
     chakram: ['Chakram', 'Flies out and comes back, cutting both ways. You throw again once it returns', 'groups and enemies between you and the blade', 'a single distant enemy and tight rooms'],
     staff: ['Staff', `Bolts turn towards the target, every fourth one stuns. Spells are ${pct(WEAPONS.staff.spellPower)} stronger`, 'moving targets, and any fight with a charged spell', 'distant enemies, and long fights without spells'],
     tome: ['Rune Book', `Lays runes under the cursor. They explode when an enemy steps on them, and ${WEAPONS.tome.limit} can lie at once`, 'charging ghouls, narrow passages and groups', 'enemies that shoot from afar'],

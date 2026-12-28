@@ -5,7 +5,7 @@ import { sealOf } from '../data/curses';
 import { HEROES } from '../data/heroes';
 import { seedText } from '../core/seed';
 import { VERSION } from '../core/version';
-import { T } from '../i18n';
+import { artifactText, T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
 import type { WeaponId } from '../data/weapons';
@@ -127,7 +127,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   section(scene, root, 1280, top, 600, 760, T.artifactsTitle);
   const owned: ListItem[] = [
     ...[...p.curses].map((id) => ({ icon: sealOf(id), name: `${T.curses[id][0]} (${T.curse})`, about: T.curses[id][1], color: WORSE })),
-    ...[...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: T.artifacts[id][1] })),
+    ...[...p.artifacts].map((id) => ({ icon: id, name: T.artifacts[id][0], about: artifactText(id, p.weapon)[1] })),
   ];
   if (owned.length) list(scene, root, 1310, top + 74, 540, owned, Math.min(92, 672 / owned.length));
   else write(scene, root, 1580, top + 390, T.noArtifacts, 28, FAINT).setOrigin(0.5);
@@ -195,7 +195,7 @@ export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: numb
     hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
     hit.on('pointerdown', () => choose(i));
     const { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
-    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have) : T.artifacts[id as ArtifactId];
+    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have) : artifactText(id as ArtifactId, hero.weapon);
     root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
     if (form) root.add(fitIcon(scene.add.image(left + w - 54, top + 50, 'px'), 'forged', 40));

@@ -12,7 +12,9 @@ const results = await page.evaluate(() => {
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const HEROES = ['sword', 'axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'], FRAMES = 28;
   const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
-    'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'breath'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
+    'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'breath',
+    'frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
+    'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
   /** The pixels of a strip; with a frame, only of that one, w pixels wide around its middle. */
   const pixels = (key, frame = null, w = 0) => {
     const img = s.textures.get(key).getSourceImage(), c = document.createElement('canvas'), wide = img.width / FRAMES;

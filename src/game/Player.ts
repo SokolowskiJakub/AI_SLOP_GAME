@@ -731,10 +731,6 @@ export class Player implements Prey {
   /** Fires a shot, changed by every transformation of the weapon. */
   private volley(speed: number, damage: number, shot: Volley): void {
     const total = damage * this.might * this.spendFeather(), changed = { ...shot };
-    if (shot.drag) {
-      if (this.turned('chainLightning') && !this.forgiven) changed.drag = undefined;
-      else if (this.has('gauntlet')) changed.drag = { ...shot.drag, range: shot.drag.range * ART.gauntletThrow };
-    }
     if (this.turned('soulHunters')) changed.homing = FORM.huntersTurn;
     if (this.turned('ricochet')) changed.bounces = FORM.bounces;
     // An exploding shot stops at the first enemy, but still hits as hard as a piercing one
@@ -777,7 +773,8 @@ export class Player implements Prey {
     // The click of a loaded weapon tells when to shoot without looking at the bar.
     if (this.attackCooldown <= 0 && this.attackCooldown > -dt) sfx.reload();
     if (!this.begins(input, w.cooldown)) return;
-    this.volley(w.speed * this.mods.reach, w.damage, { pierce: true, knockback: w.knockback, look: 'bolt', drag: w.drag });
+    const drag = this.has('gauntlet') && !(this.turned('chainLightning') && !this.forgiven) ? ART.gauntletDrag : undefined;
+    this.volley(w.speed * this.mods.reach, w.damage, { pierce: true, knockback: w.knockback, look: 'bolt', drag });
     this.recoil(130);
     this.g.fx.burst('dust', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 6);
     sfx.crossbow();
@@ -957,12 +954,12 @@ export class Player implements Prey {
     return this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3) ? POSE.attack : POSE.stand;
   }
 
-  /** Things worn by the hero and the look of the weapon. The Guardian Skull is gone until it is ready again. */
+  /** Things worn by the hero and the look of the weapon. The Guardian Skull is gone until it is ready again, and so is the broom while the hero sits on it. */
   private dress(): void {
-    const now = this.artifacts.size * 100 + this.forms.size * 2 + (this.shield ? 1 : 0);
+    const riding = this.flying && this.dodgeT <= 0, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0);
     if (now === this.dressed) return;
     this.dressed = now;
-    dressHero(this.g, this.weapon, this.shield ? this.artifacts : new Set([...this.artifacts].filter((id) => id !== 'guard')), this.forms);
+    dressHero(this.g, this.weapon, new Set([...this.artifacts].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), this.forms);
   }
 
   draw(dt: number): void {

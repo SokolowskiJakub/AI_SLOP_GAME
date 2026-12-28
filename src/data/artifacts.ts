@@ -52,6 +52,8 @@ export const ART = {
   breathHp: 2, breathSpeed: 0.4,
   whetstone: 0.2,
   gauntletThrow: 1.8, gauntletEvery: 4,
+  /** With the crossbow it drags everyone along: how far, for an enemy of average weight, the share of the damage for hitting a wall on the way, and how long that stuns. */
+  gauntletDrag: { range: 80, crash: 0.3, stun: 0.9 },
   hourglassTime: 1.2, hourglassSlow: 0.35, hourglassBoss: 0.65,
   mirrorEvery: 5, mirrorDamage: 22,
   chainArmor: 2, chainEvery: 2,

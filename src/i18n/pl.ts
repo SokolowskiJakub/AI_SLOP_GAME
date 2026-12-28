@@ -395,6 +395,9 @@ export const pl: Texts = {
     pilgrim: ['Kij pielgrzyma', `Każda wygrana walka dodaje ${pct(CLERIC.pilgrimStep)} obrażeń do końca wyprawy`],
     cloak: ['Płaszcz opieki', `Po ciosie nic nie zrobi ci krzywdy o ${dec(CLERIC.cloakTime)} s dłużej`],
   } as Record<ArtifactId, [string, string]>,
+  ownArtifacts: {
+    gauntlet: { crossbow: 'Ciosy odrzucają wrogów dużo dalej. Bełt porywa wszystkich po drodze, a ściana za nimi rani i ogłusza' },
+  },
   forms: {
     whirl: ['Młynek', `Ostatni cios każdej serii tnie dookoła ciebie, o ${pct(FORM.whirlDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.whirlPace)} wolniej`],
     giantEdge: ['Ostrze olbrzyma', `Zamachy i sztychy są o ${pct(FORM.giantReach)} dłuższe i szersze, a biją o ${pct(FORM.giantDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.giantPace)} wolniej`],
@@ -420,7 +423,7 @@ export const pl: Texts = {
     daggers: ['Sztylety', `Szybkie i krótkie. ${WEAPONS.daggers.ambush}x obrażenia, gdy wróg szykuje cios, a trzecie cięcie omija tarczę`, 'pojedynczych wrogów i bossów, jeśli trafisz w moment', 'grupy: stoisz bardzo blisko i nikogo nie ogłuszasz'],
     spear: ['Włócznia', 'Daleki sztych, przebija wszystkich w linii', 'wrogów w linii, z bezpiecznej odległości', 'wrogów z boku: sztych jest bardzo wąski'],
     bow: ['Łuk', 'Przytrzymaj atak, aby napiąć. Pełny naciąg przebija wrogów, a strzał tuż po błysku skraca następny naciąg o połowę', 'wszystko, co daleko, dopóki trzymasz rytm', 'tarcze i wrogów tuż przy tobie: napinanie spowalnia bieg'],
-    crossbow: ['Kusza', 'Jeden ogromny bełt, potem długie przeładowanie. Łamie tarcze i porywa wszystkich po drodze, a ściana za nimi rani i ogłusza', 'dużych wrogów i każdego, kto ma za sobą ścianę', 'grupy z kilku stron, a każde pudło boli'],
+    crossbow: ['Kusza', 'Jeden ogromny bełt, potem długie przeładowanie. Przebija wszystkich, łamie tarcze i mocno odrzuca wrogów', 'dużych wrogów i wrogów w linii', 'grupy z kilku stron, a każde pudło boli'],
     chakram: ['Czakram', 'Leci i wraca, tnąc w obie strony. Rzucisz znowu, gdy wróci', 'grupy i wrogów między tobą a ostrzem', 'jednego dalekiego wroga i ciasne komnaty'],
     staff: ['Kostur', `Pociski skręcają do celu, co czwarty ogłusza. Zaklęcia są o ${pct(WEAPONS.staff.spellPower)} silniejsze`, 'ruchliwe cele i każdą walkę z gotowym zaklęciem', 'dalekich wrogów i długie walki bez zaklęć'],
     tome: ['Księga run', `Kładzie runy pod kursorem. Wybuchają, gdy wejdzie w nie wróg, a naraz mogą leżeć ${WEAPONS.tome.limit}`, 'szarżujące ghule, wąskie przejścia i grupy', 'wrogów strzelających z daleka'],

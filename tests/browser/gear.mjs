@@ -65,10 +65,10 @@ const results = await page.evaluate(() => {
   check('the crossbow pierces everyone, breaks a guard and needs a reload', near(bolt[0], 50) && near(bolt[1], 50) && near(bolt[2], 30) && early2 === bolt[0] && near(lost(s.enemies[0]), 100), [bolt, early2, lost(s.enemies[0])]);
   // [distance, damage, state] of one enemy hit by a bolt
   const thrown = (x, kind, relics) => { p = setup({ weapon: 'crossbow', relics, dummies: [[x, 134, 1000, kind]] }); p.placeAt(x - 60, 134); attack(0.05); step(0.7); const [e] = s.enemies; return [Math.round(e.x - x), Math.round(lost(e)), e.state]; };
-  const flown = thrown(200), heavy = thrown(200, 'ghoul'), wall = thrown(410), glove = thrown(150, 'skeleton', ['gauntlet']);
-  check('a bolt drags whoever it hits, heavy ones not so far', flown[0] > 75 && flown[0] < 110 && flown[1] === 50 && heavy[0] > 20 && heavy[0] < 45, [flown, heavy]);
-  check('a wall on the way hurts and stuns', wall[1] === 65 && wall[2] === 'stun', wall);
-  check('Titan Gauntlet: a bolt drags much further', glove[0] > flown[0] * 1.5, [glove, flown]);
+  const glove = ['gauntlet'], flown = thrown(200), wall = thrown(440), dragged = thrown(200, 'skeleton', glove), heavy = thrown(200, 'ghoul', glove), crash = thrown(410, 'skeleton', glove);
+  check('a bolt throws back, and a wall does not hurt', flown[0] > 20 && flown[0] < 40 && wall[1] === 50 && wall[2] !== 'stun', [flown, wall]);
+  check('Titan Gauntlet: a bolt drags whoever it hits, heavy ones not so far', dragged[0] > 110 && heavy[0] > 25 && heavy[0] < 60 && dragged[1] === 50, [dragged, heavy]);
+  check('Titan Gauntlet: a wall on the way hurts and stuns', crash[1] === 65 && crash[2] === 'stun', crash);
 
   // The bow: light arrows and a rhythm
   p = setup({ weapon: 'bow', dummies: [[150, 134], [200, 134, 1000, 'knight']] });

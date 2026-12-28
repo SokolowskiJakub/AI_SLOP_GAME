@@ -60,16 +60,6 @@ export interface CrossbowWeapon {
   cooldown: number;
   speed: number;
   knockback: number;
-  drag: Drag;
-}
-
-/** A shot that takes everyone it hits along. */
-export interface Drag {
-  /** How far it drags an enemy of average weight. */
-  range: number;
-  /** Hitting a wall on the way: share of the shot's damage and how long it stuns. */
-  crash: number;
-  stun: number;
 }
 
 /** A thrown disc that hurts on the way out and on the way back. The next throw waits for its return. */
@@ -174,7 +164,7 @@ export const WEAPONS = {
     kind: 'bow', chargeTime: 0.65, beat: 0.25, quick: 0.5, cooldown: 0.5,
     minDamage: 6, maxDamage: 26, minSpeed: 230, maxSpeed: 400, slowWhileCharging: 0.45,
   },
-  crossbow: { kind: 'crossbow', damage: 50, cooldown: 2.5, speed: 460, knockback: 120, drag: { range: 80, crash: 0.3, stun: 0.9 } },
+  crossbow: { kind: 'crossbow', damage: 50, cooldown: 2.5, speed: 460, knockback: 240 },
   chakram: { kind: 'chakram', damage: 10, time: 0.5, range: 115, knockback: 45, stuck: 0.4, cooldown: 0.12 },
   staff: { kind: 'staff', damage: 11, cooldown: 0.75, speed: 150, homing: 1.8, life: 0.9, spellPower: 0.4, every: 4, surge: 1.6 },
   tome: { kind: 'tome', damage: 17, cooldown: 0.9, limit: 4, arm: 0.5, range: 120, trigger: 9, radius: 30, knockback: 130 },

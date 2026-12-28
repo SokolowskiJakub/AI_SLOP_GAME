@@ -21,10 +21,10 @@ import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
 import { BREACH_REACH, JAR_FOE, type SecretId } from '../data/secrets';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
-import { T } from '../i18n';
+import { artifactText, T } from '../i18n';
 import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
-import type { Drag, WeaponId } from '../data/weapons';
+import type { WeaponId } from '../data/weapons';
 import { Bargainer } from '../game/Bargainer';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
@@ -79,8 +79,8 @@ export interface Shot {
   bounces?: number;
   /** Blast Tips: hits as usual and also hurts everyone around, the hero included. */
   bursts?: boolean;
-  /** The crossbow: takes everyone it hits along. */
-  drag?: Drag;
+  /** Titan Gauntlet on the crossbow: takes everyone it hits along. */
+  drag?: typeof ART.gauntletDrag;
 }
 
 const WEB_FRAMES = 3;
@@ -113,8 +113,8 @@ const CHEST_REACH = 30;
 /** A locked door can be opened from this distance to the place where the hero would come in. */
 const LOCK_REACH = 24;
 
-const describe = (kind: Reward, id: ItemId): [string, string] =>
-  kind === 'artifact' ? T.artifacts[id as ArtifactId] : T.spells[id as SpellId];
+const describe = (kind: Reward, id: ItemId, weapon: WeaponId): [string, string] =>
+  kind === 'artifact' ? artifactText(id as ArtifactId, weapon) : T.spells[id as SpellId];
 
 /** What the cards are for: a new level, the power of a fallen boss or a visit to the forgotten forge. */
 export type ChoiceKind = 'level' | 'boss' | 'forge';
@@ -848,7 +848,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Name and description over an item; panel: a dark background, for rooms with furniture behind the text; cost: what the Witch wants for it. */
   private itemLabel(kind: Reward, id: ItemId, x: number, y: number, panel: boolean, cost?: Cost): Phaser.GameObjects.Container {
-    const [name, about] = describe(kind, id);
+    const [name, about] = describe(kind, id, this.player.weapon);
     const style = { fontFamily: FONT, resolution: 4, stroke: '#0b0910', strokeThickness: 2 };
     const color = { artifact: '#5fe0c4', spell: '#c79bf0' }[kind];
     // The Witch and the Cleric should be seen behind their goods, so there only the nearest thing is described, in fewer lines
@@ -1763,8 +1763,8 @@ export class GameScene extends Phaser.Scene {
 
     if (kind === 'artifact') sfx.artifact(); else sfx.equip();
     this.fx.ring(this.player.x, this.player.cy);
-    this.events.emit('banner', describe(kind, id)[0]);
-    this.events.emit('hint', describe(kind, id)[1].replace('\n', ' '));
+    this.events.emit('banner', describe(kind, id, this.player.weapon)[0]);
+    this.events.emit('hint', describe(kind, id, this.player.weapon)[1].replace('\n', ' '));
     this.removePickup(p, 'spark');
     if (offer) for (const o of [...this.pickups]) if (isItem(o.spot) && o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
     this.wakeSleepers();

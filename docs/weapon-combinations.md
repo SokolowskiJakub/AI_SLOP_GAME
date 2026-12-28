@@ -52,7 +52,7 @@ For the axe every hit is the last one of its combo.
 | --- | --- | --- | --- |
 | **Soul Hunters** | Your shots turn towards enemies on their own | You shoot 10% slower | A skull that looks for its prey |
 | **Ricochet** | Shots bounce twice off walls and enemies | They deal 30% less damage | Limbs of bent steel |
-| **Blast Tips** | Every shot explodes and hurts everyone around | You are part of everyone, and shots no longer pierce or drag anyone along | Bombs and dynamite |
+| **Blast Tips** | Every shot explodes and hurts everyone around | You are part of everyone, and shots no longer pierce | Bombs and dynamite |
 | **Fan** | 5 shots at once, each with 40% of the damage | They fly only a short way | Three pairs of limbs |
 
 | Combination | Damage of one shot | Shots | Shooting speed |

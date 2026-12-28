@@ -86,8 +86,8 @@ const results = await page.evaluate(() => {
   const seen = new Set(); for (let i = 0; i < 60; i++) { p.pendingLevels = 1; s.offerUpgrades('level'); s.choice.forEach((id) => seen.add(id)); s.choice = null; }
   check('Glass Scythe: hearts are no longer offered', !seen.has('vigor') && seen.size > 5, [...seen]);
 
-  const [still] = arrow(['chainLightning'], [[200, 134]], 'crossbow');
-  check('Chain Lightning: a bolt drags nobody', near(still, 50) && s.enemies[0].x === 200, [still, s.enemies[0].x]);
+  p = setup(['chainLightning'], [[200, 134]], 'crossbow', ['gauntlet']); attack(0.05); step(1.2); const [still] = losses();
+  check('Chain Lightning: not even a bolt with Titan Gauntlet drags anyone', near(still, 50) && s.enemies[0].x === 200, [still, s.enemies[0].x]);
   p = setup(['chainLightning'], [[120, 134], [160, 134], [400, 60]]); const at = s.enemies[0].x; attack(0.1);
   check('Chain Lightning jumps to a neighbour and pushes nobody', near(lost(s.enemies[0]), 10) && near(lost(s.enemies[1]), 4) && lost(s.enemies[2]) === 0 && s.enemies[0].x === at, [losses(), at, s.enemies[0].x]);
 

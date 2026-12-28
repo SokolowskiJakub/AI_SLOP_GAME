@@ -237,7 +237,7 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 | Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, one heart fewer |
 | Warden | Spear | a long thrust that pierces everyone in line | lines of enemies | enemies at your sides | two pieces of armor |
 | Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces, and letting go right at the flash makes the next draw twice as fast | anything far away, for as long as the rhythm lasts | shields; enemies up close: drawing slows you down | sees further |
-| Sapper | Crossbow | one huge bolt at once, then a long reload; breaks shields and drags everyone along, and a wall on the way hurts and stuns | big enemies, anyone with a wall behind them | groups from several sides, every miss | three bombs |
+| Sapper | Crossbow | one huge bolt at once, then a long reload; pierces everyone, breaks shields and throws enemies far back | big enemies, enemies in a line | groups from several sides, every miss | three bombs |
 | Dancer | Chakram | flies out and comes back, cutting both ways; no next throw until it returns | groups, enemies between you and the blade | a single distant enemy, tight rooms | much more frequent dodges, one heart fewer |
 | Medium | Staff | bolts turn towards the target, every fourth one stuns; spells are 40% stronger | moving targets | distant enemies, long fights without spells | Call of the Dead, one heart fewer |
 | Scribe | Rune Book | runes under the cursor explode when stepped on, four at once | charging ghouls, narrow passages | enemies that shoot from afar | Winter Breath, one heart fewer |
@@ -289,7 +289,7 @@ There are 74, and each appears at most once per run. The first 34 come from thre
 | Raven Feather | A | the first attack after a dodge deals double damage |
 | Last Breath | C | faster attacks with one heart or less |
 | Whetstone | A, C | 20% more weapon damage |
-| Titan Gauntlet | A | hits throw enemies much further, every 4th one stuns |
+| Titan Gauntlet | A | hits throw enemies much further, every 4th one stuns; a bolt of the crossbow drags everyone along instead, and a wall on the way hurts and stuns |
 | Cracked Hourglass | A, B | after a dodge enemies and their shots slow down for 1.2 s |
 | Mirror Shield | A, B | every 5 s throws one shot back at the enemies |
 | Old Chainmail | A | a piece of armor now and half a piece after every second fight |

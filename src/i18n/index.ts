@@ -1,3 +1,5 @@
+import type { ArtifactId } from '../data/artifacts';
+import type { WeaponId } from '../data/weapons';
 import { en, type Texts } from './en';
 import { pl } from './pl';
 
@@ -18,6 +20,12 @@ export function setLanguage(id: Language): void {
   document.title = T.title;
   // Some browsers block storage for files opened from disk
   try { localStorage.setItem(KEY, id); } catch { /* the choice lasts until the page is closed */ }
+}
+
+/** Name and description of an artifact for the hero with this weapon. */
+export function artifactText(id: ArtifactId, weapon: WeaponId): [name: string, about: string] {
+  const [name, about] = T.artifacts[id];
+  return [name, T.ownArtifacts[id]?.[weapon] ?? about];
 }
 
 export function loadLanguage(): void {

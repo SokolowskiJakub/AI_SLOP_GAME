@@ -1,7 +1,7 @@
 """Cuts what the heroes wear and their transformed weapons, and splits the frames of the heroes so that things fit between the body and the hands.
 
 Usage: python tools/cut_gear.py   (after cut_characters.py)
-Input: assets/gfx/sources/wear-1.png, wear-2.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
+Input: assets/gfx/sources/wear-1.png to wear-4.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
 Output in assets/gfx/gear/:
   parts-<weapon>.png  four rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, iron boots on both feet
   worn.png            artifacts on the standing hero, one cell each, in the order of WORN
@@ -236,6 +236,11 @@ LOOK_CELL = 72
 # Order of the cells of the sheets with things to wear.
 WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
         'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail']
+# The two sheets with 5 columns: things of the Witch and of the Cleric.
+WIDE = ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
+        'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil',
+        'secondchance', 'pilgrim', 'cloak']
+WIDE_W = 540
 WORN_W, WORN_H, WORN_COLS = 72, 72, 8
 # The mannequin is the Star Mage enlarged by this much (tools/draw_gear_guide.py); its feet stand this high above the edge of a cell.
 MANNEQUIN, FEET = 1.2, 30
@@ -474,6 +479,33 @@ def keyed(cell, mannequin=False):
     return Image.fromarray(px)
 
 
+def wide_cell(sheet, i):
+    """A cell of a sheet with 5 columns without the pink, the green and the brown belt of the mannequin, as wide as a cell of the other sheets."""
+    def crop(n):
+        x, y = n % 5 * WIDE_W, n // 5 * CELL_H
+        return np.array(sheet.crop((x, y, x + WIDE_W, y + CELL_H)).convert('RGBA'))
+
+    def solid(px):
+        r, g, b = (px[..., i].astype(int) for i in range(3))
+        return (np.minimum(r, b) - g <= 60) & (g - np.maximum(r, b) <= 7)
+    px = crop(i)
+    # The hat (cell 14) leaves the whole belt free, so it shows where the belt is on every mannequin
+    belt = np.zeros(px.shape[:2], bool)
+    belt[236:300, 230:302] = solid(crop(14))[236:300, 230:302]
+    belt = np.array(Image.fromarray(belt).convert('L').filter(ImageFilter.MaxFilter(5))) > 0
+    r, g, b = (px[..., k].astype(int) for k in range(3))
+    olive = (r < 142) & (g * 100 > r * 66) & (b < g + 6)
+    keep = solid(px) & ~(belt & olive)
+    # Thin edges that blend into the pink or the green, and specks
+    alpha = Image.fromarray(np.where(keep, 255, 0).astype(np.uint8)).filter(ImageFilter.MinFilter(3))
+    speck = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(9))
+    px[..., 3] = np.minimum(np.array(alpha), np.array(speck))
+    px[px[..., 3] == 0] = 0
+    out = np.zeros((CELL_H, CELL_W, 4), np.uint8)
+    out[:, (CELL_W - WIDE_W) // 2:(CELL_W + WIDE_W) // 2] = px
+    return Image.fromarray(out)
+
+
 def cell_of(sheet, i):
     x, y = i % 4 * CELL_W, i // 4 * CELL_H
     return sheet.crop((x, y, x + CELL_W, y + CELL_H))
@@ -562,9 +594,45 @@ def placed(img, box, factor, x, y):
     return out
 
 
+# Chains, cords and shafts that the hands and the belt of the mannequin have cut through: points, thickness and colour.
+JOINED = {
+    'giantbone': [((248, 262), (312, 236), 27, (226, 206, 164)), ((252, 270), (316, 245), 8, (176, 148, 110))],
+    'pilgrim': [((270, 283), (350, 203), 12, (124, 60, 40))],
+    'abyss': [((280, 287), (330, 254), 9, (104, 62, 40)), ((330, 254), (376, 192), 9, (104, 62, 40))],
+    'alms': [((292, 177), (303, 243), 8, (120, 70, 44)), ((370, 187), (393, 236), 8, (120, 70, 44))],
+    'penance': [((374, 190), (346, 236), 9, (88, 94, 108)), ((346, 236), (302, 268), 9, (88, 94, 108))],
+    'exorcism': [((260, 222), (234, 300), 8, (150, 158, 176)), ((260, 222), (287, 300), 8, (150, 158, 176))],
+}
+
+
 def mended(name, img, scale):
     """Slips on the sheet and things that are too dark or too big in the size of the game."""
     px = np.array(img)
+    r, g, b = (px[..., i].astype(int) for i in range(3))
+    if name in ('venom', 'witchfire'):  # painted blue, because green would have been cut out with the mannequin
+        px[..., 1], px[..., 2] = np.maximum(g, b), np.minimum(g, b) * 3 // 4
+    if name == 'whitecandle':  # the glow around the flame
+        px[:140][~((r > 200) & (g > 140) & (b < g))[:140]] = 0
+    if name == 'exorcism':  # smoke mixed with the pink behind it
+        px[(b > g + 14) & (r > g + 14), :3] = (176, 180, 190)
+    if name == 'veil':  # two pins that nobody asked for
+        pins = (px[..., 3] > 0) & (px[..., :3].max(axis=2) < 190)
+        pins[:94] = pins[114:] = False
+        px[pins] = (214, 216, 224, 255)
+        px[94:114, :288] = px[94:114, 368:] = 0
+    if name == 'borrowed':  # the glass was as clear as the pink behind it
+        x0, y0, x1, y1 = around(px)
+        glass = px[y0 + 30:y1 - 26, x0 + 34:x1 - 34]
+        glass[glass[..., 3] == 0] = (124, 116, 146, 255)
+    if name in JOINED:
+        under = Image.new('RGBA', img.size)
+        for a, z, thick, color in JOINED[name]:
+            ImageDraw.Draw(under).line([a, z], fill=(*color, 255), width=thick)
+        under.alpha_composite(Image.fromarray(px))
+        px = np.array(under)
+    if name == 'secondchance':  # on the forehead, not over the eye
+        x0, y0, x1, y1 = around(px)
+        return placed(Image.fromarray(px), (x0, y0, x1, y1), 1, (x0 + x1) / 2 - 13, (y0 + y1) / 2 - 13)
     if name in ('hood', 'chainmail'):  # holes left by the mouth and the hand of the mannequin
         x0, y0, x1, y1 = around(px)
         for y in range(y0 + 30, y1 - 45):
@@ -612,12 +680,15 @@ def flying():
 
 def worn():
     sheets = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB') for n in (1, 2)]
+    wide = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB').resize((WIDE_W * 5, CELL_H * 4), Image.BICUBIC) for n in (3, 4)]
+    names = WORN + WIDE
     star = np.array(Image.open(GFX / 'sources/heroes-2.png').convert('RGB').crop((0, 1210, 448, 1512))).astype(int)
     on = np.nonzero((np.minimum(star[..., 0], star[..., 2]) - star[..., 1] <= 60).any(axis=1))[0]
     scale = 22 * DENSITY / (on[-1] - on[0] + 1) / MANNEQUIN
-    out = Image.new('RGBA', (WORN_W * WORN_COLS, WORN_H * -(-len(WORN) // WORN_COLS)))
-    for i, name in enumerate(WORN):
-        cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True), scale)
+    out = Image.new('RGBA', (WORN_W * WORN_COLS, WORN_H * -(-len(names) // WORN_COLS)))
+    for i, name in enumerate(names):
+        n = i - len(WORN)
+        cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True) if n < 0 else wide_cell(wide[n // 20], n % 20), scale)
         # The feet of the mannequin go to the bottom centre of the cell
         w, h = WORN_W / scale, WORN_H / scale
         box = (CELL_W / 2 - w / 2, CELL_H - FEET + 1 / scale - h, CELL_W / 2 + w / 2, CELL_H - FEET + 1 / scale)
