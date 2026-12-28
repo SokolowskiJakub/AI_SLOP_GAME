@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { weathered } from '../art/decay';
-import { DENSITY } from '../art/images';
+import { DENSITY, scaleOf } from '../art/images';
 import type { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
+import type { ArtifactId } from '../data/artifacts';
 import { BREAK_CHANCE } from '../data/loot';
 import { isChest, KEG, LOOKS, PROPS, SPIKES, type PropKind } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
@@ -18,6 +19,8 @@ interface Prop {
   y: number;
   image: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Image;
+  /** What is left of an artifact that burned in a chest. */
+  ash?: Phaser.GameObjects.Image;
   phase: number;
   /** Powder keg: seconds until the explosion. */
   fuse?: number;
@@ -31,7 +34,7 @@ const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone
 /** Things with more than one drawing in a strip. */
 const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner'];
 /** Used things: most have a drawing of their own, some only stop glowing. */
-const openedName = (kind: PropKind): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-open`);
+const openedName = ({ kind, blown }: PropSpot): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-${blown ? 'blown' : 'open'}`);
 /** Among the odd chests there is a mimic, and until it blinks nobody can tell it from a plain one. */
 const closedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest' : kind);
 /** For this many milliseconds light falls out from under the lid of a chest before it opens. */
@@ -63,11 +66,12 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright;
-      const name = spot.open ? openedName(spot.kind) : lookOf(spot, this.g.floor, this.g.room.seed);
+      const name = spot.open ? openedName(spot) : lookOf(spot, this.g.floor, this.g.room.seed);
       const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light && !spot.open) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
+      if (spot.lost) p.ash = this.ashes(p, spot.lost);
       this.list.push(p);
     }
   }
@@ -103,7 +107,7 @@ export class Props {
   }
 
   clear(): void {
-    for (const p of this.list) { p.image.destroy(); p.glow?.destroy(); }
+    for (const p of this.list) { p.image.destroy(); p.glow?.destroy(); p.ash?.destroy(); }
     this.list = [];
   }
 
@@ -206,16 +210,49 @@ export class Props {
     if (p.cycle >= delay + up + rest) p.cycle = 0;
   }
 
-  /** A closed chest within reach. */
-  chestNear(x: number, y: number, reach: number): PropSpot | null {
-    const near = this.list.find((p) => isChest(p.spot.kind) && !p.spot.open && Math.hypot(p.x - x, p.y - y) < reach);
+  /** A bomb has opened this chest. Whatever burned in it flies out once more and falls to ashes. */
+  blow(spot: PropSpot, lost?: ArtifactId): { x: number; y: number } {
+    const p = this.list.find((q) => q.spot === spot)!, { fx, tweens } = this.g;
+    Object.assign(spot, { open: true, blown: true, lost });
+    p.image.setTexture(openedName(spot));
+    fx.burst('stone', p.x, p.y, 24);
+    fx.burst('spark', p.x, p.y - 6, 14);
+    if (!lost) return p;
+    const relic = this.g.add.image(p.x, p.y - 12, lost).setScale(scaleOf(lost)).setDepth(9012);
+    tweens.add({ targets: relic, y: p.y - 34, duration: 420, ease: 'Quad.easeOut' });
+    tweens.addCounter({
+      from: 0, to: 1, delay: 420, duration: 700,
+      onUpdate: (t) => {
+        if (!relic.active) return;
+        const q = t.getValue()!, tone = Math.round(255 - q * 225);
+        relic.setTint((tone << 16) | (Math.round(tone * (1 - q * 0.35)) << 8) | Math.round(tone * (1 - q * 0.5)));
+        if (Math.random() < 0.5) fx.burst('ember', relic.x + Math.random() * 12 - 6, relic.y + Math.random() * 10 - 5, 1);
+      },
+      onComplete: () => {
+        if (!relic.active) return;
+        fx.burst('dust', relic.x, relic.y, 26);
+        relic.destroy();
+        if (this.list.includes(p)) p.ash = this.ashes(p, lost);
+      },
+    });
+    return p;
+  }
+
+  /** The black shape of a burned artifact in front of its chest. */
+  private ashes({ x, y }: Prop, id: ArtifactId): Phaser.GameObjects.Image {
+    return this.g.add.image(x + 13, y + 9, id).setOrigin(0.5, 1).setScale(scaleOf(id) * 0.9, scaleOf(id) * 0.7).setTint(0x5d525c).setTintMode(Phaser.TintModes.FILL).setDepth(y + 8);
+  }
+
+  /** A closed chest within reach; iron: only one that is locked. */
+  chestNear(x: number, y: number, reach: number, iron = false): PropSpot | null {
+    const near = this.list.find((p) => (iron ? p.spot.kind === 'strongbox' : isChest(p.spot.kind)) && !p.spot.open && Math.hypot(p.x - x, p.y - y) < reach);
     return near?.spot ?? null;
   }
 
   open(spot: PropSpot): { x: number; y: number } {
     const p = this.list.find((q) => q.spot === spot)!;
     spot.open = true;
-    const open = () => { if (p.image.active) p.image.setTexture(openedName(spot.kind), ANIMATED.includes(spot.kind) ? 'f0' : undefined); };
+    const open = () => { if (p.image.active) p.image.setTexture(openedName(spot), ANIMATED.includes(spot.kind) ? 'f0' : undefined); };
     if (isChest(spot.kind)) { p.image.setTexture(`${closedName(spot.kind)}-ajar`); this.g.time.delayedCall(AJAR, open); }
     else open();
     p.glow?.destroy();

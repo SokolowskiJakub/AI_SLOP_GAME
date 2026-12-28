@@ -13,7 +13,7 @@ import { ENEMIES, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, type EnemyKi
 import type { Culprit } from '../data/culprits';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
+import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
@@ -712,16 +712,32 @@ export class GameScene extends Phaser.Scene {
       const free = p.has('keyring');
       if (!p.keys && !free) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
       if (!free) p.keys--;
-      const { x, y } = this.props.open(spot);
-      sfx.chest();
-      if (luck.chance(IRON_ARTIFACT * (free ? ART.keyringLuck : 1))) return this.offer('artifact');
-      this.spill(IRON_DRAWS, x, y, luck, 1);
-      this.events.emit('hint', T.chest.iron);
-      return;
+      return this.emptyChest(spot);
     }
     const { x, y } = this.props.open(spot);
     sfx.chest();
     this.spill(CHEST_DRAWS, x, y, luck);
+  }
+
+  /** Everything from an iron chest: an artifact or a few things. */
+  private emptyChest(spot: PropSpot): void {
+    const luck = this.luck(`${spot.kind} ${spot.c} ${spot.r}`), { x, y } = this.props.open(spot);
+    sfx.chest();
+    if (this.hidesArtifact(luck)) return this.offer('artifact');
+    this.spill(IRON_DRAWS, x, y, luck, 1);
+    this.events.emit('hint', T.chest.iron);
+  }
+
+  private hidesArtifact(luck: Rng): boolean { return luck.chance(IRON_ARTIFACT * (this.player.has('keyring') ? ART.keyringLuck : 1)); }
+
+  /** A bomb next to an iron chest: half of the things survive and an artifact never does. The Sapper's Belt loses nothing. */
+  private blowChest(x: number, y: number): void {
+    const spot = this.room.cleared && this.props.chestNear(x, y, BOMB.radius + 6, true);
+    if (!spot) return;
+    if (this.player.has('belt')) return this.emptyChest(spot);
+    const luck = this.luck(`${spot.kind} ${spot.c} ${spot.r}`), lost = this.hidesArtifact(luck) ? this.artifacts('chest')[0] : undefined, at = this.props.blow(spot, lost);
+    this.spill(BLOWN_DRAWS, at.x, at.y, luck);
+    this.events.emit('hint', lost ? T.chest.burned(T.artifacts[lost][0]) : T.chest.blown);
   }
 
   /** Random artifacts from the given place that the hero can use and does not have yet. */
@@ -990,6 +1006,7 @@ export class GameScene extends Phaser.Scene {
     if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y, blast === BOMB ? 'bomb' : 'keg');
     this.props.blast(x, y, blast.radius, true);
     this.shop?.scare();
+    if (blast === BOMB) this.blowChest(x, y);
     this.breach(x, y);
   }
 
@@ -1520,7 +1537,7 @@ export class GameScene extends Phaser.Scene {
     if (near) {
       const { kind, x, y, price } = near.spot;
       this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], price) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
-    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind === 'strongbox' ? wayIn : T.chest.open);
+    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
     else if (lock) this.prompt.setPosition(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26).setText(wayIn);
     else if (thing) this.prompt.setPosition(thing.x, thing.y).setText(thing.text);
     else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);

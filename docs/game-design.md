@@ -114,7 +114,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
 - **Wooden chest:** opens after the fight without a key. It holds two things from the common pool.
-- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer.
+- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
@@ -266,7 +266,7 @@ There are 34, and each appears at most once per run. They come from three places
 | Mirror Shield | A, B | every 5 s throws one shot back at the enemies |
 | Old Chainmail | A | a piece of armor now and half a piece after every second fight |
 | Lodestone | C | useful things fly to the hero, and loot after a fight is more likely |
-| Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero |
+| Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero, and open iron chests without losing anything |
 | Warden's Keyring | A | iron chests and locked doors need no key, and the chests hide artifacts twice as often |
 | Terms of Service | A | 45% more weapon damage, one heart fewer |
 | Glass Blade | A, B | 80% more weapon damage, but every hit taken costs half a heart more |

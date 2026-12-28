@@ -1,12 +1,17 @@
 """Cuts both chests and the mimic out of a sheet drawn over guides/chests.png (4 columns, 4 rows, on pink): everything straight from the front.
 
+The iron chest opened with a bomb is built here out of the open one: the lid is torn off, the front has a hole and soot.
+
 On the sheet the straps change their metal from cell to cell. The plain chest and the mimic have to look the same, so the
 straps are dyed: steel on wood, gold on iron.
 
 Usage: python tools/cut_chests.py
-Input: assets/gfx/sources/chests.png   Output: assets/gfx/props/{chest,chest-ajar,chest-open,strongbox,strongbox-ajar,strongbox-open,oddchest-eye}.png, assets/gfx/characters/{mimic,mimic-eyes}.png
+Input: assets/gfx/sources/chests.png   Output: assets/gfx/props/{chest,chest-ajar,chest-open,strongbox,strongbox-ajar,strongbox-open,strongbox-blown,oddchest-eye}.png, assets/gfx/characters/{mimic,mimic-eyes}.png
 Needs Pillow (pip install pillow).
 """
+import math
+import random
+
 from PIL import Image
 
 from sheet import GFX, outlined, quantized
@@ -92,6 +97,41 @@ def small(cell, box):
     return part.resize((part.width // PIXEL, part.height // PIXEL), Image.BOX).convert('RGBA')
 
 
+# Where the lid of the open iron chest ends in the finished drawing, and the middle and half size of the hole blown in its front.
+LID_ENDS, HOLE = 17, ((20, 11), (9, 7))
+
+
+def blown(chest):
+    """What a bomb leaves of the iron chest: the lid lies behind it, the front is torn open and black with soot."""
+    rng = random.Random(4)
+    lid, box = chest.crop((0, 0, chest.width, LID_ENDS)), chest.crop((0, LID_ENDS, chest.width, chest.height))
+    (cx, cy), (w, h) = HOLE
+    px, edge = box.load(), [rng.uniform(*((0.55, 0.8) if i % 2 else (1.05, 1.4))) for i in range(18)]
+    for y in range(box.height - 1):
+        for x in range(1, box.width - 1):
+            if not px[x, y][3]:
+                continue
+            a = (math.atan2((y - cy) / h, (x - cx) / w) / math.tau + 0.5) * len(edge)
+            rim = edge[int(a) % len(edge)] * (1 - a % 1) + edge[(int(a) + 1) % len(edge)] * (a % 1)
+            d = math.hypot((x - cx) / w, (y - cy) / h) / rim
+            if d < 0.86:
+                px[x, y] = (15, 12, 20, 255)
+            elif d < 1:
+                px[x, y] = (58, 40, 38, 255) if y < cy else (150, 104, 62, 255)
+            else:
+                soot = min(1, 0.3 + 0.5 * (d - 1)) * rng.choice((1, 1, 0.8))
+                px[x, y] = tuple(round(v * soot) for v in px[x, y][:3]) + (255,)
+    lid = Image.eval(lid.convert('RGB'), lambda v: round(v * 0.55)).convert('RGBA')
+    lid.putalpha(chest.crop((0, 0, chest.width, LID_ENDS)).getchannel('A'))
+    lid = lid.rotate(17, Image.NEAREST, expand=True)
+    out = Image.new('RGBA', (chest.width, box.height + 13))
+    out.alpha_composite(lid.crop((lid.width - chest.width, 0, lid.width, lid.height)), (0, 0))
+    out.alpha_composite(box, (0, 13))
+    for x, y, tone in ((18, 27, 0xc86a34), (22, 26, 0xe8a93c), (20, 29, 0x8a3a22)):  # embers inside
+        out.putpixel((x, y), (tone >> 16, tone >> 8 & 255, tone & 255, 255))
+    return out
+
+
 def main():
     cells = cells_of(Image.open(GFX / 'sources/chests.png').convert('RGB'))
     colours = lambda cell, boxes, skip=lambda *p: False: [cells[cell].getpixel(at) for at in places(cells[cell], boxes, skip)]
@@ -133,6 +173,8 @@ def main():
             out = outlined(part.crop((0, box[1], part.width, box[3])))
             out.save(GFX / f'props/{name}.png', optimize=True)
             print(name, out.size)
+            if name == 'strongbox-open':
+                blown(out).save(GFX / 'props/strongbox-blown.png', optimize=True)
 
     area = (336 - 31 * PIXEL, 0, 336 + 31 * PIXEL, GROUND + 14)
     frames = [small(cells[c], area) for c in MIMIC]

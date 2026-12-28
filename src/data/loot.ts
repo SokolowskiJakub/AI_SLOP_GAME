@@ -47,6 +47,8 @@ export const BREAK_CHANCE = 0.15;
 /** How many things are drawn for a wooden chest, for an iron one, and for what a mimic has swallowed. */
 export const CHEST_DRAWS = 2;
 export const IRON_DRAWS = 4;
+/** A bomb opens an iron chest without a key, but saves only this many things and never the artifact. */
+export const BLOWN_DRAWS = 2;
 export const MIMIC_DRAWS = 4;
 /** A boss leaves this many. */
 export const BOSS_DRAWS = 2;

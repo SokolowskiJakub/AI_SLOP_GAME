@@ -27,6 +27,9 @@ export interface PropSpot {
   gone?: boolean;
   /** An opened chest, or a thing in a hidden room that has been used. */
   open?: boolean;
+  /** An iron chest opened with a bomb, and the artifact that burned in it. */
+  blown?: boolean;
+  lost?: ArtifactId;
   /** What falls or jumps out of it, if that has been decided beforehand. */
   holds?: Loose | 'foe' | 'mimic';
 }

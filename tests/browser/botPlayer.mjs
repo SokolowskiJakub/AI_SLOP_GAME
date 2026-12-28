@@ -99,11 +99,11 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (bomb || secret?.busy > 0) return input;
         const items = s.pickups.filter((k) => (k.spot.offer || (secret && k.spot.id)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
         const loose = s.pickups.find((k) => !k.spot.price && s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
-        const chest = !measure && s.room.props.find((q) => !q.open && !q.gone && (q.kind === 'chest' || q.kind === 'oddchest' || (q.kind === 'strongbox' && p.keys)));
+        const chest = !measure && s.room.props.find((q) => !q.open && !q.gone && (q.kind === 'chest' || q.kind === 'oddchest' || (q.kind === 'strongbox' && (p.keys || (p.bombs && !p.has('keyring'))))));
         // In the shop: an artifact if it can afford one, a heart if it is hurt, otherwise a key or a bomb.
         const ware = !measure && s.pickups.filter((k) => k.spot.price <= p.coins && (k.spot.kind === 'heart' ? p.hp < p.maxHp : k.spot.kind === 'armor' ? p.armor < p.maxHp : k.spot.kind !== 'charge')).sort((a, b) => b.spot.price - a.spot.price)[0];
         const item = loose || (!measure && (items[0] || ware));
-        if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) s.interact();
+        if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) { if (chest.kind === 'strongbox' && !canOpen()) s.placeBomb(); else s.interact(); }
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs ? [240, 127] : null;
         if (item && (item === items[0] || item === ware) && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
         if (!t) {

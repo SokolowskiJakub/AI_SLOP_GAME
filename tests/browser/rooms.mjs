@@ -154,6 +154,30 @@ const results = await page.evaluate(() => {
   }
   check('usually the iron chest holds four things, and one of them is worth the key', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
 
+  // A bomb opens the iron chest as well, for half of the loot
+  let burned = 0, half = 0, kept = 0;
+  const blast = () => { p.placeAt(104, 146); p.bombs = 1; p.hp = p.maxHp; p.invulnerable = 9; s.placeBomb(); p.placeAt(240, 200); step(1.5); };
+  p.keys = 0;
+  for (let i = 0; i < 24; i++) {
+    props[0] = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = props; s.enterRoom(s.room, null); s.room.cleared = true;
+    blast();
+    if (props[0].blown && s.pickups.length === 2 && !s.pickups.some((k) => k.spot.id)) half++;
+    if (props[0].lost) burned++;
+    s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = [];
+  }
+  check('a bomb saves two things from an iron chest and burns the artifact', half === 24 && burned > 0 && burned < 16, [half, burned]);
+  p.artifacts.add('belt');
+  for (let i = 0; i < 12; i++) {
+    props[0] = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = props; s.enterRoom(s.room, null); s.room.cleared = true;
+    blast();
+    if (props[0].open && !props[0].blown && (s.pickups.length === 4 || s.pickups.some((k) => k.spot.id))) kept++;
+    s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = [];
+  }
+  p.artifacts.delete('belt');
+  props[0] = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = props; s.enterRoom(s.room, null); s.room.cleared = true;
+  s.mineBlast(104, 130, { radius: 46, damage: 36, playerDamage: 0 }); step(0.1);
+  check("the Sapper's Belt loses nothing, and a powder keg does not open the chest", kept === 12 && !props[0].open, [kept, props[0].open]);
+
   // Drops after clearing: not always, and all from one pool in which the more valuable is the rarer
   p = furnish([]);
   p.hp = 1;
