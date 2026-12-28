@@ -178,7 +178,7 @@ Then a book opens. The left page shows the hero and the killer, and an old chron
 
 A won run gets a golden page. The browser keeps the last 20 runs, and A and D turn the pages. The records are the deepest place reached, the most kills and the shortest won run.
 
-**Seeds:** every run has a seed of six signs, such as `K7Q-2XF`, shown in the pause and on its page of the chronicle. The same seed builds the same floors and rooms with the same enemies, chests, goods and cards, in whatever order the player goes through them. What the hero already owns is never offered again, so different choices lead to slightly different finds, and the course of a fight is always left to chance. A seed can be typed in next to the campfire (S), and R on a page of the chronicle plays that run once more. Runs with a chosen seed break no records. A new version of the game may build a different dungeon from an old seed.
+**Seeds:** every run has a seed of six signs, such as `K7Q-2XF`, shown in the pause and on its page of the chronicle. The same seed builds the same floors and rooms with the same enemies, chests, goods and cards, in whatever order the player goes through them. What the hero already owns is never offered again, so different choices lead to slightly different finds, and the course of a fight is always left to chance. A seed can be typed in next to the campfire (S), and S on a page of the chronicle plays that run once more. Holding R for four seconds leaves a run at any moment and begins a new one with the same hero and a random seed; a run left that way is not written down. Runs with a chosen seed break no records. A new version of the game may build a different dungeon from an old seed.
 
 ## Heroes and weapons
 

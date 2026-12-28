@@ -40,7 +40,7 @@ export const en = {
     ['Space', 'dodge'],
     ['Q / E', 'spells'],
     ['F', 'take, open'],
-    ['R', 'bomb'],
+    ['R', 'bomb; hold: new run'],
     ['Tab', 'hold: map'],
     ['Esc or P', 'pause'],
     ['O', 'full screen'],
@@ -79,6 +79,7 @@ export const en = {
   won: 'The bell fell silent',
   again: 'Enter: another run',
   changeHero: 'H: choose another hero',
+  newRun: 'Keep holding R: new run',
   /** The page of the old chronicle at the end of a run. */
   chronicle: {
     carried: 'Carried',
@@ -132,7 +133,7 @@ export const en = {
     choose: 'S: play a chosen seed',
     chosen: (seed: string): string => `Seed ${seed}     S: change`,
     of: (seed: string): string => `Seed ${seed}`,
-    again: 'R: same seed',
+    again: 'S: same seed',
   },
   heroes: {
     title: 'Who goes down?',

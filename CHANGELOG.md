@@ -4,7 +4,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
-- Every run has a seed of six signs, shown in the pause and on the last page of the chronicle. The same seed builds the same run: rooms, enemies, loot, goods in the shop and the cards to choose from. Press S while choosing a hero to play a chosen one, or R on a page of the chronicle to go down there once more. Runs with a chosen seed do not count for records
+- Every run has a seed of six signs, shown in the pause and on the last page of the chronicle. The same seed builds the same run: rooms, enemies, loot, goods in the shop and the cards to choose from. Press S while choosing a hero to play a chosen one, or on a page of the chronicle to go down there once more. Runs with a chosen seed do not count for records
+- Holding R for four seconds begins a new run with the same hero in a random dungeon, at any moment
 - The second wave of the raging Bell Ringer is announced like the first one. It used to break out without a warning, in the middle of his next attack
 - Every attack of a boss has a warning of its own: a slice for a swing, rays for orbs and a growing circle for a wave. The fan and the wave of the Bell Ringer used to look the same
 

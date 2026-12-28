@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isHeld } from '../core/keys';
 import { playMusic, switchSound } from '../core/music';
 import { sfx, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
@@ -6,10 +7,12 @@ import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
+import type { WeaponId } from '../data/weapons';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { writeDown, type Book } from '../core/chronicle';
 import { seedText } from '../core/seed';
 import { chroniclePage } from '../ui/ChroniclePage';
+import { HoldBar } from '../ui/HoldBar';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
@@ -32,6 +35,9 @@ const DODGE = { x: 64, y: 72, w: 176, h: 16 };
 const RELICS_X = 1090, RELICS_BIG = 7;
 /** The map hangs in the corner and reaches below the bar onto the room wall. */
 const MAP = { x: 1610, y: 4, w: 300, h: 160 };
+
+/** Seconds of holding R that begin a new run, and after how many the bar shows that this is no longer a bomb. */
+const HOLD = { restart: 4, sign: 0.5 };
 
 /** The most hearts the hero can have after all upgrades. */
 const MAX_HEARTS = 10;
@@ -59,6 +65,9 @@ export class HudScene extends Phaser.Scene {
   /** The chronicle at the end of a run, and which of its pages is open; 0 is the newest. */
   private book: Book = { runs: [], records: {} };
   private page = 0;
+  /** How long R has been held; below zero it is still the press that began this run. */
+  private held = -1;
+  private holdBar!: HoldBar;
   private choicePanel: Phaser.GameObjects.Container | null = null;
   private level!: Phaser.GameObjects.Text;
   private relics: Phaser.GameObjects.Image[] = [];
@@ -85,6 +94,8 @@ export class HudScene extends Phaser.Scene {
     this.stats = null;
     this.ended = false;
     this.choicePanel = null;
+    this.held = -1;
+    this.holdBar = new HoldBar(this);
     hudBar(this);
     this.gfx = this.add.graphics();
 
@@ -140,8 +151,8 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-V', () => this.toggleVolume());
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     for (const key of ['ENTER', 'ESC']) kb.on(`keydown-${key}`, () => this.skip());
-    kb.on('keydown-ENTER', () => this.restart());
-    kb.on('keydown-R', () => this.restart(true));
+    kb.on('keydown-ENTER', () => { if (this.ended) this.restart(); });
+    kb.on('keydown-S', () => this.replay());
     for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.turn(1));
     for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.turn(-1));
     kb.on('keydown-H', () => this.changeHero());
@@ -247,12 +258,25 @@ export class HudScene extends Phaser.Scene {
     this.openPage();
   }
 
-  /** again: the run on the open page once more, with its hero and in its dungeon. */
-  private restart(again = false): void {
+  /** The run on the open page once more, with its hero and in its dungeon. */
+  private replay(): void {
     if (!this.ended) return;
     const { hero, seed } = this.book.runs[this.page];
-    if (again && seed === null) return;
-    const run = again ? { hero, seed, chosen: true } : { hero: this.g.player.weapon };
+    if (seed !== null) this.restart({ hero, seed, chosen: true });
+  }
+
+  /** Holding R leaves everything behind and begins a new run, whatever is on the screen. */
+  private holdToRestart(dt: number): void {
+    const before = this.held;
+    if (!isHeld('KeyR')) this.held = 0;
+    else if (this.held >= 0) this.held += dt;
+    this.holdBar.show(this.held > HOLD.sign ? (this.held - HOLD.sign) / (HOLD.restart - HOLD.sign) : null);
+    if (before <= HOLD.sign && this.held > HOLD.sign) this.g.takeBackBomb();
+    if (this.held >= HOLD.restart) this.restart();
+  }
+
+  /** A new run, with the same hero and a random seed unless told otherwise. */
+  private restart(run: { hero: WeaponId; seed?: number; chosen?: boolean } = { hero: this.g.player.weapon }): void {
     this.scene.stop('game');
     this.scene.launch('game', run);
     this.scene.restart();
@@ -267,6 +291,7 @@ export class HudScene extends Phaser.Scene {
 
   update(_time: number, deltaMs: number): void {
     this.choiceAge += deltaMs / 1000;
+    this.holdToRestart(deltaMs / 1000);
     const p = this.g.player;
     if (!p || !this.g.room) return;
     if (this.g.choice && !this.choicePanel) this.showChoice();

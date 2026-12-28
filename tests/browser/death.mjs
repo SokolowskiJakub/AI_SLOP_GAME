@@ -66,7 +66,7 @@ const results = await page.evaluate((ALL) => {
   step(0.5); hud.skip();
   const book = JSON.parse(localStorage.getItem(KEY));
   check('a key ends the last moments early, but not in the first blink', !early && hud.panel && book.runs.length === 2 && book.runs[0].hero === 'axe', [early, book.runs.length]);
-  hud.restart();
+  hud.input.keyboard.emit('keydown-ENTER');
   check('the same press does not start the next run', s.finished === 'dead' && game.scene.isActive('hud'), s.finished);
   step(4);
   check('nothing is written twice', JSON.parse(localStorage.getItem(KEY)).runs.length === 2, '');

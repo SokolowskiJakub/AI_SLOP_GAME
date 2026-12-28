@@ -42,7 +42,7 @@ export const pl: Texts = {
     ['Spacja', 'unik'],
     ['Q / E', 'zaklęcia'],
     ['F', 'weź, otwórz'],
-    ['R', 'bomba'],
+    ['R', 'bomba; dłużej: nowa gra'],
     ['Tab', 'przytrzymaj: mapa'],
     ['Esc lub P', 'pauza'],
     ['O', 'pełny ekran'],
@@ -80,6 +80,7 @@ export const pl: Texts = {
   won: 'Dzwon zamilkł',
   again: 'Enter: kolejna wyprawa',
   changeHero: 'H: wybierz innego bohatera',
+  newRun: 'Trzymaj R: nowa wyprawa',
   chronicle: {
     carried: 'Dobytek',
     toll: 'Kto zabrał serca',
@@ -136,7 +137,7 @@ export const pl: Texts = {
     choose: 'S: zagraj wybrane ziarno',
     chosen: (seed: string): string => `Ziarno ${seed}     S: zmień`,
     of: (seed: string): string => `Ziarno ${seed}`,
-    again: 'R: to samo ziarno',
+    again: 'S: to samo ziarno',
   },
   heroes: {
     title: 'Kto schodzi w głąb?',

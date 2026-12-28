@@ -998,6 +998,15 @@ export class GameScene extends Phaser.Scene {
     this.bombs.push({ x: p.x, y: p.y, t: BOMB.fuse, image });
   }
 
+  /** Whoever holds R wants a new run and not a bomb: the one from the same press goes back to the belt. */
+  takeBackBomb(): void {
+    const last = this.bombs[this.bombs.length - 1];
+    if (!last || BOMB.fuse - last.t > 0.6) return;
+    this.bombs.pop();
+    last.image.destroy();
+    this.player.bombs++;
+  }
+
   private updateBombs(dt: number): void {
     for (const b of [...this.bombs]) {
       b.t -= dt;

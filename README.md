@@ -93,7 +93,7 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | <kbd>Space</kbd> | dodge; nothing hurts you during it |
 | <kbd>Q</kbd> <kbd>E</kbd> | spells; they recharge as you clear rooms |
 | <kbd>F</kbd> | take or buy an item, open a chest or a locked door, use the stairs |
-| <kbd>R</kbd> | bomb |
+| <kbd>R</kbd> | bomb; held for four seconds: a new run with the same hero |
 | <kbd>Tab</kbd> | map (hold) |
 | <kbd>Esc</kbd> or <kbd>P</kbd> | pause |
 | <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> | full screen, sound on and off, volume |

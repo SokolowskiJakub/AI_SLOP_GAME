@@ -84,12 +84,31 @@ const die = async () => {
   return page.evaluate(() => window.__game.scene.getScene('hud').panel.list.filter((c) => c.type === 'Text').map((c) => c.text));
 };
 let read = await die();
-check('the last page shows the seed and says that it does not count', read.some((t) => t.startsWith('Seed K7Q-2XF')) && read.includes('A chosen seed does not count for records') && read.some((t) => t.includes('R: same seed')), read);
-await page.keyboard.press('r'); await running();
+check('the last page shows the seed and says that it does not count', read.some((t) => t.startsWith('Seed K7Q-2XF')) && read.includes('A chosen seed does not count for records') && read.some((t) => t.includes('S: same seed')), read);
+await page.keyboard.press('s'); await running();
 const replay = await current();
-check('R plays the same seed with the same hero', replay[0] === seed && replay[1] && replay[2] === hero, replay);
+check('S plays the same seed with the same hero', replay[0] === seed && replay[1] && replay[2] === hero, replay);
 await die();
 await page.keyboard.press('Enter'); await running();
 const fresh = await current();
 check('Enter goes into a new random dungeon', fresh[0] !== seed && !fresh[1], fresh);
+
+// Holding R: a tap is still a bomb, a long press gives the bomb back and begins a new run
+const bombs = () => page.evaluate(() => { const s = window.__game.scene.getScene('game'); return [s.player.bombs, s.bombs.length]; });
+const started = () => page.evaluate(() => window.__game.scene.getScene('game').seed);
+const hold = async (ms) => { await page.keyboard.down('r'); await wait(ms); };
+await page.evaluate(() => { window.__game.scene.getScene('game').player.bombs = 2; });
+await page.keyboard.press('r'); await wait(150);
+const tapped = await bombs(); await wait(1600);
+await hold(1500); const holding = await bombs(), bar = await page.evaluate(() => window.__game.scene.getScene('hud').holdBar.root.visible);
+await page.keyboard.up('r'); await wait(200);
+check('a tap of R puts down a bomb, a longer press takes it back', tapped.join() === '1,1' && holding.join() === '1,0' && bar, [tapped, holding, bar]);
+check('R let go too early changes nothing', (await started()) === fresh[0] && !(await page.evaluate(() => window.__game.scene.getScene('hud').holdBar.root.visible)), await started());
+await hold(4600); await running();
+const next = await current(); await wait(1200);
+check('R held for four seconds begins a new run with the same hero, and only one', next[0] !== fresh[0] && !next[1] && next[2] === fresh[2] && (await started()) === next[0], [fresh, next, await started()]);
+await page.keyboard.up('r'); await wait(100);
+await page.keyboard.press('Escape'); await wait(200); await hold(4600); await running(); await page.keyboard.up('r');
+const paused = await current();
+check('it works from the pause too', paused[0] !== next[0] && !(await page.evaluate(() => window.__game.scene.getScene('hud').panel)), [next, paused]);
 await finish(browser, report('Seeds', results, errors));
