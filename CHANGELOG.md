@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Keys pressed in the heat of a fight no longer get lost: a dodge during the short stop after a hit, a spell during a dodge
+- Movement keys held through the choice of a card keep working after it
+- Void Step slides along a wall instead of stopping at it
+
 ## v0.3.3: Attention Is All He Needs (27 December 2026)
 
 - The Sleeper has a new attack, the Gaze: the eye in the floor of his arena opens and a beam sweeps the room. Statues give cover, a dodge goes through, and in a rage there are two beams. It replaces the ring of sound, which belongs to the Bell Ringer

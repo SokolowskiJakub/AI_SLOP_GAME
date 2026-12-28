@@ -95,6 +95,8 @@ const results = await page.evaluate(() => {
   check('Void Step: an instant jump over a pillar, shorter than a dodge', jump > 30 && jump < 45 && !p.hurt(1, 0, 0), jump);
   p = setup(['voidStep']); p.placeAt(455, 134); dodge(0.05);
   check('Void Step never ends in a wall', !s.grid.boxHits(p.x, p.y - 3, 4, 3) && p.x < 466, p.x);
+  p = setup(['voidStep']); p.placeAt(120, 44); input.mx = 1; input.my = -1; input.dodgePressed = true; step(0.02); input.mx = input.my = 0;
+  check('Void Step slides along the wall when aimed into it at an angle', p.x > 138 && !s.grid.boxHits(p.x, p.y - 3, 4, 3), [p.x, p.y]);
 
   p = setup(['fireTrail'], [[132, 134]]); dodge(0.3); const flames = s.hazards.flames.length, safe = p.hp; step(0.1); const burning = s.enemies[0].afflicted; p.placeAt(125, 134); step(0.8);
   check('Fire Trail burns enemies and the hero', flames >= 4 && safe === 10 && burning && p.hp === 9, [flames, safe, burning, p.hp]);

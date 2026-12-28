@@ -352,6 +352,7 @@ export class Player {
     this.cursor.y = input.aimY;
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
     this.dodgeBuffer = input.dodgePressed ? 0.15 : this.dodgeBuffer - dt;
+    this.hearSpell(input);
     this.comboTimer -= dt;
     if (this.comboTimer <= 0) this.combo = 0;
     if (this.swingT <= 0) this.aim = Math.atan2(input.aimY - this.cy, input.aimX - this.x);
@@ -376,7 +377,7 @@ export class Player {
       this.vx += ((input.mx / len) * speed - this.vx) * k;
       this.vy += ((input.my / len) * speed - this.vy) * k;
       this.step((this.vx + this.kx) * dt, (this.vy + this.ky) * dt);
-      this.updateSpells(dt, input);
+      this.updateSpells(dt);
       this.attack(dt, input, WEAPONS[this.weapon]);
     }
     const decay = Math.exp(-dt * 11);
@@ -459,12 +460,22 @@ export class Player {
   /** Void Step: the hero vanishes and comes out a little further on, also behind an obstacle. */
   private slip(): void {
     const { x, y } = this;
-    let far = PLAYER.dodgeSpeed * PLAYER.dodgeTime * FORM.voidShare;
-    while (far > 0 && !this.g.canStand(x + this.dodgeX * far, y + this.dodgeY * far)) far -= 3;
-    far = Math.max(0, far);
+    const full = PLAYER.dodgeSpeed * PLAYER.dodgeTime * FORM.voidShare, to = { x, y };
+    /** Jumps as far as there is room in the given direction and returns the distance. */
+    const jump = (dx: number, dy: number, far: number): number => {
+      while (far > 0 && !this.g.canStand(to.x + dx * far, to.y + dy * far)) far -= 3;
+      if (far <= 0) return 0;
+      to.x += dx * far;
+      to.y += dy * far;
+      return far;
+    };
+    // What is left of the way slides along the wall, like a normal dodge.
+    const left = full - jump(this.dodgeX, this.dodgeY, full);
+    jump(this.dodgeX, 0, left);
+    jump(0, this.dodgeY, left);
     sfx.blink('hero');
     this.g.fx.burst('violet', x, this.cy, 14);
-    this.blinkTo(x + this.dodgeX * far, y + this.dodgeY * far, FORM.voidSafe);
+    this.blinkTo(to.x, to.y, FORM.voidSafe);
     this.passThrough(x, y);
     this.endDodge();
   }
@@ -498,11 +509,14 @@ export class Player {
     }
   }
 
-  private updateSpells(dt: number, input: PlayerInput): void {
-    if (input.spellPressed !== null) {
-      this.spellBuffer = { slot: input.spellPressed, t: 0.2 };
-      if (this.g.room.cleared && this.spells[input.spellPressed]) this.g.events.emit('hint', T.hints.spellInFight);
-    }
+  /** A spell called for during a dodge waits for its end. */
+  private hearSpell({ spellPressed: slot }: PlayerInput): void {
+    if (slot === null) return;
+    this.spellBuffer = { slot, t: 0.2 };
+    if (this.g.room.cleared && this.spells[slot]) this.g.events.emit('hint', T.hints.spellInFight);
+  }
+
+  private updateSpells(dt: number): void {
     if (!this.spellBuffer) return;
     const { slot } = this.spellBuffer, id = this.spells[slot];
     // Without enemies the spell does nothing, so nobody wastes charges collected over several rooms.

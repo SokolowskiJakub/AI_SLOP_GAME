@@ -3,6 +3,7 @@ import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
 import { torchSpots } from '../art/decay';
 import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
+import { forgetTaps, isHeld, wasTapped } from '../core/keys';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
@@ -151,8 +152,6 @@ export class GameScene extends Phaser.Scene {
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
-  private dropKeys = false;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SPACE' | 'Q' | 'E' | 'F' | 'R', Phaser.Input.Keyboard.Key>;
 
   constructor() {
     super('game');
@@ -213,7 +212,9 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this, data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,Q,E,F,R') as typeof this.keys;
+    // The keys are read in core/keys.ts; Phaser only keeps the browser from scrolling the page with them.
+    this.input.keyboard!.addCapture('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,Q,E,F,R');
+    forgetTaps();
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) { this.armed = true; this.attackPressed = true; }
@@ -842,8 +843,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private releaseInput(): void {
-    this.input.keyboard!.resetKeys();
-    this.dropKeys = true;
+    forgetTaps();
     this.attackPressed = false;
     this.armed = false;
   }
@@ -895,32 +895,27 @@ export class GameScene extends Phaser.Scene {
   // --- Game loop -----------------------------------------------------------
 
   private readInput(): PlayerInput {
-    const k = this.keys, ptr = this.input.activePointer;
-    if (this.dropKeys) {
-      // A key pressed in a menu must not act in the game.
-      this.dropKeys = false;
-      [k.SPACE, k.Q, k.E, k.F, k.R].forEach((key) => Phaser.Input.Keyboard.JustDown(key));
-    }
+    const ptr = this.input.activePointer;
     const at = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
-    const down = (...keys: Phaser.Input.Keyboard.Key[]) => (keys.some((key) => key.isDown) ? 1 : 0);
+    const down = (...codes: string[]) => (isHeld(...codes) ? 1 : 0);
     const input = {
-      mx: down(k.D, k.RIGHT) - down(k.A, k.LEFT),
-      my: down(k.S, k.DOWN) - down(k.W, k.UP),
+      mx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+      my: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
       aimX: at.x, aimY: at.y,
       attackPressed: this.attackPressed,
       attackHeld: this.armed && ptr.leftButtonDown(),
-      dodgePressed: Phaser.Input.Keyboard.JustDown(k.SPACE),
+      dodgePressed: wasTapped('Space'),
       spellPressed: this.readSpellKey(),
     };
     this.attackPressed = false;
-    if (Phaser.Input.Keyboard.JustDown(k.F)) this.interact();
-    if (Phaser.Input.Keyboard.JustDown(k.R)) this.placeBomb();
+    if (wasTapped('KeyF')) this.interact();
+    if (wasTapped('KeyR')) this.placeBomb();
     return input;
   }
 
   /** Q and E cast spells, but next to a spell on the floor with both slots full they choose which one to swap. */
   private readSpellKey(): number | null {
-    const slot = Phaser.Input.Keyboard.JustDown(this.keys.Q) ? 0 : Phaser.Input.Keyboard.JustDown(this.keys.E) ? 1 : null;
+    const slot = wasTapped('KeyQ') ? 0 : wasTapped('KeyE') ? 1 : null;
     if (slot === null) return null;
     const p = this.nearestItem();
     if (p?.spot.kind === 'spell' && !this.player.spells.includes(null)) {

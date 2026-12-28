@@ -145,6 +145,33 @@ try {
   assert.notEqual((await state()).room, 0, 'the door leads to the next room');
   await wait(1600);
   assert((await state()).enemies > 0, 'enemies appear');
+
+  // Nothing pressed in the heat of a fight gets lost
+  const calm = () => page.evaluate(() => {
+    const s = window.__game.scene.getScene('game'), p = s.player;
+    s.enemies.forEach((e) => { e.update = () => {}; e.x = 60; e.y = 200; });
+    p.hp = 10; p.placeAt(240, 150); p.dodgeCooldown = p.dodgeT = p.vx = p.vy = 0; p.spellCharge[0] = 99;
+    window.dodges = 0; p.startDodge = function (i) { window.dodges++; window.dodgeDir = [i.mx, i.my]; return Object.getPrototypeOf(this).startDodge.call(this, i); };
+  });
+  const dodges = () => page.evaluate(() => [window.dodges, ...(window.dodgeDir ?? [])]);
+  await calm(); await page.keyboard.down('w'); await page.keyboard.down('d'); await wait(40);
+  await page.evaluate(() => window.__game.scene.getScene('game').freeze(0.15));
+  await page.keyboard.press('Space', { delay: 40 }); await wait(260);
+  assert.deepEqual(await dodges(), [1, 1, -1], 'a dodge pressed and released during the stop of time after a hit still happens');
+  await calm(); await wait(40);
+  await page.keyboard.press('Space', { delay: 30 }); await page.keyboard.press('q', { delay: 30 });
+  assert((await state()).dodging, 'the spell key comes during the dodge');
+  await wait(350);
+  assert(await page.evaluate(() => window.__game.scene.getScene('game').player.spellCharge[0] < 99), 'a spell called for during a dodge follows it');
+  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.choice = ['vigor']; s.choiceKind = 'level'; });
+  await wait(120);
+  await calm(); await page.keyboard.press('Space', { delay: 30 });
+  await page.evaluate(() => window.__game.scene.getScene('game').pick(0));
+  await wait(300);
+  a = await state();
+  assert(a.x > 245 && a.y < 145, 'keys held through a window still move the hero');
+  assert.equal((await dodges())[0], 0, 'a key pressed in a window does not act in the game');
+  await page.keyboard.up('w'); await page.keyboard.up('d');
   for (let i = 0; i < 40 && !(await state()).kills; i++) {
     const t = await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.hp = 10; const e = s.enemies[0]; if (!e) return null; s.player.placeAt(Math.max(30, Math.min(450, e.x + (e.x > 240 ? -18 : 18))), e.y); return { x: e.x, y: e.cy }; });
     if (t) await aim(t.x, t.y);
