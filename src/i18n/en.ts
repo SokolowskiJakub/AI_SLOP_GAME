@@ -267,7 +267,7 @@ export const en = {
     boots: ['Soft Boots', `Run ${pct(UP.boots)} faster`],
     cape: ['Shorter Cloak', `Dodge cooldown ${pct(UP.cape)} shorter`],
     lantern: ['Brighter Lamp', `The fog keeps ${pct(UP.lantern)} further away`],
-    clover: ['Stroke of Luck', `Loot chance after a fight up by ${pct(UP.clover)}`],
+    clover: ['Stroke of Luck', `Loot chance after a fight up by ${pct(UP.clover)}. Above 100%, the loot gets better`],
     focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges, but never twice in a row`],
     power: ['Might', `Spells deal ${pct(UP.power)} more damage`],
     insight: ['Deep Learning', (have) => `You gain ${pct(UP.insight[have])} more experience from everything`],

@@ -39,6 +39,8 @@ Doors close for the time of a fight, and sometimes something drops after it (see
 
 Every attack is announced with an exclamation mark.
 
+A heavy hit throws an enemy off balance for half a second and breaks its attack. After that it stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood. The same goes for a guard that was just broken. However fast the hero is, nobody can be kept stunned for ever.
+
 | Enemy | How it fights | How to beat it |
 |---|---|---|
 | Skeleton | walks up and slashes | step back when the red wedge fills up |
@@ -132,7 +134,7 @@ There are eighteen, and none repeats within a run:
 
 ### Loot
 
-Nothing is certain. First a roll decides whether anything drops at all: 60% after a fight, 15% from a broken barrel, crate or jar. The clover upgrade raises the first chance, and about 1 drop in 17 after a fight comes with a second one. Then everything is drawn from one common pool, in which the more valuable is the rarer:
+Nothing is certain. First a roll decides whether anything drops at all: 60% after a fight, 15% from a broken barrel, crate or jar. Stroke of Luck, Plunderer and the Lodestone raise the first chance, and about 1 drop in 17 after a fight comes with a second one. The chance can exceed 100%: half of what is above it is the chance that the thing comes from the better part of the pool, from a whole armor up. That way a point above 100% is worth as much as a point below. Then everything is drawn from one common pool, in which the more valuable is the rarer:
 
 | Loot | Chance of each | Effect |
 |---|---|---|

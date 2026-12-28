@@ -9,11 +9,11 @@ import { luckOf, randomSeed } from '../core/seed';
 import { sfx } from '../core/sfx';
 import { VERSION } from '../core/version';
 import { playMusic, prepareMusic } from '../core/music';
-import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import { ENEMIES, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import type { Culprit } from '../data/culprits';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, type Loose } from '../data/loot';
+import { BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
@@ -185,6 +185,8 @@ export class GameScene extends Phaser.Scene {
   private frozen = 0;
   private flowT = 0;
   clock = 0;
+  /** The last shake of the screen and the end of the rest after it. */
+  private calm = { px: 0, until: 0 };
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
@@ -642,8 +644,8 @@ export class GameScene extends Phaser.Scene {
     if (this.room.kind === 'secret') { this.secret?.won(); return; }
     // One thing per room: an offer or a draw. A second one is a rare treat.
     if (reward) this.offer(reward);
-    const luck = this.luck('spoils'), lucky = !reward && luck.chance(CLEAR_CHANCE + p.mods.dropChance);
-    if (lucky) this.dropLoot(240, 134, luck, fits);
+    const luck = this.luck('spoils'), chance = CLEAR_CHANCE + p.mods.dropChance, lucky = !reward && luck.chance(chance);
+    if (lucky) this.dropLoot(240, 134, luck, fits, chance > 1 && luck.chance((chance - 1) * SURPLUS) ? RICH_POOL : POOL);
     if ((lucky || reward) && luck.chance(CLEAR_SECOND)) this.dropLoot(264, 138, luck, fits);
   }
 
@@ -695,7 +697,7 @@ export class GameScene extends Phaser.Scene {
       this.props.take(spot);
       mimic.rise();
       sfx.mimic();
-      this.shake(0.005, 200);
+      this.shake('thud');
       this.fx.burst('wood', mimic.x, mimic.cy, 16);
       this.startFight([mimic]);
       this.events.emit('hint', T.secret.bites);
@@ -825,7 +827,7 @@ export class GameScene extends Phaser.Scene {
     gate.bars.setVisible(!room.cleared);
     this.grid.setDoor(dir, room.cleared);
     sfx.wallbreak();
-    this.shake(0.011, 420);
+    this.shake('blast');
     this.fx.burst('stone', ...at, 60);
     this.fx.burst('dust', ...at, 40);
     this.events.emit('hint', T.secret.breach);
@@ -865,7 +867,7 @@ export class GameScene extends Phaser.Scene {
     this.room.sleepers = [];
     for (const e of sleepers) if (e instanceof Enemy) e.rise();
     sfx.growl();
-    this.shake(0.004, 200);
+    this.shake('thud');
     this.startFight([]);
   }
 
@@ -964,7 +966,7 @@ export class GameScene extends Phaser.Scene {
   private explode(x: number, y: number, blast: NonNullable<Shot['explode']>): void {
     sfx.explosion('spells');
     this.fx.blast(x, y, blast.radius);
-    this.shake(0.006, 150);
+    this.shake('thud');
     this.props.blast(x, y, blast.radius);
     for (const e of this.enemiesNear(x, y, blast.radius)) {
       e.ignite();
@@ -977,7 +979,7 @@ export class GameScene extends Phaser.Scene {
     sfx.explosion();
     this.fx.blast(x, y, blast.radius);
     this.fx.burst('ember', x, y, 30);
-    this.shake(0.009, 220);
+    this.shake('blast');
     this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
     const belt = blast === BOMB && this.player.has('belt');
     for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage * (belt ? ART.beltBlast : 1), Math.atan2(e.cy - y, e.x - x), 260, true);
@@ -1028,7 +1030,7 @@ export class GameScene extends Phaser.Scene {
 
   startStorm(damage: number): void {
     this.storm = { left: SPELLS.storm.time, next: 0, damage };
-    this.shake(0.006, 300);
+    this.shake('thud');
   }
 
   /** Frost and storm last until their end, also for the next wave of enemies. */
@@ -1075,7 +1077,7 @@ export class GameScene extends Phaser.Scene {
       sfx.blast('hero');
       this.fx.blast(b.x, b.y, ART.urnRadius);
       this.props.blast(b.x, b.y, ART.urnRadius);
-      this.shake(0.004, 120);
+      this.shake('thud');
       for (const e of this.enemies)
         if (!e.dead && Math.hypot(e.x - b.x, e.cy - b.y) < ART.urnRadius + e.radius) e.hurt(ART.urnDamage, Math.atan2(e.cy - b.y, e.x - b.x), 150, false);
     }
@@ -1127,8 +1129,14 @@ export class GameScene extends Phaser.Scene {
     this.frozen = Math.max(this.frozen, t);
   }
 
-  shake(intensity: number, ms: number): void {
-    this.cameras.main.shake(ms, intensity);
+  /** Shakes the screen and fades out. Shakes never add up: until the last one has had its rest, only a stronger one is let through. */
+  shake(kind: keyof typeof SHAKES): void {
+    const { px, time } = SHAKES[kind], { calm, clock, cameras: { main } } = this;
+    if (clock < calm.until && px <= calm.px) return;
+    this.calm = { px, until: clock + time + SHAKE_REST };
+    // The engine wants a share of the screen, and then it multiplies it by the zoom twice.
+    const fade = (left: number) => main.shakeEffect.intensity.set((px * left) / (main.width * main.zoom), (px * left) / (main.height * main.zoom));
+    main.shake(time * 1000, 0, true, (_: unknown, done: number) => fade((1 - done) ** 2));
   }
 
   leaveDecal(d: Decal): void {
@@ -1375,7 +1383,6 @@ export class GameScene extends Phaser.Scene {
     const { tipRadius: radius, tipDamage, tipHurt } = FORM, me = this.player;
     sfx.blast('hero');
     this.fx.blast(p.x, p.y, radius);
-    this.shake(0.003, 90);
     this.props.blast(p.x, p.y, radius);
     for (const e of this.enemiesNear(p.x, p.y, radius)) if (e !== struck && e.vulnerable) me.strike(e, p.damage * tipDamage, Math.atan2(e.cy - p.y, e.x - p.x), 90, false, true);
     if (Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');

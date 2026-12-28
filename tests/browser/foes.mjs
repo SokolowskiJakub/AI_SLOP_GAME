@@ -28,6 +28,11 @@ const results = await page.evaluate(() => {
   const before = lost(k);
   k.hurt(10, 0, 0, false);
   check('a stunned knight does not block', near(lost(k) - before, 10), lost(k) - before);
+  // The guard is back up, but the next heavy blow comes too soon to break it again
+  const again = (wait) => { const had = lost(k); k.dir = Math.PI; k.state = 'move'; step(wait); k.dir = Math.PI; k.hurt(10, 0, 0, true); return [k.state, lost(k) - had]; };
+  k.enter('move', 0);
+  const [held, through] = again(0.3), [later] = again(3);
+  check('a guard that was just broken holds the next blow, and a later one breaks it again', held === 'move' && near(through, 6) && later === 'stun', [held, through, later]);
   k = knight(Math.PI);
   k.freeze(2); k.hurt(10, 0, 0, false);
   check('a frozen knight does not block', near(lost(k), 20), lost(k));
@@ -153,6 +158,51 @@ const results = await page.evaluate(() => {
   while (e.t > 0.3) step(1 / 60);
   input.my = 1; step(0.4); input.my = 0;
   check('its beam misses a hero who steps aside in the last moment', p.hp === 10 && e.state === 'recover', [p.hp, e.state]);
+
+  // Heavy blows, five a second for fifteen seconds: whoever is hit staggers again and again, but strikes back in between.
+  // Every blow also freezes the world for a moment, so a stagger looks longer than it is. Those who shoot rest longer between attacks.
+  const beaten = {};
+  for (const kind of ['skeleton', 'cultist', 'spitter', 'skitter', 'host', 'weaver', 'toller', 'prism', 'mimic']) {
+    p = setup({ dummies: [[kind === 'skeleton' || kind === 'host' ? 118 : 150, 134, 1e6, kind]] });
+    p.hurt = () => false;
+    e = s.enemies[0]; delete e[kind]; e.cooldown = 0;
+    let struck = 0, reeled = 0, was = e.state, off = false, longest = 0, held = 0;
+    for (let i = 0; i < 900; i++) {
+      if (i % 12 === 0) e.hurt(1, 0, 0, true);
+      step(1 / 60);
+      if (was === 'windup' && e.state !== 'windup' && !e.staggered) struck++;
+      if (e.staggered && !off) reeled++;
+      off = e.staggered; was = e.state;
+      held = off ? held + 1 / 60 : 0; longest = Math.max(longest, held);
+    }
+    delete p.hurt;
+    beaten[kind] = [struck, reeled, +longest.toFixed(2)];
+  }
+  check('nobody can be kept off balance for ever', Object.entries(beaten).every(([kind, [struck, reeled, longest]]) => struck >= (['skeleton', 'skitter', 'host', 'mimic'].includes(kind) ? 4 : 1) && reeled >= 5 && longest < 0.9), beaten);
+  p = setup({ dummies: [[118, 134]] });
+  e = s.enemies[0];
+  e.hurt(1, 0, 0, true); step(0.1);
+  const left = e.t;
+  e.hurt(1, 0, 0, false); e.hurt(1, 0, 0, true);
+  check('a blow during a stagger neither shortens it nor makes it longer', e.staggered && Math.abs(e.t - left) < 0.02, [left, e.t]);
+
+  // The screen: how far the picture jumps, in pixels of a 1920 px view, while something goes on for the given time
+  const jumps = (sec, first) => {
+    const camera = s.cameras.main, at = () => { camera.preRender(); return [...camera.matrixCombined.matrix].slice(4, 6); }, still = (camera.shakeEffect.reset(), at()), seen = [];
+    first();
+    for (let i = 0; i < sec * 60; i++) { step(1 / 60); const [x, y] = at(); seen.push(Math.max(Math.abs(x - still[0]), Math.abs(y - still[1]))); }
+    return seen;
+  };
+  const peak = (list) => Math.max(...list);
+  p = setup({ dummies: [[118, 134]] }); step(1);
+  const blow = jumps(0.3, () => s.enemies[0].hurt(20, 0, 0, true));
+  check('a heavy hit does not shake the screen', peak(blow) === 0, peak(blow));
+  const pain = jumps(0.6, () => p.hurt(1, 200, 134, 'skeleton'));
+  check('a lost heart shakes it a little, fades out and stops', peak(pain) >= 4 && peak(pain) <= 9 && peak(pain.slice(18)) === 0, [peak(pain), peak(pain.slice(18))]);
+  step(2);
+  s.shake('slam');
+  const weaker = jumps(0.3, () => s.shake('thud')), stronger = jumps(0.3, () => s.shake('blast'));
+  check('a weaker shake waits its turn, a stronger one does not', peak(weaker) === 0 && peak(stronger) > 3, [peak(weaker), peak(stronger)]);
 
   // Drawings: six poses each and a walk for those on two legs, eyes over the darkness that follow the figure
   const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism'];

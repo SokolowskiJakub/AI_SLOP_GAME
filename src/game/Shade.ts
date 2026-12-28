@@ -98,7 +98,7 @@ export class Shade extends Foe {
   }
 
   protected flinch(heavy: boolean): void {
-    if (heavy && this.state !== 'strike') { this.cooldown = 0.35; this.enter('recover', 0.4); }
+    if (heavy && this.state !== 'strike' && this.reels(0.4)) { this.cooldown = 0.35; this.enter('recover', 0.4); }
   }
 
   protected draw(dt: number): void {

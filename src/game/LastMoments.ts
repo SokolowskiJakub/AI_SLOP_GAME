@@ -25,7 +25,7 @@ const DYING = {
 } as const;
 
 type Cue = (g: GameScene, x: number, y: number) => void;
-const thud: Cue = (g, x, y) => { sfx.slam(); g.shake(0.004, 160); g.fx.burst('dust', x, y, 14); };
+const thud: Cue = (g, x, y) => { sfx.slam(); g.shake('thud'); g.fx.burst('dust', x, y, 14); };
 const clang: Cue = (g, x, y) => { sfx.catch(); g.fx.burst('spark', x, y, 4); };
 /** What is heard and seen with a frame of a death; x is how far in front of the hero it happens, y how high. */
 const CUES: Record<WeaponId, { frame: number; x: number; y: number; cue: Cue }[]> = {
@@ -34,7 +34,7 @@ const CUES: Record<WeaponId, { frame: number; x: number; y: number; cue: Cue }[]
   daggers: [{ frame: 2, x: 26, y: 0, cue: clang }, { frame: 3, x: 0, y: 6, cue: (g, x, y) => { sfx.dodge(); g.fx.burst('violet', x, y, 18); } }],
   spear: [{ frame: 1, x: 10, y: 0, cue: (g, x, y) => { sfx.block(); g.fx.burst('stone', x, y, 6); } }],
   bow: [{ frame: 1, x: 12, y: 24, cue: () => sfx.bow() }, { frame: 3, x: -4, y: 0, cue: thud }, { frame: 6, x: -20, y: 0, cue: (g, x, y) => { sfx.block(); g.fx.burst('dust', x, y, 6); } }],
-  crossbow: [{ frame: 1, x: 10, y: 4, cue: () => sfx.fuse() }, { frame: 4, x: 0, y: 10, cue: (g, x, y) => { sfx.explosion(); g.shake(0.012, 320); g.fx.burst('ember', x, y, 30); g.fx.burst('spark', x, y, 14); } }],
+  crossbow: [{ frame: 1, x: 10, y: 4, cue: () => sfx.fuse() }, { frame: 4, x: 0, y: 10, cue: (g, x, y) => { sfx.explosion(); g.shake('blast'); g.fx.burst('ember', x, y, 30); g.fx.burst('spark', x, y, 14); } }],
   chakram: [{ frame: 1, x: 0, y: 8, cue: () => sfx.chakram() }, { frame: 5, x: 4, y: 0, cue: (g, x, y) => g.fx.burst('dust', x, y, 10) }, { frame: 7, x: 28, y: 0, cue: clang }],
   staff: [{ frame: 1, x: 6, y: 10, cue: (g, x, y) => { sfx.smash(); g.fx.burst('crystal', x, y, 14); } }, { frame: 3, x: -4, y: 24, cue: (g, x, y) => { sfx.spirits(); g.fx.burst('soul', x, y, 12); } }],
   tome: [{ frame: 1, x: 0, y: 14, cue: (g, x, y) => { sfx.dodge(); g.fx.burst('paper', x, y, 12); } }, { frame: 4, x: 0, y: 20, cue: (g, x, y) => { sfx.dodge(); g.fx.burst('paper', x, y, 20); } }],

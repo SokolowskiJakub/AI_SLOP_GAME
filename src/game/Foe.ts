@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
-import type { EnemyKind } from '../data/balance';
+import { STAGGER, type EnemyKind } from '../data/balance';
 import type { BossId } from '../data/bosses';
 import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
@@ -51,6 +51,8 @@ export abstract class Foe {
   barHp: number;
   protected burnT = 0; protected poisonT = 0;
   private statusT: number = ART.statusTick;
+  /** Seconds left in which nothing throws it off balance: while it staggers and for a while after. */
+  protected firm = 0;
 
   readonly sprite: Phaser.GameObjects.Image;
   protected shadow: Phaser.GameObjects.Image;
@@ -74,6 +76,8 @@ export abstract class Foe {
   /** Open to a dagger strike: asleep, winding up, stunned or frozen. */
   get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
+  /** Off balance after a heavy blow. */
+  protected get reeling(): boolean { return this.firm > STAGGER.grace; }
   /** Damage multiplier while the enemy is exposed; above 1 it counts as a critical hit. */
   protected get weakness(): number { return 1; }
 
@@ -126,6 +130,7 @@ export abstract class Foe {
       const p = this.g.player;
       this.t -= dt;
       this.cooldown -= dt;
+      this.firm -= dt;
       if (this.asleep) { /* nothing disturbs it */ }
       else if (p.dead) {
         if (this.state !== 'move') this.enter('move', 0);
@@ -147,6 +152,16 @@ export abstract class Foe {
   protected abstract draw(dt: number): void;
   /** Everything visible despite the darkness: eyes, attack warnings and bars. */
   abstract drawOverlay(gfx: Phaser.GameObjects.Graphics): void;
+  /** A heavy blow: throws it off balance for the given time, unless the last one did that a moment ago. A flash of amber shows that it stood firm. */
+  protected reels(time: number): boolean {
+    if (this.firm > 0) {
+      if (!this.reeling) this.g.fx.nova(this.x, this.cy, this.radius + 9, 0xe8a93c);
+      return false;
+    }
+    this.firm = time + STAGGER.grace;
+    return true;
+  }
+
   /** Reaction to a hit that did not kill. */
   protected flinch(_heavy: boolean): void {}
 
@@ -189,7 +204,6 @@ export abstract class Foe {
     this.g.fx.burst(this.body.gore, this.x, this.cy, heavy ? 10 : 6);
     this.g.fx.burst('spark', this.x, this.cy, 3);
     this.g.freeze(heavy ? 0.065 : 0.035);
-    if (heavy) this.g.shake(0.003, 90);
     if (crit) sfx.crit(); else sfx.hit();
     if (this.hp <= 0) return this.die(angle);
     this.flinch(heavy);
@@ -202,7 +216,6 @@ export abstract class Foe {
     sfx.kill();
     this.g.fx.burst(this.body.gore, this.x, this.cy, 22);
     this.g.freeze(0.06);
-    this.g.shake(0.004, 110);
     this.g.leaveDecal({ x: this.x + Math.cos(angle) * 6, y: this.y - 1, kind: this.body.decal, seed: Math.floor(Math.random() * 1e9) });
     this.destroy();
   }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
 import { sfx } from '../core/sfx';
-import { ENEMIES, HP_PER_DEPTH, VISION, type EnemyKind } from '../data/balance';
+import { ENEMIES, HP_PER_DEPTH, STAGGER, VISION, type EnemyKind } from '../data/balance';
 import { HP_PER_FLOOR } from '../data/floors';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -158,7 +158,10 @@ export class Enemy extends Foe {
         break;
       }
       default:
-        if (this.t <= 0) { this.cooldown = c.cooldown * (0.7 + Math.random() * 0.6); this.enter('move', 0); }
+        if (this.t > 0) return;
+        // A blow does not make it wait for the next leap any longer
+        if (!this.staggered) this.cooldown = c.cooldown * (0.7 + Math.random() * 0.6);
+        this.enter('move', 0);
     }
   }
 
@@ -234,7 +237,6 @@ export class Enemy extends Foe {
       const [x, y] = this.aimEnd(), y0 = this.y - EYE;
       this.g.fx.beam(this.x, y0, x, y);
       this.g.props.smashAt(x, y + 5, 4);
-      this.g.shake(0.003, 90);
       sfx.beam();
       // Distance of the hero from the beam
       const t = Phaser.Math.Clamp(((p.x - this.x) * (x - this.x) + (p.cy - y0) * (y - y0)) / (Math.hypot(x - this.x, y - y0) ** 2 || 1), 0, 1);
@@ -313,7 +315,7 @@ export class Enemy extends Foe {
           this.kx = -Math.cos(this.dir) * 90;
           this.ky = -Math.sin(this.dir) * 90;
           sfx.slam();
-          this.g.shake(0.004, 140);
+          this.g.shake('thud');
           this.g.fx.burst('dust', this.x, this.y - 4, 14);
         } else if (this.t <= 0) this.enter('recover', c.recover);
         break;
@@ -327,9 +329,10 @@ export class Enemy extends Foe {
   protected flinch(heavy: boolean): void {
     const nerve = NERVE[this.kind], walkingBones = this.kind === 'skeleton' && this.state === 'move';
     if (nerve === 'none' || (nerve === 'heavy' && !heavy && !walkingBones)) return;
+    if (heavy ? !this.reels(STAGGER.heavy) : this.firm > 0) return;
     this.cooldown = Math.max(this.cooldown, 0.35);
     // A drowner that came up does not go back under any sooner when it is hit
-    this.enter('recover', Math.max(this.kind === 'drowner' ? this.t : 0, heavy ? 0.5 : 0.18));
+    this.enter('recover', Math.max(this.kind === 'drowner' ? this.t : 0, heavy ? STAGGER.heavy : STAGGER.light));
     this.staggered = true;
   }
 
@@ -341,7 +344,7 @@ export class Enemy extends Foe {
     if (this.dead || sly || !this.guarding || Math.cos(angle - this.dir) > -Math.cos(c.guardArc)) return super.hurt(damage, angle, knockback, heavy);
     sfx.block('foes');
     this.g.fx.burst('spark', this.x + Math.cos(this.dir) * 8, this.cy + Math.sin(this.dir) * 6, heavy ? 24 : 12);
-    if (heavy) this.enter('stun', c.broken);
+    if (heavy && this.reels(c.broken)) this.enter('stun', c.broken);
     super.hurt(damage * (heavy ? 0.6 : c.guarded), angle, knockback * 0.4, heavy);
   }
 

@@ -270,7 +270,7 @@ export const pl: Texts = {
     boots: ['Miękkie buty', `Bieg szybszy o ${pct(UP.boots)}`],
     cape: ['Krótszy płaszcz', `Przerwa między unikami krótsza o ${pct(UP.cape)}`],
     lantern: ['Jaśniejsza lampa', `Mgła odsuwa się o ${pct(UP.lantern)} dalej`],
-    clover: ['Łut szczęścia', `Szansa na łup po walce większa o ${pct(UP.clover)}`],
+    clover: ['Łut szczęścia', `Szansa na łup po walce większa o ${pct(UP.clover)}. Powyżej 100% łupy są lepsze`],
     focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków, ale nigdy dwa razy z rzędu`],
     power: ['Potęga', `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń`],
     insight: ['Głębokie uczenie', (have) => `Zdobywasz o ${pct(UP.insight[have])} więcej doświadczenia ze wszystkiego`],

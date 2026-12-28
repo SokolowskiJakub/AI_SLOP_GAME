@@ -176,6 +176,16 @@ const results = await page.evaluate(() => {
   const tiers = [['halfHeart'], ['heart', 'halfArmor', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['twoArmors', 'goldBar']];
   const usual = tiers.map((tier) => tier.reduce((sum, kind) => sum + (seen[kind] ?? 0), 0) / tier.length);
   check('everything can drop, and the more valuable the rarer', Object.keys(seen).length === 14 && usual.every((n, i) => !i || n < usual[i - 1]), seen);
+  // Above 100% the number of things stays the same, but they get better
+  const better = ['armor', ...tiers.slice(4).flat()], share = (luck) => {
+    p.mods.dropChance = luck;
+    let all = 0, good = 0;
+    for (let i = 0; i < 1500; i++) for (const kind of clear()) { all++; if (better.includes(kind)) good++; }
+    p.mods.dropChance = 0;
+    return [all / 1500, good / all];
+  };
+  const [some, plainly] = share(0.4), [same, richly] = share(0.9);
+  check('loot chance above 100% makes the loot better, not more of it', some > 1.02 && same > 1.02 && same < 1.1 && plainly < 0.22 && richly > 0.32 && richly < 0.44, [some, plainly, same, richly]);
   s.room.reward = 'spell';
   let extra = 0;
   for (let i = 0; i < 200; i++) if (clear().length) extra++;

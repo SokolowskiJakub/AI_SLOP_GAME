@@ -56,7 +56,7 @@ export class Gaze {
       ray.length = this.reach(ray.angle);
     }
     if (this.burning) {
-      if (!this.lit) { this.lit = true; this.hush = sfx.gazeBeam(); this.g.shake(0.006, 260); this.g.fx.burst('violet', EYE.x, EYE.y, 40); }
+      if (!this.lit) { this.lit = true; this.hush = sfx.gazeBeam(); this.g.shake('slam'); this.g.fx.burst('violet', EYE.x, EYE.y, 40); }
       const dx = p.x - EYE.x, dy = p.y - 3 - EYE.y;
       const caught = Math.hypot(dx, dy * 1.5) < c.eye || this.rays.some(({ angle, length }) => {
         const along = dx * Math.cos(angle) + dy * Math.sin(angle);

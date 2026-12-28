@@ -164,7 +164,6 @@ export class Runes implements Arm {
     sfx.blast('hero');
     g.fx.nova(r.x, r.y, r.radius, 0xc79bf0);
     g.fx.burst('violet', r.x, r.y, 22);
-    g.shake(0.003, 90);
     g.props.blast(r.x, r.y, r.radius * 0.8);
     for (const e of g.enemiesNear(r.x, r.y, r.radius)) if (e.vulnerable) p.strike(e, w.damage * r.power, Math.atan2(e.cy - r.y, e.x - r.x), w.knockback, true);
   }

@@ -82,7 +82,7 @@ export class Secret {
         p.hp -= ALTAR_COST;
         sfx.altar();
         g.fx.burst('blood', p.x, p.cy, 26);
-        g.shake(0.004, 200);
+        g.shake('thud');
         g.props.open(this.spot!);
         g.fx.burst('blood', x, y - 24, 30);
         return this.wait(0.8, () => g.giveArtifact(x, y + 18));
@@ -105,7 +105,7 @@ export class Secret {
         this.room.uses++;
         sfx.block();
         g.fx.burst('spark', x, y - 14, 40);
-        g.shake(0.005, 160);
+        g.shake('thud');
         return this.wait(0.45, () => g.offerForge());
       case 'prisoner': {
         const free = p.has('keyring');
@@ -163,7 +163,7 @@ export class Secret {
     const { g, x, y } = this, S = T.secret, result: Generated = g.luck('wishes').weighted(GENERATOR.results), at = { x, y: y + 22 };
     this.image!.setFrame('f0');
     g.fx.burst('soul', x, y - 26, 30);
-    g.shake(0.004, 150);
+    g.shake('thud');
     if (result === 'coins') for (let i = 0; i < 5; i++) g.dropLoose(i ? 'silver' : 'gold', at.x + (i - 2) * 14, at.y + (i % 2) * 6);
     else if (result === 'foe') { g.hatch('skeleton', at.x, at.y, 0.4); g.startFight([]); }
     else if (result === 'artifact') g.giveArtifact(at.x, at.y);

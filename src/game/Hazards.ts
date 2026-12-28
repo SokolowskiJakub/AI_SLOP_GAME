@@ -166,7 +166,7 @@ export class Hazards {
         r.wait -= dt;
         if (r.wait > 0) continue;
         sfx.toll();
-        this.g.shake(0.005, 200);
+        this.g.shake('thud');
         this.g.fx.burst('ember', r.x, r.y, 24);
       }
       r.r += r.speed * dt;
@@ -185,7 +185,6 @@ export class Hazards {
         if (z.crack) this.erupt(z, z.crack);
         if (z.color === BILE) this.g.fx.play('bile-splash', z.x, z.y + z.radius * 0.45, 4, 0.34, { scale: (z.radius * 2.3) / 44, originY: 1, depth: z.y + z.radius * 0.45 });
         this.g.fx.burst(z.color === BILE ? 'ichor' : 'violet', z.x, z.y, z.corpse ? 40 : 18);
-        this.g.shake(0.003, 90);
         if (inside) p.hurt(z.damage, z.x, z.y, z.by);
         if (z.linger) z.puddle = this.g.add.image(z.x, z.y, 'bile-puddle', 'f0').setDepth(5).setAlpha(0).setFlipX(Math.random() < 0.5);
         if (z.color === BILE) this.g.leaveDecal({ x: z.x, y: z.y, kind: 'ichor', seed: Math.floor(Math.random() * 1e9) });

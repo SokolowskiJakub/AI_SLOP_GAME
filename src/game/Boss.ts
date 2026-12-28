@@ -50,7 +50,7 @@ export class Boss extends Foe {
     if (this.state !== 'strike' && this.state !== 'stun' && this.state !== 'intro') this.faceLeft = p.x < this.x;
     switch (this.state) {
       case 'intro':
-        if (this.t <= 0) { this.enter('move', 0); sfx.roar(); this.g.shake(0.006, 300); }
+        if (this.t <= 0) { this.enter('move', 0); sfx.roar(); this.g.shake('thud'); }
         break;
       case 'move':
         this.roam(dt, dist);
@@ -213,7 +213,7 @@ export class Boss extends Foe {
     this.kx *= this.body.weight; this.ky *= this.body.weight;
     this.g.props.blast(at.x, at.y, 14, true);
     this.g.fx.burst('stone', at.x, at.y, 20);
-    this.g.shake(0.008, 260);
+    this.g.shake('slam');
     sfx.slam();
     if (this.chain-- > 0) return this.begin('charge', 0.5);
     this.enter('stun', ATTACKS.charge.stun);
@@ -256,7 +256,7 @@ export class Boss extends Foe {
     for (const kind of [this.body.gore, 'ember', 'soul', 'spark'] as const) this.g.fx.burst(kind, x, cy, 40);
     this.g.fx.nova(x, cy, 150, 0xffe9a3);
     this.g.freeze(0.28);
-    this.g.shake(0.012, 700);
+    this.g.shake('collapse');
     sfx.bossdown();
     this.g.onBossDead();
   }

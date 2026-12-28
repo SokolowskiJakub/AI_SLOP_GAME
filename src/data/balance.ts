@@ -98,6 +98,26 @@ export const ENEMIES = {
   },
 } as const;
 
+/**
+ * How long a blow throws an enemy off balance: a heavy one and a light one. After a heavy one it stands firm for the grace time,
+ * and blows only hurt it. The grace is longer than every wind-up, so whoever comes to gets a chance to strike back, however fast the hero is.
+ */
+export const STAGGER = { heavy: 0.5, light: 0.18, grace: 1.2 };
+
+/**
+ * What shakes the screen: how far, in world pixels, and for how long. Only big things do, never the hero's own hits, so a shake always means something.
+ * Keep it small: a few pixels are enough, and many of them in a row make people sick.
+ */
+export const SHAKES = {
+  thud: { px: 1, time: 0.18 },
+  hurt: { px: 2, time: 0.2 },
+  slam: { px: 2.5, time: 0.3 },
+  blast: { px: 3, time: 0.3 },
+  collapse: { px: 4, time: 0.8 },
+};
+/** After a shake only a stronger one may follow within this time. */
+export const SHAKE_REST = 0.5;
+
 /** How many enemies may wind up an attack at once. Keeps fights fair. */
 export const MAX_ATTACKERS = 3;
 export const SPAWN_WARNING = 0.85;

@@ -599,7 +599,6 @@ export class Player {
       fromPlayer: true, look: 'slash', x: x + cos * 8, y: cy + sin * 8, vx: cos * FORM.waveSpeed, vy: sin * FORM.waveSpeed, life: FORM.waveLife,
       damage: damage * cut.power * FORM.waveDamage, pierce: true, heavy: false, knockback: 110, radius: FORM.waveRadius * this.breadth,
     });
-    this.g.shake(0.003, 90);
   }
 
   /** How many times wider than usual melee weapons cut. */
@@ -682,7 +681,6 @@ export class Player {
     if (!this.begins(input, w.cooldown)) return;
     this.volley(w.speed * this.mods.reach, w.damage, { pierce: true, knockback: w.knockback, look: 'bolt' });
     this.recoil(130);
-    this.g.shake(0.003, 90);
     this.g.fx.burst('dust', this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 6);
     sfx.crossbow();
   }
@@ -770,7 +768,7 @@ export class Player {
     if (soaked) { sfx.armor(); this.g.fx.burst('spark', this.x, this.cy, 14); }
     if (lost) { sfx.hurt(); this.g.fx.burst('blood', this.x, this.cy, 14); }
     this.g.freeze(0.08);
-    this.g.shake(0.007, 170);
+    this.g.shake('hurt');
     this.g.events.emit('player-hurt');
     if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
     return true;
