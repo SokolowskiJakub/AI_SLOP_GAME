@@ -1,0 +1,10 @@
+import type { EnemyKind } from './balance';
+import type { BossId } from './bosses';
+
+/** Everything that can hurt the hero: enemies, bosses, the shadow from the mirror, traps and the hero's own doing. */
+export const CULPRITS = [
+  'skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'mimic', 'shade',
+  'ringer', 'matron', 'sleeper',
+  'spikes', 'keg', 'bomb', 'tips', 'trail',
+] as const satisfies readonly (EnemyKind | BossId | 'shade' | 'spikes' | 'keg' | 'bomb' | 'tips' | 'trail')[];
+export type Culprit = (typeof CULPRITS)[number];

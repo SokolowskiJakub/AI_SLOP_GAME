@@ -214,7 +214,7 @@ export abstract class Foe {
   }
 
   /** Puts the eyes exactly over the drawing. */
-  protected showEyes(alpha: number): void {
+  showEyes(alpha: number): void {
     const s = this.sprite;
     this.eyes.setPosition(s.x, s.y).setFrame(s.frame.name).setFlipX(s.flipX).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(alpha);
   }

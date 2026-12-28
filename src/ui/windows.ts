@@ -187,31 +187,3 @@ export function choiceWindow(scene: Phaser.Scene, kind: ChoiceKind, options: Car
   });
   return root;
 }
-
-/** Run summary. */
-export function endWindow(scene: Phaser.Scene, g: GameScene): Root {
-  const { stats, player } = g, won = g.finished === 'won';
-  const root = backdrop(scene, won ? T.won : T.dead, won ? '#5fe0c4' : '#c23a3a', 230, 170);
-  write(scene, root, VIEW_W / 2, 350, won ? T.wonNote : T.deadNotes[Math.floor(Math.random() * T.deadNotes.length)], 34, DIM).setOrigin(0.5);
-  const w = 820, h = 480, x = (VIEW_W - w) / 2, y = 410;
-  root.add(panel(scene, x, y, w, h));
-  const time = `${Math.floor(stats.time / 60)}:${String(Math.floor(stats.time % 60)).padStart(2, '0')}`;
-  const rows: [string, string][] = [
-    [T.stats.time, time],
-    [T.floor, T.floorName(g.floor)],
-    [T.stats.rooms, String(stats.rooms)],
-    [T.stats.kills, String(stats.kills)],
-    [T.level, String(player.level)],
-    [T.stats.coins, String(player.coins)],
-    [T.stats.damage, T.number(stats.damage / 2)],
-  ];
-  rows.forEach(([name, value], i) => {
-    write(scene, root, x + 90, y + 34 + i * 47, name, 38, SOFT);
-    write(scene, root, x + w - 90, y + 34 + i * 47, value, 38, WHITE).setOrigin(1, 0);
-  });
-  const items = [player.weapon, ...player.forms, ...player.spells.filter((s) => s !== null), ...player.artifacts], step = Math.min(82, 660 / Math.max(1, items.length));
-  items.forEach((id, i) => root.add(fitIcon(scene.add.image(VIEW_W / 2 + (i - (items.length - 1) / 2) * step, y + h - 74, 'px'), id, step < 66 ? 40 : 64)));
-  write(scene, root, VIEW_W / 2, 950, T.again, 46, GOLD).setOrigin(0.5);
-  write(scene, root, VIEW_W / 2, 1005, T.changeHero, 34, SOFT).setOrigin(0.5);
-  return root;
-}

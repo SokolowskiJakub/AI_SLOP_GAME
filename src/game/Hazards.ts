@@ -2,15 +2,16 @@ import type Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ENEMIES } from '../data/balance';
+import type { Culprit } from '../data/culprits';
 import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
 import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
 
 /** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
-interface Ring { x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
+interface Ring { by: Culprit; x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
 /** A circle on the floor: first a warning, then an eruption and sometimes a puddle. */
-interface Zone { x: number; y: number; radius: number; age: number; delay: number; damage: number; linger: number; color: number;
+interface Zone { by: Culprit; x: number; y: number; radius: number; age: number; delay: number; damage: number; linger: number; color: number;
   /** A corpse that swells until it bursts. */
   corpse?: Phaser.GameObjects.Image;
   /** The floor breaking open. */
@@ -66,8 +67,9 @@ export class Hazards {
     this.ground.clear();
   }
 
-  ring(x: number, y: number, { speed, max, damage }: { speed: number; max: number; damage: number }, wait = 0): void {
-    this.rings.push({ x, y, r: 0, wait, speed, max, damage, hit: false });
+  /** by: who gets the blame when it hurts the hero, here and below. */
+  ring(by: Culprit, x: number, y: number, { speed, max, damage }: { speed: number; max: number; damage: number }, wait = 0): void {
+    this.rings.push({ by, x, y, r: 0, wait, speed, max, damage, hit: false });
   }
 
   /** The Sleeper's Gaze: time: how long the eye opens; rays: how many beams come out of it. */
@@ -77,8 +79,8 @@ export class Hazards {
   }
 
   /** crack: the floor breaks open there and crystals shoot out; corpse: something that swells and bursts there; from: the mouth that spits the bile, which then flies there in an arc. */
-  zone(x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from, crack }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number }; crack?: boolean } = {}): void {
-    const z: Zone = { x, y, radius, delay, damage, linger, color, corpse, age: 0 };
+  zone(by: Culprit, x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from, crack }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number }; crack?: boolean } = {}): void {
+    const z: Zone = { by, x, y, radius, delay, damage, linger, color, corpse, age: 0 };
     if (from) z.glob = {
       ...from, arc: 18 + Math.hypot(x - from.x, y - from.y) * 0.22,
       image: this.g.add.image(from.x, from.y, 'bile-glob', 'f0').setDepth(9004).setScale((scaleOf('bile-glob') * radius) / 18),
@@ -109,7 +111,7 @@ export class Hazards {
       if (left <= 0) { f.image.destroy(); return false; }
       f.image.setFrame(`f${Math.floor(f.age * 10 + f.x) & 3}`).setScale(0.5 * Math.min(1, 0.4 + left * 1.5, 0.4 + f.age * 5)).setAlpha(Math.min(1, left * 3));
       for (const e of this.g.enemies) if (e.vulnerable && inside(f, e.x, e.y, e.radius * 0.6)) e.ignite();
-      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y);
+      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y, 'trail');
       if (Math.random() < dt * 2) this.g.fx.burst('ember', f.x, f.y - 6, 1);
       return true;
     });
@@ -168,7 +170,7 @@ export class Hazards {
         this.g.fx.burst('ember', r.x, r.y, 24);
       }
       r.r += r.speed * dt;
-      if (!r.hit && Math.abs(Math.hypot(p.x - r.x, p.y - 3 - r.y) - r.r) < EDGE) r.hit = p.hurt(r.damage, r.x, r.y);
+      if (!r.hit && Math.abs(Math.hypot(p.x - r.x, p.y - 3 - r.y) - r.r) < EDGE) r.hit = p.hurt(r.damage, r.x, r.y, r.by);
     }
     this.rings = this.rings.filter((r) => r.r < r.max);
     for (const z of this.zones) {
@@ -184,10 +186,10 @@ export class Hazards {
         if (z.color === BILE) this.g.fx.play('bile-splash', z.x, z.y + z.radius * 0.45, 4, 0.34, { scale: (z.radius * 2.3) / 44, originY: 1, depth: z.y + z.radius * 0.45 });
         this.g.fx.burst(z.color === BILE ? 'ichor' : 'violet', z.x, z.y, z.corpse ? 40 : 18);
         this.g.shake(0.003, 90);
-        if (inside) p.hurt(z.damage, z.x, z.y);
+        if (inside) p.hurt(z.damage, z.x, z.y, z.by);
         if (z.linger) z.puddle = this.g.add.image(z.x, z.y, 'bile-puddle', 'f0').setDepth(5).setAlpha(0).setFlipX(Math.random() < 0.5);
         if (z.color === BILE) this.g.leaveDecal({ x: z.x, y: z.y, kind: 'ichor', seed: Math.floor(Math.random() * 1e9) });
-      } else if (z.age > z.delay && inside && z.age < z.delay + z.linger - 0.3 && !p.has('ironBoots')) p.hurt(z.damage, z.x, z.y);
+      } else if (z.age > z.delay && inside && z.age < z.delay + z.linger - 0.3 && !p.has('ironBoots')) p.hurt(z.damage, z.x, z.y, z.by);
     }
     this.zones = this.zones.filter((z) => {
       if (z.age < z.delay + z.linger) return true;

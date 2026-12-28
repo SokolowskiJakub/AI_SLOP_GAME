@@ -65,7 +65,7 @@ export class Shade extends Foe {
       this.g.fx.slash(this.x, this.cy, this.dir, false, (c.reach + 5) / 34.6);
       sfx.heavy('foes');
       const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
-      if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.reach + 5 && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(SHADE.damage, this.x, this.y);
+      if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.reach + 5 && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(SHADE.damage, this.x, this.y, 'shade');
     } else if (this.t <= 0) this.rest(this.state === 'strike' ? c.recover : 0, 0.3);
   }
 
@@ -84,7 +84,7 @@ export class Shade extends Foe {
       this.enter('strike', 0.2);
       for (const turn of [-0.2, 0, 0.2]) {
         const a = this.dir + turn;
-        this.g.shoot({ x: this.x + Math.cos(a) * 10, y: this.cy + Math.sin(a) * 8, vx: Math.cos(a) * c.speed, vy: Math.sin(a) * c.speed, fromPlayer: false, damage: SHADE.damage, pierce: false, knockback: 0 });
+        this.g.shoot({ x: this.x + Math.cos(a) * 10, y: this.cy + Math.sin(a) * 8, vx: Math.cos(a) * c.speed, vy: Math.sin(a) * c.speed, fromPlayer: false, by: 'shade', damage: SHADE.damage, pierce: false, knockback: 0 });
       }
       sfx.orb();
     } else if (this.t <= 0) this.rest(this.state === 'strike' ? c.recover : 0, c.cooldown);

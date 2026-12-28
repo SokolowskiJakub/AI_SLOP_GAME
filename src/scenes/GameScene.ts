@@ -8,6 +8,7 @@ import { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
+import type { Culprit } from '../data/culprits';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, type Loose } from '../data/loot';
@@ -24,6 +25,8 @@ import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
 import { Companion } from '../game/Companion';
 import type { Foe } from '../game/Foe';
+import type { Run } from '../core/chronicle';
+import { LastMoments, type Torch } from '../game/LastMoments';
 import { Fx } from '../game/Fx';
 import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
@@ -48,6 +51,8 @@ interface Gate { dir: Dir; bars: Phaser.GameObjects.Image; hole: boolean; padloc
 export interface Shot {
   x: number; y: number; vx: number; vy: number;
   fromPlayer: boolean; damage: number; pierce: boolean; knockback: number;
+  /** Who shot it, if not the hero. */
+  by?: Culprit;
   /** Texture; by default the player's arrow or a cultist's orb. */
   look?: 'bolt' | 'slash' | 'web-ball' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
   /** Staggers and breaks a guard; by default only piercing shots do. */
@@ -125,6 +130,11 @@ export class GameScene extends Phaser.Scene {
   floor = 0;
   projectiles: Projectile[] = [];
   stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
+  /** Who has taken how many half hearts in this run. */
+  toll = new Map<Culprit, number>();
+  /** From the last blow to the chronicle. */
+  dying: LastMoments | null = null;
+  private killer: Culprit | null = null;
   finished: 'dead' | 'won' | null = null;
   /** Upgrades waiting to be chosen; the world stands still while they are here. */
   choice: Card[] | null = null;
@@ -154,7 +164,7 @@ export class GameScene extends Phaser.Scene {
   private secret: Secret | null = null;
   /** The freed prisoner, until the end of the floor. */
   companion: Companion | null = null;
-  private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
+  torches: Torch[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private pending: { kind: EnemyKind; x: number; y: number; t: number; rune: Phaser.GameObjects.Image; egg?: boolean }[] = [];
@@ -211,6 +221,9 @@ export class GameScene extends Phaser.Scene {
     this.armorSeen = false;
     this.stairs = null;
     this.stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
+    this.toll = new Map();
+    this.dying = null;
+    this.killer = null;
     this.finished = null;
     this.frozen = 0;
     this.transitioning = false;
@@ -955,7 +968,7 @@ export class GameScene extends Phaser.Scene {
     this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
     const belt = blast === BOMB && this.player.has('belt');
     for (const e of this.enemiesNear(x, y, blast.radius)) e.hurt(blast.damage * (belt ? ART.beltBlast : 1), Math.atan2(e.cy - y, e.x - x), 260, true);
-    if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
+    if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y, blast === BOMB ? 'bomb' : 'keg');
     this.props.blast(x, y, blast.radius, true);
     this.shop?.scare();
     this.breach(x, y);
@@ -1113,10 +1126,25 @@ export class GameScene extends Phaser.Scene {
     this.projectiles.push({ ...s, dead: false, life: s.life ?? 4, hits: new Set(), image });
   }
 
-  onPlayerDead(): void {
+  onPlayerDead(by: Culprit): void {
     this.finished = 'dead';
+    this.killer = by;
     sfx.dead();
-    this.time.delayedCall(1100, () => this.events.emit('finished'));
+    const { x, y } = this.player, far = (e: Foe) => Math.hypot(e.x - x, e.y - y);
+    this.dying = new LastMoments(this, this.enemies.filter((e) => e.kind === by && !e.dead).sort((a, b) => far(a) - far(b))[0] ?? null, this.torches);
+    this.events.emit('dying');
+  }
+
+  /** The run as the chronicle writes it down. */
+  report(): Run {
+    const { player: p, stats, floor, room } = this, won = this.finished === 'won', fights = this.dungeon.rooms.filter((r) => r.kind === 'fight');
+    return {
+      hero: p.weapon, won, floor, killer: this.killer,
+      share: won || room.kind === 'final' ? 1 : Math.min(0.95, fights.filter((r) => r.cleared).length / fights.length),
+      time: stats.time, rooms: stats.rooms, kills: stats.kills, level: p.level, coins: p.coins, lost: stats.damage,
+      forms: [...p.forms], spells: p.spells.filter((id) => id !== null), relics: [...p.artifacts],
+      toll: [...this.toll].sort((a, b) => b[1] - a[1]), ink: Math.random(), best: [],
+    };
   }
 
   private win(): void {
@@ -1168,11 +1196,31 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.clock += dt;
+    if (this.dying) return this.fade(dt);
     if (this.choice) { /* the world waits for an upgrade choice */ }
     else if (this.frozen > 0) this.frozen -= dt;
     else if (!this.transitioning) this.simulate(dt);
     playMusic(this.track, !this.room.cleared);
     this.drawWorld();
+  }
+
+  /** The last moments of the hero; afterwards nothing moves any more. */
+  private fade(dt: number): void {
+    const last = this.dying!;
+    if (last.over) return;
+    last.update(dt);
+    this.simulate(dt * last.pace);
+    playMusic(null, false);
+    this.drawWorld();
+    last.killer?.showEyes(last.eyes);
+    if (last.over) this.events.emit('finished');
+  }
+
+  /** The player does not want to watch. */
+  skipDeath(): void {
+    if (!this.dying || this.dying.over) return;
+    this.dying.t = Infinity;
+    this.events.emit('finished');
   }
 
   private simulate(dt: number): void {
@@ -1251,7 +1299,7 @@ export class GameScene extends Phaser.Scene {
           if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) this.hitEnemies(p);
         else if (Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 10 && this.player.mirrors()) this.reflect(p);
-        else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y)) {
+        else if (!this.player.dead && Math.hypot(this.player.x - p.x, this.player.cy - p.y) < 8 && this.player.hurt(p.damage, p.x, p.y, p.by!)) {
           p.dead = true;
           // A web holds the hero instead of pushing them away, and opens under their feet
           if (p.look === 'web-ball') { this.player.tangle(ENEMIES.weaver.web.stuck); p.x = this.player.x; p.y = this.player.y - 8; }
@@ -1308,7 +1356,7 @@ export class GameScene extends Phaser.Scene {
     this.shake(0.003, 90);
     this.props.blast(p.x, p.y, radius);
     for (const e of this.enemiesNear(p.x, p.y, radius)) if (e !== struck && e.vulnerable) me.strike(e, p.damage * tipDamage, Math.atan2(e.cy - p.y, e.x - p.x), 90, false, true);
-    if (Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y);
+    if (Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
   }
 
   /** Mirror Shield: the shot turns around and works for the hero. */
@@ -1495,18 +1543,25 @@ export class GameScene extends Phaser.Scene {
   private drawWorld(): void {
     const L = this.lighting, t = this.clock;
     if (this.vision !== this.player.visionRadius) L.setVision(this.vision = this.player.visionRadius);
-    L.begin(t, MOODS[this.room.mood].fog, MOODS[this.room.mood].gloom);
+    // In the last moments of the hero all lights fade, each in its time
+    const left = this.dying?.light ?? 1, dark = MOODS[this.room.mood].gloom;
+    L.dim = 1;
+    L.mist = this.dying?.lamp ?? 1;
+    L.begin(t, MOODS[this.room.mood].fog, 1 - (1 - dark) * left);
     // The hero's lamp trembles slightly.
-    const flare = 0.95 + Math.sin(t * 13) * 0.03;
+    const flare = (0.95 + Math.sin(t * 13) * 0.03) * (this.dying?.lamp ?? 1);
     L.lamp(this.player.x + Math.sin(t * 7.3) * 0.7, this.player.cy + Math.sin(t * 9.1) * 0.7, this.player.y - 3, flare, this.props.blockers);
     this.lampGlow.setPosition(this.player.x, this.player.cy).setAlpha(0.13 * flare).setScale(this.vision / 52);
-    this.props.light(L, t, MOODS[this.room.mood].glow);
+    L.dim = left;
+    this.props.light(L, t, (MOODS[this.room.mood].glow ?? 1) * left);
+    L.dim = 1;
     for (const torch of this.torches) {
       const flicker = 0.85 + Math.sin(t * 9 + torch.phase) * 0.06 + Math.sin(t * 23 + torch.phase * 2) * 0.05;
       torch.sprite.setFrame(`f${Math.floor(t * 8 + torch.phase) % 3}`);
       torch.glow.setAlpha(flicker * 0.34);
       L.add(torch.sprite.x, torch.sprite.y + 5, 'torch', flicker);
     }
+    L.dim = left;
     for (const p of this.projectiles) if (!isSolid(p)) L.add(p.x, p.y, p.look === 'shot-fireball' ? 'torch' : 'small', 0.9);
     for (const p of this.pickups) { const lift = p.spot.lift ?? 0; L.add(p.spot.x, p.spot.y - 6 - lift, lift ? 'torch' : 'small', 0.9); }
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);

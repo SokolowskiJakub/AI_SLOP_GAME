@@ -1,17 +1,19 @@
 import Phaser from 'phaser';
 import { playMusic, switchSound } from '../core/music';
-import { unlockAudio } from '../core/sfx';
+import { sfx, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { xpToNext } from '../data/upgrades';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
+import { writeDown, type Book } from '../core/chronicle';
+import { chroniclePage } from '../ui/ChroniclePage';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
 import { VolumeWindow, volumeButton } from '../ui/VolumeWindow';
-import { choiceWindow, endWindow, MapWindow, pauseWindow } from '../ui/windows';
+import { choiceWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import type { GameScene } from './GameScene';
 
@@ -53,6 +55,9 @@ export class HudScene extends Phaser.Scene {
   private panel: Phaser.GameObjects.Container | null = null;
   private volume: VolumeWindow | null = null;
   private ended = false;
+  /** The chronicle at the end of a run, and which of its pages is open; 0 is the newest. */
+  private book: Book = { runs: [], records: {} };
+  private page = 0;
   private choicePanel: Phaser.GameObjects.Container | null = null;
   private level!: Phaser.GameObjects.Text;
   private relics: Phaser.GameObjects.Image[] = [];
@@ -122,6 +127,7 @@ export class HudScene extends Phaser.Scene {
       this.vignette.setAlpha(0.28);
       this.tweens.add({ targets: this.vignette, alpha: 0, duration: 320 });
     });
+    on('dying', () => this.leave());
     on('finished', () => this.showEnd());
 
     const kb = this.input.keyboard!;
@@ -132,7 +138,10 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-M', () => this.show(this.hint, T.sounds[switchSound()], 900));
     kb.on('keydown-V', () => this.toggleVolume());
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
+    for (const key of ['ENTER', 'ESC']) kb.on(`keydown-${key}`, () => this.skip());
     kb.on('keydown-ENTER', () => this.restart());
+    for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.turn(1));
+    for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.turn(-1));
     kb.on('keydown-H', () => this.changeHero());
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
@@ -191,11 +200,47 @@ export class HudScene extends Phaser.Scene {
     this.g.pick(i);
   }
 
+  /** The hero is dying: the bar and everything on it goes dark together with the room. */
+  private leave(): void {
+    this.hideMessages();
+    this.tweens.add({ targets: this.cameras.main, alpha: 0, duration: 900, delay: 300 });
+  }
+
+  /** Enter or Esc ends the last moments of the hero early. */
+  private skip(): void {
+    if (this.g.dying && this.g.dying.t > 0.3) this.g.skipDeath();
+  }
+
   private showEnd(): void {
-    this.panel = endWindow(this, this.g);
-    this.panel.setAlpha(0);
-    this.tweens.add({ targets: this.panel, alpha: 1, duration: 400 });
-    this.ended = true;
+    if (this.ended) return;
+    this.tweens.killTweensOf(this.cameras.main);
+    this.cameras.main.setAlpha(1);
+    this.book = writeDown(this.g.report());
+    this.page = 0;
+    this.openPage();
+    this.panel!.setAlpha(0);
+    this.tweens.add({ targets: this.panel, alpha: 1, duration: 500 });
+    sfx.pageturn();
+    if (this.book.runs[0].best.length) this.time.delayedCall(700, () => sfx.record());
+    // The key that skipped the last moments must not start the next run
+    this.time.delayedCall(250, () => { this.ended = true; });
+  }
+
+  private openPage(): void {
+    this.panel?.destroy();
+    this.panel = chroniclePage(this, this.book, this.page);
+    const keys = [T.again, T.changeHero, ...(this.book.runs.length > 1 ? [T.chronicle.turn] : [])];
+    this.panel.add(this.add.text(VIEW_W / 2, 1006, keys.join('     '), { fontFamily: FONT, fontSize: '36px', color: '#e8a93c' }).setOrigin(0.5));
+    if (this.page) this.panel.add(this.add.text(VIEW_W / 2, 1050, T.chronicle.page(this.page + 1, this.book.runs.length), { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(0.5));
+  }
+
+  /** Turns the pages of the chronicle: 1 goes back in time. */
+  private turn(by: number): void {
+    const page = this.page + by;
+    if (!this.ended || page < 0 || page >= this.book.runs.length) return;
+    this.page = page;
+    sfx.pageturn();
+    this.openPage();
   }
 
   private restart(): void {

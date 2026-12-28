@@ -27,6 +27,10 @@ export class Lighting {
   private veil = canvas(ROOM_W, ROOM_H);
   private beam = canvas(ROOM_W, ROOM_H);
   readonly image: Phaser.GameObjects.Image;
+  /** Every light added from now on is this much weaker, from 0 to 1. */
+  dim = 1;
+  /** How much of the fog is left, from 0 to 1. */
+  mist = 1;
 
   constructor(private scene: Phaser.Scene) {
     this.tex = scene.textures.exists('darkness')
@@ -87,7 +91,7 @@ export class Lighting {
 
   private cut(c: CanvasRenderingContext2D, light: HTMLCanvasElement, x: number, y: number, strength: number): void {
     const r = light.width / 2;
-    c.globalAlpha = Math.max(0, Math.min(1, strength));
+    c.globalAlpha = Math.max(0, Math.min(1, strength * this.dim));
     c.drawImage(light, Math.round(x - r), Math.round(y - r));
   }
 
@@ -129,7 +133,7 @@ export class Lighting {
   end(): void {
     const c = this.tex.context;
     c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = 1;
+    c.globalAlpha = this.mist;
     c.drawImage(this.veil.canvas, 0, 0);
     this.tex.refresh();
   }

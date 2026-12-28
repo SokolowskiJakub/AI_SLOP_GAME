@@ -1,4 +1,6 @@
 import { ART, type ArtifactId } from '../data/artifacts';
+import type { Run } from '../core/chronicle';
+import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
 import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
@@ -76,9 +78,55 @@ export const pl: Texts = {
     'Masz całkowitą rację, to był okropny pomysł.',
   ],
   won: 'Dzwon zamilkł',
-  wonNote: 'Studnie znów się napełniają. Na jak długo?',
   again: 'Enter: kolejna wyprawa',
   changeHero: 'H: wybierz innego bohatera',
+  chronicle: {
+    carried: 'Dobytek',
+    toll: 'Kto zabrał serca',
+    way: 'Droga w dół',
+    record: 'Nowy rekord',
+    best: (value: string): string => `Rekord: ${value}`,
+    turn: 'A / D: przewróć stronę',
+    page: (n: number, all: number): string => `Wyprawa ${n} z ostatnich ${all}`,
+    story: ({ hero, won, floor, share, rooms, kills, killer, ink }: Run): string => {
+      // Medium is neither he nor she
+      const name = pl.heroNames[hero][0], it = hero === 'staff';
+      const start = [
+        `Uderzył dzwon i ${name} ${it ? 'zeszło' : 'zszedł'} mu na spotkanie.`,
+        `W noc dzwonu ${name} ${it ? 'zeszło' : 'zszedł'} po schodach i nie ${it ? 'obejrzało' : 'obejrzał'} się za siebie.`,
+        `Nikt o to nie prosił, a ${name} i tak ${it ? 'zeszło' : 'zszedł'} w głąb.`,
+      ][Math.floor(ink * 3) % 3];
+      const few = kills % 10 >= 2 && kills % 10 <= 4 && (kills % 100 < 12 || kills % 100 > 14);
+      const fallen = kills === 0 ? 'Na dole nikt nawet nie zauważył.' : kills === 1 ? 'Po drodze padł jeden potwór.' : few ? `Po drodze padły ${kills} potwory.` : `Po drodze padło ${kills} potworów.`;
+      if (won) return `${start} ${fallen} Śpiący zamknął oczy, dzwon zamilkł, a o świcie ${name} ${it ? 'wyszło' : 'wyszedł'} na światło.`;
+      const place = share >= 1 ? ['Na samym końcu Krypt', 'W sercu Gniazd', 'Pod samym dzwonem'][floor] : `${['W Kryptach', 'W Gniazdach', 'Pod dzwonem'][floor]}, za ${rooms + 1}. drzwiami,`;
+      return `${start} ${fallen} ${place} ${killer ? pl.chronicle.culprits[killer][1] : 'zamknęła się ciemność'}.`;
+    },
+    wonNotes: ['Studnie znów się napełniają. Na jak długo?', 'Woda ma lekki posmak danych treningowych.', 'Ktoś będzie musiał napisać drugą część.'],
+    culprits: {
+      skeleton: ['Szkielet', 'pierwszy uderzył stary szkielet', 'Same kości, zero wahania.'],
+      cultist: ['Kultysta', 'kultysta dokończył modlitwę', 'Modlitwa: wysłuchana.'],
+      ghoul: ['Ghul', 'z ciemności wybiegł ghul', 'Chciał się tylko przytulić. Zębami.'],
+      spitter: ['Opuchlak', 'coś spuchniętego splunęło z daleka', 'Jakość wyjścia: niska. Skuteczność: wysoka.'],
+      knight: ['Pusty rycerz', 'pusty rycerz podniósł miecz', 'W środku nikogo. Materiał na kierownika.'],
+      skitter: ['Pajączek', 'skoczył mały pająk', 'Osiem nóg, osiem powodów.'],
+      host: ['Nosiciel', 'za blisko podeszło ciało pełne pająków', 'Goście w cenie.'],
+      weaver: ['Prządka', 'czekała już sieć', 'Utknąć w sieci. Dziś to się zdarza każdemu.'],
+      drowner: ['Topielec', 'z wody wysunęły się ręce', 'Było ślisko. Tabliczki nie było.'],
+      toller: ['Akolita dzwonu', 'akolita zadzwonił małym dzwonkiem', 'Dzwonił do ciebie.'],
+      prism: ['Pryzmat', 'pryzmat wyznaczył prostą', 'Prosto i na temat.'],
+      mimic: ['Mimik', 'skrzynia otworzyła się sama', 'Regulamin miał zęby.'],
+      shade: ['Cień z lustra', 'wygrał cień z lustra', 'Przegrać z własną kopią. Artyści to znają.'],
+      ringer: ['Dzwonnik', 'Dzwonnik wybił godzinę', 'Ćwiczył sto lat.'],
+      matron: ['Matka ghuli', 'Matka ghuli nakarmiła młode', 'Rodzinna kolacja. Z zaproszeniem.'],
+      sleeper: ['Śpiący', 'Śpiący otworzył oko', 'Trzeba było nie budzić.'],
+      spikes: ['Kolce', 'podłoga okazała się nie tylko podłogą', 'Kolce nawet się nie starały.'],
+      keg: ['Beczka prochu', 'spór zakończyła beczka prochu', 'Następnym razem przeczytaj etykietę.'],
+      bomb: ['Własna bomba', 'wybuchła bomba, i to własna', 'Błąd użytkownika.'],
+      tips: ['Wybuchowe groty', 'pocisk wybuchł o wiele za blisko', 'Działa zgodnie z projektem.'],
+      trail: ['Ognisty ślad', 'dogonił ogień po własnym uniku', 'Za gorący unik.'],
+    } as Record<Culprit, [string, string, string]>,
+  },
   heroes: {
     title: 'Kto schodzi w głąb?',
     hint: 'A / D lub kliknięcie: wybór     Enter: zejdź     Esc: wróć',

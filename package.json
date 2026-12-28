@@ -22,6 +22,7 @@
     "test:gear": "node tests/browser/gear.mjs",
     "test:rooms": "node tests/browser/rooms.mjs",
     "test:hidden": "node tests/browser/hidden.mjs",
+    "test:death": "node tests/browser/death.mjs",
     "test:foes": "node tests/browser/foes.mjs",
     "test:music": "node tests/browser/music.mjs",
     "test:bosses": "node tests/browser/bosses.mjs",

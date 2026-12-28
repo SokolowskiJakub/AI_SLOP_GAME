@@ -39,6 +39,24 @@ export function addImages(scene: Phaser.Scene): void {
   }
 }
 
+const boxes = new Map<string, { x: number; y: number; w: number; h: number }>();
+/** The part of the first frame that is not empty, in image pixels. */
+export function boxOf(key: string): { x: number; y: number; w: number; h: number } {
+  const known = boxes.get(key);
+  if (known) return known;
+  const { img, frames } = images.get(key)!, w = img.width / frames, h = img.height, c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let left = w, top = h, right = 0, bottom = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) { left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1); }
+  const box = { x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top) };
+  boxes.set(key, box);
+  return box;
+}
+
 /** A picture for drawing on a canvas. */
 export const imageOf = (key: string): HTMLImageElement => images.get(key)!.img;
 

@@ -121,13 +121,13 @@ export class Boss extends Foe {
         this.g.fx.slash(this.x, this.cy, this.dir, false, c.range / 33, 'slash-wide');
         sfx.heavy('foes');
         const off = Math.abs(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir)), d = Math.hypot(p.x - this.x, p.cy - this.cy);
-        if (d < c.range && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y);
+        if (d < c.range && (off < c.halfArc || d < this.radius + 4)) p.hurt(c.damage, this.x, this.y, this.kind);
         this.enter('recover', c.recover);
         break;
       }
       case 'toll': {
         const c = ATTACKS.toll;
-        for (let i = 0; i < (rage ? 2 : 1); i++) this.g.hazards.ring(this.x, this.y - 3, c, i * c.gap + 0.001);
+        for (let i = 0; i < (rage ? 2 : 1); i++) this.g.hazards.ring(this.kind, this.x, this.y - 3, c, i * c.gap + 0.001);
         this.enter('recover', c.recover);
         break;
       }
@@ -142,7 +142,7 @@ export class Boss extends Foe {
         const c = ATTACKS.spit, n = rage ? c.rageGlobs : c.globs, from = { x: this.x + (this.faceLeft ? -16 : 16), y: this.cy - 4 };
         for (let i = 0; i < n; i++) {
           const a = Math.random() * 6.28, d = i ? 30 + Math.random() * 40 : 0;
-          this.g.hazards.zone(p.x + Math.cos(a) * d, p.y - 3 + Math.sin(a) * d * 0.8, c, BILE, { from });
+          this.g.hazards.zone(this.kind, p.x + Math.cos(a) * d, p.y - 3 + Math.sin(a) * d * 0.8, c, BILE, { from });
         }
         this.g.fx.play('bile-spray', from.x, from.y, 2, 0.18, { flip: this.faceLeft, angle: -0.5, originX: 0, scale: 1.4 });
         this.g.fx.burst('ichor', from.x, from.y, 18);
@@ -167,7 +167,7 @@ export class Boss extends Foe {
       const ahead = { x: this.x + Math.cos(this.dir) * 14, y: this.y - 3 + Math.sin(this.dir) * 12 };
       // Barrels and jars break on the way; a rock crumbles but stops the charge.
       if (wall && this.g.props.smashAt(ahead.x, ahead.y, 8)) return;
-      if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
+      if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y, this.kind);
       if (wall) this.crash(ahead);
       else if (this.t <= 0) this.enter('recover', c.recover);
       return;
@@ -195,7 +195,7 @@ export class Boss extends Foe {
     const c = ATTACKS.rift;
     if (this.beat <= 0) {
       this.beat = c.every;
-      this.g.hazards.zone(p.x, p.y - 3, c, RIFT, { crack: true });
+      this.g.hazards.zone(this.kind, p.x, p.y - 3, c, RIFT, { crack: true });
       sfx.warn();
       if (++this.shots >= (rage ? c.rageCount : c.count)) this.finishSpell(c.recover);
     }
@@ -234,7 +234,7 @@ export class Boss extends Foe {
   private orb(angle: number, speed: number, damage: number): void {
     this.g.shoot({
       x: this.x + Math.cos(angle) * 12, y: this.cy + Math.sin(angle) * 12, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      fromPlayer: false, damage, pierce: false, knockback: 0,
+      fromPlayer: false, by: this.kind, damage, pierce: false, knockback: 0,
     });
   }
 

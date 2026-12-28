@@ -94,6 +94,12 @@ const SOUNDS = {
   dice: { group: 'world', volume: 0.7 },
   mimic: { group: 'foes', volume: 0.65 },
   generator: { group: 'world', volume: 0.5 },
+  lightsout: { group: 'world', volume: 0.6, vary: 0.08, fallback: 'dodge' },
+  lastbeat: { group: 'hero', volume: 0.8, fallback: 'toll' },
+  pageturn: { group: 'world', volume: 0.6, vary: 0.06, fallback: 'choose' },
+  quill: { group: 'world', volume: 0.5, fallback: 'equip' },
+  seal: { group: 'world', volume: 0.7, fallback: 'thud' },
+  record: { group: 'world', volume: 0.7, fallback: 'shrine' },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

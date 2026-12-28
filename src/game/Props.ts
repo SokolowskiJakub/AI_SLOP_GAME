@@ -176,7 +176,7 @@ export class Props {
       sfx.spikes();
       for (const e of walkers) e.hurt(damage, Math.random() * 6.28, 40, false);
     }
-    if (p.cycle >= delay && p.cycle < delay + up && heroOn) hero.hurt(playerDamage, p.x, p.y);
+    if (p.cycle >= delay && p.cycle < delay + up && heroOn) hero.hurt(playerDamage, p.x, p.y, 'spikes');
     if (before < delay + up && p.cycle >= delay + up) p.image.setTexture('spikes');
     if (p.cycle >= delay + up + rest) p.cycle = 0;
   }

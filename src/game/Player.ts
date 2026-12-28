@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, ON_TAKE, type ArtifactId } from '../data/artifacts';
 import { ENEMIES, PLAYER, VISION } from '../data/balance';
+import type { Culprit } from '../data/culprits';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { FEAST, FORM, FORMS, LEECH, type FormId } from '../data/transformations';
@@ -737,7 +738,7 @@ export class Player {
   }
 
   /** Returns false when the hit did not land (dodge or brief invulnerability). */
-  hurt(damage: number, fromX: number, fromY: number): boolean {
+  hurt(damage: number, fromX: number, fromY: number, by: Culprit): boolean {
     if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
     if (this.wardT > 0 || this.shield) {
       if (this.wardT > 0) this.burstWard();
@@ -757,6 +758,7 @@ export class Player {
     this.hp = Math.max(0, this.hp - lost);
     if (this.has('vengeance')) this.vengeanceT = ART.vengeanceTime;
     this.g.stats.damage += lost;
+    if (lost) this.g.toll.set(by, (this.g.toll.get(by) ?? 0) + lost);
     this.invulnerable = PLAYER.hurtInvulnerable;
     this.flashT = 0.12;
     const a = Math.atan2(this.y - fromY, this.x - fromX);
@@ -770,7 +772,7 @@ export class Player {
     this.g.freeze(0.08);
     this.g.shake(0.007, 170);
     this.g.events.emit('player-hurt');
-    if (this.hp === 0 && !this.wakeAgain()) this.die();
+    if (this.hp === 0 && !this.wakeAgain()) this.die(by);
     return true;
   }
 
@@ -796,7 +798,7 @@ export class Player {
     return true;
   }
 
-  private die(): void {
+  private die(by: Culprit): void {
     this.dead = true;
     this.imp?.destroy();
     this.candleGlow?.setVisible(false);
@@ -807,7 +809,7 @@ export class Player {
     this.sprite.setAlpha(1);
     this.g.tweens.add({ targets: this.sprite, angle: this.sprite.flipX ? -90 : 90, y: this.y - 3, duration: 380, ease: 'Bounce.easeOut' });
     this.g.fx.burst('blood', this.x, this.cy, 30);
-    this.g.onPlayerDead();
+    this.g.onPlayerDead(by);
   }
 
   placeAt(x: number, y: number): void {

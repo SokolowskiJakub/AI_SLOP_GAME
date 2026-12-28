@@ -153,7 +153,7 @@ export class Enemy extends Foe {
         break;
       case 'strike': {
         const wall = this.walk(dt, this.dir, c.chargeSpeed);
-        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 6) this.struck = p.hurt(c.damage, this.x, this.y);
+        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 6) this.struck = p.hurt(c.damage, this.x, this.y, this.kind);
         if (wall || this.struck || this.t <= 0) this.enter('recover', c.recover);
         break;
       }
@@ -188,7 +188,7 @@ export class Enemy extends Foe {
           this.g.fx.slash(this.x, this.cy, this.dir, false, c.strikeRange / 34.6);
           if (this.kind === 'skeleton') sfx.swing('foes'); else sfx.heavy('foes');
           const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
-          if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y);
+          if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y, this.kind);
         }
         break;
       case 'strike':
@@ -205,7 +205,7 @@ export class Enemy extends Foe {
       this.g.shoot({
         x: this.x + Math.cos(this.dir) * 9, y: this.cy + Math.sin(this.dir) * 9,
         vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
-        fromPlayer: false, damage: c.damage, pierce: false, knockback: 0,
+        fromPlayer: false, by: this.kind, damage: c.damage, pierce: false, knockback: 0,
       });
       sfx.orb();
     });
@@ -215,7 +215,7 @@ export class Enemy extends Foe {
     const c = ENEMIES.weaver, { speed, life } = c.web;
     this.shoot(dt, dist, c, () => {
       const x = this.x + (this.faceLeft ? -13 : 13), y = this.y - 15, a = Math.atan2(this.g.player.cy - y, this.g.player.x - x);
-      this.g.shoot({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: false, damage: c.damage, pierce: false, knockback: 0, look: 'web-ball', life });
+      this.g.shoot({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: false, by: this.kind, damage: c.damage, pierce: false, knockback: 0, look: 'web-ball', life });
       sfx.web();
     });
   }
@@ -223,7 +223,7 @@ export class Enemy extends Foe {
   private toller(dt: number, dist: number): void {
     const c = ENEMIES.toller;
     this.shoot(dt, dist, c, () => {
-      this.g.hazards.ring(this.x, this.y - 3, c.ring);
+      this.g.hazards.ring(this.kind, this.x, this.y - 3, c.ring);
       sfx.chime();
     });
   }
@@ -238,7 +238,7 @@ export class Enemy extends Foe {
       sfx.beam();
       // Distance of the hero from the beam
       const t = Phaser.Math.Clamp(((p.x - this.x) * (x - this.x) + (p.cy - y0) * (y - y0)) / (Math.hypot(x - this.x, y - y0) ** 2 || 1), 0, 1);
-      if (Math.hypot(p.x - this.x - (x - this.x) * t, p.cy - y0 - (y - y0) * t) < c.beam.half + 5) p.hurt(c.damage, this.x, this.y);
+      if (Math.hypot(p.x - this.x - (x - this.x) * t, p.cy - y0 - (y - y0) * t) < c.beam.half + 5) p.hurt(c.damage, this.x, this.y, this.kind);
     });
   }
 
@@ -255,7 +255,7 @@ export class Enemy extends Foe {
     const c = ENEMIES.spitter, p = this.g.player;
     this.shoot(dt, dist, c, () => {
       const from = { x: this.x + (this.faceLeft ? -9 : 9), y: this.y - 16 };
-      this.g.hazards.zone(p.x + Math.random() * 16 - 8, p.y - 3 + Math.random() * 12 - 6, c.spit, BILE, { from });
+      this.g.hazards.zone(this.kind, p.x + Math.random() * 16 - 8, p.y - 3 + Math.random() * 12 - 6, c.spit, BILE, { from });
       this.g.fx.play('bile-spray', from.x, from.y, 2, 0.16, { flip: this.faceLeft, angle: -0.5, originX: 0 });
       this.g.fx.burst('ichor', from.x, from.y, 12);
       sfx.orb();
@@ -307,7 +307,7 @@ export class Enemy extends Foe {
         // Barrels and crates do not stop a charge, they just break.
         if (wall && this.g.props.smashAt(this.x + Math.cos(this.dir) * 10, this.y - 3 + Math.sin(this.dir) * 8, 5)) wall = false;
         this.g.fx.burst('dust', this.x, this.y, 1);
-        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y);
+        if (!this.struck && Math.hypot(p.x - this.x, p.cy - this.cy) < this.radius + 7) this.struck = p.hurt(c.damage, this.x, this.y, this.kind);
         if (wall) {
           this.enter('stun', c.stun);
           this.kx = -Math.cos(this.dir) * 90;
@@ -349,7 +349,7 @@ export class Enemy extends Foe {
     if (this.kind === 'spitter') {
       const { x, y, faceLeft } = this;
       const corpse = this.g.add.image(x, y + 1, 'spitter', `f${POSE.special}`).setOrigin(0.5, 1).setScale(this.sprite.scaleX, this.sprite.scaleY).setFlipX(faceLeft).setDepth(y);
-      this.g.hazards.zone(x, y - 3, ENEMIES.spitter.burst, BILE, { corpse });
+      this.g.hazards.zone(this.kind, x, y - 3, ENEMIES.spitter.burst, BILE, { corpse });
     }
     if (this.kind === 'host') {
       const { brood, hatch } = ENEMIES.host;

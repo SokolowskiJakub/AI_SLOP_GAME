@@ -62,7 +62,7 @@ export class Gaze {
         const along = dx * Math.cos(angle) + dy * Math.sin(angle);
         return along > 0 && along < length + 2 && Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) < c.half + 2;
       });
-      if (caught && !p.dead) p.hurt(c.damage, EYE.x, EYE.y);
+      if (caught && !p.dead) p.hurt(c.damage, EYE.x, EYE.y, 'sleeper');
       for (const { angle, length } of this.rays) if (Math.random() < dt * 22) this.g.fx.burst(Math.random() < 0.5 ? 'violet' : 'stone', EYE.x + Math.cos(angle) * length, EYE.y + Math.sin(angle) * length, 2);
     }
     return this.age < this.open + c.time + SHUT;

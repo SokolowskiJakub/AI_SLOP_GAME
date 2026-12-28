@@ -1,5 +1,7 @@
 import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
+import type { Run } from '../core/chronicle';
+import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
 import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
@@ -65,7 +67,7 @@ export const en = {
   paused: 'Paused',
   pausedHint: 'Esc or P: back to the game',
   dead: 'The darkness won',
-  /** One of these at random after a death. */
+  /** Sometimes one of these stands on the margin instead of the note about the killer. */
   deadNotes: [
     'The model saw this coming.',
     'This death was generated just for you.',
@@ -75,9 +77,52 @@ export const en = {
     'You are absolutely right, that was a terrible idea.',
   ],
   won: 'The bell fell silent',
-  wonNote: 'The wells are filling again. For how long?',
   again: 'Enter: another run',
   changeHero: 'H: choose another hero',
+  /** The page of the old chronicle at the end of a run. */
+  chronicle: {
+    carried: 'Carried',
+    toll: 'Hearts taken by',
+    way: 'The way down',
+    record: 'New record',
+    best: (value: string): string => `Best run: ${value}`,
+    turn: 'A / D: turn the page',
+    page: (n: number, all: number): string => `Run ${n} of the last ${all}`,
+    /** What the chronicler writes about a run. */
+    story: ({ hero, won, floor, share, rooms, kills, killer, ink }: Run): string => {
+      const name = en.heroNames[hero][0], low = `t${name.slice(1)}`;
+      const start = [`The bell rang, and ${low} went down to meet it.`, `On the night of the bell ${low} took the stairs and did not look back.`, `Nobody asked for it, and ${low} went down all the same.`][Math.floor(ink * 3) % 3];
+      const fallen = kills === 0 ? 'Down there nobody even noticed.' : kills === 1 ? 'One creature fell on the way.' : `${kills} creatures fell on the way.`;
+      if (won) return `${start} ${fallen} The Sleeper closed his eyes, the bell fell silent, and at dawn ${low} walked out into the light.`;
+      const place = share >= 1 ? ['At the very end of the Crypts', 'In the heart of the Nests', 'Under the bell itself'][floor] : `${['In the Crypts', 'In the Nests', 'Under the Bell'][floor]}, behind door number ${rooms + 1}`;
+      return `${start} ${fallen} ${place}, ${killer ? en.chronicle.culprits[killer][1] : 'the darkness closed in'}.`;
+    },
+    wonNotes: ['The wells are filling again. For how long?', 'The water tastes a little of training data.', 'Somebody will have to write a sequel.'],
+    /** Name, what happened and what somebody else wrote on the margin. */
+    culprits: {
+      skeleton: ['Skeleton', 'an old skeleton struck first', 'All bones, no hesitation.'],
+      cultist: ['Cultist', 'a cultist finished his prayer', 'Prayer: answered.'],
+      ghoul: ['Ghoul', 'a ghoul came running out of the dark', 'It only wanted a hug. With teeth.'],
+      spitter: ['Bloated Spitter', 'something swollen spat from afar', 'Output quality: poor. Effect: excellent.'],
+      knight: ['Hollow Knight', 'a hollow knight raised his sword', 'Nobody inside. Management material.'],
+      skitter: ['Skitter', 'a small spider leapt', 'Eight legs, eight reasons.'],
+      host: ['Host', 'a body full of spiders came too close', 'Guests included.'],
+      weaver: ['Weaver', 'the web was already waiting', 'Stuck in the web. It happens to everybody these days.'],
+      drowner: ['Drowner', 'hands came out of the water', 'The floor was wet. There was no sign.'],
+      toller: ['Bell Acolyte', 'an acolyte rang a small bell', 'The bell was for you.'],
+      prism: ['Prism', 'a prism found its line', 'Straight to the point.'],
+      mimic: ['Mimic', 'a chest opened by itself', 'The terms and conditions had teeth.'],
+      shade: ['Shadow from the Mirror', 'the shadow from the mirror won', 'Beaten by a copy. Artists know the feeling.'],
+      ringer: ['The Bell Ringer', 'the Bell Ringer struck the hour', 'He had been practising for a hundred years.'],
+      matron: ['The Ghoul Mother', 'the Ghoul Mother fed her young', 'A family dinner. You were invited.'],
+      sleeper: ['The Sleeper', 'the Sleeper opened an eye', 'You should have let him sleep.'],
+      spikes: ['Spikes', 'the floor was more than a floor', 'The spikes did not even try.'],
+      keg: ['Powder Keg', 'a powder keg ended the argument', 'Read the label next time.'],
+      bomb: ['Own Bomb', 'a bomb went off, a home-made one', 'User error.'],
+      tips: ['Blast Tips', 'a shot exploded much too close', 'Works as designed.'],
+      trail: ['Fire Trail', 'the fire of the last dodge caught up', 'A dodge too hot to handle.'],
+    } as Record<Culprit, [string, string, string]>,
+  },
   heroes: {
     title: 'Who goes down?',
     hint: 'A / D or a click: choose     Enter: go down     Esc: back',

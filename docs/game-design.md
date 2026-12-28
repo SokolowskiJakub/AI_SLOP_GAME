@@ -11,7 +11,7 @@
 | Hero | one of ten, each with a different weapon and play style |
 | Dungeon | randomly connected rooms |
 | Length of a winning run | 20 to 30 minutes (planned) |
-| After death | the run is lost, permanent upgrades stay (planned) |
+| After death | the run is lost and written down in the chronicle; permanent upgrades stay (planned) |
 | Difficulty | medium: the first win after several attempts |
 | Platform | desktop browser, later perhaps itch.io |
 
@@ -147,6 +147,19 @@ A wooden chest draws twice, an iron chest and a mimic four times, a crystal once
 ## Map
 
 A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
+
+## Death and the chronicle
+
+When the last heart is gone, the world slows down, the picture comes closer and the torches go out one after another, the furthest first. In the end only the eyes of the killer are left. It takes three and a half seconds, and Enter or Escape skips it.
+
+Then a book opens. The left page shows the hero and the killer, and an old chronicler sums the run up in a few sentences; somebody else has added a remark on the margin in red. The right page holds:
+
+- the weapon with its transformations, the spells and the artifacts
+- time, rooms, kills and coins. A broken record is golden
+- the three that took the most hearts, traps and the hero's own bombs included
+- the way down with its three bosses, and a skull where it ended
+
+A won run gets a golden page. The browser keeps the last 20 runs, and A and D turn the pages. The records are the deepest place reached, the most kills and the shortest won run.
 
 ## Heroes and weapons
 

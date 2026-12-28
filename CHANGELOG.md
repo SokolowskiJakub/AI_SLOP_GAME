@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- When the hero falls, time slows down, the torches go out one after another, and the last thing to be seen are the eyes of whoever did it. A key skips it
+- A run ends with a page of an old chronicle: who fell, where and to what, what the hero carried, who took the most hearts, how deep the way led, and the records of this computer. A won run gets a golden page
+- The chronicle remembers the last 20 runs, and A and D turn its pages
+
 ## v0.4.0: Hidden Layers (28 December 2026)
 
 - A shop on every floor: two artifacts and three small things for coins, sold by one perfectly normal man

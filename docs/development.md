@@ -17,6 +17,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
+| `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
@@ -33,7 +34,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
 | `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
-| `src/ui/` | frames, icons, map and windows: pause, level-up, big map, end of the run |
+| `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
 | `src/core/` | seeded random numbers, sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
@@ -130,6 +131,8 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **The shop:** furniture and goods are in `src/world/shop.ts`, prices in `src/data/shop.ts`, the keeper in `src/game/Shop.ts`. Anything on the floor with a `price` has to be bought with F. `tools/cut_shop.py` cuts the keeper, the furniture and the padlocks, and builds the pedestal of the armory.
 
+**Death and the chronicle:** everything that hurts the hero says who did it: `Player.hurt` takes a `Culprit` from `src/data/culprits.ts`, and `GameScene.toll` counts the lost half hearts. A new enemy or trap needs its identifier there and a line in `chronicle.culprits` in both languages: its name, the end of the chronicler's sentence and the remark on the margin. A thing without a figure also needs a picture in `THINGS` in `src/ui/ChroniclePage.ts`. The times of the last moments are in `DYING` in `src/game/LastMoments.ts`. `GameScene.report` sums a run up, `src/core/chronicle.ts` keeps the last 20 and the records in the browser, and `ChroniclePage.ts` draws a page. `tools/draw_death_guide.py` makes the pose guides in `guides/death-1.png` to `death-5.png`.
+
 **Locked doors:** `Room.locked` belongs to the room behind the door. `GameScene.lockedDoor` tells whether a side of the current room is closed that way; the bot in `tests/browser/botPlayer.mjs` spends its keys on them too.
 
 **The Grimoire:** a fight room with its own plans (`GRIMOIRE_PLANS` in `rooms.ts`), the theme `grimoire` and the mood `bright`, where `glow` makes flames shine stronger. `placeStands` sets up the lecterns when the hero walks in, and `GameScene.offer` puts the spells on them after the fight. It is never flooded or overgrown. The furniture comes from `tools/cut_grimoire.py`; the banner and the carpet are painted in `roomPainter.ts`.
@@ -177,6 +180,7 @@ npm test
 npm run test:foes
 npm run test:rooms
 npm run test:hidden
+npm run test:death
 npm run test:gear
 npm run test:bosses
 npm run test:relics
