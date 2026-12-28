@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.5.0-7a1f2b?labelColor=1b1622" alt="Release v0.5.0"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.6.0-7a1f2b?labelColor=1b1622" alt="Release v0.6.0"></a>
   <a href="../../actions/workflows/ci.yml"><img src="https://github.com/SokolowskiJakub/slop-and-sorcery/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://phaser.io/"><img src="https://img.shields.io/badge/engine-Phaser%204-3f7f76?labelColor=1b1622" alt="Engine: Phaser 4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/code-TypeScript-3b6ea5?labelColor=1b1622" alt="Code: TypeScript"></a>
@@ -44,7 +44,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Three floors**, each with its own look, music, enemies and boss
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
-- **74 artifacts** that combine, and most of them show on your hero
+- **74 artifacts** that combine, and nearly all of them show on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
@@ -84,6 +84,8 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The sunken chapel.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
+| ![The Witch](docs/images/witch.jpg) | ![The Cleric](docs/images/cleric.jpg) |
+| **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
 | ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
 | **The last moments.** The Warden dies standing | **The chronicle.** Every run ends with a page of its own |
 
@@ -112,15 +114,19 @@ The language can be changed in the main menu.
 | <img src="docs/images/heroes/daggers.png" alt="" width="60"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
 | <img src="docs/images/heroes/spear.png" alt="" width="60"> | The Warden | Spear | long thrusts that pierce everyone in line |
 | <img src="docs/images/heroes/bow.png" alt="" width="60"> | The Hunter | Bow | light, quick arrows; let go right at the flash and the next draw is twice as fast |
-| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one huge bolt that drags enemies into walls, then a long reload |
+| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one huge bolt that pierces everyone and breaks shields, then a long reload |
 | <img src="docs/images/heroes/chakram.png" alt="" width="60"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
 | <img src="docs/images/heroes/staff.png" alt="" width="60"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
 | <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
 | <img src="docs/images/heroes/orbs.png" alt="" width="60"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
 
-Most of what you pick up shows on your hero, and every weapon looks like its transformations:
+Nearly everything you pick up shows on your hero, and every weapon looks like its transformations:
 
 ![The ten heroes with artifacts and transformed weapons](docs/images/outfits.png)
+
+What the Witch sells and the Cleric gives away is worn with pride as well, or at least worn:
+
+![The ten heroes with a straw hat, a halo, a broom, a nail through the hood and other gifts](docs/images/gifts.png)
 
 ## Bosses
 

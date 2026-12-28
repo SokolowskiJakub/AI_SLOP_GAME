@@ -2,15 +2,16 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.6.0: Prompt Injection (28 December 2026)
 
 - The Witch and the Cleric. After a boss a gate may grow out of the wall of the arena: thorns on one side of the bargain, white stone on the other. The Witch sells things for hearts, for ever, or for a curse. The Cleric gives away one thing and asks for nothing. How you have treated altars, shrines and prisoners helps to decide who comes
-- 40 new artifacts, twenty from each of them: a frog prince who swallows enemies, a broom that flies over pits, a needle that raises the dead, a straw man who takes your blows, a second dodge, a second card at every level
+- 40 new artifacts, twenty from each of them: a frog prince who swallows enemies, a broom that flies over pits, a needle that raises the dead, a straw man who takes your blows, a second dodge, a second card at every level. Nearly all of them show on the hero: a halo, a straw hat, a nail through the hood
 - 14 curses that stay until the end of the run, from a moth in the eyes to a short context window. Their seals hang on the screen, and the pause explains them
 - The Witch, the Cleric and the shopkeeper talk: they greet you, comment on what you take, and now and then say something funny, useful or rude
 - The statistics on the screen show the chance of a gate after the boss. It rises when the boss takes no heart
 - The statistics in the pause are a proper table now
-- The Hunter and the Sapper no longer feel the same. The Hunter shoots lighter arrows more often, and letting go right at the flash of a full draw makes the next draw twice as fast. The Sapper shoots less often, but the bolt drags everyone it hits along, and a wall on the way hurts and stuns. Of the two only the bolt breaks shields
+- The Hunter and the Sapper no longer feel the same. The Hunter shoots lighter arrows more often, and letting go right at the flash of a full draw makes the next draw twice as fast. The Sapper shoots less often, but nothing hits harder than a bolt, and of the two only a bolt breaks shields
+- In the hands of the Sapper the Titan Gauntlet does something of its own: the bolt drags everyone it hits along, and a wall on the way hurts and stuns
 - No key? A bomb opens an iron chest as well. Only half of what is inside survives, and an artifact burns before your eyes. With the Sapper's Belt nothing is lost
 
 ## v0.5.0: Latent Space (28 December 2026)
