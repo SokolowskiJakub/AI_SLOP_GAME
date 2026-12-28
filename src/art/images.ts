@@ -1,19 +1,21 @@
 import Phaser from 'phaser';
 import { framesOf } from './poses';
 
-/** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. */
-const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects,gear}/*.png', { eager: true, query: '?inline', import: 'default' });
+/** Drawings from PNG files; the file name is the texture key and replaces a code-drawn texture with the same key. Keys from the folders in PREFIXED start with the name of the folder. */
+const files = import.meta.glob<string>('../../assets/gfx/{props,items,dungeon,characters,bosses,effects,gear,life}/*.png', { eager: true, query: '?inline', import: 'default' });
 /** Pictures of the menu screens in screen pixels; their texture keys start with "menu-". The icon is used by index.html. */
 const menu = import.meta.glob<string>(['../../assets/gfx/menu/*', '!**/icon.png'], { eager: true, query: '?inline', import: 'default' });
 /** Image pixels per world pixel (same as DENSITY in tools/sheet.py). */
 export const DENSITY = 2;
 /** Strips of animation frames, named f0, f1 and so on. Those of characters are in poses.ts. */
 const FRAMES: Record<string, number> = {
-  bosses: 4, 'torch.png': 3, 'keeper.png': 6, 'gambler.png': 2, 'obelisk.png': 2, 'prisoner.png': 8, 'asleep.png': 3,
+  bosses: 4, life: 4, 'torch.png': 3, 'keeper.png': 6, 'gambler.png': 2, 'obelisk.png': 2, 'prisoner.png': 8, 'asleep.png': 3,
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
   'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
   'gaze-eye.png': 3, 'gaze-beam.png': 4, 'gaze-hit.png': 4, 'rift-crack.png': 4, 'rift-burst.png': 4, 'fire.webp': 4,
 };
+/** Folders where a file may have the same name as one somewhere else: rat.png is a guard of the shop and an animal in the background. */
+const PREFIXED = ['menu', 'gear', 'life'];
 /** Frames of the bars in a door, from raised to closed. */
 export const GATE_FRAMES = 5;
 const images = new Map<string, { img: HTMLImageElement; frames: number }>();
@@ -25,7 +27,7 @@ export async function loadImages(): Promise<void> {
     img.src = src;
     await img.decode();
     const [folder, file] = path.split('/').slice(-2), name = file.replace(/\.\w+$/, '');
-    images.set(folder === 'menu' || folder === 'gear' ? `${folder}-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : folder === 'characters' ? framesOf(name) : FRAMES[folder] ?? 1) });
+    images.set(PREFIXED.includes(folder) ? `${folder}-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : folder === 'characters' ? framesOf(name) : FRAMES[folder] ?? 1) });
   }));
 }
 

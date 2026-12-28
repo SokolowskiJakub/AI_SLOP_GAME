@@ -33,6 +33,7 @@ import { Fx } from '../game/Fx';
 import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
 import { Ambience } from '../game/Ambience';
+import { Critters } from '../game/Critters';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { Secret } from '../game/Secret';
@@ -147,6 +148,7 @@ export class GameScene extends Phaser.Scene {
   private boonReady = false;
   private lighting!: Lighting;
   private ambience!: Ambience;
+  private critters!: Critters;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
   private fog: Phaser.GameObjects.TileSprite[] = [];
@@ -252,6 +254,7 @@ export class GameScene extends Phaser.Scene {
     this.lampGlow = this.add.image(0, 0, 'glow').setTint(0xe08a45).setBlendMode(Phaser.BlendModes.ADD).setDepth(8995);
     this.lighting = new Lighting(this);
     this.ambience = new Ambience(this);
+    this.critters = new Critters(this);
     this.overlay = this.add.graphics().setDepth(9010);
     this.fx = new Fx(this);
     this.props = new Props(this);
@@ -422,6 +425,7 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'final') this.wakeBoss(entry);
       else this.spawnWave();
     }
+    this.critters.fill();
   }
 
   private paint(): void {
@@ -1275,6 +1279,7 @@ export class GameScene extends Phaser.Scene {
     this.hazards.update(dt);
     this.props.update(dt);
     this.ambience.update(dt);
+    this.critters.update(dt);
     this.updateWeather(dt);
     this.updateSouls(dt);
     this.updatePickups(dt);

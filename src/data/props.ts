@@ -16,12 +16,14 @@ export type PropKind =
   | 'predecessor' | 'hoard' | 'bloodaltar' | 'wayshrine' | 'geode' | 'maptable' | 'gambler' | 'lookingglass' | 'obelisk' | 'oddchest' | 'prisoner'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
+  // The Crypts
+  | 'tombstone' | 'urns' | 'stubs' | 'fence'
   // The Nests
-  | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms'
+  | 'hive' | 'stalk' | 'cocoon' | 'eggs' | 'web' | 'roots' | 'mushrooms' | 'stoneface' | 'fern' | 'stump' | 'pod'
   // The lair of the Ghoul Mother
   | 'boneheap' | 'beastheap' | 'ribcage' | 'fallen' | 'giantskull' | 'skulls' | 'sporeskull' | 'ribs' | 'oldboot' | 'spine' | 'gnawed' | 'bonenest'
   // Under the Bell
-  | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned';
+  | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned' | 'sunkangel' | 'stonehand' | 'kelp' | 'shells' | 'corals' | 'handbell';
 
 export interface PropDef {
   /** Width in tiles. */
@@ -30,6 +32,8 @@ export interface PropDef {
   solid: boolean;
   /** Breaks from a single hit. */
   breaks?: boolean;
+  /** Nothing ever falls out of it. */
+  empty?: boolean;
   /** Broken only by a powder keg or a bomb. */
   mined?: boolean;
   /** Throws a shadow in the light of the hero's lamp. */
@@ -99,6 +103,10 @@ export const PROPS: Record<PropKind, PropDef> = {
   bookpile: { w: 1, solid: true, breaks: true, light: 'small', flame: 14 },
   openbook: { w: 1, solid: false },
   pages: { w: 1, solid: false },
+  tombstone: { w: 1, solid: true },
+  urns: { w: 2, solid: true, breaks: true },
+  stubs: { w: 1, solid: false, upright: true },
+  fence: { w: 2, solid: true },
   hive: { w: 2, solid: true, tall: true },
   stalk: { w: 1, solid: true, light: 'small', glow: 0x86d84a },
   cocoon: { w: 1, solid: true, breaks: true },
@@ -106,6 +114,10 @@ export const PROPS: Record<PropKind, PropDef> = {
   web: { w: 1, solid: false },
   roots: { w: 1, solid: true },
   mushrooms: { w: 1, solid: false, upright: true, light: 'small', glow: 0x86d84a },
+  stoneface: { w: 2, solid: true },
+  fern: { w: 1, solid: false, upright: true },
+  stump: { w: 1, solid: true, breaks: true, empty: true },
+  pod: { w: 1, solid: true, breaks: true, empty: true },
   boneheap: { w: 1, solid: false, upright: true },
   beastheap: { w: 1, solid: false, upright: true },
   ribcage: { w: 1, solid: false, upright: true },
@@ -125,6 +137,38 @@ export const PROPS: Record<PropKind, PropDef> = {
   chains: { w: 1, solid: false },
   shards: { w: 1, solid: false, upright: true, light: 'small', glow: 0x7c78ff },
   drowned: { w: 1, solid: false },
+  sunkangel: { w: 2, solid: true, tall: true },
+  stonehand: { w: 1, solid: true, tall: true },
+  kelp: { w: 1, solid: false, upright: true },
+  shells: { w: 1, solid: false, upright: true },
+  corals: { w: 1, solid: false, upright: true, light: 'small', glow: 0x5fb8e8 },
+  handbell: { w: 1, solid: false, upright: true },
+};
+
+/**
+ * Things that look different on every floor: their drawings, from the first floor down. Repeating a name raises its chance.
+ * A whole statue throws a shadow and is cover from the Gaze, so the ruined ones are among the broken pillars.
+ */
+export const LOOKS: Partial<Record<PropKind, readonly (readonly string[])[]>> = {
+  statue: [
+    ['statue', 'statue-angel', 'statue-kneeling', 'statue-king', 'statue-veiled'],
+    ['statue', 'statue-webbed', 'statue-rooted', 'statue-mushrooms', 'statue-eggs', 'statue-idol'],
+    ['statue', 'statue-ringer', 'statue-deaf', 'statue-crystals'],
+  ],
+  broken: [
+    ['broken', 'broken', 'ruin-angel', 'ruin-knight', 'ruin-king', 'ruin-ivy'],
+    ['broken', 'broken', 'ruin-mushroom', 'ruin-nest'],
+    ['broken', 'broken', 'ruin-crystals', 'ruin-sunk', 'ruin-feet'],
+  ],
+  rock: [
+    ['rock', 'rock-2', 'rock-3', 'rock-ivy', 'rock-cobweb', 'rock-skull'],
+    ['rock', 'rock-2', 'rock-3', 'rock-moss', 'rock-roots', 'rock-slime', 'rock-mushrooms'],
+    ['rock', 'rock-2', 'rock-3', 'rock-barnacles', 'rock-algae', 'rock-chained'],
+  ],
+  // Crystals in a rock that can be blown up would promise loot, so these stones only lie around.
+  rubble: [['rubble'], ['rubble'], ['rubble', 'rock-shards']],
+  tombstone: [['tombstone', 'tombstone', 'gravecross']],
+  mushrooms: [['mushrooms'], ['mushrooms', 'paleshrooms']],
 };
 
 /** Powder keg: hisses when hit, then explodes and hurts everyone, the hero included. Crushes rocks. */

@@ -4,7 +4,7 @@ import { DENSITY } from '../art/images';
 import type { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
 import { BREAK_CHANCE } from '../data/loot';
-import { isChest, KEG, PROPS, SPIKES, type PropKind } from '../data/props';
+import { isChest, KEG, LOOKS, PROPS, SPIKES, type PropKind } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
 import { COLS, TILE } from '../world/grid';
@@ -27,7 +27,7 @@ interface Prop {
 
 const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
-const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul' };
+const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor' };
 /** Things with more than one drawing in a strip. */
 const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner'];
 /** Used things: most have a drawing of their own, some only stop glowing. */
@@ -36,8 +36,13 @@ const openedName = (kind: PropKind): string => (kind === 'obelisk' ? kind : `${c
 const closedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest' : kind);
 /** For this many milliseconds light falls out from under the lid of a chest before it opens. */
 const AJAR = 170;
-/** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
-const ROCKS = ['rock', 'rock-2', 'rock-3'];
+/** The drawing of a thing on this floor. The room and the tile decide which one, so nothing changes when the hero returns. */
+function lookOf({ kind, c, r }: PropSpot, floor: number, seed: number): string {
+  const looks = LOOKS[kind]?.[floor];
+  if (!looks) return closedName(kind);
+  const mix = Math.imul(seed ^ (c * 73856093) ^ (r * 19349663), 0x9e3779b1);
+  return looks[((mix ^ (mix >>> 15)) >>> 0) % looks.length];
+}
 
 /** Large things face the middle of the room, small ones lie either way. */
 function turned({ kind, c, r }: PropSpot): boolean {
@@ -58,13 +63,23 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright;
-      const name = spot.open ? openedName(spot.kind) : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : closedName(spot.kind);
+      const name = spot.open ? openedName(spot.kind) : lookOf(spot, this.g.floor, this.g.room.seed);
       const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light && !spot.open) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
+  }
+
+  /** The middles of all things of these kinds. */
+  spotsOf(kinds: readonly PropKind[]): { x: number; y: number }[] {
+    return this.list.filter((p) => kinds.includes(p.spot.kind)).map(({ x, y }) => ({ x, y }));
+  }
+
+  /** The middles of all flames that light a part of the room. */
+  get flames(): { x: number; y: number }[] {
+    return this.list.filter((p) => p.glow && PROPS[p.spot.kind].light === 'torch').map((p) => ({ x: p.glow!.x, y: p.glow!.y }));
   }
 
   /** The picture of a thing, for those who move it. */
@@ -132,6 +147,7 @@ export class Props {
     if (kind === 'geode') { this.g.dropLoot(p.x, p.y + 4, this.luck(p)); return; }
     if (holds === 'foe') { this.g.release(p.x, p.y + 4); return; }
     if (holds && holds !== 'mimic') { this.g.dropLoose(holds, p.x, p.y + 4); return; }
+    if (PROPS[kind].empty) return;
     const luck = this.luck(p);
     if (luck.chance(BREAK_CHANCE)) this.g.dropLoot(p.x, p.y + 4, luck);
   }

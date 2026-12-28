@@ -20,6 +20,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
+| `npm run test:life` | statues, rocks and small animals of every floor: they flee, come back and never get in the way |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:transformations` | weapon transformations, alone and in pairs |
@@ -33,14 +34,14 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
-| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, light, particles |
+| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
 | `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
-| `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own |
+| `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own; keys of the animals in `life/` start with `life-` |
 | `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and the ones for characters also numpy) |
 | `docs/images/` | pictures for the README, with portraits of the heroes and bosses in their own folders; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
@@ -92,9 +93,15 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others.
 
-**Floors:** `src/data/floors.ts` holds the range of fight rooms, the theme found only there (`own`), the chance that ruins stand in place of a pillar (`decay`, `ruins`), small things scattered around (`litter`), and the colours of walls and fog. Moss, water and damaged walls are painted by `src/art/decay.ts`, which also makes the weathered versions of common furnishings; rings on the water and spores are in `src/game/Ambience.ts`.
+**Floors:** `src/data/floors.ts` holds the range of fight rooms, the theme found only there (`own`), the chance that ruins stand in place of a pillar (`decay`, `ruins`), small things scattered around (`litter`, `scattered`), bigger ones that stand by the walls (`along`), the animals (`animals`), and the colours of walls and fog. Moss, water and damaged walls are painted by `src/art/decay.ts`, which also makes the weathered versions of common furnishings; dust, spores, flies, fireflies, rings on the water and bubbles are in `src/game/Ambience.ts`.
 
 **New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). A theme can also give its own meaning to `MM` (a landmark two tiles wide) and `Y` (a growth) in room plans. What happens when it is hit or stepped on is in `src/game/Props.ts`.
+
+**Looks of a furnishing:** `LOOKS` in `props.ts` lists the drawings of a statue, a broken pillar or a rock on every floor. The seed of the room and the tile choose one, so a room looks the same when the hero returns. A rock with crystals promises loot, so no other rock may have them, and a statue has to stay whole, because it is cover from the Gaze. The things and animals of the three floors come from four sheets cut by `tools/cut_floor_things.py`, drawn over `guides/crypts.png`, `nests.png`, `bell.png` and `life.png` (made by `tools/draw_floor_guide.py`).
+
+**Things by the walls:** `lineWalls` in `dungeon.ts` places them so that no floor is ever cut off: everything around them has to be free, and doors stay clear. Those listed in `HIGH` stand only by the north wall, where they cannot hide anybody.
+
+**New animal:** a strip of four frames in `assets/gfx/life/`, a name in `CritterKind` and `animals` in `floors.ts`, and a class in `src/game/Critters.ts` with two methods: `arrive` finds it a place, `live` moves it. An animal is only a picture: it is not in the grid, has no health, and has to run away from a fight or look like nothing dangerous. A check goes to `tests/browser/life.mjs`.
 
 **Loot:** chances, weights and coin values are in `src/data/loot.ts`. Drawings of pairs and coins come from `tools/cut_icons.py`.
 
@@ -181,6 +188,7 @@ Build first, because the browser tests use the built file. After that they are i
 npm run build
 npm test
 npm run test:foes
+npm run test:life
 npm run test:rooms
 npm run test:hidden
 npm run test:death

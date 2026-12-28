@@ -133,7 +133,7 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 
 1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
 2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
-3. **Livelier floors.** A full set of hand-made rooms for each of the lower ones, and more of what moves, grows and crumbles in them.
+3. **More rooms.** A full set of hand-made rooms for each of the lower floors, built around its own statues, ruins and small life.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 

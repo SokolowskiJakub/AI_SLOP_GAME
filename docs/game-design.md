@@ -84,13 +84,23 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 | Nest (floor 2) | hives, giant glowing mushrooms, cocoons and eggs that break from one hit |
 | Flood (floor 3) | pieces of broken bells, glowing crystals, reeds, chains |
 
+Every floor also has things and animals of its own, so one look is enough to know where you are:
+
+| Floor | Statues and ruins | By the walls and on the floor | Small life |
+|---|---|---|---|
+| I. The Crypts | an angel, a mourner, a dead king, a veiled lady; rocks with ivy, cobwebs and skulls | tombstones, funeral urns, a grave fence, burnt-down candles | rats, moths around the torches, sleeping bats |
+| II. The Nests | statues wrapped in webs, split by roots, with mushrooms or eggs on them, and an idol nobody admits to; rocks with moss, roots, slime and mushrooms | a stone face half in the ground, spore pods, stumps, ferns | beetles, moths, a bat, flies over the eggs, fireflies |
+| III. Under the Bell | a bell ringer, a knight with covered ears, statues grown through with crystals; rocks with barnacles, algae and chains | a sunken angel, a stone hand reaching out of the water, kelp, corals, shells, small bells | fish in the flooded parts, hermit crabs with a bell for a shell, rats, bubbles |
+
+The animals are only a look. They cannot be hit, never hurt and never block the way. Whatever lives on the floor runs away from the hero and from every fight, so it cannot be taken for an enemy, and comes back when the room has been quiet for a while. Fish only dart aside, and crabs hide in their bells.
+
 | Light | How it changes the fight |
 |---|---|
 | Lit | all torches burn |
 | Dark | torches are out and the hero sees less far |
 | Foggy | every other torch burns, and thick fog hides even what is close |
 
-- **Breakable:** barrels, crates, jars, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot").
+- **Breakable:** barrels, crates, jars, urns, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot"). Stumps and spore pods break too, but there is never anything inside.
 - **Powder keg:** hisses after a hit, then explodes. It hurts everyone, the hero included, and sets off its neighbours.
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
 - **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast, and it is always worth more than the bomb it costs.

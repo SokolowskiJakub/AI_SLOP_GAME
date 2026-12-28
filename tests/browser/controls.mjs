@@ -99,8 +99,10 @@ try {
   let b = await state();
   assert(b.x > a.x + 15, 'D moves right');
 
-  await page.keyboard.down('a'); await wait(30); await page.keyboard.press('Space', { delay: 40 }); await wait(30);
-  assert((await state()).dodging, 'Space starts a dodge');
+  // Watched in every frame: on a busy computer the dodge may begin late or be over before anybody asks.
+  const rolled = page.waitForFunction(() => window.__game.scene.getScene('game').player.dodging, null, { timeout: 3000 }).then(() => true, () => false);
+  await page.keyboard.down('a'); await wait(30); await page.keyboard.press('Space', { delay: 40 });
+  assert(await rolled, 'Space starts a dodge');
   await page.keyboard.up('a'); await wait(300);
 
   a = await state();

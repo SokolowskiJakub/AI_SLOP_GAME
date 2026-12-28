@@ -111,8 +111,46 @@ const ORE_CHANCE = 0.4;
 
 /** Chance that a breakable thing comes from the floor's own theme. */
 const OWN_CHANCE = 0.45;
-/** Small things scattered around a room of a ruined floor. */
-const LITTER: [number, number] = [5, 9];
+/** How many bigger things stand by the walls of a room with a fight, and of the one where the hero comes in. */
+const ALONG: [number, number] = [2, 4], ALONG_START: [number, number] = [4, 6];
+/** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
+const HIGH: readonly PropKind[] = ['statue', 'broken', 'sunkangel', 'stonehand'];
+/** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
+const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
+
+/** Every tile next to a wall. */
+const EDGE: readonly (readonly [number, number])[] = [
+  ...Array.from({ length: FLOOR.c1 - FLOOR.c0 + 1 }, (_, i) => [[FLOOR.c0 + i, FLOOR.r0], [FLOOR.c0 + i, FLOOR.r1]] as const).flat(),
+  ...Array.from({ length: FLOOR.r1 - FLOOR.r0 - 1 }, (_, i) => [[FLOOR.c0, FLOOR.r0 + 1 + i], [FLOOR.c1, FLOOR.r0 + 1 + i]] as const).flat(),
+];
+const between = (v: number, [a, b]: readonly [number, number]): boolean => v >= a && v <= b;
+
+/** What stands on every tile of a room: 1 something to walk over, 2 something in the way. closed: tiles taken by something that is not furniture. */
+function occupied(props: readonly PropSpot[], closed: readonly (readonly [number, number])[] = []): Uint8Array {
+  const tiles = new Uint8Array(COLS * ROWS);
+  for (const [c, r] of closed) tiles[r * COLS + c] = 2;
+  for (const { kind, c, r } of props) tiles.fill(PROPS[kind].solid ? 2 : 1, r * COLS + c, r * COLS + c + PROPS[kind].w);
+  return tiles;
+}
+
+/** Stands things by the walls, away from the doors. The floor around each of them is free, so none of them can close a way. */
+function lineWalls(rng: Rng, props: PropSpot[], tiles: Uint8Array, kinds: readonly PropKind[], count: number): void {
+  const fits = (kind: PropKind, c: number, r: number): boolean => {
+    const { w } = PROPS[kind], high = HIGH.includes(kind), north = r === FLOOR.r0, across = north || r === FLOOR.r1;
+    if (c + w - 1 > FLOOR.c1 || (high && !north) || (kind === 'fence' && !across)) return false;
+    for (let x = c; x < c + w; x++) if (tiles[r * COLS + x] || (across ? between(x, DOORWAY.c) : between(r, DOORWAY.r)) || (high && TORCHES.includes(x))) return false;
+    for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + w; x++) if (tiles[y * COLS + x] === 2) return false;
+    return true;
+  };
+  const edge = rng.shuffle([...EDGE]);
+  for (const kind of rng.shuffle([...kinds]).slice(0, count)) {
+    const spot = edge.find(([c, r]) => fits(kind, c, r));
+    if (!spot) continue;
+    const [c, r] = spot;
+    props.push({ kind, c, r });
+    tiles.fill(PROPS[kind].solid ? 2 : 1, r * COLS + c, r * COLS + c + PROPS[kind].w);
+  }
+}
 
 /** Furnishes a room from a plan, sometimes mirrored, with small random differences. Depends only on the seed. */
 export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null, floor = 0): Pick<Room, 'props' | 'pickups' | 'pits'> {
@@ -121,7 +159,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   // Shelves, altars and desks face the player, so rooms with them are never turned upside down.
   if (!/[HAWD]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
-  const theme = THEMES[plan.theme], { own, decay, ruins, litter } = FLOORS[floor], free: [number, number][] = [];
+  const theme = THEMES[plan.theme], { own, decay, ruins, litter, scattered, along } = FLOORS[floor], free: [number, number][] = [];
   const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -138,7 +176,12 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
     }
   });
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
-  if (litter.length) for (const [c, r] of rng.shuffle(free).slice(0, rng.int(...LITTER))) props.push({ kind: rng.pick(litter), c, r });
+  // Somebody still looks after the Grimoire, so nothing lies around there.
+  if (plan.theme !== 'grimoire') {
+    const tiles = occupied(props, [...pits, ...chests, ...pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const)]);
+    lineWalls(rng, props, tiles, along, rng.int(...ALONG));
+    for (const [c, r] of rng.shuffle(free.filter(([c, r]) => !tiles[r * COLS + c])).slice(0, rng.int(...scattered))) props.push({ kind: rng.pick(litter), c, r });
+  }
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
   return { props, pickups, pits };
@@ -315,7 +358,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     room.theme = plan.theme;
     room.plan = plan.name;
     room.mood = grimoire ? 'bright' : rng.pick(def.moods);
-    // Somebody still looks after the Grimoire, so it is not ruined on any floor.
+    // The Grimoire is not ruined on any floor.
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
     room.waves = makeWaves(rng, room.depth, floor);
   }
@@ -334,6 +377,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   secret.doors[secret.hole] = host.id;
   Object.assign(secret, { kind: 'secret', plan: id, mood: 'still', cleared: true });
   furnishSecret(rng, secret, id, floor);
+  lineWalls(rng, rooms[0].props, occupied(rooms[0].props), def.along, rng.int(...ALONG_START));
   return { seed, floor, rooms };
 }
 

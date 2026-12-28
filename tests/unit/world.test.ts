@@ -7,7 +7,7 @@ import { ARTIFACT_PRICE, WARES, type Ware } from '../../src/data/shop';
 import { Rng } from '../../src/core/rng';
 import { HEART_OF } from '../../src/world/secrets';
 import { stockShop } from '../../src/world/shop';
-import { PROPS } from '../../src/data/props';
+import { LOOKS, PROPS, type PropKind } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
@@ -18,6 +18,7 @@ import { POOL, type Loose } from '../../src/data/loot';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
+const drawings = import.meta.glob('../../assets/gfx/props/*.png');
 
 /** Free tiles that cannot be reached from the north door, grouped into sealed pockets. */
 function pockets(grid: Grid): number[][] {
@@ -257,10 +258,43 @@ describe('dungeon generator', () => {
       for (const p of rooms.flatMap((r) => (r.kind === 'secret' ? [] : r.props))) things[floor].add(p.kind);
       own[floor] += rooms.filter((r) => r.theme === def.own).length;
     });
+    for (const kind of ['tombstone', 'urns', 'stubs', 'fence']) expect(things.map((t) => t.has(kind)), kind).toEqual([true, false, false]);
+    for (const kind of ['stoneface', 'fern', 'stump', 'pod']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
+    for (const kind of ['sunkangel', 'stonehand', 'kelp', 'shells', 'corals', 'handbell']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, false, true]);
     for (const kind of ['cocoon', 'hive', 'web']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
     for (const kind of ['crystal', 'wreck', 'weeds']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, false, true]);
     expect(own[1] / 150).toBeGreaterThan(3);
     expect(own[2] / 150).toBeGreaterThan(3);
+  });
+
+  it('every floor has statues, ruins and rocks of its own, and all of them are drawn', () => {
+    for (const [kind, floors] of Object.entries(LOOKS)) for (const look of floors.flat()) expect(drawings, kind).toHaveProperty([`../../assets/gfx/props/${look}.png`]);
+    for (const kind of ['statue', 'broken', 'rock'] as const) {
+      const [first, ...lower] = LOOKS[kind]!.map((names) => new Set(names));
+      expect(first.size).toBeGreaterThan(3);
+      for (const names of lower) expect([...names].filter((name) => !first.has(name)).length, kind).toBeGreaterThan(1);
+    }
+  });
+
+  it('the bigger things keep to the walls and leave the doors free', () => {
+    const high: PropKind[] = ['sunkangel', 'stonehand'], wall: PropKind[] = [...high, 'tombstone', 'urns', 'fence', 'stoneface', 'stump', 'pod'];
+    const starts = FLOORS.map(() => 0);
+    for (let seed = 1; seed <= 300; seed++) {
+      const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
+      starts[floor] += rooms[0].props.length;
+      for (const room of rooms) for (const { kind, c, r } of room.props) {
+        if (!wall.includes(kind)) continue;
+        expect(['fight', 'start']).toContain(room.kind);
+        expect(room.theme).not.toBe('grimoire');
+        const end = c + PROPS[kind].w - 1;
+        expect(r === FLOOR.r0 || r === FLOOR.r1 || c === FLOOR.c0 || end === FLOOR.c1, kind).toBe(true);
+        // Whatever is as tall as a hero would hide them anywhere but by the north wall
+        if (high.includes(kind)) expect(r).toBe(FLOOR.r0);
+        if (r === FLOOR.r0 || r === FLOOR.r1) expect(end < 12 || c > 17, `${kind} in front of a door`).toBe(true);
+        else expect(r < 5 || r > 10, `${kind} in front of a side door`).toBe(true);
+      }
+    }
+    for (const things of starts) expect(things / 100).toBeGreaterThan(3.5);
   });
 
   it('rooms do not repeat within a run', () => {

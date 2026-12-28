@@ -2,6 +2,12 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Every floor has statues, ruins, rocks and small things of its own: angels, tombstones and urns in the Crypts, statues wrapped in webs and split by roots in the Nests, a sunken angel and a stone hand reaching out of the water under the Bell. There are 48 new drawings, and bigger things now stand by the walls of fight rooms and of the entrance
+- Small life in the background: rats along the walls, moths around the torches, bats asleep under the ceiling, beetles, fish in the flooded parts and hermit crabs that live in small bells. They run away from the hero and from every fight, and come back when it is quiet
+- Dust falls in the Crypts, flies and fireflies circle in the Nests, and something breathes under the water of the third floor
+
 ## v0.4.3: Attention Span (28 December 2026)
 
 - Nobody can be kept stunned for ever any more. After a heavy hit an enemy stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood, and a guard that was just broken holds in the same way
