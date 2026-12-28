@@ -99,7 +99,34 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
 - **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The boss gate never needs one. There are fewer keys than locks, so the hero has to choose.
-- **Special rooms:** the armory, the shop and the Grimoire are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+- **Special rooms:** the armory, the shop, the Grimoire and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+
+### Hidden rooms
+
+Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it; spells are too weak. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
+
+There are eighteen, and none repeats within a run:
+
+| Room | What waits there |
+|---|---|
+| Treasury | coins, a key, a bomb and a chest |
+| Remains of a predecessor | an artifact and a note with their last words |
+| Altar | an artifact for a heart of health; it refuses the last heart |
+| Shrine | heals and charges spells to the full, once |
+| Plundered room | empty chests, somebody was faster |
+| Chests | one to five of them |
+| Store of jars | coins in some, a skitter in one |
+| Crystal grotto | five great crystals, each holds something |
+| Sapper's store | bombs, surrounded by powder kegs |
+| Map room | the Map on a table, or the Bloody Note when the hero already has one |
+| Three chests | one of them is a mimic; it opens an eye when it feels safe, and holds twice as much |
+| Lair | an artifact among sleeping ghouls. Taking it, or touching any of them, wakes them all |
+| Bone gambler | double or nothing for 5, 10 and 20 coins; the hero wins 55% of the throws |
+| Mirror | the hero's shadow with the same kind of weapon; it dodges, and leaves an artifact |
+| Forgotten forge | one strike: a weapon transformation or a plain weapon upgrade |
+| Lonely book | a spell |
+| Prisoner | freed with a key, fights with a chain at the hero's side until the end of the floor. Enemies ignore him |
+| Generator | three wishes a day. It makes coins, supplies, now and then an artifact, and sometimes a skeleton, always very sure of itself |
 
 ### Loot after a fight
 
@@ -118,7 +145,7 @@ Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins als
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop and the Grimoire, with a padlock on those that are still locked. Visited rooms also show closed chests and things left on the floor.
+A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
 
 ## Heroes and weapons
 
@@ -162,7 +189,7 @@ Killed enemies release souls, which give experience. After a level-up, once the 
 
 ## Artifacts
 
-There are 32, and each appears at most once per run. They come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
+There are 34, and each appears at most once per run. They come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
 - **A, armory:** one out of two, on every floor
 - **C, iron chest:** a quarter of the chests hide one, the more modest kind
@@ -202,12 +229,14 @@ There are 32, and each appears at most once per run. They come from three places
 | Frozen Shard | A | every 8th hit freezes, and the frozen take double damage |
 | Ring of Echoes | A | every fight charges spells twice |
 | Blood Chalice | A, C | one more heart; hearts found at full health turn into armor |
+| Map | C | the map shows the outlines of every floor, but not what the rooms are; the hidden one stays hidden |
+| Bloody Note | C | on every floor the map shows one special room that has not been seen yet, sometimes the hidden one |
 
 Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn Cloak with Raven Feather.
 
 ## Weapon transformations
 
-One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. Only those that suit the weapon are offered, never the same one twice.
+One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. The forgotten forge, one of the hidden rooms, can add a third. Only those that suit the weapon are offered, never the same one twice.
 
 | Transformation | For | Advantage | Drawback |
 |---|---|---|---|
@@ -237,8 +266,8 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **Hidden rooms and a shop.** Walls that give way to a bomb, and somewhere to spend the coins.
+1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
 2. **The Witch and the Cleric.** Two rooms that may open after a boss: great power for a price, or a single blessing for free.
-3. **More rooms and artifacts.** Each of the lower floors gets a full set of its own hand-made rooms.
+3. **Livelier floors.** A full set of hand-made rooms for each of the lower ones, and more of what moves, grows and crumbles in them.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

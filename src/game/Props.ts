@@ -3,7 +3,7 @@ import { weathered } from '../art/decay';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
 import { BREAK_LOOT, type Loot } from '../data/loot';
-import { KEG, PROPS, SPIKES, type PropKind } from '../data/props';
+import { isChest, KEG, PROPS, SPIKES, type PropKind } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
 import { COLS, TILE } from '../world/grid';
@@ -26,7 +26,11 @@ interface Prop {
 
 const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
-const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper' };
+const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul' };
+/** Things with more than one drawing in a strip. */
+const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner'];
+/** Used things: most have a drawing of their own, some only stop glowing. */
+const openedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest-open' : kind === 'obelisk' ? kind : `${kind}-open`);
 /** Rock drawings; the tile decides which one, so nothing changes when the hero returns to a room. */
 const ROCKS = ['rock', 'rock-2', 'rock-3'];
 
@@ -49,10 +53,10 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright;
-      const name = spot.open ? `${spot.kind}-open` : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
-      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), name === 'keeper' ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
+      const name = spot.open ? openedName(spot.kind) : spot.kind === 'rock' ? ROCKS[(spot.c * 7 + spot.r * 5) % 3] : spot.kind;
+      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
-      if (def.light) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
+      if (def.light && !spot.open) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
       this.list.push(p);
     }
@@ -61,6 +65,16 @@ export class Props {
   /** The picture of a thing, for those who move it. */
   imageOf(kind: PropKind): { spot: PropSpot; image: Phaser.GameObjects.Image } | undefined {
     return this.list.find((p) => p.spot.kind === kind);
+  }
+
+  picture(spot: PropSpot): Phaser.GameObjects.Image | undefined {
+    return this.list.find((p) => p.spot === spot)?.image;
+  }
+
+  /** Takes a thing away without a trace: something else has taken its place. */
+  take(spot: PropSpot): void {
+    const p = this.list.find((q) => q.spot === spot);
+    if (p) this.remove(p);
   }
 
   /** Everything tall enough to stop the light of the lamp. */
@@ -75,12 +89,12 @@ export class Props {
 
   /** A weapon hit: breaks everything within the swing. */
   strike(inSwing: (x: number, y: number, radius: number) => boolean): void {
-    for (const p of [...this.list]) if (PROPS[p.spot.kind].breaks && inSwing(p.x, p.y, 7)) this.smash(p);
+    for (const p of [...this.list]) if (PROPS[p.spot.kind].breaks && inSwing(p.x, p.y, 7 * PROPS[p.spot.kind].w)) this.smash(p);
   }
 
   /** A shot, a charge or anything else that ran into an obstacle. Tells whether something broke. */
   smashAt(x: number, y: number, reach = 2): boolean {
-    const hit = this.list.find((p) => PROPS[p.spot.kind].breaks && Math.abs(p.x - x) < TILE / 2 + reach && Math.abs(p.y - y) < TILE / 2 + reach);
+    const hit = this.list.find((p) => PROPS[p.spot.kind].breaks && Math.abs(p.x - x) < (PROPS[p.spot.kind].w * TILE) / 2 + reach && Math.abs(p.y - y) < TILE / 2 + reach);
     if (hit) this.smash(hit);
     return !!hit;
   }
@@ -109,6 +123,10 @@ export class Props {
     this.remove(p);
     sfx.smash();
     this.g.fx.burst(SPLINTERS[p.spot.kind] ?? 'wood', p.x, p.y - 2, 16);
+    const { kind, holds } = p.spot;
+    if (kind === 'geode') { this.g.dropOre(p.x, p.y + 4); return; }
+    if (holds === 'foe') { this.g.release(p.x, p.y + 4); return; }
+    if (holds && holds !== 'mimic') { this.g.dropLoose(holds, p.x, p.y + 4); return; }
     let roll = Math.random();
     for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loot, p.x, p.y + 4, 1);
   }
@@ -117,7 +135,7 @@ export class Props {
     p.spot.gone = true;
     p.image.destroy();
     p.glow?.destroy();
-    this.g.grid.set(p.spot.c, p.spot.r, false);
+    for (let i = 0; i < PROPS[p.spot.kind].w; i++) this.g.grid.set(p.spot.c + i, p.spot.r, false);
     this.list = this.list.filter((q) => q !== p);
   }
 
@@ -166,14 +184,16 @@ export class Props {
 
   /** A closed chest within reach. */
   chestNear(x: number, y: number, reach: number): PropSpot | null {
-    const near = this.list.find((p) => (p.spot.kind === 'chest' || p.spot.kind === 'strongbox') && !p.spot.open && Math.hypot(p.x - x, p.y - y) < reach);
+    const near = this.list.find((p) => isChest(p.spot.kind) && !p.spot.open && Math.hypot(p.x - x, p.y - y) < reach);
     return near?.spot ?? null;
   }
 
   open(spot: PropSpot): { x: number; y: number } {
     const p = this.list.find((q) => q.spot === spot)!;
     spot.open = true;
-    p.image.setTexture(`${spot.kind}-open`);
+    p.image.setTexture(openedName(spot.kind), ANIMATED.includes(spot.kind) ? 'f0' : undefined);
+    p.glow?.destroy();
+    p.glow = undefined;
     this.g.fx.burst('spark', p.x, p.y - 6, 18);
     return { x: p.x, y: p.y };
   }
@@ -183,14 +203,14 @@ export class Props {
     for (const p of this.list) {
       const { light: size, flame = 10 } = PROPS[p.spot.kind], up = flame - 10;
       const flicker = 0.85 + Math.sin(time * 9 + p.phase) * 0.06 + Math.sin(time * 23 + p.phase * 2) * 0.05;
-      if (size) {
+      if (size && !p.spot.open) {
         L.add(p.x, p.y - 4 - up, size, flicker);
         p.glow!.setAlpha(flicker * 0.3 * glow);
         if (size === 'torch' && Math.random() < 0.06) this.g.fx.burst('ember', p.x, p.y - 10 - up, 1);
       }
       if (p.fuse !== undefined) L.add(p.x, p.y, 'torch', 0.8);
       // Closed chests glimmer faintly, so they can be found after a fight.
-      if (this.g.room.cleared && !p.spot.open && (p.spot.kind === 'chest' || p.spot.kind === 'strongbox')) L.add(p.x, p.y, 'small', 0.75);
+      if (this.g.room.cleared && !p.spot.open && isChest(p.spot.kind)) L.add(p.x, p.y, 'small', 0.75);
     }
   }
 }

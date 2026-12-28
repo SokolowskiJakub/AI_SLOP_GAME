@@ -38,7 +38,56 @@ function stamp(ctx: Ctx, key: string, x: number, bottom: number): void {
   ctx.drawImage(img, x - w / 2, bottom - h, w, h);
 }
 
-function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
+/** A thin jagged line, thinner towards its end. Returns the way it went. */
+function fissure(ctx: Ctx, rng: Rng, x: number, y: number, angle: number, length: number, wide: number): [number, number][] {
+  const points: [number, number][] = [];
+  let a = angle;
+  for (let i = 0; i < length; i += 0.5) {
+    if (rng.chance(0.3)) a = angle + rng.range(-0.95, 0.95);
+    x += Math.cos(a) * 0.5;
+    y += Math.sin(a) * 0.5;
+    const w = Math.max(0.5, wide * (1 - i / length)), half = Math.round(w) / 2, px = Math.round(x * 2) / 2, py = Math.round(y * 2) / 2;
+    // Light catches the broken edge on one side
+    rect(ctx, 'rgba(214,202,224,0.28)', px + half, py + 0.5, 0.5, 0.5);
+    rect(ctx, '#060409', px - half, py, Math.max(0.5, half * 2), 0.5);
+    points.push([x, y]);
+  }
+  return points;
+}
+
+/** A cracked wall: the only sign that something is behind it. In the side walls, seen from above, the cracks run over the floor. */
+function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
+  const rng = new Rng(room.seed + 55), side = dir === 'n' ? 0 : dir === 'w' ? 1 : -1, cx = dir === 'n' ? ROOM_W / 2 : dir === 'w' ? TILE : ROOM_W - TILE, cy = 8 * TILE, top = 2 * TILE - 18;
+  const pebbles = (count: number, x: () => number, y: () => number) => {
+    for (let i = 0; i < count; i++) {
+      const px = Math.round(x()), py = Math.round(y()), w = rng.pick([1, 1.5, 2, 3]), h = w > 2 ? 2 : 1;
+      rect(ctx, 'rgba(6,4,9,0.6)', px, py + h, w + 0.5, 0.5);
+      rect(ctx, rng.pick(['#6b6078', '#574d63', '#81748c']), px, py, w, h);
+      rect(ctx, '#a497ae', px, py, w - 0.5, 0.5);
+    }
+  };
+  if (!side) {
+    const main = fissure(ctx, rng, cx + rng.range(-2, 2), top, 1.57, 18, 2.5);
+    for (const [at, a] of [[8, 0.35], [13, 2.8], [20, 0.1], [25, 2.5], [30, 0.6]]) fissure(ctx, rng, ...main[Math.min(at, main.length - 1)], a, rng.range(8, 14), 1.4);
+    // A brick has already fallen out
+    const [hx, hy] = main[17];
+    for (let y = -3; y < 3; y += 0.5) for (let x = -4; x < 4; x += 0.5) if (Math.hypot(x / 4, y / 3) + rng.range(-0.18, 0.18) < 0.8) rect(ctx, '#060409', Math.round(hx * 2) / 2 + x, Math.round(hy * 2) / 2 + y, 0.5, 0.5);
+    pebbles(11, () => cx + rng.range(-15, 14), () => 2 * TILE + Math.pow(rng.next(), 1.6) * 8);
+    return;
+  }
+  // Gaps in the edge of the wall and stones that have moved out of it
+  for (let y = -15; y < 15; y += rng.int(2, 5)) {
+    rect(ctx, '#060409', side > 0 ? cx - 2 : cx, cy + y, 2, rng.int(1, 3));
+    if (rng.chance(0.4)) rect(ctx, look.rim, side > 0 ? cx - rng.int(4, 6) : cx + rng.int(2, 4), cy + y + 1, 2, 2);
+  }
+  for (const [y, a, length] of [[-9, 0.3, 13], [-2, -0.15, 20], [3, 0.35, 16], [10, -0.4, 11]]) {
+    const [bx, by] = fissure(ctx, rng, cx, cy + y, side > 0 ? a : Math.PI - a, length, 2.2)[12];
+    fissure(ctx, rng, bx, by, side > 0 ? a - 0.9 : Math.PI - a + 0.9, 6, 1);
+  }
+  pebbles(13, () => cx + side * Math.pow(rng.next(), 1.6) * 13 - (side < 0 ? 3 : 0), () => cy + rng.range(-15, 14));
+}
+
+function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean, hole: boolean): void {
   const tiles = DOOR_TILES[dir];
   for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE);
   const x = tiles[0][0] * TILE, y = tiles[0][1] * TILE;
@@ -53,7 +102,7 @@ function doorway(ctx: Ctx, rng: Rng, dir: Dir, boss: boolean): void {
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
   if (boss) rect(ctx, 'rgba(194,58,58,0.22)', x, y, w, h);
-  const key = doorKey('arch', dir, boss), img = imageOf(key), at = doorSpot(dir, key);
+  const key = hole ? `hole-${dir}` : doorKey('arch', dir, boss), img = imageOf(key), at = doorSpot(dir, key);
   ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
 }
 
@@ -197,10 +246,10 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   }
 
   if (room.kind === 'final') paintArena(ctx, rng, room, FLOORS[floor].boss);
-  for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, isBossDoor(room, dir));
+  for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, isBossDoor(room, dir), room.hole === dir);
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
-  if (room.kind === 'shop') stamp(ctx, 'sign-shop', 240, 2 * TILE + 1);
+  if (room.kind === 'shop') stamp(ctx, 'sign-shop', room.doors.n === undefined ? 240 : 292, 2 * TILE + 1);
   if (room.theme === 'grimoire') {
     for (const x of [144, 336]) stamp(ctx, 'banner-grimoire', x, 2 * TILE + 1);
     stamp(ctx, 'carpet', 240, 192);
@@ -213,6 +262,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();
   }
   paintWallDamage(ctx, room, floorNo);
+  if (room.crack) paintCrack(ctx, room, room.crack.dir);
   for (const d of room.decals) paintDecal(ctx, d);
   paintPits(ctx, room);
 }

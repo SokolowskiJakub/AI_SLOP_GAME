@@ -9,7 +9,7 @@ const menu = import.meta.glob<string>(['../../assets/gfx/menu/*', '!**/icon.png'
 export const DENSITY = 2;
 /** Strips of animation frames, named f0, f1 and so on. Those of characters are in poses.ts. */
 const FRAMES: Record<string, number> = {
-  bosses: 4, 'torch.png': 3, 'keeper.png': 6,
+  bosses: 4, 'torch.png': 3, 'keeper.png': 6, 'gambler.png': 2, 'obelisk.png': 2, 'prisoner.png': 8, 'asleep.png': 3,
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
   'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
   'gaze-eye.png': 3, 'gaze-beam.png': 4, 'gaze-hit.png': 4, 'rift-crack.png': 4, 'rift-burst.png': 4, 'fire.webp': 4,

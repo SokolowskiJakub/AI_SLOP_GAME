@@ -45,6 +45,10 @@ export abstract class Foe {
   protected moving = false;
   protected barT = 0;
   protected frozenT = 0;
+  /** Sleeps until somebody touches it or takes what it guards. */
+  asleep = false;
+  /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
+  barHp: number;
   protected burnT = 0; protected poisonT = 0;
   private statusT: number = ART.statusTick;
 
@@ -53,20 +57,22 @@ export abstract class Foe {
   /** Glowing eyes, drawn above the darkness. */
   protected eyes: Phaser.GameObjects.Image;
 
-  constructor(protected g: GameScene, readonly kind: EnemyKind | BossId, public x: number, public y: number, readonly body: FoeBody) {
-    this.maxHp = this.hp = body.hp;
+  /** texture: for those who look like somebody else. */
+  constructor(protected g: GameScene, readonly kind: EnemyKind | BossId | 'shade', public x: number, public y: number, readonly body: FoeBody, texture: string = kind) {
+    this.maxHp = this.hp = this.barHp = body.hp;
     this.radius = body.radius;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6);
-    this.sprite = g.add.image(x, y, kind, 'f0').setOrigin(0.5, 1).setScale(scaleOf(kind));
-    this.eyes = g.add.image(x, y, `${kind}-eyes`, 'f0').setOrigin(0.5, 1).setDepth(9008).setAlpha(0);
+    this.sprite = g.add.image(x, y, texture, 'f0').setOrigin(0.5, 1).setScale(scaleOf(texture));
+    const eyes = `${texture}-eyes`, seen = g.textures.exists(eyes);
+    this.eyes = g.add.image(x, y, seen ? eyes : 'px', seen ? 'f0' : undefined).setOrigin(0.5, 1).setDepth(9008).setAlpha(0);
   }
 
   get cy(): number { return this.y - this.body.tall; }
   get vulnerable(): boolean { return !this.dead; }
   get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
   get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
-  /** Open to a dagger strike: winding up, stunned or frozen. */
-  get exposed(): boolean { return this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
+  /** Open to a dagger strike: asleep, winding up, stunned or frozen. */
+  get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
   /** Damage multiplier while the enemy is exposed; above 1 it counts as a critical hit. */
   protected get weakness(): number { return 1; }
@@ -78,6 +84,7 @@ export abstract class Foe {
 
   freeze(time: number): void {
     if (this.dead) return;
+    if (this.asleep) this.g.wakeSleepers();
     this.frozenT = time;
     if (this.attacking) this.enter('recover', 0.2);
   }
@@ -100,6 +107,7 @@ export abstract class Foe {
 
   /** Damage without a blow: it neither pushes nor interrupts. */
   drain(amount: number, color: string, gore: Burst): void {
+    if (this.asleep) this.g.wakeSleepers();
     this.hp -= amount;
     this.barT = 2.5;
     this.g.fx.number(this.x, this.y - this.body.top, amount, color);
@@ -118,9 +126,12 @@ export abstract class Foe {
       const p = this.g.player;
       this.t -= dt;
       this.cooldown -= dt;
-      if (p.dead) {
+      if (this.asleep) { /* nothing disturbs it */ }
+      else if (p.dead) {
         if (this.state !== 'move') this.enter('move', 0);
       } else this.think(dt, Math.hypot(p.x - this.x, p.y - this.y));
+      // Its own blow may have been its last: Soul Shield and thorns strike back
+      if (this.dead) return;
     }
     this.step(this.kx * dt, this.ky * dt);
     const decay = Math.exp(-dt * 9);
@@ -166,6 +177,7 @@ export abstract class Foe {
   /** sly: slips past a shield. */
   hurt(damage: number, angle: number, knockback: number, heavy: boolean, _sly = false): void {
     if (this.dead || !this.vulnerable) return;
+    if (this.asleep) this.g.wakeSleepers();
     const crit = this.weakness > 1;
     const dealt = damage * this.weakness * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1);
     this.hp -= dealt;
@@ -205,6 +217,26 @@ export abstract class Foe {
   protected showEyes(alpha: number): void {
     const s = this.sprite;
     this.eyes.setPosition(s.x, s.y).setFrame(s.frame.name).setFlipX(s.flipX).setScale(s.scaleX, s.scaleY).setAngle(s.angle).setAlpha(alpha);
+  }
+
+  /** Health bar: always after a hit, then for as long as the wounded enemy is within sight. always: also when it is healthy. */
+  protected healthBar(gfx: Phaser.GameObjects.Graphics, always = false): void {
+    const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
+    if (!always && this.barT <= 0 && (this.hp >= this.maxHp || away > this.g.player.visionRadius * 0.8)) return;
+    if (this.barT < 2.2) this.barHp += (Math.max(0, this.hp) - this.barHp) * 0.12;
+    const w = Math.round(Phaser.Math.Clamp(8 + this.maxHp * 0.24, 14, 34)), h = 2.5;
+    const x = Math.round(this.x - w / 2), y = Math.round(this.y - this.body.top - 4);
+    const len = (hp: number) => Phaser.Math.Clamp(Math.round((w * hp * 2) / this.maxHp) / 2, 0.5, w);
+    gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1, y - 1, w + 2, h + 2);
+    gfx.fillStyle(0x4b5a6b, 1).fillRect(x - 0.5, y - 0.5, w + 1, h + 1);
+    gfx.fillStyle(0x1d1826, 1).fillRect(x, y, w, h);
+    if (this.barHp > this.hp) gfx.fillStyle(0xffe9a3, 1).fillRect(x, y, len(this.barHp), h);
+    gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(this.hp), h);
+    gfx.fillStyle(0xe8655a, 1).fillRect(x, y, len(this.hp), 0.5);
+    gfx.fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 0.5, len(this.hp), 0.5);
+    // Coloured dots under the bar: fire, poison, ice
+    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
+    marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }
 
   /** Swing warning: a slice of a circle, q grows from 0 to 1. */

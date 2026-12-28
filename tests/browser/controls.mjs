@@ -145,6 +145,9 @@ try {
   assert.notEqual((await state()).room, 0, 'the door leads to the next room');
   await wait(1600);
   assert((await state()).enemies > 0, 'enemies appear');
+  // The rooms are random: a rock between the hero and the enemy would stop every arrow
+  const rock = await page.evaluate(() => { const s = window.__game.scene.getScene('game'), solid = [[60, 197], [69, 197], [78, 197]].some(([x, y]) => s.grid.boxHits(x, y, 4, 3)); s.room.props = []; s.room.pits = []; s.props.clear(); s.grid = new s.grid.constructor([]); return solid; });
+  if (rock) console.log('(there was a rock in the way)');
 
   // Nothing pressed in the heat of a fight gets lost
   const calm = () => page.evaluate(() => {

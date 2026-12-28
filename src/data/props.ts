@@ -12,6 +12,8 @@ export type PropKind =
   | 'pedestal' | 'swords' | 'rack' | 'armorstand' | 'anvil' | 'forge'
   // The shop; the keeper stands here like a piece of furniture
   | 'keeper' | 'counter' | 'cushion' | 'junk' | 'cheese' | 'lanterns'
+  // Hidden rooms
+  | 'predecessor' | 'hoard' | 'bloodaltar' | 'wayshrine' | 'geode' | 'maptable' | 'gambler' | 'lookingglass' | 'obelisk' | 'oddchest' | 'prisoner'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Nests
@@ -74,6 +76,17 @@ export const PROPS: Record<PropKind, PropDef> = {
   junk: { w: 2, solid: true, tall: true },
   cheese: { w: 1, solid: true },
   lanterns: { w: 1, solid: true, light: 'torch', flame: 18 },
+  predecessor: { w: 3, solid: true },
+  hoard: { w: 2, solid: false, upright: true },
+  bloodaltar: { w: 3, solid: true, light: 'torch', glow: 0xe0503a, flame: 28 },
+  wayshrine: { w: 2, solid: true, tall: true, light: 'torch', glow: 0x5fd0e8, flame: 28 },
+  geode: { w: 2, solid: true, breaks: true, light: 'small', glow: 0x4fe0c8, flame: 18 },
+  maptable: { w: 3, solid: true, light: 'small', flame: 32 },
+  gambler: { w: 2, solid: true },
+  lookingglass: { w: 2, solid: true, tall: true },
+  obelisk: { w: 3, solid: true, tall: true, light: 'torch', glow: 0x4fb8ff, flame: 28 },
+  oddchest: { w: 1, solid: true },
+  prisoner: { w: 2, solid: true },
   bookcase: { w: 3, solid: true, tall: true },
   curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
   ladder: { w: 2, solid: true, tall: true },
@@ -137,6 +150,8 @@ export const THEMES: Record<'hall' | 'store' | 'library' | 'grimoire' | 'crypt' 
   flood: { breakable: ['barrel', 'crate', 'jar'], floor: ['weeds', 'debris'], landmark: 'wreck', growth: 'crystal' },
 };
 export type ThemeId = keyof typeof THEMES;
+/** Things that open like a chest. */
+export const isChest = (kind: PropKind): boolean => kind === 'chest' || kind === 'strongbox' || kind === 'oddchest';
 
 /** Room light: how many torches burn, how far the hero sees, how dense the fog is, how dark it is away from any light and how strongly flames glow. */
 interface Light { torches: number; vision: number; fog: number; gloom: number; glow?: number }
@@ -148,6 +163,8 @@ const LIGHTS = {
   arena: { torches: 1, vision: 1.6, fog: 0.5, gloom: 1 },
   /** Peaceful rooms such as the armory: nothing hides here. */
   calm: { torches: 1, vision: 1.6, fog: 0, gloom: 0.28 },
+  /** Hidden rooms: no fog and no torches, only what glows by itself. */
+  still: { torches: 0, vision: 1.6, fog: 0, gloom: 0.42 },
   /** The Grimoire: there is a fight, but by the light of a hundred candles. */
   bright: { torches: 1, vision: 1.6, fog: 0, gloom: 0.06, glow: 2 },
 };

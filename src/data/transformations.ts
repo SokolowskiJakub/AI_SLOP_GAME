@@ -2,8 +2,8 @@ import type { Player } from '../game/Player';
 import type { WeaponId } from './weapons';
 
 /**
- * Weapon transformations: one of the cards after a boss. Each one changes how the weapon or the dodge works and has its price.
- * They stay until the end of the run, and two of them work together. Names and descriptions are in i18n, drawings use the same key.
+ * Weapon transformations: one of the cards after a boss, or the work of a forgotten forge. Each one changes how the weapon or the dodge works and has its price.
+ * They stay until the end of the run, and all of them work together. Names and descriptions are in i18n, drawings use the same key.
  */
 export const FORM_IDS = [
   'whirl', 'giantEdge', 'shockwave', 'bloodSteel', 'soulHunters', 'ricochet',
@@ -11,6 +11,8 @@ export const FORM_IDS = [
   'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage',
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
+/** The most of them in one run: after two bosses and in the forgotten forge. */
+export const MOST_FORMS = 3;
 
 /** Numbers behind the effects. The descriptions in i18n use the same values. */
 export const FORM = {

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../../src/data/balance';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
+import { SECRET_IDS, type SecretId } from '../../src/data/secrets';
 import { ARTIFACT_PRICE, WARES, type Ware } from '../../src/data/shop';
 import { Rng } from '../../src/core/rng';
+import { HEART_OF } from '../../src/world/secrets';
 import { stockShop } from '../../src/world/shop';
 import { PROPS } from '../../src/data/props';
 import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
@@ -45,7 +47,7 @@ describe('dungeon generator', () => {
     for (let seed = 1; seed <= 1000; seed++) {
       const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor);
       const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
-      expect(rooms).toHaveLength(fights + 4);
+      expect(rooms).toHaveLength(fights + 5);
       expect(fights >= fewest && fights <= most).toBe(true);
       sizes[floor].add(fights);
       // The map window has room for seven columns and five rows
@@ -67,7 +69,19 @@ describe('dungeon generator', () => {
           if (!seen.has(to)) { seen.add(to); queue.push(to); }
         }
       }
-      expect(seen.size).toBe(rooms.length);
+      // Everything but the hidden room can be reached through doors
+      const secret = rooms.find((r) => r.kind === 'secret')!, hosts = rooms.filter((r) => r.crack);
+      expect(seen.size).toBe(rooms.length - 1);
+      expect(seen.has(secret.id)).toBe(false);
+      // It hides behind a cracked wall of an ordinary fight, on a side without a door that can be seen
+      expect(hosts).toHaveLength(1);
+      const [host] = hosts, crack = host.crack!;
+      expect(host).toMatchObject({ kind: 'fight', reward: null, locked: false });
+      expect(crack.to).toBe(secret.id);
+      expect(crack.dir).not.toBe('s');
+      expect(host.doors[crack.dir]).toBeUndefined();
+      expect(secret).toMatchObject({ cleared: true, doors: { [DIRS[crack.dir].opposite]: host.id }, hole: DIRS[crack.dir].opposite });
+      expect([secret.gx - host.gx, secret.gy - host.gy]).toEqual([DIRS[crack.dir].dx, DIRS[crack.dir].dy]);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
       // The boss gate is on both sides of one passage and nowhere else
@@ -84,11 +98,10 @@ describe('dungeon generator', () => {
       // On the first floor it is right next to the start
       if (floor === 0) expect(Object.values(armories[0].doors)).toEqual([rooms[0].id]);
       expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
-      // One shop per floor, just as peaceful; nobody comes in from behind the counter
+      // One shop per floor, just as peaceful
       const shops = rooms.filter((r) => r.kind === 'shop');
       expect(shops).toHaveLength(1);
       expect(Object.keys(shops[0].doors)).toHaveLength(1);
-      expect(shops[0].doors.n).toBeUndefined();
       expect(shops[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
       // Special rooms are open on the first floor and locked below; one key is always there, and never behind a locked door
       for (const r of rooms) expect(r.locked).toBe(floor > 0 && (r.kind === 'armory' || r.kind === 'shop' || r.reward === 'spell'));
@@ -107,6 +120,33 @@ describe('dungeon generator', () => {
       expect(one / (without + one)).toBeLessThan(0.75);
       expect(more).toEqual([]);
     }
+  });
+
+  it('every hidden room can be walked through, whatever hides in it', () => {
+    const met = new Map<string, number>();
+    for (let seed = 1; seed <= 900; seed++) {
+      const { rooms } = generateDungeon(seed, seed % FLOORS.length), room = rooms.find((r) => r.kind === 'secret')!;
+      met.set(room.plan, (met.get(room.plan) ?? 0) + 1);
+      const grid = new Grid(), used = new Set<string>();
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) {
+        expect(used.has(`${p.c + i},${p.r}`)).toBe(false);
+        used.add(`${p.c + i},${p.r}`);
+        if (PROPS[p.kind].solid && !PROPS[p.kind].breaks) grid.set(p.c + i, p.r, true);
+      }
+      if (pockets(grid).length) throw new Error(`${room.plan}: sealed tiles`);
+      for (const at of [...room.pickups, ...room.sleepers]) expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) if (d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      const heart = HEART_OF[room.plan as SecretId];
+      if (heart) expect(touchable(grid, room.props.find((p) => p.kind === heart)!.c, room.props.find((p) => p.kind === heart)!.r)).toBe(true);
+      if (room.plan === 'mimic') expect(room.props.filter((p) => p.holds === 'mimic')).toHaveLength(1);
+      if (room.plan === 'jars') expect(room.props.filter((p) => p.holds === 'foe')).toHaveLength(1);
+      if (room.plan === 'chests') expect(room.props.filter((p) => p.kind === 'chest').length).toBeGreaterThan(0);
+      if (room.plan === 'lair') expect(room.sleepers.length).toBeGreaterThanOrEqual(3);
+    }
+    expect([...met.keys()].sort()).toEqual([...SECRET_IDS].sort());
+    expect(Math.min(...met.values())).toBeGreaterThan(20);
+    // Never the same one twice in a run
+    for (let seed = 1; seed <= 60; seed++) expect(generateDungeon(seed, 1, SECRET_IDS.slice(1)).rooms.find((r) => r.kind === 'secret')!.plan).toBe(SECRET_IDS[0]);
   });
 
   it('furnishings do not block the way, the doors or each other, and only stashes are sealed', () => {
@@ -135,12 +175,12 @@ describe('dungeon generator', () => {
           expect(loot.map((p) => p.kind)).not.toContain('key');
         }
         for (const p of room.props) if (p.kind === 'chest' || p.kind === 'strongbox') expect(touchable(grid, p.c, p.r)).toBe(true);
-        for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+        for (const d of dirs) if (room.kind !== 'secret' || d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
     // Pedestals, lecterns and cushions are set up when the hero walks into the armory, the Grimoire or the shop
-    expect([...kinds, 'pedestal', 'lectern', 'cushion'].sort()).toEqual(Object.keys(PROPS).sort());
+    expect([...new Set([...kinds, 'pedestal', 'lectern', 'cushion'])].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
   it('the armory shows one, two or three artifacts on pedestals within reach', () => {
@@ -176,7 +216,7 @@ describe('dungeon generator', () => {
       }
       expect(pockets(grid)).toEqual([]);
       for (const at of room.pickups) expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
-      for (const d of dirs) if (d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
     }
     expect([...sold].sort()).toEqual(Object.keys(WARES).sort());
   });
@@ -215,7 +255,7 @@ describe('dungeon generator', () => {
     const things = FLOORS.map(() => new Set<string>()), own = FLOORS.map(() => 0);
     for (let seed = 1; seed <= 150; seed++) FLOORS.forEach((def, floor) => {
       const { rooms } = generateDungeon(seed, floor);
-      for (const p of rooms.flatMap((r) => r.props)) things[floor].add(p.kind);
+      for (const p of rooms.flatMap((r) => (r.kind === 'secret' ? [] : r.props))) things[floor].add(p.kind);
       own[floor] += rooms.filter((r) => r.theme === def.own).length;
     });
     for (const kind of ['cocoon', 'hive', 'web']) expect(things.map((t) => t.has(kind)), kind).toEqual([false, true, false]);
@@ -377,6 +417,26 @@ describe('map', () => {
     room.props[0].open = true;
     room.pickups = [];
     expect(cell(room.id)!.left).toEqual([]);
+    // A mimic that has been found out is no longer a chest
+    room.props = [{ kind: 'oddchest', c: 3, r: 3, holds: 'mimic' }];
+    expect(cell(room.id)!.left).toMatchObject([{ mark: 'chest' }]);
+    room.props[0].gone = true;
+    expect(cell(room.id)!.left).toEqual([]);
+  });
+
+  it('the Map adds outlines, the Bloody Note one special room, and nothing else gives the hidden room away', () => {
+    const { rooms: all } = generateDungeon(11, 1), here = all[0], secret = all.find((r) => r.kind === 'secret')!, armory = all.find((r) => r.kind === 'armory')!;
+    here.visited = true;
+    const find = (id: number, map = true) => mapCells(all, here, map).find((c) => c.room.id === id);
+    expect(mapCells(all, here, true)).toHaveLength(all.length - 1);
+    expect(find(secret.id)).toBeUndefined();
+    const far = all.filter((r) => r !== here && r !== secret && !Object.values(here.doors).includes(r.id));
+    for (const room of far) expect(find(room.id)).toMatchObject({ outline: true, mark: null, locked: false, left: [] });
+    armory.noted = true;
+    expect(find(armory.id)).toMatchObject({ outline: false, mark: 'armory', locked: true });
+    expect(find(armory.id, false)).toBeDefined();
+    secret.noted = true;
+    expect(find(secret.id, false)).toMatchObject({ mark: 'secret' });
   });
 
   it('the boss room turns into stairs', () => {

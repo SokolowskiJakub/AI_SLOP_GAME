@@ -21,8 +21,8 @@ const FRAMES = [
   ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: 'QE'[i] })),
 ];
 const FRAME = 88, FRAME_Y = 53;
-/** Small frames next to the weapon show what it turned into. */
-const FORMS_X = 536, FORM_FRAME = 48;
+/** Small frames next to the weapon show what it turned into: two after bosses and one from the forgotten forge. */
+const FORMS_AT = [[536, 28], [536, 78], [484, 78]], FORM_FRAME = 48;
 const HEART_X = 46, HEART_Y = 34;
 const DODGE = { x: 64, y: 72, w: 176, h: 16 };
 /** Artifacts: up to this many as large drawings, then small ones in two rows. */
@@ -98,7 +98,7 @@ export class HudScene extends Phaser.Scene {
     this.bombs = counter(86);
 
     this.slots = FRAMES.map(({ x }) => ({ frame: slot(this, x, FRAME_Y, FRAME), icon: this.add.image(x, FRAME_Y, 'px') }));
-    this.forms = [0, 1].map((i) => { const y = FRAME_Y + (i ? 25 : -25); return { frame: slot(this, FORMS_X, y, FORM_FRAME, 'violet').setVisible(false), icon: this.add.image(FORMS_X, y, 'px').setVisible(false) }; });
+    this.forms = FORMS_AT.map(([x, y]) => ({ frame: slot(this, x, y, FORM_FRAME, 'violet').setVisible(false), icon: this.add.image(x, y, 'px').setVisible(false) }));
     this.shade = this.add.graphics();
     for (const { x, key } of FRAMES) this.add.text(x - FRAME / 2 + 10, FRAME_Y - FRAME / 2 + 5, key, { fontFamily: FONT, fontSize: '24px', color: '#c2b6ab', stroke: '#0b0812', strokeThickness: 5 });
 
@@ -247,7 +247,7 @@ export class HudScene extends Phaser.Scene {
     this.drawForms();
     this.drawRelics();
     this.drawBoss();
-    this.map.update(this.g.dungeon.rooms, this.g.room);
+    this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'));
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
   }
 

@@ -16,6 +16,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
+| `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
@@ -119,6 +120,14 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
+**Hidden rooms:** the list and all the numbers are in `src/data/secrets.ts`, the furniture in `src/world/secrets.ts`, and what F does in `src/game/Secret.ts`. To add one:
+
+1. an identifier in `SECRET_IDS`, furniture in `LAYOUTS`, and, if there is something to use, its main thing in `HEART_OF`
+2. for that thing: what the prompt says in `Secret.offer` and what happens in `Secret.use`; what depends on the hero is laid out by `GameScene.openSecret`
+3. a line in `secret.hints` in both languages, and a check in `tests/browser/hidden.mjs`, where `arena.hidden(id)` walks the hero straight into the room
+
+`tools/cut_hidden.py` cuts the holes in the walls and the furniture, `tools/cut_beings.py` the mimic, the sleepers and the prisoner.
+
 **The shop:** furniture and goods are in `src/world/shop.ts`, prices in `src/data/shop.ts`, the keeper in `src/game/Shop.ts`. Anything on the floor with a `price` has to be bought with F. `tools/cut_shop.py` cuts the keeper, the furniture and the padlocks, and builds the pedestal of the armory.
 
 **Locked doors:** `Room.locked` belongs to the room behind the door. `GameScene.lockedDoor` tells whether a side of the current room is closed that way; the bot in `tests/browser/botPlayer.mjs` spends its keys on them too.
@@ -167,6 +176,7 @@ npm run build
 npm test
 npm run test:foes
 npm run test:rooms
+npm run test:hidden
 npm run test:gear
 npm run test:bosses
 npm run test:relics

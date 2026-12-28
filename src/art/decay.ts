@@ -92,16 +92,21 @@ export function paintGround(ctx: Ctx, room: Room, floorNo: number): void {
   if (floorNo === 2) moss(ctx, rng); else water(ctx, rng);
 }
 
+/** A door in the north wall, or the crack where one will be blown open. */
+const northWay = (room: Room): boolean => room.doors.n !== undefined || room.crack?.dir === 'n';
+
 /** The middles of the torches on the north wall. */
 export const torchSpots = (room: Room): number[] =>
+  // Nobody has lit a torch in a hidden room for ages.
+  room.kind === 'secret' ? [] :
   // Bookcases cover the wall of the Grimoire; candelabra stand between them.
-  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' || room.kind === 'shop' ? [88, 136, 344, 392] : room.doors.n === undefined ? [88, 240, 392] : [88, 190, 290, 392];
+  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' || room.kind === 'shop' ? [88, 136, 344, 392] : northWay(room) ? [88, 190, 290, 392] : [88, 240, 392];
 
 /** Vines and webs, or holes and algae on the north wall, away from torches and the door. */
 export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
   if (floorNo === 1 || room.kind === 'final' || room.theme === 'grimoire') return;
   const rng = new Rng(room.seed + 99), top = Y0 - 18, taken: [number, number][] = torchSpots(room).map((x) => [x, 8]);
-  if (room.doors.n !== undefined) taken.push([ROOM_W / 2, 27]);
+  if (northWay(room)) taken.push([ROOM_W / 2, 27]);
   const hang = (key: string, count: number, y: number, trim = 0) => {
     const img = imageOf(key), w = img.width / DENSITY, h = img.height / DENSITY;
     for (let tries = count * 6; tries > 0 && count > 0; tries--) {

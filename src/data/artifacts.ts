@@ -5,7 +5,7 @@ import { schoolOf } from './weapons';
 export const ARTIFACT_IDS = [
   'fang', 'ember', 'spark', 'thorns', 'split', 'guard', 'eye', 'bile', 'urn', 'vengeance', 'feather', 'breath',
   'whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'magnet', 'belt', 'keyring', 'contract', 'glass',
-  'crown', 'soulJar', 'candle', 'imp', 'ironBoots', 'dice', 'hood', 'icicle', 'echo', 'chalice',
+  'crown', 'soulJar', 'candle', 'imp', 'ironBoots', 'dice', 'hood', 'icicle', 'echo', 'chalice', 'map', 'note',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
@@ -16,7 +16,7 @@ export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 export const POOLS = {
   armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
     'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather'],
-  chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn'],
+  chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note'],
   boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
 } as const satisfies Record<string, readonly ArtifactId[]>;
 export type PoolId = keyof typeof POOLS;

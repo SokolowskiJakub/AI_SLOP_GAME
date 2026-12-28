@@ -14,13 +14,15 @@ import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, IRON_ARTIFACT, IRON_COINS, IRON_S
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
+import { BREACH_REACH, JAR_FOE, type SecretId } from '../data/secrets';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
 import { T } from '../i18n';
-import { canTurn, FORM, FORM_IDS } from '../data/transformations';
+import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
+import { Companion } from '../game/Companion';
 import type { Foe } from '../game/Foe';
 import { Fx } from '../game/Fx';
 import { Hazards } from '../game/Hazards';
@@ -28,6 +30,7 @@ import { Lighting } from '../game/Lighting';
 import { Ambience } from '../game/Ambience';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
+import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { generateDungeon, isBossDoor, isItem, onStand, placeStands, stockArmory, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
@@ -36,6 +39,11 @@ import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } f
 
 /** Centres of the door bars. */
 const GATE_AT: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
+/** Bottom edges of the rubble that closes a hole during a fight. */
+const HEAP_AT: Record<Dir, [number, number]> = { n: [240, 35], s: [240, 240], w: [13, 143], e: [467, 143] };
+
+/** Bars in a door, or a heap of rubble in a hole blown in the wall. */
+interface Gate { dir: Dir; bars: Phaser.GameObjects.Image; hole: boolean; padlock?: Phaser.GameObjects.Image }
 
 export interface Shot {
   x: number; y: number; vx: number; vy: number;
@@ -97,6 +105,9 @@ const weighted = <K extends string>(weights: Partial<Record<K, number>>, allowed
 const describe = (kind: Reward, id: ItemId): [string, string] =>
   kind === 'artifact' ? T.artifacts[id as ArtifactId] : T.spells[id as SpellId];
 
+/** What the cards are for: a new level, the power of a fallen boss or a visit to the forgotten forge. */
+export type ChoiceKind = 'level' | 'boss' | 'forge';
+
 interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; image: Phaser.GameObjects.Image }
 
 export class GameScene extends Phaser.Scene {
@@ -117,7 +128,7 @@ export class GameScene extends Phaser.Scene {
   finished: 'dead' | 'won' | null = null;
   /** Upgrades waiting to be chosen; the world stands still while they are here. */
   choice: Card[] | null = null;
-  choiceKind: 'level' | 'boss' = 'level';
+  choiceKind: ChoiceKind = 'level';
 
   private seed = 0;
   /** Room plans from earlier floors, so they do not repeat. */
@@ -134,9 +145,15 @@ export class GameScene extends Phaser.Scene {
   /** Objects that belong to the current room, removed when leaving it. */
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   /** Bars in the doors of this room; raised ones still show their spikes. */
-  private gates: { bars: Phaser.GameObjects.Image; dir: Dir; padlock?: Phaser.GameObjects.Image }[] = [];
+  private gates: Gate[] = [];
+  /** Seconds for which the dust from a cracked wall can still be seen in the dark. */
+  private dust = 0;
   /** The keeper of the shop, while the hero is there. */
   private shop: Shop | null = null;
+  /** What can be done in the hidden room, while the hero is there. */
+  private secret: Secret | null = null;
+  /** The freed prisoner, until the end of the floor. */
+  companion: Companion | null = null;
   private torches: { sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; phase: number }[] = [];
   pickups: Pickup[] = [];
   private prompt!: Phaser.GameObjects.Text;
@@ -182,6 +199,8 @@ export class GameScene extends Phaser.Scene {
     this.choice = null;
     this.boss = null;
     this.shop = null;
+    this.secret = null;
+    this.companion = null;
     this.boonReady = false;
     this.floor = 0;
     this.seenPlans = [];
@@ -244,6 +263,12 @@ export class GameScene extends Phaser.Scene {
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.enterRoom(this.dungeon.rooms[0], null);
     const p = this.player;
+    if (p.has('note')) this.readNote();
+    if (this.companion) {
+      this.companion.destroy();
+      this.companion = null;
+      this.events.emit('hint', T.secret.farewell);
+    }
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
     this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
     // The boss track must be ready the moment its gate closes.
@@ -298,6 +323,8 @@ export class GameScene extends Phaser.Scene {
   // --- Rooms ---------------------------------------------------------------
 
   private enterRoom(room: Room, from: Dir | null): void {
+    this.secret?.destroy();
+    this.secret = null;
     this.collectSouls();
     this.blasts = [];
     this.bombs.forEach((b) => b.image.destroy());
@@ -328,6 +355,7 @@ export class GameScene extends Phaser.Scene {
       this.stats.rooms++;
       if (room.kind === 'armory') this.openArmory(room);
       if (room.kind === 'shop') this.openShop(room);
+      if (room.kind === 'secret') this.openSecret(room);
       if (room.theme === 'grimoire') {
         placeStands(room, 'lectern', SPELL_CHOICES + this.more);
         this.events.emit('hint', T.grimoireHint);
@@ -335,14 +363,13 @@ export class GameScene extends Phaser.Scene {
     }
     this.grid = new Grid([]);
     for (const [c, r] of room.pits) this.grid.dig(c, r);
-    this.roomTex.context.clearRect(0, 0, ROOM_W, ROOM_H);
-    paintRoom(this.roomTex.context, room, this.floor);
-    if (this.atEntrance) paintControls(this.roomTex.context, this.player.weapon, this.player.spells.find(Boolean) ?? 'fireball');
-    this.roomTex.refresh();
+    this.paint();
 
     this.props.build(room.props);
     const keeper = this.props.imageOf('keeper');
     if (keeper) this.shop = new Shop(this, keeper.spot, keeper.image);
+    if (room.kind === 'secret') this.secret = new Secret(this, room);
+    for (const { x, y } of room.sleepers) this.enemies.push(new Enemy(this, 'ghoul', x, y, true));
     // In a dark room the torches are out, in a misty one every other torch burns.
     const mood = MOODS[room.mood];
     torchSpots(room).forEach((x, i) => this.addTorch(x, 22, mood.torches === 1 || (mood.torches > 0 && i % 2 === 0)));
@@ -351,6 +378,7 @@ export class GameScene extends Phaser.Scene {
 
     const entry = from ? ENTRY[from] : { x: 240, y: 134 };
     this.player.placeAt(entry.x, entry.y);
+    this.companion?.join(entry.x, entry.y);
     this.player.shield = this.player.has('guard');
     this.player.rampage = 0;
     this.flow.build(this.grid, this.player.x, this.player.y - 3);
@@ -365,6 +393,14 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'final') this.wakeBoss(entry);
       else this.spawnWave();
     }
+  }
+
+  private paint(): void {
+    const { context } = this.roomTex;
+    context.clearRect(0, 0, ROOM_W, ROOM_H);
+    paintRoom(context, this.room, this.floor);
+    if (this.atEntrance) paintControls(context, this.player.weapon, this.player.spells.find(Boolean) ?? 'fireball');
+    this.roomTex.refresh();
   }
 
   /** The room where a run begins; the keys are explained on its floor and nowhere else. */
@@ -382,10 +418,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Rare goods of the shop: nothing that waits for the hero somewhere else on this floor. */
   private openShop(room: Room): void {
-    const waiting = this.dungeon.rooms.flatMap((r) => r.pickups).filter(isItem).map((spot) => spot.id);
-    const ids = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])].filter((id) => canUse(id, this.player) && !waiting.includes(id));
-    stockShop(new Rng(room.seed), room, Phaser.Utils.Array.Shuffle(ids).slice(0, SHOP_ARTIFACTS));
+    stockShop(new Rng(room.seed), room, this.unclaimed().slice(0, SHOP_ARTIFACTS));
     this.events.emit('hint', T.shop.hint);
+  }
+
+  /** Artifacts in random order that the hero can use and that do not lie anywhere on this floor, from all places but the boss. */
+  private unclaimed(): ArtifactId[] {
+    const waiting = this.dungeon.rooms.flatMap((r) => r.pickups).filter(isItem).map((spot) => spot.id);
+    return Phaser.Utils.Array.Shuffle([...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])].filter((id) => canUse(id, this.player) && !waiting.includes(id)));
   }
 
   /** The rats have run away with everything that was for sale. */
@@ -415,13 +455,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hangGates(): void {
-    this.gates = (Object.keys(this.room.doors) as Dir[]).map((dir) => {
-      const key = doorKey('gate', dir, isBossDoor(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
-      const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
-      if (!this.lockedDoor(dir)) return { dir, bars };
-      const lock = dir === 'n' || dir === 's' ? 'lock' : 'lock-side';
-      return { dir, bars: bars.setFrame(`f${GATE_FRAMES - 1}`), padlock: this.own(this.add.image(...GATE_AT[dir], lock).setScale(scaleOf(lock)).setDepth(10)) };
-    });
+    this.gates = (Object.keys(this.room.doors) as Dir[]).map((dir) => this.hangGate(dir));
+  }
+
+  private hangGate(dir: Dir): Gate {
+    if (this.room.hole === dir) {
+      const [x, y] = HEAP_AT[dir];
+      return { dir, hole: true, bars: this.own(this.add.image(x, y, 'heap').setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
+    }
+    const key = doorKey('gate', dir, isBossDoor(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
+    const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
+    if (!this.lockedDoor(dir)) return { dir, bars, hole: false };
+    const lock = dir === 'n' || dir === 's' ? 'lock' : 'lock-side';
+    return { dir, hole: false, bars: bars.setFrame(`f${GATE_FRAMES - 1}`), padlock: this.own(this.add.image(...GATE_AT[dir], lock).setScale(scaleOf(lock)).setDepth(10)) };
   }
 
   /** Whether the room behind this door is still locked. */
@@ -458,9 +504,14 @@ export class GameScene extends Phaser.Scene {
     this.slideGates(false, [gate]);
   }
 
-  /** Slides the bars in all doors; closing they fall fast, opening they go up slowly. */
+  /** Slides the bars in all doors; closing they fall fast, opening they go up slowly. A hole in the wall gets filled with rubble. */
   private slideGates(closing: boolean, gates = this.gates.filter(({ dir }) => !this.lockedDoor(dir))): void {
-    for (const { bars, dir } of gates) {
+    for (const { bars, dir, hole } of gates) {
+      if (hole) {
+        bars.setVisible(closing);
+        this.fx.burst('stone', ...GATE_AT[dir], 20);
+        continue;
+      }
       const at = { q: closing ? 0 : 1 };
       this.tweens.add({
         targets: at, q: closing ? 1 : 0, delay: closing ? 90 : 0, duration: closing ? 170 : 420, ease: closing ? 'Quad.easeIn' : 'Sine.easeInOut',
@@ -468,7 +519,8 @@ export class GameScene extends Phaser.Scene {
         onComplete: () => { if (closing && bars.active) this.fx.burst('dust', ...GATE_AT[dir], 8); },
       });
     }
-    sfx.gate();
+    if (gates.some((gate) => gate.hole)) sfx.crumble();
+    if (gates.some((gate) => !gate.hole)) sfx.gate();
   }
 
   private closeDoors(): void {
@@ -479,6 +531,18 @@ export class GameScene extends Phaser.Scene {
   private openDoors(animated: boolean): void {
     for (const { dir } of this.gates) if (!this.lockedDoor(dir)) this.grid.setDoor(dir, true);
     if (animated) this.slideGates(false);
+  }
+
+  /** A fight that starts in a peaceful room: the way out closes until everybody is dead. */
+  startFight(enemies: Foe[]): void {
+    this.enemies.push(...enemies);
+    if (!this.room.cleared) return;
+    this.room.cleared = false;
+    this.waves = [];
+    this.closeDoors();
+    // Nobody may stand in the passage when it closes
+    const p = this.player;
+    if (this.grid.boxHits(p.x, p.y - 3, 4, 3)) for (const { dir } of this.gates) if (Math.hypot(ENTRY[dir].x - p.x, ENTRY[dir].y - p.y) < 40) Object.assign(p, ENTRY[dir]);
   }
 
   private spawnWave(): void {
@@ -547,6 +611,7 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('banner', T.stairsOpen);
       return;
     }
+    if (this.room.kind === 'secret') { this.secret?.won(); return; }
     // One thing per room: an offer, the key, a heart in need or a random drop. A second one is a rare treat.
     const p = this.player, { reward, hasKey } = this.room, thirsty = p.turned('vampirism'), weak = p.hp + p.armor <= PITY_HP && !thirsty;
     const luck = () => weighted(CLEAR_LOOT, (k) => !thirsty || !GAINS[k as Loose]?.heal);
@@ -599,9 +664,20 @@ export class GameScene extends Phaser.Scene {
     return { x: this.player.x, y: this.player.y };
   }
 
-  /** Opens a chest: a wooden one always, an iron one with a key. */
+  /** Opens a chest: a wooden one always, an iron one with a key. One of the odd ones has teeth. */
   private openChest(spot: PropSpot): void {
     const p = this.player;
+    if (spot.holds === 'mimic') {
+      const mimic = new Enemy(this, 'mimic', (spot.c + 0.5) * TILE, (spot.r + 1) * TILE + 2);
+      this.props.take(spot);
+      mimic.rise();
+      sfx.mimic();
+      this.shake(0.005, 200);
+      this.fx.burst('wood', mimic.x, mimic.cy, 16);
+      this.startFight([mimic]);
+      this.events.emit('hint', T.secret.bites);
+      return;
+    }
     if (spot.kind === 'strongbox') {
       const free = p.has('keyring');
       if (!p.keys && !free) { sfx.locked(); this.events.emit('hint', T.chest.needKey); return; }
@@ -609,9 +685,7 @@ export class GameScene extends Phaser.Scene {
       const { x, y } = this.props.open(spot);
       sfx.chest();
       if (Math.random() < IRON_ARTIFACT * (free ? ART.keyringLuck : 1)) return this.offer('artifact');
-      const first = this.chestLoot('key'), second = this.chestLoot('key', first);
-      this.spill(first, x - 20, y, true);
-      this.spill(second, x + 20, y, true);
+      this.spillTwo(x, y);
       this.events.emit('hint', T.chest.iron);
       return;
     }
@@ -627,6 +701,13 @@ export class GameScene extends Phaser.Scene {
     const p = this.player;
     return weighted(CHEST_LOOT, (k) => !without.includes(k)
       && (k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true));
+  }
+
+  /** Two different things from the list and more of each: an iron chest, or a mimic that has swallowed many. */
+  private spillTwo(x: number, y: number): void {
+    const first = this.chestLoot('key'), second = this.chestLoot('key', first);
+    this.spill(first, x - 20, y, true);
+    this.spill(second, x + 20, y, true);
   }
 
   private spill(loot: ChestLoot, x: number, y: number, rich = false): void {
@@ -662,6 +743,17 @@ export class GameScene extends Phaser.Scene {
     });
     sfx.artifact();
     if (ids.length > 1) this.events.emit('hint', T.chooseOne);
+  }
+
+  /** One random artifact on the floor. A hero who owns them all gets supplies. */
+  giveArtifact(x: number, y: number): void {
+    const id = this.unclaimed()[0];
+    if (!id) { this.dropLoose('heart', x - 12, y); this.dropLoose('armor', x + 12, y); return; }
+    const spot: PickupSpot = { kind: 'artifact', id, offer: false, ...this.freeSpot(x, y) };
+    this.room.pickups.push(spot);
+    this.showPickup(spot);
+    this.fx.burst('spark', spot.x, spot.y - 6, 14);
+    sfx.artifact();
   }
 
   private dropPickup(p: Pickup): void {
@@ -717,6 +809,100 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.fadeIn(180, 7, 5, 11);
       this.transitioning = false;
     });
+  }
+
+  // --- Hidden rooms --------------------------------------------------------
+
+  /** Gunpowder close to the cracked wall opens the way to the hidden room. */
+  private breach(x: number, y: number): void {
+    const { room } = this, { crack } = room;
+    if (!crack || Math.hypot(GATE_AT[crack.dir][0] - x, GATE_AT[crack.dir][1] - y) > BREACH_REACH) return;
+    const { dir, to } = crack, at = GATE_AT[dir];
+    delete room.crack;
+    room.hole = dir;
+    room.doors[dir] = to;
+    this.paint();
+    const gate = this.hangGate(dir);
+    this.gates.push(gate);
+    gate.bars.setVisible(!room.cleared);
+    this.grid.setDoor(dir, room.cleared);
+    sfx.wallbreak();
+    this.shake(0.011, 420);
+    this.fx.burst('stone', ...at, 60);
+    this.fx.burst('dust', ...at, 40);
+    this.events.emit('hint', T.secret.breach);
+  }
+
+  /** Dust falls from the cracked wall, so whoever looks around will notice it. */
+  private crumble(dt: number): void {
+    const dir = this.room.crack?.dir;
+    this.dust -= dt;
+    if (!dir || Math.random() > dt * 0.8) return;
+    this.dust = 0.7;
+    const along = (Math.random() - 0.5) * 22;
+    if (dir === 'n') this.fx.burst('dust', 240 + along, 24, 7);
+    else this.fx.burst('dust', dir === 'w' ? 18 : 462, 128 + along, 6);
+  }
+
+  /** Adds to a hidden room what depends on the hero. */
+  private openSecret(room: Room): void {
+    const id = room.plan as SecretId, p = this.player, [first] = this.unclaimed();
+    const lay = (what: ArtifactId | undefined, at: { x: number; y: number; lift?: number }) =>
+      room.pickups.push(...(what ? [{ kind: 'artifact', id: what, offer: false, ...at } as const] : [{ kind: 'heart', x: at.x - 10, y: at.y } as const, { kind: 'armor', x: at.x + 10, y: at.y } as const]));
+    const standing = (kind: PropSpot['kind']) => onStand(room.props.find((q) => q.kind === kind)!);
+    if (id === 'remains') lay(first, { x: 288, y: 76 });
+    if (id === 'lair') lay(first, { x: 240, y: 136 });
+    if (id === 'maproom') lay((['map', 'note'] as const).find((what) => canUse(what, p)) ?? first, standing('maptable'));
+    if (id === 'book') {
+      const spell = Phaser.Utils.Array.GetRandom(SPELL_IDS.filter((s) => !p.spells.includes(s)));
+      room.pickups.push({ kind: 'spell', id: spell, offer: false, ...standing('lectern') });
+    }
+    this.events.emit('hint', T.secret.hints[id]);
+  }
+
+  /** Everybody who sleeps in this room gets up. */
+  wakeSleepers(): void {
+    const sleepers = this.enemies.filter((e) => e.asleep);
+    if (!sleepers.length) return;
+    this.room.sleepers = [];
+    for (const e of sleepers) if (e instanceof Enemy) e.rise();
+    sfx.growl();
+    this.shake(0.004, 200);
+    this.startFight([]);
+  }
+
+  /** Something alive jumps out of a broken jar. */
+  release(x: number, y: number): void {
+    sfx.hatch();
+    this.startFight([new Enemy(this, JAR_FOE, x, y)]);
+  }
+
+  /** What is left of the mimic: its empty shell and everything it has swallowed. */
+  leaveMimic(x: number, y: number, frame: number, left: boolean): void {
+    this.own(this.add.image(x, y + 1, 'mimic', `f${frame}`).setOrigin(0.5, 1).setScale(scaleOf('mimic')).setFlipX(left).setDepth(y - 1));
+    this.spillTwo(x, y);
+  }
+
+  freePrisoner(spot: PropSpot): void {
+    this.props.take(spot);
+    this.companion = new Companion(this, (spot.c + 0.5) * TILE, (spot.r + 1) * TILE + 2);
+  }
+
+  /** The forgotten forge: a transformation or a plain improvement of the weapon. */
+  offerForge(): void {
+    const p = this.player, forms = p.forms.size < MOST_FORMS ? FORM_IDS.filter((id) => canTurn(id, p)) : [];
+    const plain = (Object.keys(UPGRADES) as UpgradeId[]).filter((id) => UPGRADES[id].school && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
+    const cards: Card[] = [forms, plain].flatMap((ids: Card[]) => Phaser.Utils.Array.Shuffle([...ids]).slice(0, 1));
+    if (!cards.length) return this.giveArtifact(240, 134);
+    this.choiceKind = 'forge';
+    this.choice = cards;
+  }
+
+  /** The Bloody Note: one special room of this floor that the hero has not seen yet appears on the map. */
+  readNote(): void {
+    const { rooms } = this.dungeon, seen = new Set(rooms.filter((r) => r.visited).flatMap((r) => [r.id, ...Object.values(r.doors)]));
+    const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || r.kind === 'armory' || r.kind === 'shop' || r.kind === 'secret'));
+    if (hidden.length && !rooms.some((r) => r.noted)) Phaser.Utils.Array.GetRandom(hidden).noted = true;
   }
 
   // --- Level-ups and artifacts ---------------------------------------------
@@ -800,6 +986,7 @@ export class GameScene extends Phaser.Scene {
     if (!belt && Math.hypot(this.player.x - x, this.player.cy - y) < blast.radius) this.player.hurt(blast.playerDamage, x, y);
     this.props.blast(x, y, blast.radius, true);
     this.shop?.scare();
+    this.breach(x, y);
   }
 
   /** The R key: a bomb at the hero's feet. */
@@ -1029,6 +1216,7 @@ export class GameScene extends Phaser.Scene {
     this.updateSpawns(dt);
     const slow = this.player.slowT > 0;
     for (const e of this.enemies) if (!e.dead) e.update(slow ? dt * (e === this.boss ? ART.hourglassBoss : ART.hourglassSlow) : dt);
+    this.companion?.update(dt);
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.updateProjectiles(dt);
@@ -1041,6 +1229,8 @@ export class GameScene extends Phaser.Scene {
     this.updateSouls(dt);
     this.updatePickups(dt);
     this.shop?.update(dt);
+    this.secret?.update(dt);
+    this.crumble(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
       if (this.room.cleared && this.levelDelay <= 0 && !this.souls.length) {
@@ -1270,24 +1460,26 @@ export class GameScene extends Phaser.Scene {
       this.gain(p.spot.kind);
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock();
-    this.prompt.setVisible(!!near || !!chest || !!lock || this.onStairs);
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt;
+    this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     if (near) {
       const { kind, x, y, price } = near.spot;
       this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], price) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
-    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind === 'chest' ? T.chest.open : wayIn);
+    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind === 'strongbox' ? wayIn : T.chest.open);
     else if (lock) this.prompt.setPosition(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26).setText(wayIn);
+    else if (thing) this.prompt.setPosition(thing.x, thing.y).setText(thing.text);
     else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
-  /** The F key: takes or buys the nearest item, opens a chest or a locked door. */
+  /** The F key: takes or buys the nearest item, opens a chest or a locked door, or uses the thing in a hidden room. */
   interact(): void {
     const p = this.nearestItem();
     if (!p) {
       const chest = this.nearestChest(), lock = this.nearestLock();
       if (chest) this.openChest(chest);
       else if (lock) this.unlock(lock);
+      else if (this.secret?.prompt) this.secret.use();
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }
@@ -1313,6 +1505,7 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('hint', describe(kind, id)[1].replace('\n', ' '));
     this.removePickup(p, 'spark');
     if (offer) for (const o of [...this.pickups]) if (isItem(o.spot) && o.spot.kind === kind && o.spot.offer) this.removePickup(o, 'dust');
+    this.wakeSleepers();
     if (dropped) {
       const spot = { kind, id: dropped, offer: false, x, y, charge };
       this.room.pickups.push(spot);
@@ -1351,6 +1544,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
     // Open passages glow faintly, so they can be found in the dark.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], isBossDoor(this.room, d) ? 'torch' : 'small', 0.8);
+    if (this.room.crack && this.dust > 0) L.add(...GATE_AT[this.room.crack.dir], 'torch', this.dust * 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
     this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));

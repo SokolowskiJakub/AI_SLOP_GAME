@@ -7,7 +7,7 @@ import { T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
 import type { WeaponId } from '../data/weapons';
-import type { GameScene } from '../scenes/GameScene';
+import type { ChoiceKind, GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
 import { fitIcon } from './icons';
@@ -108,7 +108,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
   const map = new MapView(scene, 960, top + 650, MEDIUM);
-  map.update(g.dungeon.rooms, g.room);
+  map.update(g.dungeon.rooms, g.room, p.has('map'));
   root.add(map.root);
 
   section(scene, root, 1280, top, 600, 760, T.artifactsTitle);
@@ -138,28 +138,31 @@ export class MapWindow {
     this.map = new MapView(scene, VIEW_W / 2, y + 390, LARGE);
     this.root.add(this.map.root);
     const legend = Object.entries(T.legend) as [MapMark, string][];
-    let lx = 0;
-    const row = scene.add.container(0, y + h - 46);
-    for (const [mark, text] of legend) {
-      row.add(scene.add.image(lx + 14, 0, `map-${mark}`).setScale(3));
-      const label = write(scene, row, lx + 36, 0, text, 24, SOFT).setOrigin(0, 0.5);
-      lx += 36 + label.width + 26;
-    }
-    row.setX((VIEW_W - lx + 26) / 2);
-    this.root.add(row);
+    const half = Math.ceil(legend.length / 2);
+    [legend.slice(0, half), legend.slice(half)].forEach((marks, i) => {
+      let lx = 0;
+      const row = scene.add.container(0, y + h - 84 + i * 40);
+      for (const [mark, text] of marks) {
+        row.add(scene.add.image(lx + 14, 0, `map-${mark}`).setScale(3));
+        const label = write(scene, row, lx + 36, 0, text, 24, SOFT).setOrigin(0, 0.5);
+        lx += 36 + label.width + 34;
+      }
+      row.setX((VIEW_W - lx + 34) / 2);
+      this.root.add(row);
+    });
   }
 
   show(on: boolean, g: GameScene): void {
     this.root.setVisible(on);
-    if (on) this.map.update(g.dungeon.rooms, g.room);
+    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'));
   }
 }
 
-/** Upgrade cards after a level-up or boss boons. */
-export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', options: Card[], hero: Player, choose: (i: number) => void): Root {
-  const boss = kind === 'boss';
-  const root = backdrop(scene, boss ? T.boon : T.levelUp, boss ? '#e8655a' : GOLD, 250, boss ? 140 : 170);
-  write(scene, root, VIEW_W / 2, 380, boss ? T.boonHint : T.levelUpHint, 34, DIM).setOrigin(0.5);
+/** Upgrade cards after a level-up, boss boons or what the forgotten forge can do. */
+export function choiceWindow(scene: Phaser.Scene, kind: ChoiceKind, options: Card[], hero: Player, choose: (i: number) => void): Root {
+  const boss = kind === 'boss', [title, hint] = { level: [T.levelUp, T.levelUpHint], boss: [T.boon, T.boonHint], forge: [T.forge, T.forgeHint] }[kind];
+  const root = backdrop(scene, title, boss ? '#e8655a' : GOLD, 250, kind === 'level' ? 170 : 140);
+  write(scene, root, VIEW_W / 2, 380, hint, 34, DIM).setOrigin(0.5);
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   options.forEach((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
@@ -180,7 +183,7 @@ export function choiceWindow(scene: Phaser.Scene, kind: 'level' | 'boss', option
     const text = { align: 'center', wordWrap: { width: w - 70 } }, gain = write(scene, root, x, top + 296, about, 29, form ? BETTER : SOFT, text).setOrigin(0.5, 0);
     if (form) write(scene, root, x, gain.y + gain.height + 8, form.price, 29, WORSE, text).setOrigin(0.5, 0);
     // Dots show how many times the upgrade was taken and how many times it still can be
-    if (!boss) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
+    if (!boss && !form) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
   });
   return root;
 }

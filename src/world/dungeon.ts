@@ -5,13 +5,15 @@ import type { BossId } from '../data/bosses';
 import { FLOORS } from '../data/floors';
 import { VAULT_LOOT, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
+import { SECRET_IDS } from '../data/secrets';
 import type { SpellId } from '../data/spells';
 import { COLS, DIRS, FLOOR, ROOM_W, ROWS, TILE, type Dir } from './grid';
+import { furnishSecret } from './secrets';
 import { SHOP } from './shop';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
-/** The armory and the shop are peaceful: no enemies, only things to choose from or to buy. */
-export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'final';
+/** The armory and the shop are peaceful: no enemies, only things to choose from or to buy. The secret one hides behind a cracked wall. */
+export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'secret' | 'final';
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'spell';
@@ -23,8 +25,10 @@ export interface PropSpot {
   r: number;
   /** Broken. */
   gone?: boolean;
-  /** An opened chest. */
+  /** An opened chest, or a thing in a hidden room that has been used. */
   open?: boolean;
+  /** What falls or jumps out of it, if that has been decided beforehand. */
+  holds?: Loose | 'foe' | 'mimic';
 }
 interface Lying {
   x: number;
@@ -70,6 +74,15 @@ export interface Room {
   hasKey: boolean;
   /** The way in needs a key. */
   locked: boolean;
+  /** A cracked wall on this side hides the room with this number. */
+  crack?: { dir: Dir; to: number };
+  /** A hole blown in the wall instead of a door. */
+  hole?: Dir;
+  /** Hidden room: how many times its thing has been used, and where somebody sleeps. */
+  uses: number;
+  sleepers: { x: number; y: number }[];
+  /** Shown on the map by the Bloody Note. */
+  noted: boolean;
 }
 
 export interface Dungeon {
@@ -188,9 +201,9 @@ const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14, 23] }
 const STAND_ROW = 8;
 
 /** Heights of things that other things lie on. */
-const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, lectern: 25, cushion: 17 };
+const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, lectern: 25, cushion: 17, maptable: 22 };
 /** Where the hero stands to take a thing from a pedestal, a lectern or a cushion, and how high it lies. */
-export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + 1) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
+export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + PROPS[kind].w / 2) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
 
 /** Sets up a row of pedestals or lecterns. */
 export function placeStands(room: Room, kind: 'pedestal' | 'lectern', count: number): PropSpot[] {
@@ -243,6 +256,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
       doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false, locked: false,
+      uses: 0, sleepers: [], noted: false,
     };
     rooms.push(room);
     return room;
@@ -289,8 +303,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   // Spells are close to the start, so they can be enjoyed for longer.
   const [grimoire] = ends.splice(0, spells);
   if (grimoire) grimoire.reward = 'spell';
-  const armory = close ?? ends.pop()!, shop = rng.shuffle(ends).find((r) => r.doors.n === undefined);
-  if (!shop) return null;
+  const armory = close ?? ends.pop()!, shop = rng.pick(ends);
   for (const [room, kind, furniture] of [[armory, 'armory', ARMORY], [shop, 'shop', SHOP]] as const) {
     Object.assign(room, { kind, cleared: true, theme: 'store', mood: 'calm', props: furniture.flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r }))) });
     fights.splice(fights.indexOf(room), 1);
@@ -317,6 +330,21 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
     room.waves = makeWaves(rng, room.depth, floor);
   }
+
+  // The hidden room lies next to one of the fights, where nothing else is, preferably away from all other rooms.
+  // Its wall never cracks at the bottom of a room, because nobody would see it there.
+  const fits = (all: number[], one: number, most: number) => Math.max(one, ...all) - Math.min(one, ...all) < most;
+  const places = rng.shuffle(rooms.filter((r) => r.kind === 'fight' && !r.reward).flatMap((host) => (['n', 'e', 'w'] as const).map((dir) => {
+    const gx = host.gx + DIRS[dir].dx, gy = host.gy + DIRS[dir].dy;
+    return { host, dir, gx, gy, close: Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length };
+  }))).filter(({ gx, gy }) => !at(gx, gy) && fits(rooms.map((r) => r.gx), gx, MAP_W) && fits(rooms.map((r) => r.gy), gy, MAP_H)).sort((a, b) => a.close - b.close);
+  if (!places.length) return null;
+  const { host, dir, gx, gy } = places[0], secret = add(gx, gy, host.depth + 1), id = rng.pick(SECRET_IDS.filter((name) => !avoid.includes(name)));
+  host.crack = { dir, to: secret.id };
+  secret.hole = DIRS[dir].opposite;
+  secret.doors[secret.hole] = host.id;
+  Object.assign(secret, { kind: 'secret', plan: id, mood: 'still', cleared: true });
+  furnishSecret(rng, secret, id, floor);
   return { seed, floor, rooms };
 }
 

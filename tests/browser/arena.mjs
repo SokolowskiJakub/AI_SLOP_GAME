@@ -35,9 +35,33 @@ export const installArena = (page) => page.evaluate(() => {
     }
     return p;
   };
+  /** A run in which the hidden room is the given one; the hero has just walked into it, or stands next to the cracked wall. */
+  const seeds = {};
+  const hidden = (id, { inside = true, weapon = 'sword', floor = 0 } = {}) => {
+    Object.assign(input, idle);
+    game.scene.stop('game');
+    game.scene.start('game', { seed: 1, hero: weapon });
+    step(0.1);
+    s.floor = floor;
+    const secret = () => s.dungeon.rooms.find((r) => r.kind === 'secret');
+    for (let seed = seeds[id + floor] ?? 1; ; seed++) {
+      Object.assign(s, { seed, seenPlans: [] });
+      s.startFloor();
+      if (secret().plan === id) { seeds[id + floor] = seed; break; }
+    }
+    const room = secret(), host = s.dungeon.rooms.find((r) => r.crack), { dir } = host.crack;
+    if (inside) s.enterRoom(room, room.hole);
+    else {
+      Object.assign(host, { cleared: true, props: [], pits: [], pickups: [] });
+      s.enterRoom(host, null);
+      s.player.placeAt(...{ n: [240, 50], w: [36, 134], e: [444, 134] }[dir]);
+    }
+    step(0.3);
+    return { p: s.player, room, host, dir };
+  };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
-  window.arena = { game, s, input, step, setup, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
+  window.arena = { game, s, input, step, setup, hidden, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */

@@ -88,6 +88,12 @@ const SOUNDS = {
   buy: { group: 'world', volume: 0.65 },
   nomoney: { group: 'world', volume: 0.5 },
   unlock: { group: 'world', volume: 0.65 },
+  wallbreak: { group: 'world', volume: 0.75 },
+  altar: { group: 'world', volume: 0.75 },
+  shrine: { group: 'world', volume: 0.6 },
+  dice: { group: 'world', volume: 0.7 },
+  mimic: { group: 'foes', volume: 0.65 },
+  generator: { group: 'world', volume: 0.5 },
 } satisfies Record<string, Sound>;
 
 type SoundName = keyof typeof SOUNDS;

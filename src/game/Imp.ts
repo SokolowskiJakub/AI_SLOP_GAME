@@ -40,7 +40,7 @@ export class Imp {
 
   private nearest() {
     const { g, x, y } = this, away = (e: { x: number; cy: number }) => Math.hypot(e.x - x, e.cy - y);
-    return g.enemies.filter((e) => !e.dead && e.vulnerable && away(e) < ART.impRange && g.grid.lineClear(x, y, e.x, e.cy, 2, true)).sort((a, b) => away(a) - away(b))[0];
+    return g.enemies.filter((e) => !e.dead && e.vulnerable && !e.asleep && away(e) < ART.impRange && g.grid.lineClear(x, y, e.x, e.cy, 2, true)).sort((a, b) => away(a) - away(b))[0];
   }
 
   destroy(): void { this.image.destroy(); }

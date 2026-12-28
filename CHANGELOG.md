@@ -6,6 +6,9 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 - A shop on every floor: two artifacts and three small things for coins, sold by one perfectly normal man
 - Below the first floor the shop, the armory and the Grimoire are locked and cost a key each. The boss never does
+- A hidden room on every floor, behind a cracked wall that a bomb or a powder keg opens. There are eighteen kinds, and none repeats within a run
+- New characters live in some of them: a mimic, sleeping ghouls, a bone gambler, a prisoner who fights at your side, and your own shadow
+- Two new artifacts for the map: the Map and the Bloody Note
 - A new item in the shop, the power crystal: it charges all spells to the full
 - The Warden's Keyring opens locked doors too
 - The pedestals of the armory are drawn anew, straight from the front

@@ -21,7 +21,7 @@ export const VISION = {
   eyes: 135,
 };
 
-export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism';
+export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism' | 'mimic';
 
 export const ENEMIES = {
   skeleton: {
@@ -59,6 +59,12 @@ export const ENEMIES = {
     hp: 13, speed: 64, radius: 5, damage: 1, pack: 3,
     chargeDistance: 58, chargeSpeed: 205, chargeTime: 0.3,
     windup: 0.42, recover: 0.55, cooldown: 0.9, cost: 1, xp: 1,
+  },
+  /** Pretends to be a chest in one of the hidden rooms; never comes in a wave. */
+  mimic: {
+    hp: 105, speed: 60, radius: 9, damage: 2,
+    chargeDistance: 84, chargeSpeed: 200, chargeTime: 0.42,
+    windup: 0.48, recover: 0.7, cooldown: 0.9, cost: 99, xp: 9,
   },
   /** A slow corpse with eggs inside: spiders crawl out of it after death. */
   host: {

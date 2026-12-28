@@ -4,13 +4,13 @@ import { sfx } from '../core/sfx';
 import { COAT_COINS } from '../data/shop';
 import { T } from '../i18n';
 import type { GameScene } from '../scenes/GameScene';
-import { FONT } from '../view';
 import type { PropSpot } from '../world/dungeon';
 import { FLOOR, TILE } from '../world/grid';
+import { Speech } from './Speech';
 
 /** Frames of the keeper: idle, one of the rats peeks out of the coat, welcome, a coin under the loupe, no money, panic. */
 const FRAME = { idle: 0, peek: 1, welcome: 2, coin: 3, poor: 4, panic: 5 };
-const SPEECH_TIME = 3.4, FEELING_TIME = 1.5, PANIC_TIME = 0.9;
+const FEELING_TIME = 1.5, PANIC_TIME = 0.9;
 /** How many rats carry the coat, and how fast they run away. */
 const RATS = 7, RAT_SPEED = 130;
 
@@ -18,10 +18,7 @@ const any = (lines: readonly string[]): string => lines[Math.floor(Math.random()
 
 /** The keeper of the shop: several rats in one coat, who are sure that nobody has noticed. */
 export class Shop {
-  private speech: Phaser.GameObjects.Container;
-  private words: Phaser.GameObjects.Text;
-  private back: Phaser.GameObjects.Rectangle;
-  private speechT = 0;
+  private speech: Speech;
   private feelingT = 0;
   private peekT = 3;
   private panicT = 0;
@@ -29,27 +26,18 @@ export class Shop {
   private clock = 0;
 
   constructor(private g: GameScene, private spot: PropSpot, private image: Phaser.GameObjects.Image) {
-    this.words = g.add.text(7, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 2, resolution: 4, wordWrap: { width: 128 } }).setOrigin(0, 0.5);
-    this.back = g.add.rectangle(0, 0, 10, 10, 0x0b0910, 0.78).setOrigin(0, 0.5);
-    this.speech = g.add.container(image.x + 17, image.y - 25, [this.back, this.words]).setDepth(9022).setVisible(false);
+    this.speech = new Speech(g, image.x + 17, image.y - 25);
     if (this.open) { sfx.shopbell(); this.feel(FRAME.welcome, any(T.shop.hello)); }
-    else this.say(T.shop.gone);
+    else this.speech.say(T.shop.gone);
   }
 
   /** Whether there is still somebody behind the counter. */
   get open(): boolean { return !this.spot.open && !this.panicT; }
 
-  private say(text: string): void {
-    this.words.setText(text);
-    this.back.setSize(this.words.width + 14, this.words.height + 5);
-    this.speech.setVisible(true);
-    this.speechT = SPEECH_TIME;
-  }
-
   private feel(frame: number, text: string): void {
     this.image.setFrame(`f${frame}`);
     this.feelingT = FEELING_TIME;
-    this.say(text);
+    this.speech.say(text);
   }
 
   sold(): void {
@@ -68,7 +56,7 @@ export class Shop {
     if (!this.open) return;
     this.panicT = PANIC_TIME;
     this.image.setFrame(`f${FRAME.panic}`);
-    this.say(T.shop.panic);
+    this.speech.say(T.shop.panic);
   }
 
   private scatter(): void {
@@ -86,7 +74,7 @@ export class Shop {
 
   update(dt: number): void {
     this.clock += dt;
-    if ((this.speechT -= dt) <= 0) this.speech.setVisible(false);
+    this.speech.update(dt);
     if (this.panicT > 0 && (this.panicT -= dt) <= 0) this.scatter();
     if (this.open && (this.feelingT -= dt) <= 0) {
       // Now and then one of the rats has to breathe

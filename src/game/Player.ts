@@ -225,12 +225,16 @@ export class Player {
   takeArtifact(id: ArtifactId): void {
     this.artifacts.add(id);
     ON_TAKE[id]?.(this);
+    if (id === 'note') this.g.readNote();
   }
 
   transform(id: FormId): void {
     this.forms.add(id);
     FORMS[id].apply?.(this);
   }
+
+  /** In the middle of a swing: this is what the shadow from the mirror waits for. */
+  get striking(): boolean { return this.swingT > 0 || this.delayT > 0; }
 
   /** Raven Feather boosts one attack: the whole swing or the whole shot. */
   private spendFeather(): number {

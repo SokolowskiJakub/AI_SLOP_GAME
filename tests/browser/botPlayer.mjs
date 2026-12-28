@@ -25,6 +25,8 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     for (let i = 0; i < 5; i++) step();
     const field = new s.flow.constructor();
     const seen = new WeakMap();
+    // How many times it has used the thing in each hidden room
+    const tried = {};
     let spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
     const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
@@ -71,7 +73,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const id = q.shift();
         // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
-        if (!rooms[id].cleared || (!measure && ['armory', 'shop'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
+        if (!rooms[id].cleared || (!measure && ['armory', 'shop', 'secret'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
         // Locked rooms are worth a key, and nothing important is behind them.
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
       }
@@ -91,9 +93,13 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const p = s.player;
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
-        const items = s.pickups.filter((k) => k.spot.offer && (k.spot.kind !== 'spell' || p.spells.includes(null)));
+        // A bomb is burning: out of its reach first. Then the wall that it opens.
+        const bomb = s.bombs[0], crack = !measure && s.room.crack, secret = !measure && s.secret;
+        if (bomb && Math.hypot(bomb.x - p.x, bomb.y - p.y) < 75) { const a = Math.atan2(134 - bomb.y, 240 - bomb.x); [input.mx, input.my] = goTo(bomb.x + Math.cos(a) * 95, bomb.y + Math.sin(a) * 95); return input; }
+        if (bomb || secret?.busy > 0) return input;
+        const items = s.pickups.filter((k) => (k.spot.offer || (secret && k.spot.id)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
         const loose = s.pickups.find((k) => !k.spot.price && s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
-        const chest = !measure && s.room.props.find((q) => !q.open && (q.kind === 'chest' || (q.kind === 'strongbox' && p.keys)));
+        const chest = !measure && s.room.props.find((q) => !q.open && !q.gone && (q.kind === 'chest' || q.kind === 'oddchest' || (q.kind === 'strongbox' && p.keys)));
         // In the shop: an artifact if it can afford one, a heart if it is hurt, otherwise a key or a bomb.
         const ware = !measure && s.pickups.filter((k) => k.spot.price <= p.coins && (k.spot.kind === 'heart' ? p.hp < p.maxHp : k.spot.kind === 'armor' ? p.armor < p.maxHp : k.spot.kind !== 'charge')).sort((a, b) => b.spot.price - a.spot.price)[0];
         const item = loose || (!measure && (items[0] || ware));
@@ -104,6 +110,15 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           const d = nextDoor();
           if (d) t = TARGET[d];
           if (d && s.lockedDoor(d)) { t = [DOORSTEP[d][0], DOORSTEP[d][1] - 3]; if (Math.hypot(t[0] - p.x, DOORSTEP[d][1] - p.y) < 12) s.interact(); }
+        }
+        // The thing in a hidden room; it never gives its last hearts away
+        const offered = secret?.spot && (tried[s.room.id] ?? 0) < 3 && secret.offer() && !(secret.id === 'altar' && p.hp <= 4) && !(secret.id === 'prisoner' && !canOpen());
+        if (offered && !item && !chest) {
+          t = [secret.x, secret.y + 6];
+          if (Math.hypot(t[0] - p.x, t[1] - p.y) < 14 && s.prompt.visible) { tried[s.room.id] = (tried[s.room.id] ?? 0) + 1; s.interact(); }
+        } else if (crack && p.bombs && !item && !chest) {
+          t = { n: [240, 47], w: [34, 131], e: [446, 131] }[crack.dir];
+          if (Math.hypot(t[0] - p.x, t[1] - p.y + 3) < 12) s.placeBomb();
         }
         if (!item && s.stairs && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();
         if (t) [input.mx, input.my] = goTo(...t);
@@ -120,7 +135,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy);
         const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48)
-          || (e.kind === 'skitter' && e.state === 'strike' && d < 34) || ((e.kind === 'host' || e.kind === 'drowner') && e.state === 'windup' && e.t < 0.12 && d < 44);
+          || ((e.kind === 'skitter' || e.kind === 'mimic') && e.state === 'strike' && d < 40) || (e.kind === 'shade' && e.state === 'windup' && e.t < 0.12 && d < 44) || ((e.kind === 'host' || e.kind === 'drowner') && e.state === 'windup' && e.t < 0.12 && d < 44);
         if (e.state === 'move') seen.delete(e);
         if (danger && notice(e, 'a')) {
           const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);
@@ -200,11 +215,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       return input;
     };
 
-    let steps = 0;
+    // Hidden rooms found on the floors that are already behind
+    let steps = 0, found = 0, open = false, floorWas = s.floor;
     while (!s.finished && !(measure && s.floor > floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
       for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp - 1; }
       steps += 60;
+      if (floorWas !== s.floor) { found += +open; floorWas = s.floor; }
+      open = s.dungeon.rooms.some((r) => r.kind === 'secret' && r.visited);
       const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
       stuck = still ? stuck + 1 : 0;
       // A fight that takes minutes: who is left, and where. It has already shown a bug in the game once.
@@ -213,7 +231,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

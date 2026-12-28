@@ -17,8 +17,6 @@ const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44 };
 
 /** The boss of a floor. Each has its own set of attacks and goes into a rage below half health. */
 export class Boss extends Foe {
-  /** Health shown on the bar, catching up with the real value after a delay. */
-  barHp: number;
   private attack: BossAttack | 'call' = 'swing';
   private calls = [...BOSS_CALLS];
   private anim = 0;
@@ -32,7 +30,6 @@ export class Boss extends Foe {
   constructor(g: GameScene, readonly kind: BossId, x: number, y: number) {
     const { hp, radius, xp, tall } = BOSSES[kind];
     super(g, kind, x, y, { hp, radius, xp, tall, top: TOP[kind], half: 7, weight: 0.05, ...FLESH[kind] });
-    this.barHp = hp;
     this.shadow.setScale(2.4, 1.9).setAlpha(0);
     this.sprite.setAlpha(0);
     this.enter('intro', BOSS_INTRO);

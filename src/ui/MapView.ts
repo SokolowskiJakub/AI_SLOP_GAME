@@ -25,9 +25,10 @@ export class MapView {
     this.root = scene.add.container(x, y);
   }
 
-  update(rooms: Room[], here: Room): void {
-    const cells = mapCells(rooms, here);
-    const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.locked}${c.mark}${c.left.map((l) => l.icon)}`).join();
+  /** all: with the outlines of rooms that nobody has seen yet. */
+  update(rooms: Room[], here: Room, all = false): void {
+    const cells = mapCells(rooms, here, all);
+    const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.outline}${Object.keys(c.room.doors)}${c.locked}${c.mark}${c.left.map((l) => l.icon)}`).join();
     if (state === this.drawn) return;
     this.drawn = state;
     this.root.removeAll(true);
@@ -37,7 +38,7 @@ export class MapView {
     const gfx = this.scene.add.graphics();
     this.root.add(gfx);
     const at = (c: MapCell) => ({ x: Math.round((c.room.gx - midX) * (w + gapX)), y: Math.round((c.room.gy - midY) * (h + gapY)) });
-    for (const c of cells) if (c.room.visited) this.drawDoors(gfx, c, at(c));
+    for (const c of cells) if (c.room.visited || (all && c.room.kind !== 'secret')) this.drawDoors(gfx, c, at(c));
     for (const c of cells) this.drawCell(gfx, c, at(c));
   }
 
@@ -52,10 +53,10 @@ export class MapView {
   }
 
   private drawCell(gfx: Phaser.GameObjects.Graphics, cell: MapCell, { x, y }: { x: number; y: number }): void {
-    const { w, h, glyph, icons } = this.size, { room, here, mark, locked, left } = cell;
+    const { w, h, glyph, icons } = this.size, { room, outline, here, mark, locked, left } = cell;
     const line = glyph, x0 = x - w / 2, y0 = y - h / 2;
     const [edge, fill, shine] = here ? [0xe8a93c, 0x7a5a34, 0x96703f]
-      : room.kind === 'final' ? [0xc23a3a, 0x4a1822, 0x5f1f2b]
+      : room.kind === 'final' && !outline ? [0xc23a3a, 0x4a1822, 0x5f1f2b]
       : room.visited ? [0x857a90, 0x4b4257, 0x5d526b] : [0x372d45, 0x15111c, 0x1d1826];
     gfx.fillStyle(0x07050b, 1).fillRect(x0 - line / 2, y0 - line / 2, w + line, h + line);
     gfx.fillStyle(edge, 1).fillRect(x0, y0, w, h);
