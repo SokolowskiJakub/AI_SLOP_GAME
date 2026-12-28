@@ -21,7 +21,7 @@ export const BOSS_CALLS = [0.7, 0.35];
 export const ATTACKS = {
   /** Close-range swing. */
   swing: { windup: 0.62, range: 50, halfArc: 1.15, damage: 2, recover: 0.75 },
-  /** Bell strike: a ring on the floor that has to be dodged through. The gap is longer than the pause between dodges. */
+  /** Bell strike: a ring on the floor that has to be dodged through. In a rage there are two, and the gap between them is longer than the pause between dodges. */
   toll: { windup: 0.8, speed: 135, max: 260, damage: 1, gap: 1.6, recover: 0.8 },
   /** A fan of orbs. */
   fan: { windup: 0.5, orbs: 5, rageOrbs: 7, spread: 1, speed: 122, damage: 1, recover: 0.6 },

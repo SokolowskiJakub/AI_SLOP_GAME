@@ -12,6 +12,8 @@ const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   matron: { gore: 'ichor', decal: 'ichor' },
   sleeper: { gore: 'violet', decal: 'scorch' },
 };
+/** How far the warning before a wave reaches; the wave itself crosses the whole arena. */
+const WAVE_SIGN = 72;
 /** Height of the drawings above the feet. */
 const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44 };
 
@@ -21,7 +23,7 @@ export class Boss extends Foe {
   private calls = [...BOSS_CALLS];
   private anim = 0;
   private struck = false;
-  /** Charges left in the series. */
+  /** Charges or strokes of the bell left in the series. */
   private chain = 0;
   /** Clock of consecutive orbs and rifts during an attack. */
   private beat = 0; private shots = 0; private spin = 0;
@@ -63,7 +65,11 @@ export class Boss extends Foe {
         break;
       default:
         if (this.state === 'stun' && Math.random() < dt * 14) this.g.fx.burst('spark', this.x + Math.random() * 24 - 12, this.cy - 14, 1);
-        if (this.t <= 0) { this.cooldown = (this.raging ? 0.45 : 0.8) + Math.random() * 0.4; this.enter('move', 0); }
+        if (this.t > 0) break;
+        // Every wave is announced: the boss does nothing else between two strokes of the bell
+        if (this.attack === 'toll' && this.chain > 0) { this.chain--; return this.begin('toll', ATTACKS.toll.windup); }
+        this.cooldown = (this.raging ? 0.45 : 0.8) + Math.random() * 0.4;
+        this.enter('move', 0);
     }
   }
 
@@ -87,7 +93,7 @@ export class Boss extends Foe {
       : ['spiral', 'rift', 'rift', 'gaze'];
     const fresh = options.filter((a) => a !== this.attack);
     const attack = Phaser.Utils.Array.GetRandom(fresh.length ? fresh : options);
-    this.chain = attack === 'charge' && this.raging ? 1 : 0;
+    this.chain = (attack === 'charge' || attack === 'toll') && this.raging ? 1 : 0;
     this.begin(attack, ATTACKS[attack].windup * (this.raging ? 0.85 : 1));
   }
 
@@ -96,7 +102,7 @@ export class Boss extends Foe {
     this.dir = this.angleToPlayer();
     this.enter('windup', windup);
     if (attack === 'gaze') return this.g.hazards.openEye(windup, this.raging ? 2 : 1);
-    if (attack === 'charge' || attack === 'call') sfx.roar(); else sfx.warn();
+    if (attack === 'charge' || attack === 'call') sfx.roar(); else if (attack === 'toll') sfx.chime(); else sfx.warn();
   }
 
   /** The start of the wind-up still tracks the hero, the end does not, so it can be escaped. */
@@ -127,13 +133,13 @@ export class Boss extends Foe {
       }
       case 'toll': {
         const c = ATTACKS.toll;
-        for (let i = 0; i < (rage ? 2 : 1); i++) this.g.hazards.ring(this.kind, this.x, this.y - 3, c, i * c.gap + 0.001);
-        this.enter('recover', c.recover);
+        this.g.hazards.ring(this.kind, this.x, this.y - 3, c, 0.001);
+        this.enter('recover', this.chain ? c.gap - c.windup : c.recover);
         break;
       }
       case 'fan': {
-        const c = ATTACKS.fan, n = rage ? c.rageOrbs : c.orbs;
-        for (let i = 0; i < n; i++) this.orb(this.dir + (i / (n - 1) - 0.5) * c.spread, c.speed, c.damage);
+        const c = ATTACKS.fan;
+        for (const angle of this.paths('fan')) this.orb(angle, c.speed, c.damage);
         sfx.orb();
         this.enter('recover', c.recover);
         break;
@@ -231,6 +237,12 @@ export class Boss extends Foe {
     }
   }
 
+  /** Directions in which orbs are about to fly. */
+  private paths(attack: 'fan' | 'spiral'): number[] {
+    const { fan, spiral } = ATTACKS, count = attack === 'fan' ? (this.raging ? fan.rageOrbs : fan.orbs) : this.raging ? spiral.rageArms : spiral.arms;
+    return Array.from({ length: count }, (_, i) => this.dir + (attack === 'fan' ? (i / (count - 1) - 0.5) * fan.spread : (i * Math.PI * 2) / count));
+  }
+
   private orb(angle: number, speed: number, damage: number): void {
     this.g.shoot({
       x: this.x + Math.cos(angle) * 12, y: this.cy + Math.sin(angle) * 12, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
@@ -275,10 +287,14 @@ export class Boss extends Foe {
     this.showEyes(this.frozenT > 0 ? 0 : shown);
   }
 
+  /** Every kind of attack has a warning of its own: a slice, a strip, rays for orbs and a growing circle for a wave. */
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
     if (this.state !== 'windup') return;
-    if (this.attack === 'swing') this.cone(gfx, ATTACKS.swing.range, ATTACKS.swing.halfArc, 1 - Math.max(0, this.t) / ATTACKS.swing.windup);
-    else if (this.attack === 'charge') this.lane(gfx, 190, 12, 1 - Math.max(0, this.t) / ATTACKS.charge.windup);
+    const { attack } = this, ready = attack === 'call' ? 0 : 1 - Math.max(0, this.t) / ATTACKS[attack].windup;
+    if (attack === 'swing') this.cone(gfx, ATTACKS.swing.range, ATTACKS.swing.halfArc, ready);
+    else if (attack === 'charge') this.lane(gfx, 190, 12, ready);
+    else if (attack === 'toll') this.wave(gfx, WAVE_SIGN, ready);
+    else if (attack === 'fan' || attack === 'spiral') this.rays(gfx, this.paths(attack), 16, 74, ready);
     else {
       // Gathering power: a ring closing in on the boss.
       const q = Math.max(0, this.t) / 0.8;

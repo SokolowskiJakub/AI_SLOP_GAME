@@ -64,6 +64,20 @@ const results = await page.evaluate(() => {
   b.hp = b.maxHp * 0.4; s.projectiles.forEach((q) => { q.dead = true; }); step(0.1); b.begin('fan', 0.1); step(0.15);
   check('seven orbs when raging', s.projectiles.length === 7, s.projectiles.length);
 
+  // In a rage the bell rings twice. The second wave has to be announced like the first one, and nothing else may happen in between
+  [p, b] = arena(0);
+  b.hp = b.maxHp * 0.4; b.calls = []; p.placeAt(100, 134); delete b.choose;
+  const waves = [], signs = [];
+  let begun = '';
+  const { ring } = s.hazards, real = b.begin;
+  s.hazards.ring = (...a) => { waves.push(+s.stats.time.toFixed(2)); signs.push(begun); return ring.apply(s.hazards, a); };
+  b.begin = function (attack, time) { begun = attack; return real.call(this, attack, time); };
+  // The first of the attacks from afar is the bell
+  const { random } = Math; Math.random = () => 0; b.attack = 'swing'; b.cooldown = 0; step(1 / 60); Math.random = random;
+  for (let i = 0; i < 400 && waves.length < 2; i++) { p.hp = 10; step(1 / 60); }
+  delete s.hazards.ring; delete b.begin;
+  check('both waves of a raging bell are announced', waves.length === 2 && signs.join() === 'toll,toll' && Math.abs(waves[1] - waves[0] - 1.6) < 0.15, [waves, signs]);
+
   [p, b] = arena(0);
   delete b.choose; b.hp = b.maxHp * 0.6; b.cooldown = 0; step(1.2);
   check('a wounded boss calls for help', s.pending.length + s.enemies.length > 1, [s.pending.length, s.enemies.length]);

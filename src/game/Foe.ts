@@ -247,6 +247,17 @@ export abstract class Foe {
     gfx.fillPath();
   }
 
+  /** Wave warning: a circle on the floor that grows up to the given size. */
+  protected wave(gfx: Phaser.GameObjects.Graphics, size: number, q: number): void {
+    gfx.fillStyle(0xff4a3a, 0.05 + q * 0.07).fillCircle(this.x, this.y - 3, size * q).lineStyle(1, 0xff4a3a, 0.45).strokeCircle(this.x, this.y - 3, size * q);
+  }
+
+  /** Warning before orbs: a ray along the path of each of them, from and to these distances. */
+  protected rays(gfx: Phaser.GameObjects.Graphics, angles: number[], from: number, to: number, q: number): void {
+    gfx.lineStyle(1.5, 0xff4a3a, 0.3 + q * 0.4);
+    for (const a of angles) gfx.lineBetween(this.x + Math.cos(a) * from, this.cy + Math.sin(a) * from, this.x + Math.cos(a) * (from + (to - from) * q), this.cy + Math.sin(a) * (from + (to - from) * q));
+  }
+
   /** Charge warning: a strip on the floor that grows longer. */
   protected lane(gfx: Phaser.GameObjects.Graphics, length: number, half: number, q: number): void {
     const nx = -Math.sin(this.dir) * half, ny = Math.cos(this.dir) * half, y = this.y - 3;

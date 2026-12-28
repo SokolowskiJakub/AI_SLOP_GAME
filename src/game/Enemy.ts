@@ -425,7 +425,7 @@ export class Enemy extends Foe {
       const c = ENEMIES[this.kind], q = 1 - Math.max(0, this.t) / c.windup;
       if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, this.kind === 'skitter' ? 5 : 8, q);
       else if ('strikeRange' in c) this.cone(gfx, c.strikeRange, c.halfArc, q);
-      else if ('ring' in c) gfx.fillStyle(0xff4a3a, 0.05 + q * 0.07).fillCircle(this.x, this.y - 3, c.ring.max * q).lineStyle(1, 0xff4a3a, 0.45).strokeCircle(this.x, this.y - 3, c.ring.max * q);
+      else if ('ring' in c) this.wave(gfx, c.ring.max, q);
       else if ('beam' in c) {
         const locked = this.t <= c.lock, [x, y] = this.aimEnd();
         gfx.lineStyle(locked ? 2.5 : 1, 0xff4a3a, locked ? 0.85 : 0.3 + q * 0.3).lineBetween(this.x, this.y - EYE, x, y);
