@@ -81,7 +81,7 @@ const results = await page.evaluate(() => {
   use(); step(0.6);
   const cards = [...(s.choice ?? [])];
   check('the forge offers a transformation and a plain upgrade', s.choiceKind === 'forge' && cards.length === 2 && window.arena.FORMS.includes(cards[0]) && ['blade', 'swift', 'length'].includes(cards[1]), cards);
-  ['chainLightning', 'hungryMagic'].forEach((id) => p.transform(id));
+  ['chainLightning', 'hungryMagic', 'rampage'].filter((id) => id !== cards[0]).slice(0, 2).forEach((id) => p.transform(id));
   s.pick(0); step(0.3);
   check('three transformations fit next to the weapon', p.forms.size === 3 && game.scene.getScene('hud').forms.filter((f) => f.icon.visible).length === 3 && s.secret.offer() === null, [...p.forms]);
 
@@ -118,8 +118,10 @@ const results = await page.evaluate(() => {
   p.placeAt((odd.c + 0.5) * 16, odd.r * 16 + 34); step(0.05); s.interact(); step(0.1);
   const bites = s.enemies[0]?.kind === 'mimic' && odd.gone && !s.room.cleared && !s.grid.isSolid(odd.c, odd.r);
   let bitten = 0; p.hurt = () => { bitten++; return true; }; step(4);
-  killAll();
-  check('one of three chests is a mimic, and it is worth the trouble', boxes.length === 3 && calm && bites && bitten > 0 && s.room.cleared && (s.pickups.length > 1 || s.souls.length > 10), [calm, bites, bitten, kinds()]);
+  // The hero may step on some of it at once, so count what falls out
+  let fell = 0; const drop = s.dropLoose; s.dropLoose = function (...a) { fell++; return drop.apply(this, a); };
+  killAll(); s.dropLoose = drop;
+  check('one of three chests is a mimic, and it is worth the trouble', boxes.length === 3 && calm && bites && bitten > 0 && s.room.cleared && fell === 4, [calm, bites, bitten, fell]);
 
   for (const weapon of ['sword', 'bow', 'tome']) {
     ({ p } = hidden('mirror', { weapon }));
@@ -145,7 +147,7 @@ const results = await page.evaluate(() => {
   ({ p, room } = hidden('grotto'));
   const geode = room.props.find((q) => q.kind === 'geode');
   s.props.smashAt((geode.c + 1) * 16, (geode.r + 0.5) * 16); step(0.1);
-  check('a crystal breaks into something useful and frees both tiles', geode.gone && !s.grid.isSolid(geode.c, geode.r) && !s.grid.isSolid(geode.c + 1, geode.r) && (s.pickups.length || s.souls.length), kinds());
+  check('a crystal breaks into something useful and frees both tiles', geode.gone && !s.grid.isSolid(geode.c, geode.r) && !s.grid.isSolid(geode.c + 1, geode.r) && s.pickups.length === 1, kinds());
 
   // --- The prisoner
   ({ p } = hidden('prisoner'));

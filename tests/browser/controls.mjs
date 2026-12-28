@@ -183,7 +183,7 @@ try {
   assert((await state()).kills > 0, 'the bow kills');
 
   // Death and a new run
-  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); for (let i = 0; i < 1; i++) { s.player.invulnerable = 0; s.player.dodgeT = 0; s.player.hp = 1; s.player.hurt(1, 0, 0); } });
+  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); for (let i = 0; i < 1; i++) { s.player.invulnerable = 0; s.player.dodgeT = 0; s.player.hp = 1; s.player.armor = 0; s.player.hurt(1, 0, 0); } });
   await wait(2000);
   assert.equal((await state()).finished, 'dead');
   await shot('dead');
@@ -202,7 +202,7 @@ try {
   for (let i = 0; i < 3; i++) { await page.keyboard.press('m'); await wait(60); heard.push(await hint()); }
   assert.deepEqual(heard, ['Music off', 'Sound off', 'Sound and music on'], 'M goes through the sound settings');
   await page.waitForFunction((n) => window.audioLog.loops.length > n, 1, { timeout: 15000 });
-  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.invulnerable = 0; s.player.hp = 1; s.player.hurt(1, 0, 0); });
+  await page.evaluate(() => { const s = window.__game.scene.getScene('game'); s.player.invulnerable = 0; s.player.hp = 1; s.player.armor = 0; s.player.hurt(1, 0, 0); });
   await wait(2000);
   await page.keyboard.press('h');
   await page.waitForFunction(() => window.__game.scene.isActive('heroes') && !window.__game.scene.isActive('game'), null, { timeout: 5000 });

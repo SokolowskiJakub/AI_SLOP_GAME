@@ -37,8 +37,9 @@ export class Shade extends Foe {
       return;
     }
     if (this.state !== 'windup') this.faceLeft = p.x < this.x;
-    // It knows when the hero is about to strike, because it would do the same
-    if (this.state === 'move' && dist < 48 && p.striking && this.dodgeWait <= 0) {
+    // It knows when the hero is about to strike, because it would do the same. The end of a rest counts too, or a steady rhythm of blows would never let it jump away.
+    const ready = this.state === 'move' || (this.state === 'recover' && this.t < SHADE.dodge.rested);
+    if (ready && dist < 48 && p.striking && this.dodgeWait <= 0) {
       this.dodgeWait = SHADE.dodge.wait;
       if (Math.random() < SHADE.dodge.chance) {
         this.dir = this.angleToPlayer() + Math.PI * (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? 1 : -1);

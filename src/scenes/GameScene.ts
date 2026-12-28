@@ -10,7 +10,7 @@ import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, MAX_ATTACKERS, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import { ART, canUse, CHOICES, POOLS, type ArtifactId, type PoolId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { CHEST_COINS, CHEST_LOOT, CHEST_SOULS, IRON_ARTIFACT, IRON_COINS, IRON_SOULS, CLEAR_CHANCE, CLEAR_LOOT, CLEAR_SECOND, CLEAR_SOULS, COINS, DOUBLE_CHANCE, DOUBLES, GAINS, LOOSE_ART, ORE_LOOT, ORE_SOULS, PITY_HP, type ChestLoot, type Loose, type Loot } from '../data/loot';
+import { CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
@@ -167,8 +167,9 @@ export class GameScene extends Phaser.Scene {
   private storm = { left: 0, next: 0, damage: 0 };
   private levelDelay = 0;
   private vision = 0;
-  /** The warning about the blast comes with the first bomb of a run only. */
+  /** The first bomb and the first piece of armor of a run come with an explanation. */
   private bombSeen = false;
+  private armorSeen = false;
   private stairs: Phaser.GameObjects.Image | null = null;
   private stairsDelay = 0;
   private frozen = 0;
@@ -207,6 +208,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDelay = 0;
     this.vision = 0;
     this.bombSeen = false;
+    this.armorSeen = false;
     this.stairs = null;
     this.stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
     this.finished = null;
@@ -612,22 +614,23 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.room.kind === 'secret') { this.secret?.won(); return; }
-    // One thing per room: an offer, the key, a heart in need or a random drop. A second one is a rare treat.
-    const p = this.player, { reward, hasKey } = this.room, thirsty = p.turned('vampirism'), weak = p.hp + p.armor <= PITY_HP && !thirsty;
-    const luck = () => weighted(CLEAR_LOOT, (k) => !thirsty || !GAINS[k as Loose]?.heal);
+    // One thing per room: an offer or a draw. A second one is a rare treat.
+    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism');
+    const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
     if (reward) this.offer(reward);
-    if (hasKey) this.dropLoose('key', 240, 134);
-    if (weak) this.dropLoose('heart', 216, 134);
-    const lucky = !reward && !hasKey && !weak && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
-    if (lucky) this.dropLoot(luck(), 240, 134, CLEAR_SOULS);
-    if ((lucky || reward || hasKey || weak) && Math.random() < CLEAR_SECOND) this.dropLoot(luck(), 264, 138, CLEAR_SOULS);
+    const lucky = !reward && Math.random() < CLEAR_CHANCE + p.mods.dropChance;
+    if (lucky) this.dropLoot(240, 134, fits);
+    if ((lucky || reward) && Math.random() < CLEAR_SECOND) this.dropLoot(264, 138, fits);
   }
 
-  /** A random drop: this is where two of the same thing can happen. */
-  dropLoot(loot: Loot, x: number, y: number, souls: number): void {
-    if (loot === 'souls') this.spawnSouls(x, y - 10, souls);
-    else if (loot === 'coins') this.dropLoose(weighted(COINS), x, y);
-    else this.dropLoose((Math.random() < DOUBLE_CHANCE && DOUBLES[loot]) || loot, x, y);
+  /** One random thing from the common pool. */
+  dropLoot(x: number, y: number, fits?: (kind: Loose) => boolean): void {
+    this.dropLoose(weighted(POOL, fits), x, y);
+  }
+
+  /** What falls out of a chest: this many random things in front of it. */
+  private spill(draws: number, x: number, y: number): void {
+    for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7);
   }
 
   /** A heart, armor, key, bomb or coin on the floor; picked up by walking over it. */
@@ -637,10 +640,6 @@ export class GameScene extends Phaser.Scene {
     this.room.pickups.push(spot);
     this.showPickup(spot);
     this.fx.burst('spark', x, y - 5, 10);
-  }
-
-  dropOre(x: number, y: number): void {
-    this.dropLoot(weighted(ORE_LOOT), x, y, ORE_SOULS);
   }
 
   /** Whether the hero can get to this place; tiles sealed behind rocks do not count. */
@@ -685,39 +684,13 @@ export class GameScene extends Phaser.Scene {
       const { x, y } = this.props.open(spot);
       sfx.chest();
       if (Math.random() < IRON_ARTIFACT * (free ? ART.keyringLuck : 1)) return this.offer('artifact');
-      this.spillTwo(x, y);
+      this.spill(IRON_DRAWS, x, y);
       this.events.emit('hint', T.chest.iron);
       return;
     }
     const { x, y } = this.props.open(spot);
     sfx.chest();
-    const loot = this.chestLoot();
-    this.spill(loot, x, y);
-    this.events.emit('hint', T.chest[loot]);
-  }
-
-  /** What a chest holds: only things the hero can use right now, apart from the ones left out. */
-  private chestLoot(...without: ChestLoot[]): ChestLoot {
-    const p = this.player;
-    return weighted(CHEST_LOOT, (k) => !without.includes(k)
-      && (k === 'charge' ? p.spells.some((id, i) => id && !p.spellReady(i)) : k === 'hearts' ? p.hp < p.maxHp : k === 'armor' ? p.armor < p.maxHp : true));
-  }
-
-  /** Two different things from the list and more of each: an iron chest, or a mimic that has swallowed many. */
-  private spillTwo(x: number, y: number): void {
-    const first = this.chestLoot('key'), second = this.chestLoot('key', first);
-    this.spill(first, x - 20, y, true);
-    this.spill(second, x + 20, y, true);
-  }
-
-  private spill(loot: ChestLoot, x: number, y: number, rich = false): void {
-    const p = this.player, coins = rich ? IRON_COINS : CHEST_COINS;
-    if (loot === 'souls') this.spawnSouls(x, y, rich ? IRON_SOULS : CHEST_SOULS);
-    else if (loot === 'hearts') { this.dropLoose('heart', x - 9, y + 20); this.dropLoose('heart', x + 9, y + 22); }
-    else if (loot === 'bombs') { this.dropLoose('bomb', x - 9, y + 20); this.dropLoose('bomb', x + 9, y + 22); }
-    else if (loot === 'coins') for (let i = 0; i < coins; i++) this.dropLoot('coins', x + (i - (coins - 1) / 2) * 12, y + 20 + (i % 2) * 7, 0);
-    else if (loot === 'charge') { p.chargeSpells(); this.fx.burst('soul', p.x, p.cy, 24); }
-    else this.dropLoose(loot === 'armor' && rich ? 'twoArmors' : loot, x, y + 20);
+    this.spill(CHEST_DRAWS, x, y);
   }
 
   /** Random artifacts from the given place that the hero can use and does not have yet. */
@@ -880,7 +853,7 @@ export class GameScene extends Phaser.Scene {
   /** What is left of the mimic: its empty shell and everything it has swallowed. */
   leaveMimic(x: number, y: number, frame: number, left: boolean): void {
     this.own(this.add.image(x, y + 1, 'mimic', `f${frame}`).setOrigin(0.5, 1).setScale(scaleOf('mimic')).setFlipX(left).setDepth(y - 1));
-    this.spillTwo(x, y);
+    this.spill(MIMIC_DRAWS, x, y - 14);
   }
 
   freePrisoner(spot: PropSpot): void {
@@ -1427,7 +1400,7 @@ export class GameScene extends Phaser.Scene {
     const me = this.player, { heal, armor, keys, bombs, coins, charge } = GAINS[kind];
     if (heal && me.hp >= me.maxHp) { me.addArmor(heal); sfx.armorUp(); }
     else if (heal) { me.heal(heal); sfx.pickup(); }
-    else if (armor) { me.addArmor(armor); sfx.armorUp(); }
+    else if (armor) { me.addArmor(armor); sfx.armorUp(); if (!this.armorSeen) this.events.emit('hint', T.hints.armor); this.armorSeen = true; }
     else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }
     else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
     else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }

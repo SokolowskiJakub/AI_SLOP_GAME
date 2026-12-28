@@ -3,7 +3,7 @@ import { ENEMIES, waveBudget, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
 import type { BossId } from '../data/bosses';
 import { FLOORS } from '../data/floors';
-import { VAULT_LOOT, type Loose } from '../data/loot';
+import { VAULT_POOL, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import { SECRET_IDS } from '../data/secrets';
 import type { SpellId } from '../data/spells';
@@ -70,8 +70,6 @@ export interface Room {
   decals: Decal[];
   pickups: PickupSpot[];
   reward: Reward | null;
-  /** A key always drops after clearing it. */
-  hasKey: boolean;
   /** The way in needs a key. */
   locked: boolean;
   /** A cracked wall on this side hides the room with this number. */
@@ -136,7 +134,7 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
       else if (row[x] === '.') free.push([c, r]);
       else if (row[x] === '~') pits.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
-      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_LOOT), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
+      else if (row[x] === 'X') pickups.push({ kind: weighted(rng, VAULT_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
   });
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
@@ -255,7 +253,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const add = (gx: number, gy: number, depth: number): Room => {
     const room: Room = {
       id: rooms.length, gx, gy, depth, kind: 'fight', seed: rng.int(1, 1e9),
-      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, hasKey: false, locked: false,
+      doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, locked: false,
       uses: 0, sleepers: [], noted: false,
     };
     rooms.push(room);
@@ -312,9 +310,6 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   if (floor) for (const room of [armory, shop, grimoire]) if (room) room.locked = true;
   const plain = fights.filter((r) => !r.reward).sort((a, b) => Object.keys(a.doors).length - Object.keys(b.doors).length);
   const strongbox = plain.shift()!;
-  plain.sort((a, b) => a.depth - b.depth);
-  // One of the rooms without a main reward always gives a key. Below the first floor it is not enough for everything that is locked.
-  plain[0].hasKey = true;
   const chests = new Map<Room, 'chest' | 'strongbox'>([[strongbox, 'strongbox']]);
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 

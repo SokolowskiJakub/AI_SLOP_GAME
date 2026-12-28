@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { weathered } from '../art/decay';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
-import { BREAK_LOOT, type Loot } from '../data/loot';
+import { BREAK_CHANCE } from '../data/loot';
 import { isChest, KEG, PROPS, SPIKES, type PropKind } from '../data/props';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot } from '../world/dungeon';
@@ -115,7 +115,7 @@ export class Props {
     this.g.fx.burst('stone', p.x, p.y, 22);
     if (p.spot.kind !== 'ore') return;
     this.g.fx.burst('soul', p.x, p.y, 16);
-    this.g.dropOre(p.x, p.y + 4);
+    this.g.dropLoot(p.x, p.y + 4);
   }
 
   private smash(p: Prop): void {
@@ -124,11 +124,10 @@ export class Props {
     sfx.smash();
     this.g.fx.burst(SPLINTERS[p.spot.kind] ?? 'wood', p.x, p.y - 2, 16);
     const { kind, holds } = p.spot;
-    if (kind === 'geode') { this.g.dropOre(p.x, p.y + 4); return; }
+    if (kind === 'geode') { this.g.dropLoot(p.x, p.y + 4); return; }
     if (holds === 'foe') { this.g.release(p.x, p.y + 4); return; }
     if (holds && holds !== 'mimic') { this.g.dropLoose(holds, p.x, p.y + 4); return; }
-    let roll = Math.random();
-    for (const [loot, chance] of Object.entries(BREAK_LOOT)) if ((roll -= chance) < 0) return this.g.dropLoot(loot as Loot, p.x, p.y + 4, 1);
+    if (Math.random() < BREAK_CHANCE) this.g.dropLoot(p.x, p.y + 4);
   }
 
   private remove(p: Prop): void {

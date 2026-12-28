@@ -35,6 +35,6 @@ export const SHADE = {
   hp: 150, perFloor: 70, speed: 74, damage: 1, xp: 8,
   melee: { reach: 30, halfArc: 1, windup: 0.42, recover: 0.6 },
   ranged: { near: 70, far: 130, windup: 0.5, recover: 0.35, speed: 165, cooldown: 1 },
-  /** It dodges the hero's swings now and then. */
-  dodge: { chance: 0.4, speed: 230, time: 0.24, wait: 1.6 },
+  /** It dodges the hero's swings now and then, also in this last part of its rest after an attack. */
+  dodge: { chance: 0.4, speed: 230, time: 0.24, wait: 1.6, rested: 0.3 },
 };

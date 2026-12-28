@@ -64,7 +64,7 @@ const results = await page.evaluate(() => {
   const inFight = props[0].open;
   s.room.cleared = true;
   roll(0.01, () => s.interact());
-  check('a chest opens only after the fight', !inFight && props[0].open && s.souls.length === 6, [inFight, props[0].open, s.souls.length]);
+  check('a chest opens only after the fight', !inFight && props[0].open && s.pickups.length === 2, [inFight, props[0].open, s.pickups.length]);
   p = furnish([{ kind: 'chest', c: 6, r: 7 }, { kind: 'pillar', c: 5, r: 8 }, { kind: 'pillar', c: 6, r: 8 }, { kind: 'pillar', c: 7, r: 8 }]);
   s.dropLoose('key', 104, 140);
   const lying = s.pickups.at(-1).spot;
@@ -150,53 +150,50 @@ const results = await page.evaluate(() => {
     props[0].open = false; s.enterRoom(s.room, null); s.room.cleared = true; p.placeAt(104, 140);
     s.interact();
     if (s.pickups.some((k) => k.spot.kind === 'artifact')) gems++;
-    else { plain++; if (!s.pickups.length && !s.souls.length) poor++; }
+    else { plain++; if (s.pickups.length !== 4) poor++; }
     s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = []; s.souls.forEach((q) => q.image.destroy()); s.souls = [];
   }
-  check('usually the iron chest holds supplies', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
+  check('usually the iron chest holds four things', gems > 1 && gems < 22 && plain === 40 - gems && !poor, [gems, plain, poor]);
 
-  p = furnish([]); s.room.hasKey = true; s.enemies = []; s.waves = []; step(0.1);
-  check('the key room always gives the key', s.pickups.some((k) => k.spot.kind === 'key'), s.pickups.length);
-
-  // Drops after clearing: not always, and over time every kind appears
+  // Drops after clearing: not always, and all from one pool in which the more valuable is the rarer
   p = furnish([]);
-  p.hp = 7;
-  const seen = {}, single = { twoHearts: 'heart', twoArmors: 'armor', twoKeys: 'key', twoBombs: 'bomb', silver: 'coins', gold: 'coins', coinPile: 'coins', goldBar: 'coins' };
+  p.hp = 1;
+  const seen = {};
   const clear = () => {
-    const souls = s.souls.length;
     s.pickups.forEach((k) => s.dropPickup(k)); s.pickups = []; s.room.pickups = [];
     s.clearRoom();
-    const got = s.pickups.filter((k) => !k.spot.offer).map((k) => single[k.spot.kind] ?? k.spot.kind);
-    if (s.souls.length > souls) got.push('souls');
-    s.souls.forEach((q) => q.image.destroy()); s.souls = [];
-    return got;
+    return s.pickups.filter((k) => !k.spot.offer).map((k) => k.spot.kind);
   };
-  let pairs = 0;
-  for (let i = 0; i < 600; i++) {
+  let pairs = 0, nothing = 0;
+  const RUNS = 3000;
+  for (let i = 0; i < RUNS; i++) {
     const got = clear();
     if (got.length > 1) pairs++;
-    for (const kind of got.length ? got : ['nothing']) seen[kind] = (seen[kind] ?? 0) + 1;
+    if (!got.length) nothing++;
+    for (const kind of got) seen[kind] = (seen[kind] ?? 0) + 1;
   }
-  check('every kind of loot drops after a fight, and sometimes nothing', Object.keys(seen).length === 9 && seen.nothing > 180 && seen.nothing < 300, seen);
-  check('two things at once are rare', pairs > 3 && pairs < 45, pairs);
+  check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.35 && nothing < RUNS * 0.45, nothing);
+  check('two things at once are rare', pairs > RUNS * 0.02 && pairs < RUNS * 0.055, pairs);
+  const tiers = [['halfHeart'], ['heart', 'halfArmor', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['twoArmors', 'goldBar']];
+  const usual = tiers.map((tier) => tier.reduce((sum, kind) => sum + (seen[kind] ?? 0), 0) / tier.length);
+  check('everything can drop, and the more valuable the rarer', Object.keys(seen).length === 14 && usual.every((n, i) => !i || n < usual[i - 1]), seen);
   s.room.reward = 'spell';
   let extra = 0;
   for (let i = 0; i < 200; i++) if (clear().length) extra++;
   s.room.reward = null;
   check('next to an offer hardly anything else drops', extra < 30, extra);
   const gains = () => s.children.list.filter((o) => o.name === 'gain'), labels = [];
-  const wallet = (value) => {
-    p = furnish([]); gains().forEach((o) => o.destroy()); roll(value, () => s.dropLoot('coins', p.x, p.y, 0));
-    const { kind } = s.pickups[0].spot; step(0.05);
+  const wallet = (kind) => {
+    p = furnish([]); gains().forEach((o) => o.destroy()); s.dropLoose(kind, p.x, p.y); step(0.05);
     labels.push(gains().map((o) => o.text ?? o.texture.key).join(' '));
-    return [kind, p.coins];
+    return p.coins;
   };
-  const worth = [0.1, 0.7, 0.9, 0.99].map(wallet);
-  check('the more valuable a coin, the rarer it is', worth.join() === 'silver,1,gold,5,coinPile,10,goldBar,20', worth);
+  const worth = ['silver', 'gold', 'coinPile', 'goldBar'].map(wallet);
+  check('four kinds of coins are worth 1, 5, 10 and 20', worth.join() === '1,5,10,20', worth);
   check('a picked up coin shows its worth and its own picture', labels.join() === '+1 silver,+5 coin,+10 coinPile,+20 goldBar', labels);
-  const twin = (kind) => { p = furnish([]); p.hp = 2; roll(0.01, () => s.dropLoot(kind, p.x, p.y, 0)); const name = s.pickups[0].spot.kind; step(0.05); return [name, p.hp, p.armor, p.keys, p.bombs]; };
-  const twins = ['heart', 'armor', 'key', 'bomb'].map(twin);
-  check('sometimes two of the same thing drop', twins.join('|') === 'twoHearts,6,0,0,1|twoArmors,2,4,0,1|twoKeys,2,0,2,1|twoBombs,2,0,0,3', twins);
+  const twin = (kind) => { p = furnish([]); p.hp = 2; s.dropLoose(kind, p.x, p.y); step(0.05); return [p.hp, p.armor, p.keys, p.bombs]; };
+  const twins = ['twoHearts', 'twoArmors', 'twoKeys', 'twoBombs'].map(twin);
+  check('double things give twice as much', twins.join('|') === '6,0,0,1|2,4,0,1|2,0,2,1|2,0,0,3', twins);
 
   // Pits stop walkers, not shots
   const chasm = [[9, 7], [9, 8], [10, 7], [10, 8]];
@@ -214,8 +211,6 @@ const results = await page.evaluate(() => {
   p = furnish([], { spells: ['blink'], dummies: [[260, 60]] }, chasm);
   input.aimX = 200; cast(0, 0.05);
   check('Shadow Step jumps over a pit', p.x > 176, p.x);
-  p.hp = 2; s.pickups = []; s.room.pickups = []; s.clearRoom();
-  check('a wounded hero always gets a heart', s.pickups[0]?.spot.kind === 'heart', s.pickups.length);
 
   const pick = (kind) => { s.dropLoose(kind, p.x, p.y); step(0.05); };
   p = furnish([]); p.hp = 5;
@@ -254,7 +249,7 @@ const results = await page.evaluate(() => {
   for (let i = 0; i < 20; i++) {
     props = [{ kind: 'ore', c: 9, r: 8 }]; p = furnish(props);
     s.mineBlast(152, 134, { radius: 20, damage: 0, playerDamage: 0 });
-    if (props[0].gone && s.pickups.length + s.souls.length > 0) ore++;
+    if (props[0].gone && s.pickups.length > 0) ore++;
   }
   check('crystals always drop something', ore === 20, ore);
 

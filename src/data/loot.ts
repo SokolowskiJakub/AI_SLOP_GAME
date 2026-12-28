@@ -3,9 +3,6 @@
 /** Things picked up just by walking over them. */
 export type Loose = 'halfHeart' | 'heart' | 'twoHearts' | 'halfArmor' | 'armor' | 'twoArmors' | 'key' | 'twoKeys' | 'bomb' | 'twoBombs' | 'charge' | Coin;
 export type Coin = 'silver' | 'gold' | 'coinPile' | 'goldBar';
-/** Results of a draw: a thing on the floor, souls or a random coin. */
-export type Loot = Loose | 'souls' | 'coins';
-
 /** Drawings named differently from the thing. */
 export const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', halfArmor: 'armorHalf', gold: 'coin' };
 /**
@@ -19,35 +16,32 @@ export const GAINS: Record<Loose, { heal?: number; armor?: number; keys?: number
   charge: { charge: true },
   silver: { coins: 1 }, gold: { coins: 5 }, coinPile: { coins: 10 }, goldBar: { coins: 20 },
 };
-/** Now and then two of the same thing drop together. */
-export const DOUBLES: Partial<Record<Loose, Loose>> = { heart: 'twoHearts', armor: 'twoArmors', key: 'twoKeys', bomb: 'twoBombs' };
-export const DOUBLE_CHANCE = 0.1;
-/** The more valuable, the rarer. */
-export const COINS: Record<Coin, number> = { silver: 60, gold: 26, coinPile: 10, goldBar: 4 };
 
-/** Drop after clearing a room: first the chance that anything drops, then a weighted pick. */
+/**
+ * Everything that drops comes from this one pool, and nothing is certain: first a roll whether anything drops at all, then a draw from here.
+ * Weights: the more valuable, the rarer. Things in one line are worth the same.
+ */
+export const POOL: Partial<Record<Loose, number>> = {
+  halfHeart: 24,
+  heart: 16, halfArmor: 16, silver: 16,
+  key: 10, bomb: 10, gold: 10,
+  armor: 6,
+  twoHearts: 4, coinPile: 4,
+  twoKeys: 2.5, twoBombs: 2.5,
+  twoArmors: 1.5, goldBar: 1.5,
+};
+/** Loot sealed behind rocks costs a bomb, so it is always worth more than one. */
+export const VAULT_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;
+
+/** Chance that anything drops after clearing a room, and that a second thing lies next to it. */
 export const CLEAR_CHANCE = 0.6;
-export const CLEAR_LOOT: Partial<Record<Loot, number>> = { halfHeart: 5, heart: 2, halfArmor: 3, armor: 1, key: 2, bomb: 3, souls: 3, coins: 6 };
-export const CLEAR_SOULS = 4;
-/** Chance of a second thing next to the first one. */
 export const CLEAR_SECOND = 0.06;
-/** With this many half hearts and armor halves or fewer after a fight, a full heart always drops. */
-export const PITY_HP = 3;
+/** The same for a broken barrel, crate or jar. Crystals always hold something. */
+export const BREAK_CHANCE = 0.15;
 
-/** From a broken barrel, crate or jar. The remaining chance is nothing. */
-export const BREAK_LOOT: Partial<Record<Loot, number>> = { souls: 0.14, coins: 0.07, halfHeart: 0.05, key: 0.02, bomb: 0.02, halfArmor: 0.02 };
-/** A crystal rock always drops something. */
-export const ORE_LOOT: Partial<Record<Loot, number>> = { souls: 3, coins: 3, heart: 2, armor: 2, key: 2, bomb: 2 };
-export const ORE_SOULS = 6;
-/** Loot sealed behind rocks. Never a key: progress must not depend on a bomb. */
-export const VAULT_LOOT: Partial<Record<Loose, number>> = { armor: 4, heart: 3, bomb: 2 };
-
-/** Contents of a wooden chest; weights. */
-export const CHEST_LOOT = { souls: 3, coins: 3, hearts: 3, armor: 2, bombs: 2, key: 2, charge: 2 };
-export type ChestLoot = keyof typeof CHEST_LOOT;
-export const CHEST_SOULS = 6;
-export const CHEST_COINS = 3;
-/** The iron chest seldom hides an artifact. Otherwise it holds two different things from the list above, and more of each. */
+/** How many things are drawn for a wooden chest, for an iron one, and for what a mimic has swallowed. */
+export const CHEST_DRAWS = 2;
+export const IRON_DRAWS = 4;
+export const MIMIC_DRAWS = 4;
+/** An iron chest may hide an artifact instead. */
 export const IRON_ARTIFACT = 0.25;
-export const IRON_SOULS = 12;
-export const IRON_COINS = 5;

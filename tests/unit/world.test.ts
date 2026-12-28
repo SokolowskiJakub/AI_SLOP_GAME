@@ -14,6 +14,7 @@ import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { generateDungeon, onStand, placeStands, stockArmory } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
+import { POOL, type Loose } from '../../src/data/loot';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
@@ -97,15 +98,14 @@ describe('dungeon generator', () => {
       expect(Object.keys(armories[0].doors)).toHaveLength(1);
       // On the first floor it is right next to the start
       if (floor === 0) expect(Object.values(armories[0].doors)).toEqual([rooms[0].id]);
-      expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
+      expect(armories[0]).toMatchObject({ cleared: true, waves: [], reward: null });
       // One shop per floor, just as peaceful
       const shops = rooms.filter((r) => r.kind === 'shop');
       expect(shops).toHaveLength(1);
       expect(Object.keys(shops[0].doors)).toHaveLength(1);
-      expect(shops[0]).toMatchObject({ cleared: true, waves: [], reward: null, hasKey: false });
-      // Special rooms are open on the first floor and locked below; one key is always there, and never behind a locked door
+      expect(shops[0]).toMatchObject({ cleared: true, waves: [], reward: null });
+      // Special rooms are open on the first floor and locked below
       for (const r of rooms) expect(r.locked).toBe(floor > 0 && (r.kind === 'armory' || r.kind === 'shop' || r.reward === 'spell'));
-      expect(rooms.filter((r) => r.hasKey && !r.locked)).toHaveLength(1);
       // Everybody finds a spell on the first floor; further down it takes some luck.
       if (floor === 0) expect(rewards('spell')).toHaveLength(1);
       else grimoires[floor][rewards('spell').length]++;
@@ -155,7 +155,6 @@ describe('dungeon generator', () => {
       const { rooms } = generateDungeon(seed, seed % FLOORS.length);
       const locked = rooms.flatMap((r) => r.props).filter((p) => p.kind === 'strongbox');
       expect(locked).toHaveLength(1);
-      expect(rooms.some((r) => r.hasKey)).toBe(true);
       boxes += rooms.flatMap((r) => r.props).filter((p) => p.kind === 'chest').length;
       for (const room of rooms) {
         const grid = new Grid(), used = new Set<string>();
@@ -172,7 +171,7 @@ describe('dungeon generator', () => {
         for (const tiles of pockets(grid)) {
           const loot = room.pickups.filter((p) => tiles.includes(tileOf(p.x, p.y)));
           if (!loot.length) throw new Error(`seed ${seed}, room ${room.id} (${room.plan}): sealed empty tile ${tiles[0] % COLS},${Math.floor(tiles[0] / COLS)}`);
-          expect(loot.map((p) => p.kind)).not.toContain('key');
+          for (const { kind } of loot) expect(POOL[kind as Loose]).toBeLessThan(POOL.bomb!);
         }
         for (const p of room.props) if (p.kind === 'chest' || p.kind === 'strongbox') expect(touchable(grid, p.c, p.r)).toBe(true);
         for (const d of dirs) if (room.kind !== 'secret' || d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);

@@ -27,7 +27,7 @@ Three floors, each with a boss at the end. The deeper, the longer: the number of
 
 The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them.
 
-Doors close for the time of a fight, and sometimes something drops after it (see "Loot after a fight"). Killing a boss opens the stairs; F takes you down. Going down does not heal.
+Doors close for the time of a fight, and sometimes something drops after it (see "Loot"). Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
@@ -86,19 +86,19 @@ There are 42 ready-made rooms: 30 in six themes for every floor, and six more fo
 | Dark | torches are out and the hero sees less far |
 | Foggy | every other torch burns, and thick fog hides even what is close |
 
-- **Breakable:** barrels, crates, jars, cocoons and eggs break from one hit. Sometimes they hold souls, half a heart, half an armor, a bomb or a key.
+- **Breakable:** barrels, crates, jars, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot").
 - **Powder keg:** hisses after a hit, then explodes. It hurts everyone, the hero included, and sets off its neighbours.
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
-- **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast.
+- **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast, and it is always worth more than the bomb it costs.
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
-- **Wooden chest:** opens after the fight without a key. It holds souls, hearts, armor, bombs, a key or a spell charge.
-- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others two things from the usual loot, richer than after a fight. One key on the floor can always be found.
+- **Wooden chest:** opens after the fight without a key. It holds two things from the common pool.
+- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
-- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The boss gate never needs one. There are fewer keys than locks, so the hero has to choose.
+- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The boss gate never needs one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
 - **Special rooms:** the armory, the shop, the Grimoire and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Hidden rooms
@@ -128,20 +128,21 @@ There are eighteen, and none repeats within a run:
 | Prisoner | freed with a key, fights with a chain at the hero's side until the end of the floor. Enemies ignore him |
 | Generator | three wishes a day. It makes coins, supplies, now and then an artifact, and sometimes a skeleton, always very sure of itself |
 
-### Loot after a fight
+### Loot
 
-Clearing a room drops one thing in about 60% of cases, and only about 1 drop in 17 comes with a second one. The clover upgrade raises the first chance. A room with a spell or the key counts as having dropped something already. With one and a half hearts or less, armor included, a full heart always drops.
+Nothing is certain. First a roll decides whether anything drops at all: 60% after a fight, 15% from a broken barrel, crate or jar. The clover upgrade raises the first chance, and about 1 drop in 17 after a fight comes with a second one. Then everything is drawn from one common pool, in which the more valuable is the rarer:
 
-| Loot | Effect |
-|---|---|
-| Half a heart, heart | heals; stays on the floor at full health |
-| Half an armor, armor | covers hearts and takes damage first; does not heal and there can never be more of it than hearts |
-| Key | for the iron chest and for locked doors |
-| Bomb | for rocks, stashes and enemies |
-| Souls | experience |
-| Coins | silver 1, gold 5, a pile 10, a gold bar 20; the more valuable, the rarer. They are spent in the shop |
+| Loot | Chance of each | Effect |
+|---|---|---|
+| Half a heart | 19.4% | hearts heal and stay on the floor at full health |
+| Heart, half an armor, silver coin | 12.9% | armor covers hearts and takes damage first, and there can never be more of it than hearts; a silver coin is worth 1 |
+| Key, bomb, gold coin | 8.1% | a key opens the iron chest or a locked door, a bomb breaks rocks and hurts enemies, a gold coin is worth 5 |
+| Armor | 4.8% | as above |
+| Two hearts, pile of coins | 3.2% | a pile is worth 10 |
+| Two keys, two bombs | 2.0% | |
+| Two armors, gold bar | 1.2% | a bar is worth 20 |
 
-Once in ten drops, a heart, an armor, a key or a bomb falls as a pair. Coins also come from chests, jars and crystals.
+A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks draws only from what is worth more than a bomb. A room with a spell counts as having dropped something already. A boss always leaves a heart and an armor. Souls come only from enemies.
 
 ## Map
 
