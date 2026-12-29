@@ -25,6 +25,7 @@
   <a href="#controls"><b>Controls</b></a> ·
   <a href="#heroes"><b>Heroes</b></a> ·
   <a href="#bosses"><b>Bosses</b></a> ·
+  <a href="#luck"><b>Luck</b></a> ·
   <a href="#roadmap"><b>Roadmap</b></a> ·
   <a href="docs/development.md"><b>Development</b></a>
 </p>
@@ -143,6 +144,34 @@ What the Witch sells and the Cleric gives away is worn with pride as well, or at
 | <img src="docs/images/bosses/sleeper.png" alt="" width="116"> | **The Sleeper**<br>Under the Bell | The last king of the city lies below the wells, still wearing his crown. The bell rang for him, he woke up thirsty, and the wells ran dry. He does not have to look for you. The floor does that. |
 
 Each of them has an arena, music and attacks of their own: see [how they fight](docs/game-design.md#bosses).
+
+## Luck
+
+The four-leaf clover among your statistics decides what a fight leaves behind. At first luck makes things drop more often. From 140% on it only makes them better, so nobody ever gets loot after every fight.
+
+| Luck | Something drops after a fight | It is one of the better things |
+|---|---|---|
+| 50% | 20% | 18% |
+| **100%, the start** | **40%** | **18%** |
+| 120% | 45% | 28% |
+| 140% | 50% | 37% |
+| 190% | 50% | 62% |
+| 205%, the most there is | 50% | 70% |
+
+The better things are a whole armor, two armors, two hearts, two keys, two bombs, a pile of coins and a gold bar.
+
+| What changes it | Luck |
+|---|---|
+| **Stroke of Luck**, a card at a new level, twice at most | +20% each |
+| **Plunderer**, a card after a boss | +35%, with 2 keys and 2 bombs |
+| **Lodestone**, an artifact from iron chests | +15%, and useful things fly to you |
+| **The Wanderer** | starts with 115% |
+| A fight of four waves | +35%, only for what that fight leaves |
+| **Bad Luck**, a curse of the Witch | -50% until the end of the run |
+
+All of it adds up. Bad Luck takes 50 points from whatever you have: with nothing else, loot drops after 20% of the fights instead of 40%, and a hero with 140% is left with 90%, which means 36% and no help with quality. Below 100% things only get rarer, never worse than usual.
+
+Luck works only after fights. Chests, barrels, crystals, bosses, the arena and the shop do not care how lucky you are. The rest of the numbers is in [game design](docs/game-design.md#loot).
 
 ## Roadmap
 
