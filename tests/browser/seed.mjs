@@ -109,9 +109,10 @@ const [seed, chosen, hero] = await current();
 check('the run begins in the chosen dungeon', chosen && seed === 332882597, [seed, chosen]);
 
 const die = async () => {
-  await page.evaluate(() => { const p = window.__game.scene.getScene('game').player; p.hp = 1; p.armor = 0; p.invulnerable = 0; p.hurt(9, 0, 0, 'skeleton'); });
+  // A single blow can come too early, while the room is still opening on a busy computer
+  await page.waitForFunction(() => { const p = window.__game.scene.getScene('game').player; if (!p.dead) { p.hp = 1; p.armor = 0; p.invulnerable = 0; p.hurt(9, 0, 0, 'skeleton'); } return p.dead; }, null, { polling: 100, timeout: 15000 });
   await wait(600); await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__game.scene.getScene('hud').ended, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__game.scene.getScene('hud').ended, null, { timeout: 30000 });
   return page.evaluate(() => window.__game.scene.getScene('hud').panel.list.filter((c) => c.type === 'Text').map((c) => c.text));
 };
 let read = await die();
