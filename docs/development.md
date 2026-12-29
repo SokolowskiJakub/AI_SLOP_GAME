@@ -42,7 +42,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own; keys of the animals in `life/` start with `life-` |
-| `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and the ones for characters also numpy) |
+| `tools/` | Python scripts that cut drawings out of the sheets (they need Pillow, and some of them also numpy) |
 | `docs/images/` | pictures for the README, with portraits of the heroes and bosses in their own folders; `cover.jpg` and `icon.png` come from `tools/cut_menu.py`, `social-preview.jpg` is for the GitHub settings |
 | `docs/releases/` | description of every release, published by `.github/workflows/release.yml` when its tag is pushed |
 | `tests/unit/` | fast tests of the dungeon logic |

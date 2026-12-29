@@ -3,11 +3,12 @@
 Usage: python tools/cut_menu.py
 Input, all in assets/gfx/sources/: title.png and camp.png (backgrounds, 16:9), menu.png and camp-parts.png (parts on pink), cover.png (5:4)
 Output: assets/gfx/menu/*, three icons in assets/gfx/items/, docs/images/cover.jpg and docs/images/icon.png
-Needs Pillow (pip install pillow).
+Needs Pillow and numpy (pip install pillow numpy).
 """
 from PIL import Image, ImageFilter
 
 from sheet import GFX, ROOT, outlined, shrink
+from slime import slimed
 
 SOURCES, OUT, DOCS = GFX / 'sources', GFX / 'menu', ROOT / 'docs/images'
 SIZE = (1920, 1080)
@@ -130,7 +131,7 @@ def main():
     fit(square, 64).save(OUT / 'icon.png', optimize=True)
     fit(square, 256).save(DOCS / 'icon.png', optimize=True)
     # Twice the size recommended by itch.io (630x500).
-    Image.open(SOURCES / 'cover.png').convert('RGB').resize((1260, 1007), Image.LANCZOS).crop((0, 3, 1260, 1003)).save(DOCS / 'cover.jpg', quality=90)
+    slimed(Image.open(SOURCES / 'cover.png').convert('RGB')).resize((1260, 1007), Image.LANCZOS).crop((0, 3, 1260, 1003)).save(DOCS / 'cover.jpg', quality=90)
     for f in sorted([*OUT.iterdir(), DOCS / 'cover.jpg', DOCS / 'icon.png']):
         print(f.relative_to(ROOT), Image.open(f).size, f'{f.stat().st_size / 1024:.0f} kB')
 
