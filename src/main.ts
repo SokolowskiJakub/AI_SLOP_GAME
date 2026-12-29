@@ -4,6 +4,7 @@ import '@fontsource/jacquard-24/latin-400.css';
 import '@fontsource/jacquard-24/latin-ext-400.css';
 import Phaser from 'phaser';
 import { loadImages } from './art/images';
+import { readPad } from './core/pad';
 import { render } from './core/synth';
 import { SCORES } from './data/scores';
 import { GameScene } from './scenes/GameScene';
@@ -49,6 +50,7 @@ async function boot(): Promise<void> {
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [TitleScene, HeroScene, GameScene, HudScene],
   });
+  window.__game.events.on(Phaser.Core.Events.PRE_STEP, readPad);
 }
 
 void boot();

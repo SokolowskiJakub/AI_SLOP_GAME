@@ -7,7 +7,7 @@
 | Genre | single-player roguelike / RPG |
 | Setting | dark fantasy, a dungeon beneath a city |
 | View and style | top-down pixel art |
-| Combat | real time, aimed with the mouse |
+| Combat | real time, aimed with the mouse, the arrow keys or a gamepad |
 | Hero | one of ten, each with a different weapon and play style |
 | Dungeon | randomly connected rooms |
 | Length of a winning run | 20 to 30 minutes (planned) |
@@ -241,6 +241,24 @@ A won run gets a golden page. The browser keeps the last 20 runs, and A and D tu
 
 **Seeds:** every run has a seed of six signs, such as `K7Q-2XF`, shown in the pause and on its page of the chronicle. The same seed builds the same floors and rooms with the same enemies, chests, goods and cards, in whatever order the player goes through them. What the hero already owns is never offered again, so different choices lead to slightly different finds, and the course of a fight is always left to chance. A seed can be typed in next to the campfire (S), and S on a page of the chronicle plays that run once more. Holding R for four seconds leaves a run at any moment and begins a new one with the same hero and a random seed; a run left that way is not written down. Runs with a chosen seed break no records. A new version of the game may build a different dungeon from an old seed.
 
+## Controls
+
+| | Move | Aim | Attack |
+|---|---|---|---|
+| Mouse (default) | WASD or arrows | cursor | left button |
+| Arrow keys | WASD | arrows, eight directions | the same arrows |
+| Gamepad | left stick or cross | right stick | right trigger |
+
+The player chooses between the mouse and the arrows. A gamepad is never chosen: whatever was touched last leads, and all names of keys on the screen follow it.
+
+Without a mouse nobody can point exactly, so the hero helps (`src/game/aiming.ts`):
+
+- The aim bends towards the closest enemy near the pointed direction: up to 23 degrees with the arrows, which is enough to reach every enemy with one of the eight directions, and only 9 with the stick, which points anywhere by itself.
+- Only an enemy the player can tell is there counts: standing in the light, with eyes glowing in the dark or freshly hit, and with no wall in between. The aim must not find those who hide.
+- When nothing is pointed, the hero aims where they walk, at whoever is roughly in front. So a spell or an attack with a gamepad works without the right stick.
+- Weapons that need a place and not only a direction, the Rune Book and the Star Orbs, get the place of that enemy, or a spot 90 pixels ahead.
+- A diagonal stays for a moment after one of its two keys goes up, because nobody lets go of two keys at once, and a bow is loosed exactly then.
+
 ## Heroes and weapons
 
 Before a run the player picks one of ten heroes, who rest around a campfire at the gate. Each owns a single weapon for the whole run, so every run feels different. Upgrades follow the weapon: melee, ranged and magic heroes each get their own set.
@@ -255,8 +273,8 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 | Sapper | Crossbow | one huge bolt at once, then a long reload; pierces everyone, breaks shields and throws enemies far back | big enemies, enemies in a line | groups from several sides, every miss | three bombs |
 | Dancer | Chakram | flies out and comes back, cutting both ways; no next throw until it returns | groups, enemies between you and the blade | a single distant enemy, tight rooms | much more frequent dodges, one heart fewer |
 | Medium | Staff | bolts turn towards the target, every fourth one stuns; spells are 40% stronger | moving targets | distant enemies, long fights without spells | Call of the Dead, one heart fewer |
-| Scribe | Rune Book | runes under the cursor explode when stepped on, four at once | charging ghouls, narrow passages | enemies that shoot from afar | Winter Breath, one heart fewer |
-| Stargazer | Star Orbs | three orbs circle around the hero, hurt by touch and stop shots; a click sends one away | being surrounded, cultists | distant enemies | Soul Shield |
+| Scribe | Rune Book | runes laid where the hero aims explode when stepped on, four at once | charging ghouls, narrow passages | enemies that shoot from afar | Winter Breath, one heart fewer |
+| Stargazer | Star Orbs | three orbs circle around the hero, hurt by touch and stop shots; an attack sends one away | being surrounded, cultists | distant enemies | Soul Shield |
 
 Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
@@ -270,7 +288,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 | Spell | Rooms | Effect |
 |---|---|---|
-| Shadow Step | 1 | a jump to the cursor; the shadow left behind explodes |
+| Shadow Step | 1 | a long jump through the shadows, the one left behind explodes. With the mouse it ends at the cursor, without it the hero jumps where they walk |
 | Call of the Dead | 1 | spirits seek enemies on their own, even through walls |
 | Fireball | 2 | a great blast that sets everyone around on fire |
 | Soul Shield | 2 | stops every hit for a few seconds and throws enemies back |

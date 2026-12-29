@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { steering } from '../core/controls';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
 import type { ArtifactId } from '../data/artifacts';
 import { sealOf } from '../data/curses';
@@ -13,6 +14,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
 import { fitIcon } from './icons';
+import { follow, keyed } from './keyText';
 import { LARGE, MapView, MEDIUM } from './MapView';
 import { BETTER, WORSE } from './StatsView';
 import type { MapMark } from '../world/map';
@@ -132,12 +134,12 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   if (owned.length) list(scene, root, 1310, top + 74, 540, owned, Math.min(92, 672 / owned.length));
   else write(scene, root, 1580, top + 390, T.noArtifacts, 28, FAINT).setOrigin(0.5);
 
-  T.controls.forEach(([key, what], i) => {
+  T.controls[steering()].forEach(([key, what], i) => {
     const x = 60 + (i % 6) * 308, y = 908 + Math.floor(i / 6) * 48;
-    const name = write(scene, root, x, y, key, 25, WHITE);
+    const name = write(scene, root, x, y, keyed(key), 25, WHITE);
     write(scene, root, x + name.width + 12, y, what, 25, DIM);
   });
-  write(scene, root, VIEW_W / 2, 1040, T.pausedHint, 34, GOLD).setOrigin(0.5);
+  follow(write(scene, root, 760, 1040, '', 34, GOLD).setOrigin(0.5), () => keyed(T.pausedHint, 'pause'));
   write(scene, root, 40, 1040, `${T.seed.of(seedText(g.seed))}  ·  ${VERSION}`, 28, DIM).setOrigin(0, 0.5);
   return root;
 }
@@ -175,24 +177,25 @@ export class MapWindow {
   }
 }
 
-/** Upgrade cards after a level-up, boss boons or what the forgotten forge can do. */
-export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: number) => void, redraw: () => void): Root {
+/** Upgrade cards after a level-up, boss boons or what the forgotten forge can do. point: lights up a card for those who play without a mouse. */
+export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: number) => void, redraw: () => void, pointed: (i: number) => void): { root: Root; point: (i: number) => void } {
   const { choiceKind: kind, player: hero } = g, options: Card[] = g.choice!;
   const boss = kind === 'boss', [title, hint] = { level: [T.levelUp, T.levelUpHint], boss: [T.boon, T.boonHint], forge: [T.forge, T.forgeHint] }[kind];
   const root = backdrop(scene, title, boss ? '#e8655a' : GOLD, 250, kind === 'level' ? 170 : 140);
-  write(scene, root, VIEW_W / 2, 380, hint, 34, DIM).setOrigin(0.5);
+  follow(write(scene, root, VIEW_W / 2, 380, '', 34, DIM).setOrigin(0.5), () => keyed(hint, 'cards'));
   // What the Second Chance and the Second Signature allow
-  if (g.canRedraw) write(scene, root, VIEW_W / 2, 990, T.redraw, 36, '#5fe0c4').setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', redraw);
+  if (g.canRedraw) follow(write(scene, root, VIEW_W / 2, 990, '', 36, '#5fe0c4').setOrigin(0.5), () => keyed(T.redraw, 'cards')).setInteractive({ useHandCursor: true }).on('pointerdown', redraw);
   else if (hero.has('signature') && kind === 'level' && g.picks === 1) write(scene, root, VIEW_W / 2, 990, T.another, 36, '#5fe0c4').setOrigin(0.5);
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
-  options.forEach((id, i) => {
+  const lights = options.map((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
     const form = isForm(id) ? formText(id, hero.weapon) : null;
     const card = panel(scene, left, top, w, h, form ? 'violet' : boss ? 'blood' : 'stone', form ? '#1a1228' : boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
     const box = slot(scene, x, top + 140, 160, 'stone');
     const hit = scene.add.zone(x, top + h / 2, w, h).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => { lit.setVisible(true); setTrim(box, 160, 'gold'); });
-    hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
+    const light = (on: boolean) => { lit.setVisible(on); setTrim(box, 160, on ? 'gold' : 'stone'); };
+    hit.on('pointerover', () => pointed(i));
+    hit.on('pointerout', () => pointed(-1));
     hit.on('pointerdown', () => choose(i));
     const { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
     const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have, hero.weapon) : artifactText(id as ArtifactId, hero.weapon);
@@ -205,6 +208,7 @@ export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: numb
     if (form) write(scene, root, x, gain.y + gain.height + 8, form.price, 29, WORSE, text).setOrigin(0.5, 0);
     // Dots show how many times the upgrade was taken and how many times it still can be
     if (!boss && !form) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
+    return light;
   });
-  return root;
+  return { root, point: (at) => lights.forEach((light, i) => light(i === at)) };
 }

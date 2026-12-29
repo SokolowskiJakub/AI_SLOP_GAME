@@ -140,6 +140,16 @@ function props(scene: Phaser.Scene): void {
       }
   });
   make(scene, 'px', 2, 2, (ctx) => { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 2, 2); });
+  // Where the hero aims without a mouse: four corners
+  make(scene, 'aim', 11, 11, (ctx) => {
+    for (const [inner, size] of [[0, 4], [1, 2]]) {
+      ctx.fillStyle = inner ? '#ffe9a3' : '#0b0910';
+      for (const x of [0, 10]) for (const y of [0, 10]) {
+        const dx = x ? -1 : 1, dy = y ? -1 : 1;
+        for (let i = inner; i <= size; i++) { ctx.fillRect(x + dx * i, y + dy * inner, 1, 1); ctx.fillRect(x + dx * inner, y + dy * i, 1, 1); }
+      }
+    }
+  });
   make(scene, 'star', 5, 5, (ctx) => {
     ctx.fillStyle = '#ffe9a3'; ctx.fillRect(2, 0, 1, 5); ctx.fillRect(0, 2, 5, 1);
   });

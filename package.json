@@ -27,6 +27,7 @@
     "test:death": "node tests/browser/death.mjs",
     "test:seed": "node tests/browser/seed.mjs",
     "test:save": "node tests/browser/save.mjs",
+    "test:steering": "node tests/browser/steering.mjs",
     "test:life": "node tests/browser/life.mjs",
     "test:foes": "node tests/browser/foes.mjs",
     "test:music": "node tests/browser/music.mjs",

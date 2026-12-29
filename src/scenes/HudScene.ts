@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { onSteering, steering } from '../core/controls';
 import { isHeld } from '../core/keys';
 import { playMusic, switchSound } from '../core/music';
+import { setPlace } from '../core/pad';
 import { sfx, unlockAudio } from '../core/sfx';
 import { ARTIFACT_IDS } from '../data/artifacts';
 import { CURSE_IDS, sealOf } from '../data/curses';
@@ -14,8 +16,10 @@ import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frame
 import { writeDown, type Book } from '../core/chronicle';
 import { seedText } from '../core/seed';
 import { chroniclePage } from '../ui/ChroniclePage';
+import { ControlsWindow } from '../ui/ControlsWindow';
 import { HoldBar } from '../ui/HoldBar';
 import { fitIcon } from '../ui/icons';
+import { follow, keyed } from '../ui/keyText';
 import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
 import { textButton, VolumeWindow } from '../ui/VolumeWindow';
@@ -26,7 +30,7 @@ import type { GameScene } from './GameScene';
 /** Frames on the bar: the weapon and two spells. */
 const FRAMES = [
   { x: 610, key: '' },
-  ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: 'QE'[i] })),
+  ...Array.from({ length: SPELL_SLOTS }, (_, i) => ({ x: 744 + i * 120, key: ['{Q}', '{E}'][i] })),
 ];
 const FRAME = 88, FRAME_Y = 53;
 /** Small frames next to the weapon show what it turned into: two after bosses and one from the forgotten forge. */
@@ -64,7 +68,8 @@ export class HudScene extends Phaser.Scene {
   private hint!: Phaser.GameObjects.Text;
   private vignette!: Phaser.GameObjects.Rectangle;
   private panel: Phaser.GameObjects.Container | null = null;
-  private volume: VolumeWindow | null = null;
+  /** Settings opened over the pause. */
+  private window: VolumeWindow | ControlsWindow | null = null;
   private ended = false;
   /** The chronicle at the end of a run, and which of its pages is open; 0 is the newest. */
   private book: Book = { runs: [], records: {} };
@@ -95,7 +100,8 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.g = this.scene.get('game') as GameScene;
     this.panel = null;
-    this.volume = null;
+    this.window = null;
+    this.cursor = 'crosshair';
     this.stats = null;
     this.ended = false;
     this.choicePanel = null;
@@ -123,7 +129,7 @@ export class HudScene extends Phaser.Scene {
     this.slots = FRAMES.map(({ x }) => ({ frame: slot(this, x, FRAME_Y, FRAME), icon: this.add.image(x, FRAME_Y, 'px') }));
     this.forms = FORMS_AT.map(([x, y]) => ({ frame: slot(this, x, y, FORM_FRAME, 'violet').setVisible(false), icon: this.add.image(x, y, 'px').setVisible(false) }));
     this.shade = this.add.graphics();
-    for (const { x, key } of FRAMES) this.add.text(x - FRAME / 2 + 10, FRAME_Y - FRAME / 2 + 5, key, { fontFamily: FONT, fontSize: '24px', color: '#c2b6ab', stroke: '#0b0812', strokeThickness: 5 });
+    for (const { x, key } of FRAMES) follow(this.add.text(x - FRAME / 2 + 10, FRAME_Y - FRAME / 2 + 5, '', { fontFamily: FONT, fontSize: '24px', color: '#c2b6ab', stroke: '#0b0812', strokeThickness: 5 }), () => keyed(key));
 
     panel(this, MAP.x, MAP.y, MAP.w, MAP.h);
     this.map = new MapView(this, MAP.x + MAP.w / 2, MAP.y + MAP.h / 2, MINI);
@@ -155,21 +161,25 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.togglePause());
     kb.on('keydown-P', () => this.togglePause());
     kb.on('keydown-M', () => this.show(this.hint, T.sounds[switchSound()], 900));
-    kb.on('keydown-V', () => this.toggleVolume());
+    kb.on('keydown-V', () => this.toggleWindow(VolumeWindow));
+    kb.on('keydown-C', () => this.toggleWindow(ControlsWindow));
     kb.on('keydown-Q', () => this.toMenu());
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     for (const key of ['ENTER', 'ESC']) kb.on(`keydown-${key}`, () => this.skip());
-    kb.on('keydown-ENTER', () => { if (this.ended) this.restart(); });
+    kb.on('keydown-ENTER', () => { if (this.ended) this.restart(); else this.choose(this.card); });
     kb.on('keydown-S', () => this.replay());
-    for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.turn(1));
-    for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.turn(-1));
+    for (const key of ['A', 'LEFT']) kb.on(`keydown-${key}`, () => this.aside(-1));
+    for (const key of ['D', 'RIGHT']) kb.on(`keydown-${key}`, () => this.aside(1));
     kb.on('keydown-H', () => this.changeHero());
     kb.on('keydown-F', () => this.redraw());
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((key, i) => kb.on(`keydown-${key}`, () => this.choose(i)));
     this.input.on('pointerdown', () => { unlockAudio(); if (this.panel && !this.ended) this.togglePause(); });
     const blur = () => { if (!this.panel) this.togglePause(); };
     this.game.events.on(Phaser.Core.Events.BLUR, blur);
-    this.events.once('shutdown', () => this.game.events.off(Phaser.Core.Events.BLUR, blur));
+    setPlace(() => (this.ended || this.g.finished ? 'end' : this.panel ? 'pause' : this.choicePanel ? 'cards' : 'game'));
+    // The pause lists the keys, so it is written anew when the player takes up something else
+    const forget = onSteering(() => { if (this.panel && !this.ended && !this.g.finished) this.openPause(); });
+    this.events.once('shutdown', () => { this.game.events.off(Phaser.Core.Events.BLUR, blur); forget(); });
   }
 
   private show(text: Phaser.GameObjects.Text, value: string, hold: number): void {
@@ -182,15 +192,20 @@ export class HudScene extends Phaser.Scene {
     for (const text of [this.hint, this.banner]) { this.tweens.killTweensOf(text); text.setAlpha(0); }
   }
 
-  /** Only during a pause: the keys that change the volume also move the hero. */
-  private toggleVolume(): void {
-    if (this.volume) { this.volume.close(); this.volume = null; return; }
+  /** Only during a pause: the keys that work in these windows also move the hero. */
+  private toggleWindow(Kind: typeof VolumeWindow | typeof ControlsWindow): void {
+    if (this.window) return this.closeWindow();
     if (!this.panel) this.togglePause();
-    if (this.panel && !this.ended) this.volume = new VolumeWindow(this);
+    if (this.panel && !this.ended) this.window = new Kind(this, 'pause');
+  }
+
+  private closeWindow(): void {
+    this.window?.close();
+    this.window = null;
   }
 
   private togglePause(): void {
-    if (this.volume) return this.toggleVolume();
+    if (this.window) return this.closeWindow();
     if (this.ended || this.g.finished || this.g.choice) return;
     if (this.panel) {
       this.panel.destroy();
@@ -201,15 +216,26 @@ export class HudScene extends Phaser.Scene {
     this.scene.pause('game');
     playMusic(this.g.track, false);
     this.hideMessages();
-    this.panel = pauseWindow(this, this.g);
-    this.panel.add(textButton(this, 1880, 1040, 'volume', T.volume.open, () => this.toggleVolume()).setOrigin(1, 0.5));
-    this.panel.add(textButton(this, 1660, 1040, 'leave', T.away.menu, () => this.toMenu()).setOrigin(1, 0.5));
+    this.openPause();
+  }
+
+  private openPause(): void {
+    this.panel?.destroy();
+    this.panel = pauseWindow(this, this.g).setDepth(10);
+    let x = 1880;
+    for (const [name, text, open] of [
+      ['volume', T.volume.open, () => this.toggleWindow(VolumeWindow)], ['controls', T.steer.open, () => this.toggleWindow(ControlsWindow)], ['leave', T.away.menu, () => this.toMenu()],
+    ] as const) {
+      const label = textButton(this, x, 1040, name, text, open).setOrigin(1, 0.5);
+      this.panel.add(label);
+      x -= label.width;
+    }
     if (!this.g.atPeace) this.panel.add(this.add.text(1866, 1000, T.away.again, { fontFamily: FONT, fontSize: '24px', color: '#a596a0' }).setOrigin(1, 0.5));
   }
 
   /** The run waits in the main menu. */
   private toMenu(): void {
-    if (!this.panel || this.ended || this.volume) return;
+    if (!this.panel || this.ended || this.window) return;
     this.g.leaveRun();
     sfx.choose();
     this.scene.stop('game');
@@ -218,10 +244,14 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const c = choiceWindow(this, this.g, (i) => this.choose(i), () => this.redraw());
-    c.setAlpha(0);
-    this.tweens.add({ targets: c, alpha: 1, duration: 200 });
-    this.choicePanel = c;
+    const { root, point } = choiceWindow(this, this.g, (i) => this.choose(i), () => this.redraw(), (i) => this.pointAt(i));
+    root.setAlpha(0);
+    this.tweens.add({ targets: root, alpha: 1, duration: 200 });
+    this.choicePanel = root;
+    this.lightCard = point;
+    // The mouse shows the card itself
+    this.card = steering() === 'mouse' ? -1 : 0;
+    point(this.card);
     this.shown = this.g.choice;
     this.choiceAge = 0;
   }
@@ -234,11 +264,28 @@ export class HudScene extends Phaser.Scene {
   }
 
   private choiceAge = 0;
+  /** The card that is lit up, or -1, and the way to light another one. */
+  private card = -1;
+  private lightCard: (i: number) => void = () => {};
+
+  private pointAt(i: number): void {
+    this.card = i;
+    this.lightCard(i);
+  }
 
   private choose(i: number): void {
     // A short lock, so a click from the fight does not pick a card by accident.
-    if (!this.choicePanel || this.choiceAge < 0.35) return;
+    if (!this.choicePanel || this.choiceAge < 0.35 || i < 0) return;
     this.g.pick(i);
+  }
+
+  /** The keys to the left and to the right go through the cards or turn the pages of the chronicle. */
+  private aside(by: number): void {
+    if (this.ended) return this.turn(-by);
+    if (!this.choicePanel) return;
+    const count = this.g.choice!.length;
+    sfx.pickup();
+    this.pointAt(this.card < 0 ? (by > 0 ? 0 : count - 1) : (this.card + by + count) % count);
   }
 
   /** The hero is dying: the bar and everything on it goes dark together with the room. */
@@ -272,7 +319,7 @@ export class HudScene extends Phaser.Scene {
     this.panel = chroniclePage(this, this.book, this.page, fresh);
     const { seed, version } = this.book.runs[this.page];
     const keys = [T.again, ...(seed === null ? [] : [T.seed.again]), T.changeHero, ...(this.book.runs.length > 1 ? [T.chronicle.turn] : [])];
-    this.panel.add(this.add.text(VIEW_W / 2, 1044, keys.join('     '), { fontFamily: FONT, fontSize: '32px', color: '#e8a93c' }).setOrigin(0.5));
+    this.panel.add(follow(this.add.text(VIEW_W / 2, 1044, '', { fontFamily: FONT, fontSize: '32px', color: '#e8a93c' }).setOrigin(0.5), () => keyed(keys.join('     '), 'end')));
     if (seed !== null) this.panel.add(this.add.text(40, 1044, `${T.seed.of(seedText(seed))}  ·  ${version}`, { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(0, 0.5));
     if (this.page) this.panel.add(this.add.text(VIEW_W - 40, 1044, T.chronicle.page(this.page + 1, this.book.runs.length), { fontFamily: FONT, fontSize: '26px', color: '#a596a0' }).setOrigin(1, 0.5));
   }
@@ -356,7 +403,18 @@ export class HudScene extends Phaser.Scene {
     this.drawArena();
     this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'));
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
+    this.showCursor();
   }
+
+  /** Without a mouse the cursor would only cover the fight; in the windows it is there for everybody. */
+  private showCursor(): void {
+    const cursor = steering() === 'mouse' || this.panel || this.choicePanel ? 'crosshair' : 'none';
+    if (cursor === this.cursor) return;
+    this.cursor = cursor;
+    this.input.setDefaultCursor(cursor);
+  }
+
+  private cursor = 'crosshair';
 
   /** A meter in an iron frame; colours from top to bottom. */
   private drawMeter(x: number, y: number, w: number, h: number, q: number, [hi, mid, lo]: number[]): void {

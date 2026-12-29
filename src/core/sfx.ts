@@ -181,6 +181,12 @@ export function unlockAudio(): void {
   if (ctx.state === 'suspended') void ctx.resume();
 }
 
+/** Whether the browser still waits for a click or a key before it lets the game make a sound. */
+export const isMute = (): boolean => ctx?.state !== 'running';
+
+// A run started with a gamepad is silent until the first of them
+for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, (e) => { if (e.isTrusted && ctx?.state === 'suspended') void ctx.resume(); }, true);
+
 export function mute(value: boolean): void {
   muted = value;
   if (master) master.gain.value = muted ? 0 : MASTER;

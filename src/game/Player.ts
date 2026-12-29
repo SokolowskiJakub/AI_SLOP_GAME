@@ -27,6 +27,8 @@ import type { GameScene, Shot } from '../scenes/GameScene';
 export interface PlayerInput {
   mx: number; my: number;
   aimX: number; aimY: number;
+  /** Where a jump goes, if somewhere else than the aim. */
+  leap?: { x: number; y: number };
   attackPressed: boolean; attackHeld: boolean;
   dodgePressed: boolean;
   /** Number of the pressed spell slot (0 = Q, 1 = E) or null. */
@@ -127,7 +129,8 @@ export class Player implements Prey {
   private swingT = 0; private swingSide = 1;
   private cut!: Cut;
   private delayT = 0;
-  private cursor = { x: 0, y: 0 };
+  /** Where the Shadow Step would go. */
+  private leap = { x: 0, y: 0 };
   private spellBuffer: { slot: number; t: number } | null = null;
   /** Spells whose last cast was free: the next one always uses charges. */
   private wasFree = [false, false];
@@ -461,8 +464,8 @@ export class Player implements Prey {
     this.slowT -= dt;
     this.attackCooldown -= dt;
     this.updateCharms(dt);
-    this.cursor.x = input.aimX;
-    this.cursor.y = input.aimY;
+    this.leap.x = input.leap?.x ?? input.aimX;
+    this.leap.y = input.leap?.y ?? input.aimY;
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
     this.dodgeBuffer = input.dodgePressed ? 0.15 : this.dodgeBuffer - dt;
     this.hearSpell(input);
@@ -655,7 +658,7 @@ export class Player implements Prey {
         this.g.fx.burst('blood', this.x, this.cy, 18);
       }
       this.g.pacts.spell();
-      castSpell(this.g, id, this.cursor);
+      castSpell(this.g, id, this.leap);
     } else if ((this.spellBuffer.t -= dt) <= 0) this.spellBuffer = null;
   }
 

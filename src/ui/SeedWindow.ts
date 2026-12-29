@@ -4,6 +4,7 @@ import { sfx, unlockAudio } from '../core/sfx';
 import { T } from '../i18n';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
+import { keyed } from './keyText';
 
 const W = 1200, H = 560, X = (VIEW_W - W) / 2, Y = (VIEW_H - H) / 2;
 const BOX = 112, STEP = 128, DASH = 56, BOX_Y = Y + 320;
@@ -32,7 +33,7 @@ export class SeedWindow {
       ...this.boxes.flatMap(({ frame, sign }) => [frame, sign]),
       scene.add.rectangle(VIEW_W / 2, BOX_Y, 26, 6, 0x7d6c84),
       text(VIEW_W / 2, Y + 432, T.seed.empty, 28, '#a596a0'),
-      text(VIEW_W / 2, Y + H - 50, T.seed.hint, 30, '#e8a93c'),
+      text(VIEW_W / 2, Y + H - 50, keyed(T.seed.hint, 'menu'), 30, '#e8a93c'),
     ]).setDepth(5000).setName('seed');
     window.addEventListener('paste', this.onPaste);
     this.draw();

@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
 import { switchSound } from '../core/music';
+import type { Place } from '../core/pad';
 import { setVolume, sfx, unlockAudio } from '../core/sfx';
 import { GROUPS, levelOf, STEPS, type Group } from '../core/volume';
 import { T } from '../i18n';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel } from './frames';
+import { follow, keyed } from './keyText';
 
 const W = 1040, H = 720, X = (VIEW_W - W) / 2, Y = 170;
 const ROW_Y = Y + 210, ROW = 74;
@@ -20,7 +22,7 @@ export class VolumeWindow {
   private rows: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[];
   private at = 0;
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene, place: Place) {
     unlockAudio();
     const text = (x: number, y: number, value: string, size: number, color: string, font = FONT) => scene.add.text(x, y, value, { fontFamily: font, fontSize: `${size}px`, color });
     // The backdrop takes all clicks, so nothing underneath reacts to them.
@@ -43,7 +45,7 @@ export class VolumeWindow {
       back, panel(scene, X, Y, W, H),
       text(VIEW_W / 2, Y + 86, T.volume.title, 100, '#efe6d2', FONT_TITLE).setOrigin(0.5),
       this.gfx, ...this.rows.flatMap((r) => [r.label, r.value]), ...zones,
-      text(VIEW_W / 2, Y + H - 50, T.volume.hint, 30, '#e8a93c').setOrigin(0.5),
+      follow(text(VIEW_W / 2, Y + H - 50, '', 30, '#e8a93c').setOrigin(0.5), () => keyed(T.volume.hint, place)),
     ]).setDepth(100);
     scene.input.keyboard!.on('keydown', this.onKey);
     this.draw();
@@ -87,7 +89,8 @@ export class VolumeWindow {
 
 /** A clickable label in the pause. */
 export function textButton(scene: Phaser.Scene, x: number, y: number, name: string, text: string, open: () => void): Phaser.GameObjects.Text {
-  const label = scene.add.text(x, y, text, { fontFamily: FONT, fontSize: '34px', color: '#a596a0', padding: { x: 14, y: 10 } }).setName(name).setInteractive({ useHandCursor: true });
+  const label = scene.add.text(x, y, '', { fontFamily: FONT, fontSize: '34px', color: '#a596a0', padding: { x: 14, y: 10 } }).setName(name).setInteractive({ useHandCursor: true });
+  follow(label, () => keyed(text, 'pause'));
   label.on('pointerover', () => label.setColor('#e8a93c'));
   label.on('pointerout', () => label.setColor('#a596a0'));
   label.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); open(); });

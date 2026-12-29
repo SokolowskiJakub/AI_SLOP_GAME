@@ -2,8 +2,8 @@ import { sfx } from '../core/sfx';
 import { SPELLS, type SpellId } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
 
-/** Casts a spell towards the cursor. Damage goes through Player.strike, so it combines with artifacts. */
-export function castSpell(g: GameScene, id: SpellId, cursor: { x: number; y: number }): void {
+/** Casts a spell where the hero aims; leap: where the Shadow Step goes. Damage goes through Player.strike, so it combines with artifacts. */
+export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: number }): void {
   const p = g.player, power = p.spellPower;
   const cos = Math.cos(p.aim), sin = Math.sin(p.aim);
   switch (id) {
@@ -35,8 +35,8 @@ export function castSpell(g: GameScene, id: SpellId, cursor: { x: number; y: num
     case 'blink': {
       const s = SPELLS.blink;
       const fromX = p.x, fromY = p.cy;
-      const dx = cursor.x - p.x, dy = cursor.y - p.cy, len = Math.hypot(dx, dy) || 1;
-      // Looks for the furthest free spot on the way to the cursor; obstacles can be jumped over.
+      const dx = leap.x - p.x, dy = leap.y - p.cy, len = Math.hypot(dx, dy) || 1;
+      // Looks for the furthest free spot on the way; obstacles can be jumped over.
       for (let d = Math.min(len, s.distance); d > 0; d -= 3) {
         const x = p.x + (dx / len) * d, y = p.y + (dy / len) * d;
         // Jumping behind rocks could trap the hero.

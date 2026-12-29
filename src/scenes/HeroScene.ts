@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { POSE, runFrame } from '../art/poses';
 import { imageOf } from '../art/images';
 import { playMusic } from '../core/music';
+import { setPlace } from '../core/pad';
 import { seedText } from '../core/seed';
 import { sfx, unlockAudio } from '../core/sfx';
 import { PLAYER } from '../data/balance';
@@ -12,6 +13,7 @@ import { T } from '../i18n';
 import { AttackShow, strikeTime, WIND_UP } from '../ui/AttackShow';
 import { Embers } from '../ui/Embers';
 import { fitIcon } from '../ui/icons';
+import { follow, keyed } from '../ui/keyText';
 import { SeedWindow } from '../ui/SeedWindow';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 
@@ -74,6 +76,7 @@ export class HeroScene extends Phaser.Scene {
 
   create(): void {
     playMusic('menu');
+    setPlace(() => 'menu');
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(300, 7, 5, 11);
     this.input.setDefaultCursor(`url(${imageOf('menu-pointer').src}) 2 2, pointer`);
     this.card = null;
@@ -129,7 +132,7 @@ export class HeroScene extends Phaser.Scene {
   }
 
   private showSeed(): void {
-    this.seedLabel.setText(this.seed === null ? T.seed.choose : T.seed.chosen(seedText(this.seed))).setColor(this.seed === null ? '#a596a0' : '#e8a93c');
+    this.seedLabel.setText(keyed(this.seed === null ? T.seed.choose : T.seed.chosen(seedText(this.seed)), 'menu')).setColor(this.seed === null ? '#a596a0' : '#e8a93c');
   }
 
   private askSeed(): void {
@@ -264,6 +267,6 @@ export class HeroScene extends Phaser.Scene {
     const plate = this.add.image(width / 2, 822, 'menu-button-on').setScale(0.82).setName('hero-go').setInteractive();
     plate.on('pointerdown', () => this.begin());
     card.add([plate, this.add.text(width / 2, 820, T.heroes.go, { fontFamily: FONT, fontSize: '46px', color: '#ffe9a3' }).setOrigin(0.5).setShadow(0, 3, '#07050b', 0)]);
-    write(0, 884, T.heroes.hint, 24, '#a596a0').setX(width / 2).setOrigin(0.5, 0);
+    follow(write(0, 884, '', 24, '#a596a0').setX(width / 2).setOrigin(0.5, 0), () => keyed(T.heroes.hint, 'menu'));
   }
 }

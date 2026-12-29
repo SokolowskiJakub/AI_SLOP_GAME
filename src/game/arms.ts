@@ -125,7 +125,7 @@ export class Runes implements Arm {
   get ready(): number { return 1; }
   get count(): number { return this.runes.length; }
 
-  /** The spot under the cursor, or the furthest allowed one in that direction that is not inside a wall. */
+  /** The spot the hero aims at, or the furthest allowed one in that direction that is not inside a wall. */
   private spot(x: number, y: number): { x: number; y: number } {
     const { p, w } = this, dx = x - p.x, dy = y - p.cy, len = Math.hypot(dx, dy) || 1;
     for (let d = Math.min(len, w.range * p.mods.reach); d > 0; d -= 3) {
@@ -205,7 +205,7 @@ interface Orb {
   image: Phaser.GameObjects.Image;
 }
 
-/** Circle around the hero, hurt by touch and stop shots; a click sends one to the cursor. */
+/** Circle around the hero, hurt by touch and stop shots; an attack sends one where the hero aims. */
 export class Orbs implements Arm {
   private orbs: Orb[] = [];
   private angle = 0;

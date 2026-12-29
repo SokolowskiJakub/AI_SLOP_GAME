@@ -64,7 +64,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 
 To play offline, download `slop-and-sorcery-….html` from the [latest release](../../releases/latest) (under **Assets**) and double-click it. That one file is the whole game, with nothing to install.
 
-You need a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
+You need a computer with a keyboard and a mouse, or a gamepad, and a current Chrome, Edge or Firefox.
 
 > [!NOTE]
 > The game is in active development. A run waits for you when you leave or close the tab, one at a time and only in the same browser. Death is final, but the chronicle remembers how your last twenty runs ended.
@@ -94,17 +94,19 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 
 ## Controls
 
-| Key | Action |
-|---|---|
-| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | move |
-| Mouse, left button | aim and attack; hold to draw the bow |
-| <kbd>Space</kbd> | dodge; nothing hurts you during it |
-| <kbd>Q</kbd> <kbd>E</kbd> | spells; they recharge as you clear rooms |
-| <kbd>F</kbd> | take or buy an item, open a chest or a locked door, use the stairs |
-| <kbd>R</kbd> | bomb; held for four seconds: a new run with the same hero |
-| <kbd>Tab</kbd> | map (hold) |
-| <kbd>Esc</kbd> or <kbd>P</kbd> | pause |
-| <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> | full screen, sound on and off, volume |
+| Keyboard and mouse | Gamepad | Action |
+|---|---|---|
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | left stick | move |
+| Mouse, left button | right stick, right trigger | aim and attack; hold to draw the bow |
+| <kbd>Space</kbd> | left trigger or B | dodge; nothing hurts you during it |
+| <kbd>Q</kbd> <kbd>E</kbd> | LB, RB | spells; they recharge as you clear rooms |
+| <kbd>F</kbd> | A | take or buy an item, open a chest or a locked door, use the stairs |
+| <kbd>R</kbd> | X | bomb; held for four seconds: a new run with the same hero |
+| <kbd>Tab</kbd> | Y | map (hold) |
+| <kbd>Esc</kbd> or <kbd>P</kbd> | Menu | pause |
+| <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> <kbd>C</kbd> | | full screen, sound on and off, volume, controls |
+
+Prefer both hands on the keyboard? Choose the arrow keys under **Controls** in the main menu: they aim and attack at once, in eight directions. A gamepad needs no choosing, it works as soon as you touch it. The buttons above are those of an Xbox gamepad; the game shows the names of yours.
 
 The language can be changed in the main menu.
 

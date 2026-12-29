@@ -259,6 +259,12 @@ export abstract class Foe {
     this.eyes.destroy();
   }
 
+  /** Whether the player can tell where it is: it stands in the light, its eyes glow in the dark or its bar shows after a hit. */
+  get noticed(): boolean {
+    const { player } = this.g;
+    return this.barT > 0 || this.eyes.alpha > 0.1 || Math.hypot(this.x - player.x, this.cy - player.cy) < player.visionRadius;
+  }
+
   /** Puts the eyes exactly over the drawing. */
   showEyes(alpha: number): void {
     const s = this.sprite;

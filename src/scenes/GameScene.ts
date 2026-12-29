@@ -3,7 +3,9 @@ import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
 import { torchSpots } from '../art/decay';
 import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
+import { onSteering, steering } from '../core/controls';
 import { forgetTaps, isHeld, wasTapped } from '../core/keys';
+import { ATTACK, padSticks } from '../core/pad';
 import { Rng } from '../core/rng';
 import { forgetRun, writeRun, type SavedRun } from '../core/save';
 import { luckOf, randomSeed } from '../core/seed';
@@ -27,6 +29,7 @@ import { artifactText, T } from '../i18n';
 import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
+import { Aiming, type Point } from '../game/aiming';
 import { Bargainer } from '../game/Bargainer';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
@@ -45,6 +48,7 @@ import { Props } from '../game/Props';
 import { Arena } from '../game/Arena';
 import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
+import { keyed } from '../ui/keyText';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { Deck } from '../world/deck';
 import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
@@ -118,6 +122,9 @@ const REACH = 24;
 /** From how far the description of a thing can be read. */
 const READING = 50;
 const CHEST_REACH = 30;
+/** Without a mouse there is no cursor to stop at, so the Shadow Step goes as far as it can. */
+const LEAP = 200;
+const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 /** A locked door can be opened from this distance to the place where the hero would come in. */
 const LOCK_REACH = 24;
 
@@ -228,6 +235,8 @@ export class GameScene extends Phaser.Scene {
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
+  private aiming = new Aiming();
+  private aimMark!: Phaser.GameObjects.Image;
   /** The side by which the hero came into this room, and seconds until the run is written down again. */
   private cameFrom: Dir | null = null;
   private saveT = 0;
@@ -278,6 +287,7 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = false;
     this.attackPressed = false;
     this.armed = false;
+    this.aiming = new Aiming();
 
     this.seed = data.seed ?? randomSeed();
     this.chosen = data.chosen ?? false;
@@ -310,19 +320,23 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this, data.saved?.hero.weapon ?? data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
+    this.aimMark = this.add.image(0, 0, 'aim').setDepth(9020).setVisible(false);
+
     // The keys are read in core/keys.ts; Phaser only keeps the browser from scrolling the page with them.
     this.input.keyboard!.addCapture('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,Q,E,F,R');
     forgetTaps();
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.leftButtonDown()) { this.armed = true; this.attackPressed = true; }
+      if (p.leftButtonDown() && steering() === 'mouse') { this.armed = true; this.attackPressed = true; }
     });
     const onResume = () => this.releaseInput();
     this.events.on('resume', onResume);
     // A closed tab does not end the run
     const onLeave = () => this.keepRun();
     window.addEventListener('pagehide', onLeave);
-    this.events.once('shutdown', () => { this.events.off('resume', onResume); window.removeEventListener('pagehide', onLeave); });
+    // The drawings on the floor of the first room show what the player holds
+    const forget = onSteering(() => { if (this.room && this.atEntrance) this.paint(); });
+    this.events.once('shutdown', () => { forget(); this.events.off('resume', onResume); window.removeEventListener('pagehide', onLeave); });
 
     this.broken = false;
     if (data.saved) {
@@ -1538,18 +1552,34 @@ export class GameScene extends Phaser.Scene {
 
   // --- Game loop -----------------------------------------------------------
 
-  private readInput(): PlayerInput {
-    const ptr = this.input.activePointer;
-    const at = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
-    const down = (...codes: string[]) => (isHeld(...codes) ? 1 : 0);
-    const input = {
-      mx: down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
-      my: down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
-      aimX: at.x, aimY: at.y,
-      attackPressed: this.attackPressed,
-      attackHeld: this.armed && ptr.leftButtonDown(),
-      dodgePressed: wasTapped('Space'),
-      spellPressed: this.readSpellKey(),
+  private readInput(dt: number): PlayerInput {
+    const by = steering(), taps = by === 'mouse' ? [] : (by === 'pad' ? [ATTACK] : ARROWS).filter((code) => wasTapped(code));
+    // A key may go down and up again within one stop of time after a hit
+    const axis = (less: string, more: string) => Number(isHeld(more) || taps.includes(more)) - Number(isHeld(less) || taps.includes(less));
+    const letters = { x: axis('KeyA', 'KeyD'), y: axis('KeyW', 'KeyS') }, arrows = { x: axis('ArrowLeft', 'ArrowRight'), y: axis('ArrowUp', 'ArrowDown') };
+    const walk = by === 'pad' ? padSticks().walk ?? { x: 0, y: 0 } : by === 'arrows' ? letters : { x: Math.sign(letters.x + arrows.x), y: Math.sign(letters.y + arrows.y) };
+    let held: boolean, aim: Point, leap: Point | undefined;
+    if (by === 'mouse') {
+      const ptr = this.input.activePointer;
+      aim = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
+      held = ptr.leftButtonDown();
+      this.aimMark.setVisible(false);
+    } else {
+      const some = (p: Point | null) => (p && (p.x || p.y) ? p : null), me = { x: this.player.x, y: this.player.cy };
+      const want = by === 'pad' ? padSticks().aim : some(arrows);
+      this.aiming.turn(dt, want, some(walk), by === 'pad');
+      held = by === 'pad' ? isHeld(ATTACK) : !!want;
+      if (taps.length) this.armed = this.attackPressed = true;
+      const marks = this.enemies.filter((e) => !e.dead && e.vulnerable && e.noticed).map((e) => ({ x: e.x, y: e.cy, radius: e.radius }));
+      aim = this.aiming.at(me, marks, (e) => this.grid.lineClear(me.x, me.y, e.x, e.y, 2, true));
+      // A jump is there to get away, so nobody's place draws it in
+      leap = some(walk) ? { x: me.x + walk.x * LEAP, y: me.y + walk.y * LEAP } : this.aiming.ahead(me, LEAP);
+      this.aimMark.setVisible((want !== null || held) && !this.finished).setPosition(aim.x, aim.y);
+    }
+    const input: PlayerInput = {
+      mx: walk.x, my: walk.y, aimX: aim.x, aimY: aim.y, leap,
+      attackPressed: this.attackPressed, attackHeld: this.armed && held,
+      dodgePressed: wasTapped('Space'), spellPressed: this.readSpellKey(),
     };
     this.attackPressed = false;
     if (wasTapped('KeyF')) this.interact();
@@ -1609,7 +1639,7 @@ export class GameScene extends Phaser.Scene {
   private simulate(dt: number): void {
     if (!this.finished) {
       this.stats.time += dt;
-      this.player.update(dt, this.readInput());
+      this.player.update(dt, this.readInput(dt));
     }
     this.flowT -= dt;
     if (this.flowT <= 0) {
@@ -1897,13 +1927,14 @@ export class GameScene extends Phaser.Scene {
     const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt;
     this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
+    const say = (x: number, y: number, text: string) => this.prompt.setPosition(x, y).setText(keyed(text));
     if (near) {
       const { kind, x, y, price, cost } = near.spot;
-      this.prompt.setPosition(x, y + 6).setText(price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
-    } else if (chest) this.prompt.setPosition((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4).setText(chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
-    else if (lock) this.prompt.setPosition(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26).setText(wayIn);
-    else if (thing) this.prompt.setPosition(thing.x, thing.y).setText(thing.text);
-    else if (this.onStairs) this.prompt.setPosition(240, 146).setText(this.floor < FLOORS.length - 1 ? T.descend : T.leave);
+      say(x, y + 6, price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? T.swapSpell : T.take);
+    } else if (chest) say((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4, chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
+    else if (lock) say(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26, wayIn);
+    else if (thing) say(thing.x, thing.y, thing.text);
+    else if (this.onStairs) say(240, 146, this.floor < FLOORS.length - 1 ? T.descend : T.leave);
   }
 
   /** The F key: takes or buys the nearest item, opens a chest or a locked door, or uses the thing in a hidden room. */

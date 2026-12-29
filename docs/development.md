@@ -12,6 +12,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run build` | checks types and builds the single file |
 | `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
 | `npm run test:controls` | real keyboard and mouse, language switch, sounds, the loading screen and the note for phones |
+| `npm run test:steering` | playing without a mouse: the arrow keys, and a gamepad the page is made to believe in, through every menu and window; `node tests/browser/steering.mjs pad` runs one half |
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, weapon and spell |
@@ -41,7 +42,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
-| `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
+| `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), keys (`keys.ts`), the choice of controls (`controls.ts`) and gamepads (`pad.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
 | `assets/gfx/` | `sources/` holds the original sheets, `guides/` the pose guides they were drawn over, the other folders hold drawings cut out of them; the file name is the texture key. `gear/` holds the parts of dressed heroes, which are not textures on their own; keys of the animals in `life/` start with `life-` |
@@ -67,6 +68,10 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 **Anything the game has to remember for longer than one room** belongs in the saved run (`src/core/save.ts`), or it is lost when the player closes the tab. Rooms are plain data and are saved whole, so what happens to a room should be written into `Room`. Counters of the hero go into `Player.save`, those of the Witch and the Cleric into `Pacts.save`, those of the run into `GameScene.write` and `GameScene.resume`. New fields need a default for older saves; when that is not possible, raise `FORMAT`, and the menu will say that the old run cannot be read. Never draw loot, goods or cards with `Math.random`: only `GameScene.luck` gives the same result after coming back. `npm run test:save` compares the whole page before and after in every room.
 
 **Texts:** edit `src/i18n/en.ts` and the other languages. TypeScript reports any text missing from a translation.
+
+**Names of keys:** never write a key into a text. Put it in braces, `'{F}: take'`, and show the text through `keyed` from `src/ui/keyText.ts`, which turns it into `F` or into the button of the gamepad. A label that stays on the screen goes through `follow`, so that it changes when the player takes up something else. A unit test looks for keys written straight.
+
+**Gamepad:** `src/core/pad.ts` reads it once in every frame and presses keys for it, so menus and windows only have to work with the keyboard. What a button presses depends on the place (`game`, `menu`, `pause`, `cards`, `end`), told by the scene on the screen with `setPlace`. A new window needs nothing if it listens to the arrows, Enter and Escape; a new key needs a button in `KEYS`.
 
 **New language:** copy `en.ts`, translate it and add it to `LANGUAGES` in `src/i18n/index.ts`. The fonts cover Latin letters only.
 
@@ -216,6 +221,7 @@ npm run test:relics
 npm run test:outfit
 npm run test:transformations
 npm run test:controls
+npm run test:steering
 npm run test:seed
 npm run test:save
 npm run test:music
@@ -238,6 +244,7 @@ After a change to the balance also run the bot, a few different seeds at a time.
 - `balance.mjs` opens 4 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
 - Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
 - The keys of the game itself are read in `src/core/keys.ts`, not by Phaser: it forgets held keys whenever a scene pauses, and quick taps during the stop of time after a hit. Menus still use Phaser.
+- A browser shows a gamepad only after one of its buttons was pressed, and does not let it turn the sound on: that needs a key or a click. The main menu says so to those who start with a gamepad.
 - The keys are explained only in the first room, by drawings on its floor (`src/art/floorHints.ts`). They are made from the pictures of the hero, the weapon and the spell, so new ones need nothing extra. Messages during a run do not name keys; only the prompt next to an item, a chest or the stairs does.
 - Drawings of heroes look only left or right. The hero leans up or down, and a drawn bow shows three dots in the direction of the shot.
 - New packages and assets have to allow commercial use. Their licenses go to `NOTICES` in `vite.config.ts` if they end up in the game file.

@@ -1,3 +1,5 @@
+import { steering } from '../core/controls';
+import { buttonName } from '../core/pad';
 import { Rng } from '../core/rng';
 import type { SpellId } from '../data/spells';
 import type { WeaponId } from '../data/weapons';
@@ -70,38 +72,74 @@ function mouse(ctx: Ctx, x: number, y: number): void {
   ctx.fillRect(x - 0.25, y, 0.75, 6);
 }
 
+/** An arrow key; dx and dy say where it points. */
+function arrowKey(ctx: Ctx, x: number, y: number, dx: number, dy: number): void {
+  key(ctx, x, y, '');
+  ctx.save();
+  ctx.translate(x + KEY / 2, y + KEY / 2 - 0.5);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.beginPath(); ctx.moveTo(2.5, 0); ctx.lineTo(-1.5, -2.5); ctx.lineTo(-1.5, 2.5); ctx.fill();
+  ctx.restore();
+}
+
+/** A stick seen from above, leaning to one side, and next to it the trigger, if there is one. */
+function stick(ctx: Ctx, x: number, y: number, dx: number, dy: number): void {
+  ctx.lineWidth = 0.75;
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + dx * 2.5, y + dy * 2.5, 3.5, 0, Math.PI * 2); ctx.fill();
+}
+
+/** A round button with its name. */
+function button(ctx: Ctx, x: number, y: number, label: string): void {
+  ctx.lineWidth = 0.75;
+  ctx.beginPath(); ctx.arc(x, y + KEY / 2, KEY / 2 + 0.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillText(label, x - Math.round(ctx.measureText(label).width * DENSITY / 2) / DENSITY, y + 8.5);
+}
+
 /** What the keys do, drawn on the floor where the run begins. Pictures say it, so there is nothing to translate but the name of the space bar. */
 export function paintControls(ctx: Ctx, weapon: WeaponId, spell: SpellId): void {
   const canvas = document.createElement('canvas');
   canvas.width = ROOM_W * DENSITY;
   canvas.height = ROOM_H * DENSITY;
-  const c = canvas.getContext('2d')!, hero = `hero-${weapon}`, frames = framesOf(hero);
+  const c = canvas.getContext('2d')!, by = steering(), hero = `hero-${weapon}`, frames = framesOf(hero);
   c.scale(DENSITY, DENSITY);
   c.fillStyle = c.strokeStyle = INK;
   c.font = `10px ${FONT}`;
 
   let [x, y]: readonly [number, number] = AT.move;
   put(c, chalk(hero, runFrame(0, 1), frames), x, y - 13, 19);
-  key(c, x - KEY / 2, y, 'W');
-  ['A', 'S', 'D'].forEach((name, i) => key(c, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, name));
+  if (by === 'pad') stick(c, x, y + 10, 0.7, 0.4);
+  else {
+    key(c, x - KEY / 2, y, 'W');
+    ['A', 'S', 'D'].forEach((name, i) => key(c, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, name));
+  }
 
   [x, y] = AT.attack;
-  put(c, chalk(weapon), x, y - 9, 19, ['tome', 'orbs', 'chakram'].includes(weapon) ? 0 : -Math.PI / 4);
-  mouse(c, x, y + 5);
+  put(c, chalk(weapon), x, y - 9 - (by === 'arrows' ? 4 : 0), 19, ['tome', 'orbs', 'chakram'].includes(weapon) ? 0 : -Math.PI / 4);
+  if (by === 'mouse') mouse(c, x, y + 5);
+  else if (by === 'arrows') {
+    arrowKey(c, x - KEY / 2, y, 0, -1);
+    [[-1, 0], [0, 1], [1, 0]].forEach(([dx, dy], i) => arrowKey(c, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, dx, dy));
+  } else {
+    stick(c, x - 10, y + 10, 0.7, -0.4);
+    key(c, x + 2, y + 5, buttonName('rt'), 15);
+  }
 
   [x, y] = AT.dodge;
   put(c, chalk(hero, POSE.roll, frames), x + 4, y, 17);
   for (const [dx, dy, w] of [[-13, -4, 6], [-15, 0, 8], [-12, 4, 5]]) c.fillRect(x + dx, y + dy, w, 0.75);
-  key(c, x - 15, y + UNDER, T.controls[3][0], 30);
+  if (by === 'pad') key(c, x - 7.5, y + UNDER, buttonName('lt'), 15);
+  else key(c, x - 15, y + UNDER, T.keys.names.Space, 30);
 
   [x, y] = AT.spell;
   put(c, chalk(spell), x, y, 17);
-  key(c, x - KEY - 0.5, y + UNDER, 'Q');
-  key(c, x + 0.5, y + UNDER, 'E');
+  if (by === 'pad') [buttonName('lb'), buttonName('rb')].forEach((name, i) => key(c, x + (i ? 0.5 : -15.5), y + UNDER, name, 15));
+  else ['Q', 'E'].forEach((name, i) => key(c, x + (i ? 0.5 : -KEY - 0.5), y + UNDER, name));
 
   [x, y] = AT.bomb;
   put(c, chalk('bomb'), x, y, 15);
-  key(c, x - KEY / 2, y + UNDER, 'R');
+  if (by === 'pad') button(c, x, y + UNDER, buttonName('x'));
+  else key(c, x - KEY / 2, y + UNDER, 'R');
 
   // Worn by many feet
   const rng = new Rng(7);

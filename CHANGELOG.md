@@ -4,6 +4,9 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- The game can be played without a mouse. A new window, Controls, in the main menu and in the pause (C), offers the arrow keys: WASD walks and the arrows attack in eight directions, two of them at once along the diagonal. The blow leans towards the nearest enemy in sight, but never gives away whoever hides in the dark. The mouse stays the default, and the choice is remembered
+- Gamepads work, and there is nothing to set up: touch one and the game follows, touch the keyboard or the mouse and it comes back. The left stick walks, the right one aims, the triggers attack and dodge, and every menu, card and window can be reached. Prompts, frames of spells and the drawings on the first floor show the buttons you have in your hands, with the names of Xbox, PlayStation or Nintendo gamepads. An unplugged gamepad pauses the game
+- Upgrade cards can be chosen with A and D and Enter as well as with the number keys
 - Runs are saved. Leave through the pause (Q) or simply close the tab, and the main menu offers to continue, with the hero, the floor and the time on the button. In a quiet room everything is as you left it, down to the cards on the table; a fight you walked out of begins again from the door, as if it had never happened. There is one saved run, a new game asks before it takes its place, and death still erases it at once
 - The gate of the Witch or the Cleric no longer gives up on a hero who leaves the arena right after the boss. It waits until they come back
 - Special rooms have gates of their own, so you know what waits before you go in: carved wood with books for the Grimoire, riveted steel with a shield for the armory, planks, crates and an awning for the shop, spikes and a skull in a helmet for the Blood Arena. Their doors swing open instead of sliding up, and light falls out of them. The way back out has the same gate
