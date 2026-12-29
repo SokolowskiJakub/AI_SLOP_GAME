@@ -26,29 +26,41 @@ const PLACES = places as unknown as Record<WeaponId, (Place | null)[]>;
 
 /** Cells of worn.png: things on a hero that stands like the Star Mage. */
 const CELL = 72, COLUMNS = 8;
-type Worn = ArtifactId | FormId;
+/** Drawn already, but not to be found in the dungeon yet. */
+type Drawn = 'bottle' | 'slingshot' | 'loyalty' | 'rabbitfoot' | 'thirdHand' | 'monocle' | 'bracelet' | 'spurs' | 'potLid' | 'piggy' | 'crucible' | 'runeGlove' | 'crystalBall' | 'fireflies' | 'pickaxe' | 'banana'
+  | 'regenerate' | 'ironBall' | 'retort' | 'chefhat' | 'fingerless' | 'signet' | 'breakfast' | 'socks' | 'glasses' | 'carrot' | 'coffee' | 'trousers' | 'treasureMap' | 'premium' | 'tameMimic' | 'pawnTicket'
+  | 'captcha' | 'trainingData' | 'hamster' | 'throwingHat';
+type Worn = ArtifactId | FormId | Drawn;
 const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
   'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail',
   // From the Witch and from the Cleric, in the order of their sheets
   'frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
   'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil',
-  'secondchance', 'pilgrim', 'cloak'];
+  'secondchance', 'pilgrim', 'cloak',
+  'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'thirdHand', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
+  'regenerate', 'ironBall', 'retort', 'chefhat', 'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket',
+  'captcha', 'trainingData', 'hamster', 'throwingHat'];
 /** From the bottom one to the top one. */
-const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'chainmail', 'cloak', 'cuttingDodge', 'borrowed', 'stone', 'abyss',
+const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'ironBall', 'chainmail', 'trousers', 'cloak', 'cuttingDodge', 'borrowed', 'stone', 'abyss',
   'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
-  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'firstword', 'rosary', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'guard', 'fang', 'vengeance',
-  'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'crown', 'candle', 'eye', 'halo', 'serenity'];
+  'treasureMap', 'breakfast', 'slingshot', 'loyalty', 'pawnTicket', 'retort', 'tameMimic', 'trainingData', 'captcha', 'fireflies', 'coffee', 'crystalBall', 'bottle', 'piggy', 'regenerate',
+  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'crucible', 'firstword', 'rosary', 'rabbitfoot', 'premium', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'banana', 'guard', 'fang', 'vengeance',
+  'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'chefhat', 'throwingHat', 'crown', 'candle', 'carrot', 'glasses', 'monocle', 'eye', 'halo', 'serenity'];
 /** These hang on the back, from the one closest to the body: the hero and the weapon cover them. */
-const ON_BACK: readonly Worn[] = ['wings', 'needle', 'pilgrim', 'broom', 'giantbone'];
+const ON_BACK: readonly Worn[] = ['potLid', 'crucible', 'hamster', 'wings', 'needle', 'pilgrim', 'pickaxe', 'thirdHand', 'broom', 'giantbone'];
 /** These lie on the ground. */
-const ON_GROUND: readonly Worn[] = ['voidStep', 'fireTrail'];
+const ON_GROUND: readonly Worn[] = ['voidStep', 'fireTrail', 'ironBall'];
 /** These are wound around the back hand, which on the hero of the sheet is here: offset from the middle and height. */
-const ON_HAND: readonly Worn[] = ['split', 'echo'];
+const ON_HAND: readonly Worn[] = ['split', 'echo', 'bracelet', 'signet'];
+/** Pairs of gloves, one on every hand that is seen. */
+const GLOVES: readonly Worn[] = ['fingerless', 'runeGlove', 'gauntlet'];
+/** On both feet; the first one is row 3 of the parts of the hero. */
+const ON_FEET: readonly Worn[] = ['ironBoots', 'socks', 'spurs'];
 /** These follow the head, everything else follows the body, which leans forward less in the wind-up and in the attack. */
-const ON_HEAD: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'spark', 'halo', 'straw', 'nail', 'veil', 'secondchance'];
+const ON_HEAD: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'spark', 'halo', 'straw', 'nail', 'veil', 'secondchance', 'monocle', 'chefhat', 'glasses', 'carrot', 'throwingHat'];
 const LAG = [0, 0, 2, 3];
-/** The mirror hangs on the back; only its strap, right of this column, crosses the chest. */
-const STRAP = 34;
+/** These hang on the back; only their straps, right of these columns, cross the chest. */
+const STRAPS: Partial<Record<Worn, number>> = { mirror: 34, crucible: 27 };
 /** The holes of the hood are drawn this much to the left of the eyes. */
 const HOOD_SHIFT = 2;
 /** Last Breath: a cloud of cold air in front of the mouth, drawn with these pixels. */
@@ -175,8 +187,8 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
       if (on('mirror')) wear('mirror', bodyX - 3);
       for (const id of ON_BACK) if (on(id)) wear(id, bodyX);
       ctx.globalCompositeOperation = 'source-over';
-      if (artifacts.has('ironBoots')) part(3);
-      for (const id of ORDER) if (on(id)) wear(id, (ON_HEAD.includes(id) ? headX : bodyX) + (id === 'hood' ? HOOD_SHIFT : 0), id === 'mirror' ? STRAP : 0, ON_GROUND.includes(id) ? 0 : up);
+      ON_FEET.forEach((id, n) => { if (on(id)) part(3 + n); });
+      for (const id of ORDER) if (on(id)) wear(id, (ON_HEAD.includes(id) ? headX : bodyX) + (id === 'hood' ? HOOD_SHIFT : 0), STRAPS[id] ?? 0, ON_GROUND.includes(id) ? 0 : up);
       if (artifacts.has('breath')) breathe(ctx, Math.round(mid + place.head[0]) + 5 + (i % 2), Math.round(H - place.head[1]) + 15 - (i % 3 ? 0 : 1));
       const hold = (img: CanvasImageSource, dx: number, dy: number): void => {
         if (row === null) ctx.drawImage(img, i * w, h, w, h, left + dx, H - h + dy, w, h);
@@ -199,8 +211,8 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
       marks.forEach((n) => lay(looks!, n));
       part(0);
       for (const id of ON_HAND) if (on(id)) wear(id, Math.round(place.hands[0][0] - still.hands[0][0]), 0, Math.round(place.hands[0][1] - still.hands[0][1]));
-      if (artifacts.has('gauntlet')) {
-        const n = WORN.indexOf('gauntlet'), half = CELL / 2, x = (n % COLUMNS) * CELL, y = Math.floor(n / COLUMNS) * CELL + half / 2;
+      for (const id of GLOVES) if (on(id)) {
+        const n = WORN.indexOf(id), half = CELL / 2, x = (n % COLUMNS) * CELL, y = Math.floor(n / COLUMNS) * CELL + half / 2;
         place.hands.forEach(([hx, hy], k) => ctx.drawImage(worn, x + (place.hands.length > 1 ? k * half : half), y, half, half, Math.round(mid + hx - half / 2), Math.round(H - hy - half / 2), half, half));
       }
     }

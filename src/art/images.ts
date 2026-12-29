@@ -13,6 +13,7 @@ const FRAMES: Record<string, number> = {
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
   'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
   'gaze-eye.png': 3, 'gaze-beam.png': 4, 'gaze-hit.png': 4, 'rift-crack.png': 4, 'rift-burst.png': 4, 'fire.webp': 4,
+  'flame-wall.png': 4, 'stone-eye.png': 4, 'tame-mimic.png': 4, 'spell-rat.png': 4, 'captcha-board.png': 4, 'iron-ball.png': 4, 'crit-star.png': 2, 'firefly.png': 2,
 };
 /** Folders where a file may have the same name as one somewhere else: rat.png is a guard of the shop and an animal in the background. */
 const PREFIXED = ['menu', 'gear', 'life'];

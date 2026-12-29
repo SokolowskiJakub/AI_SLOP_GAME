@@ -1,9 +1,9 @@
 """Cuts what the heroes wear and their transformed weapons, and splits the frames of the heroes so that things fit between the body and the hands.
 
 Usage: python tools/cut_gear.py   (after cut_characters.py)
-Input: assets/gfx/sources/wear-1.png to wear-4.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
+Input: assets/gfx/sources/wear-1.png to wear-6.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
 Output in assets/gfx/gear/:
-  parts-<weapon>.png  four rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, iron boots on both feet
+  parts-<weapon>.png  rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, then what goes on both feet: iron boots, woollen socks, spurs
   worn.png            artifacts on the standing hero, one cell each, in the order of WORN
   look-<weapon>.png   the transformed weapon: a row per look and four rows of ornaments, a column per stance (two for weapons with two ends); the hand (or the socket of the axe) is in the middle of a cell
   ../items/chakram-*.png, star-orb-*.png  both weapons in flight
@@ -236,10 +236,13 @@ LOOK_CELL = 72
 # Order of the cells of the sheets with things to wear.
 WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
         'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail']
-# The two sheets with 5 columns: things of the Witch and of the Cleric.
+# The four sheets with 5 columns: things of the Witch and of the Cleric, then the finds of tools/cut_relics.py. The last four cells are empty.
 WIDE = ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
         'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil',
-        'secondchance', 'pilgrim', 'cloak']
+        'secondchance', 'pilgrim', 'cloak',
+        'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'thirdHand', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
+        'regenerate', 'ironBall', 'retort', 'chefhat', 'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket',
+        'captcha', 'trainingData', 'hamster', 'throwingHat']
 WIDE_W = 540
 WORN_W, WORN_H, WORN_COLS = 72, 72, 8
 # The mannequin is the Star Mage enlarged by this much (tools/draw_gear_guide.py); its feet stand this high above the edge of a cell.
@@ -354,19 +357,29 @@ def legs_at(on, legs, sinks):
     return max(((dx, dy) for dx in range(-12, 16) for dy in ((-1, 0, 1) if sinks else (-1, 0))), key=lambda v: score(*v))
 
 
-def boot_pictures():
-    """Both drawn boots without the figure, with the ankle in the middle: the one seen from the front and the one from the side."""
-    cell = keyed(cell_of(Image.open(GFX / 'sources/wear-2.png').convert('RGB'), 12), True)
+def boot_pictures(cell, ankles=(0.5, 0.38), sink=0, tall=None, gap=None):
+    """Both drawn boots without the figure, with the ankle in the middle: the one seen from the front and the one from the side.
+    tall: how much of them is kept, counted from the ground; gap: where the first one ends when they touch."""
     px = np.array(cell)
+    if gap:
+        px[:, gap] = 0
     columns = np.nonzero(px[..., 3].sum(axis=0))[0]
     gap = int(np.argmax(np.diff(columns)))
     out = []
-    for x0, x1, ankle in ((columns[0], columns[gap] + 1, 0.5), (columns[gap + 1], columns[-1] + 1, 0.38)):
+    for x0, x1, ankle in ((columns[0], columns[gap] + 1, ankles[0]), (columns[gap + 1], columns[-1] + 1, ankles[1])):
         ys = np.nonzero(px[:, x0:x1, 3].sum(axis=1))[0]
+        ys = ys[ys > ys[-1] - (tall or CELL_H)]
         big = Image.new('RGBA', (240, 240))
-        big.paste(cell.crop((x0, ys[0], x1, ys[-1] + 1)), (round(120 - (x1 - x0) * ankle), 120 + 22 - (ys[-1] + 1 - ys[0])))
+        big.paste(cell.crop((x0, ys[0], x1, ys[-1] + 1)), (round(120 - (x1 - x0) * ankle), 120 + 22 + sink - (ys[-1] + 1 - ys[0])))
         out.append(big)
     return out
+
+
+def on_feet():
+    """The pictures of everything that goes on both feet, in the order of the rows."""
+    return [boot_pictures(keyed(cell_of(Image.open(GFX / 'sources/wear-2.png').convert('RGB'), 12), True)),
+            boot_pictures(wide_cell(wide_sheet(6), 3), (0.5, 0.4), tall=52),
+            boot_pictures(wide_cell(wide_sheet(5), 7), (0.72, 0.62), -3, gap=342)]
 
 
 def boot(img, angle, scale):
@@ -377,7 +390,7 @@ def boot(img, angle, scale):
 
 
 def booted(frame, i, pictures):
-    """Iron boots on both feet of a frame."""
+    """Boots, socks or spurs on both feet of a frame."""
     h, w = frame.shape[:2]
     on, out, scale = frame[..., 3] > 0, Image.new('RGBA', (w, h)), 0.1608
 
@@ -419,13 +432,13 @@ def booted(frame, i, pictures):
 
 
 def split(name):
-    """Four rows of layers, and the places of the head, the body and the hands in every frame."""
+    """The rows of layers, and the places of the head, the body and the hands in every frame."""
     hero = HEROES[name]
     strip = np.array(Image.open(GFX / f'characters/hero-{name}.png').convert('RGBA'))
     h, w = strip.shape[0], strip.shape[1] // FRAMES
     frame = lambda i: strip[:, i * w:(i + 1) * w]
-    rows = np.zeros((h * 4, w * FRAMES, 4), np.uint8)
-    pictures = boot_pictures()
+    feet = on_feet()
+    rows = np.zeros((h * (3 + len(feet)), w * FRAMES, 4), np.uint8)
     places = [None] * FRAMES
     for stance in STANCES:
         model = frame(MODEL[stance])
@@ -453,7 +466,8 @@ def split(name):
             if gone.any() and hero['bare'][stance][1]:
                 reach = [e + dx for e in hero['bare'][stance]]
                 rows[h * 2:h * 3, at[0]:at[1]] = filled(px, gone, reach)
-            rows[h * 3:, at[0]:at[1]] = booted(px, i, pictures)
+            for k, pictures in enumerate(feet):
+                rows[h * (3 + k):h * (4 + k), at[0]:at[1]] = booted(px, i, pictures)
             place = dict(head=[round(float(xs.mean()) + 0.5 - w / 2, 1), int(h - top)], hands=[[x + dx - w / 2, h - y - dy] for x, y in hero['hands'][stance]])
             if name in LOOKS:
                 first = sum(len(LOOKS[name]['hold'][s]) for s in STANCES[:STANCES.index(stance)])
@@ -479,8 +493,12 @@ def keyed(cell, mannequin=False):
     return Image.fromarray(px)
 
 
-def wide_cell(sheet, i):
-    """A cell of a sheet with 5 columns without the pink, the green and the brown belt of the mannequin, as wide as a cell of the other sheets."""
+def wide_sheet(n):
+    return Image.open(GFX / f'sources/wear-{n}.png').convert('RGB').resize((WIDE_W * 5, CELL_H * 4), Image.BICUBIC)
+
+
+def wide_cell(sheet, i, belted=False):
+    """A cell of a sheet with 5 columns without the pink, the green and, on the first two of them, the brown belt of the mannequin, as wide as a cell of the other sheets."""
     def crop(n):
         x, y = n % 5 * WIDE_W, n // 5 * CELL_H
         return np.array(sheet.crop((x, y, x + WIDE_W, y + CELL_H)).convert('RGBA'))
@@ -491,7 +509,8 @@ def wide_cell(sheet, i):
     px = crop(i)
     # The hat (cell 14) leaves the whole belt free, so it shows where the belt is on every mannequin
     belt = np.zeros(px.shape[:2], bool)
-    belt[236:300, 230:302] = solid(crop(14))[236:300, 230:302]
+    if belted:
+        belt[236:300, 230:302] = solid(crop(14))[236:300, 230:302]
     belt = np.array(Image.fromarray(belt).convert('L').filter(ImageFilter.MaxFilter(5))) > 0
     r, g, b = (px[..., k].astype(int) for k in range(3))
     olive = (r < 142) & (g * 100 > r * 66) & (b < g + 6)
@@ -602,13 +621,22 @@ JOINED = {
     'alms': [((292, 177), (303, 243), 8, (120, 70, 44)), ((370, 187), (393, 236), 8, (120, 70, 44))],
     'penance': [((374, 190), (346, 236), 9, (88, 94, 108)), ((346, 236), (302, 268), 9, (88, 94, 108))],
     'exorcism': [((260, 222), (234, 300), 8, (150, 158, 176)), ((260, 222), (287, 300), 8, (150, 158, 176))],
+    'slingshot': [((307, 190), (333, 262), 14, (106, 62, 36))],
+    'pickaxe': [((258, 170), (366, 252), 21, (112, 60, 36))],
 }
+
+
+# Pairs of gloves and how much of their size on the sheet they keep.
+GLOVES = {'gauntlet': (0.64, 0.64), 'runeGlove': (0.62, 0.95), 'fingerless': (1.05, 1.05)}
 
 
 def mended(name, img, scale):
     """Slips on the sheet and things that are too dark or too big in the size of the game."""
     px = np.array(img)
     r, g, b = (px[..., i].astype(int) for i in range(3))
+    if name == 'carrot':  # the same, only the leaves
+        leaves = b > r + 10
+        px[leaves] = np.stack([r * 3 // 4, np.minimum(255, b * 11 // 10), g // 2, px[..., 3].astype(int)], axis=2)[leaves].astype(np.uint8)
     if name in ('venom', 'witchfire'):  # painted blue, because green would have been cut out with the mannequin
         px[..., 1], px[..., 2] = np.maximum(g, b), np.minimum(g, b) * 3 // 4
     if name == 'whitecandle':  # the glow around the flame
@@ -624,6 +652,9 @@ def mended(name, img, scale):
         x0, y0, x1, y1 = around(px)
         glass = px[y0 + 30:y1 - 26, x0 + 34:x1 - 34]
         glass[glass[..., 3] == 0] = (124, 116, 146, 255)
+    if name == 'crystalBall':  # greenish light in the glass went away with the mannequin
+        y, x = np.mgrid[0:CELL_H, 0:CELL_W]
+        px[(px[..., 3] == 0) & ((x - 401) ** 2 + (y - 300) ** 2 < 29 ** 2)] = (158, 214, 210, 255)
     if name in JOINED:
         under = Image.new('RGBA', img.size)
         for a, z, thick, color in JOINED[name]:
@@ -655,12 +686,12 @@ def mended(name, img, scale):
     if name == 'eye':  # drawn over the face instead of the forehead
         x0, y0, x1, y1 = around(px)
         return placed(img, (x0, y0, x1, y1), 0.78, (x0 + x1) / 2 - 8, (y0 + y1) / 2 - 41)
-    if name == 'gauntlet':  # two loose gauntlets, each fist in the middle of its half of the cell
+    if name in GLOVES:  # each fist in the middle of its half of the cell
         half = WORN_W / 4 / scale
         middle = CELL_H - FEET - 2 * half
         left, right = around(px, (0, 0, 350, CELL_H)), around(px, (354, 0, CELL_W, CELL_H))
-        out = placed(img, left, 0.64, CELL_W / 2 - half, middle)
-        out.alpha_composite(placed(img, right, 0.64, CELL_W / 2 + half, middle))
+        out = placed(img, left, GLOVES[name][0], CELL_W / 2 - half, middle)
+        out.alpha_composite(placed(img, right, GLOVES[name][1], CELL_W / 2 + half, middle))
         return out
     return img
 
@@ -690,7 +721,7 @@ def ridden(cell, scale):
 
 def worn():
     sheets = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB') for n in (1, 2)]
-    wide = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB').resize((WIDE_W * 5, CELL_H * 4), Image.BICUBIC) for n in (3, 4)]
+    wide = [wide_sheet(n) for n in (3, 4, 5, 6)]
     names = WORN + WIDE
     star = np.array(Image.open(GFX / 'sources/heroes-2.png').convert('RGB').crop((0, 1210, 448, 1512))).astype(int)
     on = np.nonzero((np.minimum(star[..., 0], star[..., 2]) - star[..., 1] <= 60).any(axis=1))[0]
@@ -698,7 +729,7 @@ def worn():
     out = Image.new('RGBA', (WORN_W * WORN_COLS, WORN_H * -(-len(names) // WORN_COLS)))
     for i, name in enumerate(names):
         n = i - len(WORN)
-        cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True) if n < 0 else wide_cell(wide[n // 20], n % 20), scale)
+        cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True) if n < 0 else wide_cell(wide[n // 20], n % 20, n < 40), scale)
         if name == 'broom':
             ridden(cell, scale)
         # The feet of the mannequin go to the bottom centre of the cell
