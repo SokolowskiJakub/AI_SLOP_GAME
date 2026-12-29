@@ -169,7 +169,7 @@ export const WEAPONS = {
   staff: { kind: 'staff', damage: 11, cooldown: 0.75, speed: 150, homing: 1.8, life: 0.9, spellPower: 0.4, every: 4, surge: 1.6 },
   tome: { kind: 'tome', damage: 17, cooldown: 0.9, limit: 4, arm: 0.5, range: 120, trigger: 9, radius: 30, knockback: 130 },
   orbs: {
-    kind: 'orbs', count: 3, damage: 7.5, again: 0.5, knockback: 40, radius: 25, spin: 4.2,
+    kind: 'orbs', count: 3, damage: 9, again: 0.5, knockback: 40, radius: 25, spin: 4.2,
     thrown: 7, range: 90, speed: 260, away: 2, cooldown: 0.45,
   },
 } satisfies Record<WeaponId, Weapon>;

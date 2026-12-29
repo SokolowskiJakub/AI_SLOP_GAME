@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.8.0: Fine-Tuning (29 December 2026)
 
 - Ten new weapon transformations, one for every hero. They turn up less often than the others, after a boss or in the forgotten forge, and change the weapon for good:
   - Riposte: a shot cut with the sword flies back at whoever fired it, and a cut at the right moment wards off a blow
@@ -39,6 +39,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - C opens the controls only in the pause, no longer in the middle of a fight
 - Critical hits. Every blow and every spell has a chance to deal 150% of its damage, shown by a flash, a big yellow number and a sound of its own. Most heroes start at 5%, the Hunter at 10% and the Shade at 15%. The Executioner does not believe in luck and starts at zero. A new upgrade, Weak Spots, adds 10%, up to three times
 - Might no longer feeds the weapons of magic heroes as much: 5% for every step instead of 10%. Archmage stays as it was
+- The Star Orbs deal 9 damage by touch instead of 7.5. They were the weakest of the ten weapons
 - Heroes who aim on the run no longer have a dent in the back of the hood
 
 ## v0.7.2: Early Stopping (29 December 2026)

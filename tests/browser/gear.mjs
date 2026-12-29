@@ -131,7 +131,7 @@ const results = await page.evaluate(() => {
   s.shots.add({ x: 100, y: 105, vx: 0, vy: 1, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
   step(2);
   const touched = lost(s.enemies[0]);
-  check('circling orbs hurt by touch and stop shots', touched >= 14 && touched <= 35 && lost(s.enemies[1]) === 0 && !s.shots.list.length, [touched, s.shots.list.length]);
+  check('circling orbs hurt by touch and stop shots', touched >= 18 && touched <= 36 && lost(s.enemies[1]) === 0 && !s.shots.list.length, [touched, s.shots.list.length]);
   p = setup({ weapon: 'orbs', dummies: [[104, 134]] });
   step(2);
   check('an enemy inside the circle is not safe', lost(s.enemies[0]) >= 16, lost(s.enemies[0]));
