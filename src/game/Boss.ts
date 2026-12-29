@@ -260,7 +260,7 @@ export class Boss extends Foe {
   }
 
   private orb(angle: number, speed: number, damage: number): void {
-    this.g.shoot({
+    this.g.shots.add({
       x: this.x + Math.cos(angle) * 12, y: this.cy + Math.sin(angle) * 12, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       fromPlayer: false, by: this.kind, damage, pierce: false, knockback: 0,
     });

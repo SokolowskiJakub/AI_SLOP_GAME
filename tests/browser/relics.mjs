@@ -42,7 +42,7 @@ const results = await page.evaluate(() => {
 
   p = setup(['split'], [], 'bow');
   attack(1.1);
-  check('Triple String: 3 arrows', s.projectiles.length === 3 && s.projectiles[1].damage < s.projectiles[0].damage, s.projectiles.length);
+  check('Triple String: 3 arrows', s.shots.list.length === 3 && s.shots.list[1].damage < s.shots.list[0].damage, s.shots.list.length);
 
   p = setup(['guard'], []);
   const first = p.hurt(2, 0, 0), after1 = p.hp; step(1); p.hurt(2, 0, 0);
@@ -89,11 +89,11 @@ const results = await page.evaluate(() => {
   p = setup([], []);
   p.hp = 9; p.takeUpgrade('vigor');
   check('Vigor: one more heart', p.maxHp === 12 && p.hp === 11, [p.hp, p.maxHp]);
-  const shotsIn = (prep) => { p = setup([], [], 'bow'); prep?.(p); let n = 0; const shoot = s.shoot; s.shoot = () => n++; for (let i = 0; i < 360; i++) { input.attackHeld = p.charge < 1; step(1 / 15); } s.shoot = shoot; return n; };
+  const shotsIn = (prep) => { p = setup([], [], 'bow'); prep?.(p); let n = 0; const shoot = s.shots.add; s.shots.add = () => n++; for (let i = 0; i < 360; i++) { input.attackHeld = p.charge < 1; step(1 / 15); } s.shots.add = shoot; return n; };
   const slow = shotsIn(), quick = shotsIn((q) => { q.takeUpgrade('grip'); q.takeUpgrade('grip'); });
   check('Steady Hand: faster bow', quick > slow * 1.25, [slow, quick]);
   p = setup([], [], 'bow'); p.takeUpgrade('tip'); attack(1.1);
-  check('Keen Aim +18%', near(s.projectiles[0].damage, 26 * 1.18), s.projectiles[0].damage);
+  check('Keen Aim +18%', near(s.shots.list[0].damage, 26 * 1.18), s.shots.list[0].damage);
   const run = (prep) => { p = setup([], []); prep?.(p); input.mx = 1; step(1); return p.x - 100; };
   const walk = run(), jog = run((q) => q.takeUpgrade('boots'));
   check('Soft Boots +8%', Math.abs(jog / walk - 1.08) < 0.02, [walk, jog]);
@@ -113,7 +113,7 @@ const results = await page.evaluate(() => {
   for (let i = 0; i < 4; i++) p.strike(s.enemies[0], 1, 0, 0, false);
   check('Titan Gauntlet throws further and stuns with every 4th hit', farPush - 130 > (usualPush - 130) * 1.5 && heavies.filter(Boolean).length === 1, [usualPush, farPush, heavies]);
 
-  const orb = (x, vx) => { s.shoot({ x, y: p.cy, vx, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 }); return s.projectiles.at(-1); };
+  const orb = (x, vx) => { s.shots.add({ x, y: p.cy, vx, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 }); return s.shots.list.at(-1); };
   const flown = (relics) => { p = setup(relics, []); input.my = -1; input.dodgePressed = true; step(0.03); input.my = 0; const o = orb(400, -100); step(0.5); return 400 - o.x; };
   const plainShot = flown([]), slowed = flown(['hourglass']);
   check('Cracked Hourglass slows shots after a dodge', Math.abs(plainShot - 50) < 3 && slowed < plainShot * 0.5, [plainShot, slowed]);

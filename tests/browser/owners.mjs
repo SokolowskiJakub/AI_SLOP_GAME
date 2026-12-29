@@ -40,7 +40,7 @@ const results = await page.evaluate(() => {
   check('and nobody pushes the Warden', near(firm, 0) && pushed > 8, [firm, pushed]);
 
   // --- The Hunter and the Triple String
-  const arrows = (wait) => { p = setup({ weapon: 'bow', relics: ['split'], dummies: [[440, 60]] }); input.attackHeld = true; while (p.charge < 1) step(1 / 60); if (wait) step(wait); input.attackHeld = false; step(1 / 30); return s.projectiles.map((q) => Math.round(q.damage * 10) / 10); };
+  const arrows = (wait) => { p = setup({ weapon: 'bow', relics: ['split'], dummies: [[440, 60]] }); input.attackHeld = true; while (p.charge < 1) step(1 / 60); if (wait) step(wait); input.attackHeld = false; step(1 / 30); return s.shots.list.map((q) => Math.round(q.damage * 10) / 10); };
   const flash = arrows(0.1), late = arrows(0.4);
   check('bow: let go at the flash, all three arrows are strong', flash.length === 3 && flash.every((d) => d === flash[0]) && late[1] < late[0], [flash, late]);
 
@@ -72,7 +72,7 @@ const results = await page.evaluate(() => {
   const orbit = (weapon) => { p = setup({ weapon, relics: ['imp'], dummies: [[440, 60]] }); step(0.5); const far = []; for (let i = 0; i < 30; i++) { step(0.05); far.push(Math.hypot(p.imp.x - p.x, p.imp.y - p.cy)); } return [Math.min(...far), Math.max(...far)]; };
   const round = orbit('orbs'), behind = orbit('sword');
   check('orbs: the imp circles with them', round[0] > 18 && behind[1] < 20, [round, behind]);
-  const stops = (weapon) => { p = setup({ weapon, relics: ['imp'], dummies: [[440, 60]] }); step(0.5); s.projectiles.length = 0; s.shoot({ x: p.imp.x, y: p.imp.y, vx: 1, vy: 0, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 }); step(0.03); return !s.projectiles.some((q) => !q.fromPlayer && !q.dead); };
+  const stops = (weapon) => { p = setup({ weapon, relics: ['imp'], dummies: [[440, 60]] }); step(0.5); s.shots.list.length = 0; s.shots.add({ x: p.imp.x, y: p.imp.y, vx: 1, vy: 0, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 }); step(0.03); return !s.shots.list.some((q) => !q.fromPlayer && !q.dead); };
   check('and stops shots', stops('orbs') && !stops('sword'));
   return results;
 });

@@ -116,7 +116,7 @@ const results = await page.evaluate(() => {
   p = setup(['doll'], [[120, 134], [300, 60], [300, 200, 1000, 'ghoul']]); strike(s.enemies[0]);
   check('Voodoo Doll hurts everybody of the same kind', near(lost(s.enemies[0]), 10) && near(lost(s.enemies[1]), 3) && lost(s.enemies[2]) === 0, s.enemies.map(lost));
 
-  const orb = (x, y, vx = -100) => { s.shoot({ x, y, vx, vy: 0, fromPlayer: false, by: 'spitter', damage: 1, pierce: false, knockback: 0 }); return s.projectiles.at(-1); };
+  const orb = (x, y, vx = -100) => { s.shots.add({ x, y, vx, vy: 0, fromPlayer: false, by: 'spitter', damage: 1, pierce: false, knockback: 0 }); return s.shots.list.at(-1); };
   const grazed = (relics) => { p = setup(relics); step(0.1); orb(150, p.cy + 7); step(1); return p.maxHp - p.hp; };
   const big = grazed([]), wide = p.sprite.scaleX, small = grazed(['drinkme']);
   check('Drink Me makes the hero smaller and harder to hit', big === 1 && small === 0 && near(p.sprite.scaleX / wide, 0.75), [big, small, wide, p.sprite.scaleX]);
@@ -265,7 +265,7 @@ const results = await page.evaluate(() => {
   check('Cold Blood', tepid === 5, tepid);
   p = cursed('restless', [[120, 134, 1], [300, 134]]); Math.random = () => 0.05; strike(s.enemies[0]); Math.random = random; step(1.6); const risen = s.enemies.length, weak = s.enemies.at(-1); Math.random = () => 0.05; weak.hurt(9999, 0, 0, false); Math.random = random; step(1.6);
   check('Restless Dead stand up once', risen === 2 && weak.risen && s.enemies.length === 1, [risen, s.enemies.length]);
-  p = cursed('lastword', [[160, 134, 1], [300, 134]]); strike(s.enemies[0]); step(0.4); const silent = s.projectiles.length; step(0.3); const spoken = s.projectiles.length; step(1);
+  p = cursed('lastword', [[160, 134, 1], [300, 134]]); strike(s.enemies[0]); step(0.4); const silent = s.shots.list.length; step(0.3); const spoken = s.shots.list.length; step(1);
   check('The Last Word is an orb', silent === 0 && spoken === 1 && p.hp === 9, [silent, spoken, p.hp]);
   p = cursed('rust'); p.armor = 6; p.hurt(2, 0, 0, 'skeleton'); const worn = [p.armor, p.hp]; step(1); p.hurt(2, 0, 0, 'skeleton');
   check('Rust', worn.join() === '2,10' && p.armor === 0 && p.hp === 9, [worn, p.armor, p.hp]);

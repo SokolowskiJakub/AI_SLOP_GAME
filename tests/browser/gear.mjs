@@ -107,9 +107,9 @@ const results = await page.evaluate(() => {
   step(1.2);
   check('the chakram gets stuck in a wall for a moment', stuckAt === 'stuck' && p.attackReady === 1, [stuckAt, p.attackReady]);
   p = setup({ weapon: 'chakram', dummies: [[180, 134]] });
-  s.shoot({ x: 150, y: 127, vx: -1, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
+  s.shots.add({ x: 150, y: 127, vx: -1, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
   attack(0.1); step(0.5);
-  check('the chakram cuts orbs', s.projectiles.length === 0, s.projectiles.length);
+  check('the chakram cuts orbs', s.shots.list.length === 0, s.shots.list.length);
 
   p = setup({ weapon: 'tome', dummies: [[180, 134]] });
   input.aimX = 180; input.aimY = 131;
@@ -128,10 +128,10 @@ const results = await page.evaluate(() => {
   check('a rune never lies inside a wall', p.arm.runes.every((r) => !s.grid.boxHits(r.x, r.y, 5, 3)), p.arm.runes.map((r) => r.x));
 
   p = setup({ weapon: 'orbs', dummies: [[124, 134], [230, 134]] });
-  s.shoot({ x: 100, y: 105, vx: 0, vy: 1, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
+  s.shots.add({ x: 100, y: 105, vx: 0, vy: 1, fromPlayer: false, damage: 1, pierce: false, knockback: 0 });
   step(2);
   const touched = lost(s.enemies[0]);
-  check('circling orbs hurt by touch and stop shots', touched >= 14 && touched <= 35 && lost(s.enemies[1]) === 0 && !s.projectiles.length, [touched, s.projectiles.length]);
+  check('circling orbs hurt by touch and stop shots', touched >= 14 && touched <= 35 && lost(s.enemies[1]) === 0 && !s.shots.list.length, [touched, s.shots.list.length]);
   p = setup({ weapon: 'orbs', dummies: [[104, 134]] });
   step(2);
   check('an enemy inside the circle is not safe', lost(s.enemies[0]) >= 16, lost(s.enemies[0]));
@@ -216,7 +216,7 @@ const results = await page.evaluate(() => {
   for (let i = 0; i < 400; i++) {
     p.spellCharge[0] = 1; cast(0, 1 / 60); free += p.spellCharge[0];
     longest = Math.max(longest, streak = p.spellCharge[0] ? streak + 1 : 0);
-    s.projectiles.forEach((q) => { q.dead = true; });
+    s.shots.list.forEach((q) => { q.dead = true; });
   }
   check('with every upgrade about a third of the casts are free, never two in a row', free > 100 && free < 170 && longest === 1, [free, longest]);
 

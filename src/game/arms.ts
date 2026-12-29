@@ -108,7 +108,7 @@ export class Chakram implements Arm {
           d.hits.add(e);
           p.strike(e, w.damage * d.power, d.dir, w.knockback, false, !out);
         }
-        g.parryAt(d.x, d.y, 8);
+        g.shots.parryAt(d.x, d.y, 8);
         if (!out && Math.hypot(p.x - d.x, p.cy - d.y) < 9) { this.catch(d); break; }
       }
       if (d.state === 'out' && d.t >= time) this.turn(d);
@@ -388,10 +388,10 @@ export class Orbs implements Arm {
         o.x = home.x;
         o.y = home.y;
         for (const e of g.enemies) if (this.touches(o, e)) this.touch(o, e);
-        g.parryAt(o.x, o.y, 8);
+        g.shots.parryAt(o.x, o.y, 8);
       } else if (o.state === 'hang') {
         for (const e of g.enemiesNear(o.x, o.y, 6)) this.touch(o, e);
-        g.parryAt(o.x, o.y, 8);
+        g.shots.parryAt(o.x, o.y, 8);
         if (g.room.cleared || o.t > FORM.starStay || Math.hypot(p.x - o.x, p.cy - o.y) > FORM.starFar) o.state = 'back';
       } else if (o.state === 'out') {
         const step = Math.min(o.left, w.speed * quick * dt), n = Math.max(1, Math.ceil(step / 4));

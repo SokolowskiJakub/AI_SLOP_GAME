@@ -23,7 +23,8 @@ import { visible } from '../art/wardrobe';
 import { POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
-import type { GameScene, Shot } from '../scenes/GameScene';
+import type { GameScene } from '../scenes/GameScene';
+import type { Shot } from './Shots';
 
 export interface PlayerInput {
   mx: number; my: number;
@@ -917,7 +918,7 @@ export class Player implements Prey {
   /** Shockwave: goes on from here in the same direction. damage: of the hit that sends it. */
   sendWave({ x, cy, aim }: Stand, damage: number): void {
     const cos = Math.cos(aim), sin = Math.sin(aim);
-    this.g.shoot({
+    this.g.shots.add({
       fromPlayer: true, look: 'slash', x: x + cos * 8, y: cy + sin * 8, vx: cos * FORM.waveSpeed, vy: sin * FORM.waveSpeed, life: FORM.waveLife,
       damage: damage * FORM.waveDamage, pierce: true, heavy: false, knockback: 110, radius: FORM.waveRadius * this.breadth,
     });
@@ -928,7 +929,7 @@ export class Player implements Prey {
     const { power } = this.cut, { g } = this;
     const fire = ({ x, cy, aim }: Stand, share: number): void => {
       const cos = Math.cos(aim), sin = Math.sin(aim), side = cos < 0 ? -1 : 1, at = { x: x + cos * 14 - sin * 4 * side, y: cy + sin * 14 + cos * 4 * side };
-      g.shoot({ fromPlayer: true, look: 'pistol-ball', ...at, vx: cos * FORM.pistolSpeed, vy: sin * FORM.pistolSpeed, damage: FORM.pistolDamage * power * share, pierce: false, knockback: 40, life: 1, poisons: true });
+      g.shots.add({ fromPlayer: true, look: 'pistol-ball', ...at, vx: cos * FORM.pistolSpeed, vy: sin * FORM.pistolSpeed, damage: FORM.pistolDamage * power * share, pierce: false, knockback: 40, life: 1, poisons: true });
       g.fx.flare('pistol-flash', at.x, at.y, 0.18, { scale: 0.75, from: 0.6, angle: aim, originX: 0 });
       sfx.pistol();
     };
@@ -968,7 +969,7 @@ export class Player implements Prey {
     const { cut } = this;
     this.g.props.strike((x, y, radius) => this.inSwing(this, cut, x, y, radius), this.has('pickaxe'));
     this.land(this, cut);
-    this.g.parry((x, y) => this.inSwing(this, cut, x, y, 5), this.turned('riposte'));
+    this.g.shots.parry((x, y) => this.inSwing(this, cut, x, y, 5), this.turned('riposte'));
     this.g.hazards.bat((x, y, radius) => this.inSwing(this, cut, x, y, radius), this.aim);
   }
 
@@ -997,7 +998,7 @@ export class Player implements Prey {
     if (this.has('split')) sides.push(...[-1, 1].map((s) => ({ side: s * (wing + 1), share: aside })));
     for (const { side, share } of sides) {
       const a = aim + side * step;
-      this.g.shoot({
+      this.g.shots.add({
         ...shot, fromPlayer: true, x: x + Math.cos(aim) * muzzle, y: cy + Math.sin(aim) * muzzle, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage: damage * share,
         // Only one arrow of a fan comes from the quiver, and smaller balls make smaller explosions
         sticks: shot.sticks && side === 0, shell: shot.shell && shot.shell * (share < 1 ? FORM.cannonSmall : 1),

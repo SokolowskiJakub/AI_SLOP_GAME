@@ -6,7 +6,8 @@ import { ART } from '../data/artifacts';
 import { FORM } from '../data/transformations';
 import { WEAPONS } from '../data/weapons';
 import { T } from '../i18n';
-import type { GameScene, Shot } from '../scenes/GameScene';
+import type { GameScene } from '../scenes/GameScene';
+import type { Shot } from './Shots';
 import type { Stand } from './Afterimages';
 import type { Arm } from './arms';
 import type { Foe } from './Foe';
@@ -66,7 +67,7 @@ export class ThrownAxe implements Arm {
       f.x += (cos * step) / n;
       f.y += (sin * step) / n;
       f.left -= step / n;
-      g.parryAt(f.x, f.y, wide);
+      g.shots.parryAt(f.x, f.y, wide);
       if (g.grid.stopsShot(f.x, f.y + 5) && !g.props.smashAt(f.x, f.y + 5, 2, p.has('pickaxe'))) return this.land(f);
       const e = g.enemiesNear(f.x, f.y, wide).find((q) => q.vulnerable);
       if (e) {
@@ -273,7 +274,7 @@ export class Beam implements Arm {
         const end = points[points.length - 1], last = points[points.length - 2], a = Math.atan2(end.y - last.y, end.x - last.x);
         g.props.smashAt(end.x + Math.cos(a) * 4, end.y + Math.sin(a) * 4 + 5, 2, p.has('pickaxe'));
         // Every second burn, as often as bolts would explode, but as hard as both together
-        if (p.turned('blastTips') && counts) g.burst({ x: end.x, y: end.y, damage: damage * share * 2 });
+        if (p.turned('blastTips') && counts) g.shots.burst({ x: end.x, y: end.y, damage: damage * share * 2 });
       }
     });
   }

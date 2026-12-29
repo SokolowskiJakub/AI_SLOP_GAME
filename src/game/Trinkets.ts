@@ -340,7 +340,7 @@ export class Trinkets {
       f.y += (p.cy + Math.sin(a) * FLY_ORBIT * 0.7 - f.y) * k;
       f.image.setPosition(f.x, f.y + Math.sin(this.clock * 9 + i) * 1.5).setFrame(`f${Math.floor(this.clock * 14 + i) % 2}`).setFlipX(Math.sin(a) > 0);
     });
-    for (const s of g.projectiles) {
+    for (const s of g.shots.list) {
       if (!this.flies.length) return;
       if (s.fromPlayer || s.dead || Math.hypot(s.x - p.x, s.y - p.cy) > ART.fireflyReach) continue;
       const f = this.flies.pop()!;

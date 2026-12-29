@@ -67,9 +67,9 @@ const results = await page.evaluate(() => {
 
   [p, b] = arena(0);
   p.placeAt(60, 134); b.begin('fan', 0.3); step(0.35);
-  check('the fan has five orbs', s.projectiles.length === 5, s.projectiles.length);
-  b.hp = b.maxHp * 0.4; s.projectiles.forEach((q) => { q.dead = true; }); step(0.1); b.begin('fan', 0.1); step(0.15);
-  check('seven orbs when raging', s.projectiles.length === 7, s.projectiles.length);
+  check('the fan has five orbs', s.shots.list.length === 5, s.shots.list.length);
+  b.hp = b.maxHp * 0.4; s.shots.list.forEach((q) => { q.dead = true; }); step(0.1); b.begin('fan', 0.1); step(0.15);
+  check('seven orbs when raging', s.shots.list.length === 7, s.shots.list.length);
 
   // In a rage the bell rings twice. The second wave has to be announced like the first one, and nothing else may happen in between
   [p, b] = arena(0);
@@ -128,7 +128,7 @@ const results = await page.evaluate(() => {
   // The Sleeper
   [p, b] = arena(2);
   b.x = 240; b.y = 134; p.placeAt(60, 200); b.begin('spiral', 0.3); step(1.5);
-  check('the spiral fires many orbs', s.projectiles.length > 12, s.projectiles.length);
+  check('the spiral fires many orbs', s.shots.list.length > 12, s.shots.list.length);
   [p, b] = arena(2);
   b.x = 300; p.placeAt(100, 134); b.begin('rift', 0.3); step(1.6);
   check('rifts hurt a hero standing still', p.hp < 10, p.hp);

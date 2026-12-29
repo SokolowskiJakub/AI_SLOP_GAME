@@ -172,7 +172,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         // A beam: a step to the side once it no longer follows
         if (e.kind === 'prism' && e.state === 'windup' && e.t < 0.14 && Math.abs(Math.sin(Math.atan2(p.cy - e.y + 14, p.x - e.x) - e.dir)) * d < 12 && notice(e, 'a')) away = [-Math.sin(e.dir), Math.cos(e.dir)];
       }
-      for (const o of s.projectiles) {
+      for (const o of s.shots.list) {
         const dx = p.x - o.x, dy = p.cy - o.y;
         if (o.fromPlayer || Math.hypot(dx, dy) > 24 || dx * o.vx + dy * o.vy < 0 || !notice(o, 'a')) continue;
         const l = Math.hypot(o.vx, o.vy);

@@ -15,10 +15,10 @@ const chosen = () => page.evaluate(() => localStorage.getItem('slop-and-sorcery.
 
 /** An empty room with one enemy who only stands there; its eyes can be seen from afar. Every shot is written down with its direction in degrees. */
 const stage = (x, y, weapon = 'staff', eyes = 1) => inGame((s, p, _h, a) => {
-  if (!s.stagedFor) { s.stagedFor = true; const shoot = s.shoot.bind(s); s.shoot = (shot) => { window.fired.push(Math.round((Math.atan2(shot.vy, shot.vx) * 180) / Math.PI)); return shoot(shot); }; }
+  if (!s.shots.staged) { s.shots.staged = true; const shoot = s.shots.add.bind(s.shots); s.shots.add = (shot) => { window.fired.push(Math.round((Math.atan2(shot.vy, shot.vx) * 180) / Math.PI)); return shoot(shot); }; }
   const room = s.dungeon.rooms.find((r) => r.kind === 'fight');
   if (s.room !== room) { s.enterRoom(room, Object.keys(room.doors)[0]); s.transitioning = false; }
-  room.props = []; room.pits = []; s.props.clear(); s.grid = new s.grid.constructor([]); s.pending = []; s.waves = []; s.projectiles.forEach((q) => { q.dead = true; });
+  room.props = []; room.pits = []; s.props.clear(); s.grid = new s.grid.constructor([]); s.pending = []; s.waves = []; s.shots.list.forEach((q) => { q.dead = true; });
   if (!s.enemies.length) throw new Error('nobody came');
   s.enemies.splice(1).forEach((e) => { e.dead = true; e.destroy?.(); });
   const e = s.enemies[0]; e.update = e.drawOverlay = () => {}; e.asleep = false; e.hp = e.maxHp = 1e6; e.x = a.x; e.y = a.y; e.barT = 0; e.showEyes(a.eyes);

@@ -27,7 +27,7 @@ const results = await page.evaluate(() => {
     const at = { n: [240, 19], w: [8, 128], e: [472, 128] }[dir];
     p.placeAt(240, 134);
     s.mineBlast(240, 134, { radius: 46, damage: 0, playerDamage: 0 });
-    s.explode(at[0], at[1] + 10, { damage: 0, radius: 40, knockback: 0 });
+    s.shots.explode(at[0], at[1] + 10, { damage: 0, radius: 40, knockback: 0 });
     const closed = !!host.crack && host.doors[dir] === undefined && s.grid.solidAt(...at);
     p.placeAt(...{ n: [240, 50], w: [36, 134], e: [444, 134] }[dir]);
     p.bombs = 1; s.placeBomb(); p.placeAt(240, 160); step(1.6);

@@ -237,7 +237,7 @@ export class Pacts {
       if (Math.random() < dt * 40) g.fx.burst('violet', w.x, w.y, 1);
       if (w.t > 0) return true;
       const a = Math.atan2(p.cy - w.y, p.x - w.x);
-      g.shoot({ x: w.x, y: w.y, vx: Math.cos(a) * CURSE.wordSpeed, vy: Math.sin(a) * CURSE.wordSpeed, fromPlayer: false, by: w.by, damage: CURSE.wordDamage, pierce: false, knockback: 0 });
+      g.shots.add({ x: w.x, y: w.y, vx: Math.cos(a) * CURSE.wordSpeed, vy: Math.sin(a) * CURSE.wordSpeed, fromPlayer: false, by: w.by, damage: CURSE.wordDamage, pierce: false, knockback: 0 });
       sfx.orb();
       return false;
     });

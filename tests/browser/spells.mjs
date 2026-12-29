@@ -8,8 +8,8 @@ await installArena(page);
 const results = await page.evaluate(() => {
   const { s, step, setup, cast, lost, near, input } = window.arena, results = [];
   const check = (name, ok, info = '') => results.push([name, !!ok, info]);
-  const orb = (x, y, vx, vy = 0) => s.shoot({ x, y, vx, vy, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 });
-  const theirs = () => s.projectiles.filter((q) => !q.fromPlayer && !q.dead).length;
+  const orb = (x, y, vx, vy = 0) => s.shots.add({ x, y, vx, vy, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 });
+  const theirs = () => s.shots.list.filter((q) => !q.fromPlayer && !q.dead).length;
   let p, e;
   /** A boss at its entrance: nothing can hurt it yet. */
   const meet = (kind, x = 220) => {

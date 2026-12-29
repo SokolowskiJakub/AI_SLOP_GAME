@@ -214,11 +214,11 @@ const results = await page.evaluate(() => {
     return e;
   };
 
-  meet('flyingbook'); until(() => s.projectiles.length);
-  check('a flying book throws a fan of five pages', s.projectiles.length === 5 && s.projectiles.every((q) => q.look === 'page'), s.projectiles.length);
+  meet('flyingbook'); until(() => s.shots.list.length);
+  check('a flying book throws a fan of five pages', s.shots.list.length === 5 && s.shots.list.every((q) => q.look === 'page'), s.shots.list.length);
   step(1.2);
   check('the page in the middle hits a hero who stands still', p.hp === 19, p.hp);
-  meet('flyingbook'); until(() => s.projectiles.length); p.placeAt(100, 121); step(1.2);
+  meet('flyingbook'); until(() => s.shots.list.length); p.placeAt(100, 121); step(1.2);
   check('there is room between the pages', p.hp === 20, p.hp);
   meet('flyingbook', 300); s.grid.set(12, 7, true); s.grid.set(12, 8, true); s.grid.set(12, 6, true); s.grid.set(12, 9, true); e.cooldown = 9;
   let above = false; for (let i = 0; i < 400; i++) { step(1 / 60); above ||= s.grid.solidAt(e.x, e.y - 3) && e.sprite.depth > e.y; }

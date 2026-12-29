@@ -95,7 +95,7 @@ export class Conjured {
         const dx = x - w.x, dy = y - w.y, cos = Math.cos(w.angle), sin = Math.sin(w.angle);
         return Math.abs(dx * cos + dy * sin) < length / 2 + 4 && Math.abs(dy * cos - dx * sin) < reach;
       };
-      for (const p of g.projectiles) {
+      for (const p of g.shots.list) {
         if (p.fromPlayer || p.dead || !inside(p.x, p.y + 5, width)) continue;
         p.dead = true;
         g.fx.burst('ember', p.x, p.y, 8);
@@ -132,7 +132,7 @@ export class Conjured {
       if (target && e.wait <= 0) {
         e.wait = every;
         const a = Math.atan2(target.cy - from, target.x - e.x);
-        g.shoot({ x: e.x + Math.cos(a) * 9, y: from + Math.sin(a) * 9, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: true, look: 'eye-bolt', damage: e.damage, pierce: false, knockback: 40 });
+        g.shots.add({ x: e.x + Math.cos(a) * 9, y: from + Math.sin(a) * 9, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: true, look: 'eye-bolt', damage: e.damage, pierce: false, knockback: 40 });
         g.fx.flare('eye-mist', e.x, from, 0.25, { scale: 0.8 });
         sfx.eyebolt();
       }

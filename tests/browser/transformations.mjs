@@ -51,7 +51,7 @@ const results = await page.evaluate(() => {
   let far = arrow(['ricochet'], [[200, 134], [230, 90]], 'staff', 1.5);
   check('Ricochet: a bolt flies from one enemy to the next, a bit weaker', near(far[0] / 7.7, Math.round(far[0] / 7.7)) && far[1] > 0, far);
   // Somebody has to be alive, or the doors open and the bolt may leave
-  p = setup(['ricochet'], [[240, 60]], 'crossbow'); attack(0.05); let turns = 0, was = s.projectiles[0].vx; const shot = s.projectiles[0];
+  p = setup(['ricochet'], [[240, 60]], 'crossbow'); attack(0.05); let turns = 0, was = s.shots.list[0].vx; const shot = s.shots.list[0];
   for (let i = 0; i < 400 && !shot.dead; i++) { step(1 / 60); if (Math.sign(shot.vx) !== Math.sign(was)) { turns++; was = shot.vx; } }
   check('Ricochet: a bolt bounces off walls twice and stays inside', turns === 2 && shot.dead && shot.x > 0 && shot.x < 480, [turns, shot.x]);
 
@@ -60,10 +60,10 @@ const results = await page.evaluate(() => {
   p = setup(['blastTips'], [[118, 134]], 'crossbow'); attack(0.05); step(0.1);
   check('Blast Tips: a close blast hurts the hero', p.hp === 9, p.hp);
 
-  p = setup(['fan'], [[150, 134], [320, 134]], 'bow'); attack(1.1); const five = s.projectiles.length; step(1.2);
+  p = setup(['fan'], [[150, 134], [320, 134]], 'bow'); attack(1.1); const five = s.shots.list.length; step(1.2);
   check('Fan: five shots, but only nearby', five === 5 && losses()[0] >= 17 && losses()[1] === 0, [five, losses()]);
   p = setup(['fan'], [], 'staff', ['split']); attack(0.05);
-  check('Fan works together with Triple String', s.projectiles.length === 7, s.projectiles.length);
+  check('Fan works together with Triple String', s.shots.list.length === 7, s.shots.list.length);
 
   // --- Every weapon
   p = setup(['vampirism'], [[120, 134]]); p.hp = 5; for (let i = 0; i < 19; i++) p.strike(s.enemies[0], 0, 0, 0, false); const thirst = p.hp; p.strike(s.enemies[0], 0, 0, 0, false);

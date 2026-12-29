@@ -9,7 +9,7 @@ const results = await page.evaluate(() => {
   const { s, step, setup, attack, cast, lost, near, input } = window.arena, results = [];
   const check = (name, ok, info = '') => results.push([name, !!ok, info]);
   const rig = (relics, dummies = [], more = {}) => { const p = setup({ relics, dummies, ...more }); p.mods.luck = -9; return p; };
-  const orb = (x, y, vx, vy = 0) => s.shoot({ x, y, vx, vy, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 });
+  const orb = (x, y, vx, vy = 0) => s.shots.add({ x, y, vx, vy, fromPlayer: false, by: 'cultist', damage: 1, pierce: false, knockback: 0, life: 9 });
   const run = (sec, mx = 1, my = 0) => { Object.assign(input, { mx, my }); step(sec); Object.assign(input, { mx: 0, my: 0 }); };
   const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
   /** A real key, read by the game itself. */

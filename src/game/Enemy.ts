@@ -229,7 +229,7 @@ export class Enemy extends Foe {
   private cultist(dt: number, dist: number): void {
     const c = ENEMIES.cultist;
     this.shoot(dt, dist, c, () => {
-      this.g.shoot({
+      this.g.shots.add({
         x: this.x + Math.cos(this.dir) * 9, y: this.cy + Math.sin(this.dir) * 9,
         vx: Math.cos(this.dir) * c.orbSpeed, vy: Math.sin(this.dir) * c.orbSpeed,
         fromPlayer: false, by: this.kind, damage: c.damage, pierce: false, knockback: 0,
@@ -242,7 +242,7 @@ export class Enemy extends Foe {
     const c = ENEMIES.weaver, { speed, life } = c.web;
     this.shoot(dt, dist, c, () => {
       const x = this.x + (this.faceLeft ? -13 : 13), y = this.y - 15, a = Math.atan2(this.prey.cy - y, this.prey.x - x);
-      this.g.shoot({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: false, by: this.kind, damage: c.damage, pierce: false, knockback: 0, look: 'web-ball', life });
+      this.g.shots.add({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, fromPlayer: false, by: this.kind, damage: c.damage, pierce: false, knockback: 0, look: 'web-ball', life });
       sfx.web();
     });
   }

@@ -9,7 +9,7 @@ const state = () => page.evaluate(() => {
   const s = window.__game.scene.getScene('game'), p = s.player;
   return {
     x: p.x, y: p.y, hp: p.hp, weapon: p.weapon, spells: p.spells.filter(Boolean), dodging: p.dodging, room: s.room.id, seed: s.dungeon.seed,
-    enemies: s.enemies.length, kills: s.stats.kills, shots: s.projectiles.length, finished: s.finished, items: s.pickups.length,
+    enemies: s.enemies.length, kills: s.stats.kills, shots: s.shots.list.length, finished: s.finished, items: s.pickups.length,
     paused: window.__game.scene.isPaused('game'),
   };
 });

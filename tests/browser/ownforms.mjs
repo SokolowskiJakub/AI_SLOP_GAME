@@ -12,7 +12,7 @@ const results = await page.evaluate(() => {
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const losses = () => s.enemies.map((e) => Math.round(lost(e) * 10) / 10);
   const dodge = (sec = 0.3, mx = 1, my = 0) => { Object.assign(input, { mx, my, dodgePressed: true }); step(sec); input.mx = input.my = 0; };
-  const orb = (more = {}) => { s.shoot({ x: 126, y: 127, vx: -120, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0, by: 'cultist', ...more }); return s.projectiles[s.projectiles.length - 1]; };
+  const orb = (more = {}) => { s.shots.add({ x: 126, y: 127, vx: -120, vy: 0, fromPlayer: false, damage: 1, pierce: false, knockback: 0, by: 'cultist', ...more }); return s.shots.list[s.shots.list.length - 1]; };
   const FAR = [400, 60];
   let p;
 
@@ -74,7 +74,7 @@ const results = await page.evaluate(() => {
   dodge(0.1, 0, 1); step(1.2); check('Quiver: a dodge calls all of them back', p.arm.left === 5 && !p.arm.arrows.length, [p.arm.left, p.arm.arrows.length]);
   p = setup('bow', ['quiver'], [[250, 134]]); attack(1.1); step(1.2); const first = losses()[0]; dodge(0.05, -1); step(0.8);
   check('Quiver: on the way back an arrow deals half of its damage', near(first, 26) && near(losses()[0], 39), [first, losses()]);
-  p = setup('bow', ['quiver', 'fan'], [FAR], ['split']); attack(1.1); const shots = s.projectiles.length; step(1); check('Quiver with Fan and Triple String: one arrow of the quiver for all of them', shots === 7 && p.arm.left === 4 && p.arm.arrows.length === 1, [shots, p.arm.left, p.arm.arrows.length]);
+  p = setup('bow', ['quiver', 'fan'], [FAR], ['split']); attack(1.1); const shots = s.shots.list.length; step(1); check('Quiver with Fan and Triple String: one arrow of the quiver for all of them', shots === 7 && p.arm.left === 4 && p.arm.arrows.length === 1, [shots, p.arm.left, p.arm.arrows.length]);
   p = setup('bow', ['quiver'], [FAR]); attack(0.1); step(0.6); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.room.cleared = true; step(3);
   check('Quiver: after a fight they come back on their own', p.arm.left === 5, p.arm.left);
   p = setup('bow', ['quiver'], [FAR]); attack(0.1); step(0.6); s.enterRoom(s.room, null); step(0.1); check('Quiver: it is full again in the next room', p.arm.left === 5 && !p.arm.arrows.length, p.arm.left);
@@ -85,8 +85,8 @@ const results = await page.evaluate(() => {
   fire([], [[125, 134]]); const burnt = p.hp; blast = fire([], [[125, 134]], ['belt']); const belted = [p.hp, blast[0]];
   check("Small Cannon: a close blast hurts the hero; the Sapper's Belt works on it as well", burnt === 8 && belted[0] === 10 && near(belted[1], 67.5), [burnt, belted]);
   blast = fire(['blastTips'], [[220, 134], [220, 192]]); check('Small Cannon with Blast Tips: a bigger blast instead of another one', blast.join() === '45,45', blast);
-  p = setup('crossbow', ['cannon', 'fan'], [FAR]); attack(0.05); const balls = s.projectiles.map((q) => [Math.round(q.damage), q.shell]); check('Small Cannon with Fan: five small ones', balls.length === 5 && balls.every(([d, r]) => d === 18 && near(r * 100, 70)), balls);
-  p = setup('crossbow', ['cannon', 'ricochet'], [FAR, [240, 60]]); input.aimX = 140; input.aimY = 40; attack(0.05); const ball = s.projectiles[0]; step(0.9);
+  p = setup('crossbow', ['cannon', 'fan'], [FAR]); attack(0.05); const balls = s.shots.list.map((q) => [Math.round(q.damage), q.shell]); check('Small Cannon with Fan: five small ones', balls.length === 5 && balls.every(([d, r]) => d === 18 && near(r * 100, 70)), balls);
+  p = setup('crossbow', ['cannon', 'ricochet'], [FAR, [240, 60]]); input.aimX = 140; input.aimY = 40; attack(0.05); const ball = s.shots.list[0]; step(0.9);
   check('Small Cannon with Ricochet: a ball bounces off walls and still explodes on an enemy', ball.bounces < 2 || ball.dead, [ball.bounces, ball.dead]);
   p = setup('crossbow', ['cannon'], []); s.room.props = [{ kind: 'strongbox', c: 12, r: 8 }]; s.props.build(s.room.props); s.room.cleared = true; attack(0.05); step(1);
   check('Small Cannon: it does not open iron chests', s.room.props.some((q) => q.kind === 'strongbox'), s.room.props);

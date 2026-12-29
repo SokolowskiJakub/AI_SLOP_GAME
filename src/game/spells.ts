@@ -37,7 +37,7 @@ export function echoSpell(g: GameScene, id: SpellId, from: Stand, share: number)
     case 'blink': sfx.blink(); g.fx.nova(x, cy, SPELLS.blink.radius, 0x7a49ad); hit(SPELLS.blink.radius, SPELLS.blink.damage, 160); return;
     case 'bell': case 'swap': {
       const s = SPELLS[id], all = id === 'bell';
-      if (all) { sfx.bigbell(); g.tollBell(x, cy); g.silenceShots(); } else g.fx.flare('swap-ring', x, cy, 0.45, { scale: 1.2 });
+      if (all) { sfx.bigbell(); g.tollBell(x, cy); g.shots.silence(); } else g.fx.flare('swap-ring', x, cy, 0.45, { scale: 1.2 });
       hit(all ? 999 : 26, s.damage, all ? SPELLS.bell.knockback : 0);
       for (const e of all ? g.enemies : g.enemiesNear(x, cy, 26)) if (!e.dead) e.daze(s.stun, s.boss);
       return;
@@ -54,7 +54,7 @@ function cast(g: GameScene, id: SpellId, from: Stand, power: number, leap = { x:
   switch (id) {
     case 'fireball': {
       const s = SPELLS.fireball;
-      g.shoot({
+      g.shots.add({
         x: from.x + cos * 8, y: from.cy + sin * 8, vx: cos * s.speed, vy: sin * s.speed, fromPlayer: true, look: 'shot-fireball',
         damage: 0, pierce: false, knockback: 0, explode: { damage: s.damage * power, radius: s.radius, knockback: s.knockback },
       });
@@ -100,7 +100,7 @@ function cast(g: GameScene, id: SpellId, from: Stand, power: number, leap = { x:
       sfx.spirits();
       for (let i = 0; i < s.count; i++) {
         const a = from.aim + (i - (s.count - 1) / 2) * 0.9;
-        g.shoot({
+        g.shots.add({
           x: from.x, y: from.cy, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, fromPlayer: true, look: 'shot-spirit',
           damage: s.damage * power, pierce: false, knockback: 70, homing: s.homing, ghost: true, ignites: true,
         });
@@ -117,7 +117,7 @@ function cast(g: GameScene, id: SpellId, from: Stand, power: number, leap = { x:
       sfx.bigbell();
       g.shake('slam');
       g.tollBell(p.x, p.cy);
-      g.silenceShots();
+      g.shots.silence();
       for (const e of g.enemies) {
         if (e.dead) continue;
         if (e.vulnerable) p.strike(e, s.damage * power, Math.atan2(e.cy - p.cy, e.x - p.x), s.knockback, false);

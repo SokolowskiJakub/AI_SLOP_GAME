@@ -84,7 +84,7 @@ export class Shade extends Foe {
       this.enter('strike', 0.2);
       for (const turn of [-0.2, 0, 0.2]) {
         const a = this.dir + turn;
-        this.g.shoot({ x: this.x + Math.cos(a) * 10, y: this.cy + Math.sin(a) * 8, vx: Math.cos(a) * c.speed, vy: Math.sin(a) * c.speed, fromPlayer: false, by: 'shade', damage: SHADE.damage, pierce: false, knockback: 0 });
+        this.g.shots.add({ x: this.x + Math.cos(a) * 10, y: this.cy + Math.sin(a) * 8, vx: Math.cos(a) * c.speed, vy: Math.sin(a) * c.speed, fromPlayer: false, by: 'shade', damage: SHADE.damage, pierce: false, knockback: 0 });
       }
       sfx.orb();
     } else if (this.t <= 0) this.rest(this.state === 'strike' ? c.recover : 0, c.cooldown);
