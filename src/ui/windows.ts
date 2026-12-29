@@ -77,7 +77,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   write(scene, root, 1880, 78, T.floorName(g.floor), 40, SOFT).setOrigin(1, 0.5);
   write(scene, root, 40, 78, T.heroNames[p.weapon][0], 40, SOFT).setOrigin(0, 0.5);
 
-  const ROW = 32, tall = 500;
+  const ROW = 30, tall = 506;
   section(scene, root, 40, top, 600, tall, T.statsTitle);
   const L = T.heroStats, base = HEROES[p.weapon];
   // Values better than at the start of the run are green, worse ones red.

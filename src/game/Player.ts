@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { ART, ON_TAKE, type ArtifactId } from '../data/artifacts';
-import { ENEMIES, PLAYER, VISION } from '../data/balance';
+import { CRIT, ENEMIES, PLAYER, VISION } from '../data/balance';
 import { CLERIC, LAST_HEART, WITCH } from '../data/bargains';
 import type { Culprit } from '../data/culprits';
 import { CURSE, ON_CURSE, type CurseId } from '../data/curses';
@@ -124,6 +124,8 @@ export class Player implements Prey {
     /** Range of swings, speed of shots, size of runes and circles. */
     reach: 1,
     spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, luck: 1, xp: 1,
+    /** Chance of a critical hit. */
+    crit: CRIT.chance,
     /** Armor halves received at the start of every floor. */
     floorArmor: 0 };
 
@@ -188,6 +190,7 @@ export class Player implements Prey {
     m.dodgeWait = hero.dodgeWait ?? 1;
     m.vision = hero.vision ?? 1;
     m.luck = hero.luck ?? 1;
+    m.crit = hero.crit ?? CRIT.chance;
     if (hero.spell) this.learn(hero.spell, 0);
     this.echoes = new Afterimages(g);
     if (w.kind === 'chakram') this.arm = new Chakram(g, this, w);
@@ -212,7 +215,11 @@ export class Player implements Prey {
     return this.mods.attackSpeed * (this.forgiven ? 1 : this.burden.pace) * rage * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1);
   }
   /** What the hero has learned about their weapon. Magic heroes also learn from whatever strengthens spells; the staff's own gift to spells does not count. */
-  get skill(): number { return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? (this.mods.spellPower - 1) * UP.magicShare : 0); }
+  get skill(): number {
+    const taken = (id: UpgradeId) => this.upgrades.get(id) ?? 0;
+    return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? taken('power') * UP.powerWeapon + taken('archmage') * UP.archmageWeapon : 0);
+  }
+  get critChance(): number { return Math.min(1, this.mods.crit); }
   /** Damage of the weapon with everything that changes it; 1 = base value. */
   get might(): number { return this.skill * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
   /** Damage added for as long as something lasts: the Broken Crown, missing hearts, coins or full health. */
@@ -369,7 +376,9 @@ export class Player implements Prey {
       sfx.crit();
       this.g.fx.burst('spark', e.x, e.cy, 14);
     }
-    e.hurt(damage * power, angle, knockback, heavy, sly);
+    const critical = Math.random() < this.critChance;
+    if (critical) power *= CRIT.damage;
+    e.hurt(damage * power, angle, knockback, heavy, sly, critical);
     this.g.pacts.struck(e, damage * power);
     if (this.turned('chainLightning')) this.g.chain(e, damage * power * FORM.chainDamage, FORM.chainRange, FORM.chainTargets, 0);
     this.feed();

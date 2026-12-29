@@ -140,6 +140,13 @@ def items():
         save(outlined(shrink(part, ITEM * DENSITY / max(part.size), 32)), f'items/{key}')
 
 
+def critical():
+    """The sign of critical hits: the star that flashes over whoever takes one."""
+    part = whole(sheet('helpers'), HELPERS['crit-star'][0][0], 4, ROWS['helpers'])
+    part = part.crop(part.getbbox())
+    save(outlined(shrink(part, ITEM * DENSITY / max(part.size), 24)), 'items/critical')
+
+
 def effects():
     for name, wanted, cols in (('spells', EFFECTS, 6), ('helpers', HELPERS, 4)):
         img = sheet(name)
@@ -155,4 +162,5 @@ def effects():
 
 if __name__ == '__main__':
     items()
+    critical()
     effects()

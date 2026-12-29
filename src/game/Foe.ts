@@ -223,23 +223,24 @@ export abstract class Foe {
     return this.step(Math.cos(angle) * speed * dt, Math.sin(angle) * speed * dt);
   }
 
-  /** sly: slips past a shield. */
-  hurt(damage: number, angle: number, knockback: number, heavy: boolean, _sly = false): void {
+  /** sly: slips past a shield; critical: a lucky blow, already counted in the damage. */
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean, _sly = false, critical = false): void {
     if (this.dead || !this.vulnerable) return;
     if (this.asleep) this.g.wakeSleepers();
-    const crit = this.weakness > 1, covered = this.covered;
+    const weak = this.weakness > 1, covered = this.covered;
     const dealt = damage * this.weakness * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1) * (covered ? ENEMIES.lamplighter.light.share : 1);
     this.hp -= dealt;
     this.flashT = 0.09;
     this.barT = 2.5;
     this.kx = Math.cos(angle) * knockback * this.body.weight;
     this.ky = Math.sin(angle) * knockback * this.body.weight;
-    this.g.fx.number(this.x, this.y - this.body.top - 2, dealt, covered ? '#c9a36a' : crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', (crit || heavy) && !covered);
+    this.g.fx.number(this.x, this.y - this.body.top - 2, dealt, covered ? '#c9a36a' : critical ? '#ffe03a' : weak ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', covered ? 'plain' : critical ? 'critical' : weak || heavy ? 'big' : 'plain');
+    if (critical) this.g.fx.play('crit-star', this.x, this.cy, 2, 0.17, { angle: Math.random() * 6.28 });
     if (covered) this.g.fx.burst('ember', this.x, this.cy, 8);
     this.g.fx.burst(this.body.gore, this.x, this.cy, heavy ? 10 : 6);
     this.g.fx.burst('spark', this.x, this.cy, 3);
     this.g.freeze(heavy ? 0.065 : 0.035);
-    if (crit) sfx.crit(); else sfx.hit();
+    if (critical) sfx.critical(); else if (weak) sfx.crit(); else sfx.hit();
     if (this.hp <= 0) return this.die(angle);
     this.flinch(heavy);
   }

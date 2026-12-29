@@ -38,9 +38,9 @@ export class Mourner extends Enemy {
     this.g.fx.burst('dust', this.x, this.y, 3);
   }
 
-  hurt(damage: number, angle: number, knockback: number, heavy: boolean, sly?: boolean): void {
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean, sly?: boolean, critical?: boolean): void {
     this.roused = C.roused;
-    super.hurt(damage, angle, knockback, heavy, sly);
+    super.hurt(damage, angle, knockback, heavy, sly, critical);
   }
 
   protected get pose(): number {

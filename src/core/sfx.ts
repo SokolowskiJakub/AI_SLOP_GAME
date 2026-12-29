@@ -20,6 +20,7 @@ const SOUNDS = {
   heavy: { group: 'hero', volume: 0.6, vary: 0.06 },
   hit: { group: 'hero', volume: 0.7, vary: 0.1 },
   crit: { group: 'hero', volume: 0.85, vary: 0.05 },
+  critical: { group: 'hero', volume: 0.75, vary: 0.06 },
   kill: { group: 'foes', volume: 0.65, vary: 0.08 },
   hurt: { group: 'hero', volume: 0.9, vary: 0.04 },
   dodge: { group: 'hero', volume: 0.5, vary: 0.08 },

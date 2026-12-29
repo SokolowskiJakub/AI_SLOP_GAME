@@ -21,6 +21,8 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };
 
+/** Sizes of the numbers over whoever was hit: at first and a moment later. */
+const SIZES = { plain: [1.25, 0.9], big: [1.7, 1.2], critical: [2.5, 1.7] };
 const NUMBER_STYLE = { fontFamily: FONT, fontSize: '10px', color: '#ffffff', stroke: '#0b0910', strokeThickness: 2, resolution: 4 };
 /** Size of the picture next to a gain, the time it stays readable, and the time during which the next one lines up above it. */
 const GAIN = { icon: 8, stay: 450, fade: 450, row: 10, queue: 400 };
@@ -53,11 +55,12 @@ export class Fx {
     this.emitters[kind].explode(count, x, y);
   }
 
-  number(x: number, y: number, value: number, color = '#ffffff', big = false): void {
+  number(x: number, y: number, value: number, color = '#ffffff', size: keyof typeof SIZES = 'plain'): void {
+    const [from, to] = SIZES[size];
     const t = this.numbers[this.nextNumber++ % this.numbers.length];
     this.scene.tweens.killTweensOf(t);
-    t.setText(String(Math.round(value))).setColor(color).setPosition(x + Math.random() * 8 - 4, y).setVisible(true).setAlpha(1).setScale(big ? 1.7 : 1.25);
-    this.scene.tweens.add({ targets: t, scale: big ? 1.2 : 0.9, duration: 120 });
+    t.setText(String(Math.round(value))).setColor(color).setPosition(x + Math.random() * 8 - 4, y).setVisible(true).setAlpha(1).setScale(from);
+    this.scene.tweens.add({ targets: t, scale: to, duration: 120 });
     this.scene.tweens.add({ targets: t, y: y - 15, alpha: 0, duration: 620, ease: 'Quad.easeIn', onComplete: () => t.setVisible(false) });
   }
 

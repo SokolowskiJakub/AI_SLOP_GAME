@@ -1,11 +1,11 @@
 import type { Player } from '../game/Player';
-import { PLAYER } from './balance';
+import { CRIT, PLAYER } from './balance';
 import { GUEST } from './bargains';
 import { T } from '../i18n';
 import { HEROES } from './heroes';
 import { hitRange, WEAPONS } from './weapons';
 
-export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'luck' | 'xp' | 'gate';
+export type StatId = 'damage' | 'crit' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'luck' | 'xp' | 'gate';
 
 export interface Stat {
   id: StatId;
@@ -36,6 +36,7 @@ export function heroStats(p: Player): Stat[] {
   const m = p.mods, hero = HEROES[p.weapon];
   return [
     { id: 'damage', icon: 'might', now: p.might * (1 + p.fury), start: 1 },
+    { id: 'crit', icon: 'critical', now: p.critChance, start: hero.crit ?? CRIT.chance },
     { id: 'attackSpeed', icon: 'haste', now: p.pace, start: 1 },
     { id: 'reach', icon: 'reach', now: m.reach, start: 1 },
     { id: 'spellPower', icon: 'fireball', now: p.spellPower, start: p.spellPower - m.spellPower + 1 },

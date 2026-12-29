@@ -2,6 +2,11 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Critical hits. Every blow and every spell has a chance to deal 150% of its damage, shown by a flash, a big yellow number and a sound of its own. Most heroes start at 5%, the Hunter at 10% and the Shade at 15%. The Executioner does not believe in luck and starts at zero. A new upgrade, Weak Spots, adds 10%, up to three times
+- Might no longer feeds the weapons of magic heroes as much: 5% for every step instead of 10%. Archmage stays as it was
+
 ## v0.7.2: Early Stopping (29 December 2026)
 
 - Armor on the floor shows what it is worth: a helmet is half a piece, a breastplate a whole one, and a breastplate with a helmet one and a half. There is no double armor any more, and the set with a helmet drops as rarely as it did

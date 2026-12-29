@@ -227,6 +227,17 @@ const results = await page.evaluate(() => {
   p.takeArtifact('breath'); p.hp = 1; row('attackSpeed'); hud.stats.update(10); p.hp = p.maxHp; const lost2 = row('attackSpeed');
   check('a worse statistic shows in red', lost2.endsWith(RED) && lost2.includes(' -'), lost2);
 
+  // Critical hits
+  const starts = ['daggers', 'bow', 'axe', 'sword', 'tome'].map((w) => setup([], [], w).critChance);
+  check('every hero starts with their own chance of a critical hit', starts.join() === '0.15,0.1,0,0.05,0.05', starts);
+  p = setup([], [[120, 134]]); window.arena.crits = true;
+  for (let i = 0; i < 3; i++) p.takeUpgrade('weakspots');
+  const often = p.critChance; p.mods.crit = 1; p.strike(s.enemies[0], 10, 0, 0, false);
+  const lucky = lost(s.enemies[0]); p.mods.crit = 0; p.strike(s.enemies[0], 10, 0, 0, false); window.arena.crits = false;
+  check('three Weak Spots add 30%, and a critical hit deals 150%', near(often * 100, 35) && near(lucky, 15) && near(lost(s.enemies[0]), 25), [often, lucky, lost(s.enemies[0])]);
+  const sizes = s.fx.numbers.filter((t) => t.visible).map((t) => t.text).sort().join();
+  check('both numbers are on the screen', sizes === '10,15', sizes);
+
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);
   s.room.reward = 'spell'; p.xp = 11;

@@ -14,6 +14,9 @@ export const PLAYER = {
   hurtInvulnerable: 0.9,
 };
 
+/** Critical hits: how often they come to a hero without anything better (see heroes.ts), and how hard they are. */
+export const CRIT = { chance: 0.05, damage: 1.5 };
+
 /** How far the hero can see. Beyond this radius there is only fog. */
 export const VISION = {
   radius: 70,

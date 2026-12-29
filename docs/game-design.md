@@ -293,10 +293,10 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 | Hero | Weapon | How it works | Good against | Bad against | From the start |
 |---|---|---|---|---|---|
 | Wanderer | Sword | three quick cuts, the third one stuns | a bit of everything | excels at nothing | 15% more luck and a key |
-| Executioner | Axe | a slow, very wide swing; every hit stuns | groups, knights | fast enemies: a missed swing leaves you open | one more heart, slower run |
-| Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, one heart fewer |
+| Executioner | Axe | a slow, very wide swing; every hit stuns | groups, knights | fast enemies: a missed swing leaves you open | one more heart, slower run, no critical hits |
+| Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, 15% critical hits, one heart fewer |
 | Warden | Spear | a long thrust that pierces everyone in line | lines of enemies | enemies at your sides | two pieces of armor |
-| Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces, and letting go right at the flash makes the next draw twice as fast | anything far away, for as long as the rhythm lasts | shields; enemies up close: drawing slows you down | sees further |
+| Hunter | Bow | the longer the draw, the stronger the arrow; a full draw pierces, and letting go right at the flash makes the next draw twice as fast | anything far away, for as long as the rhythm lasts | shields; enemies up close: drawing slows you down | sees further, 10% critical hits |
 | Sapper | Crossbow | one huge bolt at once, then a long reload; pierces everyone, breaks shields and throws enemies far back | big enemies, enemies in a line | groups from several sides, every miss | three bombs |
 | Dancer | Chakram | flies out and comes back, cutting both ways; no next throw until it returns | groups, enemies between you and the blade | a single distant enemy, tight rooms | much more frequent dodges, one heart fewer |
 | Medium | Staff | bolts turn towards the target, every fourth one stuns; spells are 40% stronger | moving targets | distant enemies, long fights without spells | Call of the Dead, one heart fewer |
@@ -324,9 +324,11 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 ## Level-ups
 
-Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, more luck, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
+Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, more luck, more critical hits, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
 
-For the heroes of magic, spells and the weapon are one craft: 40% of everything that strengthens spells (`magicShare` in `src/data/upgrades.ts`) also goes into the weapon, so Might gives them 25% stronger spells and a 10% stronger weapon, and Archmage 70% and 28%. The spell bonus of the staff itself does not count. Measured on the second floor with a bot, in seconds of fighting saved: Archmage 85, 80 and 61 with the staff, the Rune Book and the Star Orbs, Wrath of the Fallen 80, 68 and 59.
+For the heroes of magic, spells and the weapon are one craft: whatever strengthens spells also goes into the weapon (`powerWeapon` and `archmageWeapon` in `src/data/upgrades.ts`). Might gives them 25% stronger spells and a 5% stronger weapon, Archmage 70% and 28%. Might used to give 10%, and three steps of it on top of Strong Will made magic the strongest school by far. The spell bonus of the staff itself does not count. Measured on the second floor with a bot, in seconds of fighting saved: Archmage 85, 80 and 61 with the staff, the Rune Book and the Star Orbs, Wrath of the Fallen 80, 68 and 59.
+
+**Critical hits** deal 150% of the damage, and there is no way to make them harder, only more frequent. Everything that goes through a blow or a spell of the hero can be critical; fire, poison and helpers cannot. The chance is a statistic of its own: 5% for most heroes, 10% for the Hunter, 15% for the Shade and none for the Executioner, whose every blow is big enough. Weak Spots adds 10% and has three steps. A chance of 10% means 5% more damage on average, less than any upgrade of damage, but it works on everything at once, spells included, and some artifacts live on it.
 
 ## Artifacts
 

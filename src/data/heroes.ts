@@ -18,6 +18,8 @@ export interface Hero {
   vision?: number;
   /** More and better loot after fights (see LUCK in loot.ts). */
   luck?: number;
+  /** Chance of a critical hit, if not the usual one (see CRIT in balance.ts). */
+  crit?: number;
   keys?: number;
   bombs?: number;
   /** A spell known from the start. */
@@ -26,10 +28,10 @@ export interface Hero {
 
 export const HEROES: Record<WeaponId, Hero> = {
   sword: { hp: 10, skill: 2, luck: 1.15, keys: 1 },
-  axe: { hp: 12, skill: 4, moveSpeed: 0.94 },
-  daggers: { hp: 8, skill: 7, moveSpeed: 1.1, dodgeWait: 0.75 },
+  axe: { hp: 12, skill: 4, moveSpeed: 0.94, crit: 0 },
+  daggers: { hp: 8, skill: 7, moveSpeed: 1.1, dodgeWait: 0.75, crit: 0.15 },
   spear: { hp: 10, skill: 3, armor: 4 },
-  bow: { hp: 10, skill: 5, vision: 1.3 },
+  bow: { hp: 10, skill: 5, vision: 1.3, crit: 0.1 },
   crossbow: { hp: 10, skill: 5, bombs: 3 },
   chakram: { hp: 8, skill: 6, dodgeWait: 0.6 },
   staff: { hp: 8, skill: 3, spell: 'spirits' },

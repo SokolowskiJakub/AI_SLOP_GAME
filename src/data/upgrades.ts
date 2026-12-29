@@ -4,7 +4,7 @@ import { FORMS, type FormId } from './transformations';
 import { schoolOf, type School } from './weapons';
 
 /** Upgrades offered on level-up. Names and descriptions are in i18n. */
-export type UpgradeId = WeaponUpgradeId | 'vigor' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | 'insight' | BoonId;
+export type UpgradeId = WeaponUpgradeId | 'vigor' | 'boots' | 'cape' | 'lantern' | 'clover' | 'focus' | 'power' | 'insight' | 'weakspots' | BoonId;
 /** Damage, speed and reach; every school of weapons has its own set. */
 type WeaponUpgradeId = 'blade' | 'swift' | 'length' | 'tip' | 'grip' | 'flight' | 'will' | 'chant' | 'circle';
 /** The power of a defeated boss: clearly stronger than a level-up upgrade, each at most once per run. */
@@ -42,9 +42,9 @@ export const UP = {
   lantern: 0.25,
   clover: 0.2,
   focus: 0.2,
-  power: 0.25,
-  /** How much of everything that strengthens spells also goes into a weapon of the school of magic. */
-  magicShare: 0.4,
+  /** What strengthens spells also goes into a weapon of the school of magic, if only a little. */
+  power: 0.25, powerWeapon: 0.05,
+  weakspots: 0.1,
   /** Added by the first, the second and the third one. */
   insight: [0.1, 0.15, 0.2],
   // Boss boons
@@ -52,7 +52,7 @@ export const UP = {
   wrath: 0.4,
   frenzy: 0.3,
   galeRun: 0.15, galeDodge: 0.35,
-  archmage: 0.7,
+  archmage: 0.7, archmageWeapon: 0.28,
   wellspring: 0.25,
   plunder: 0.35, plunderItems: 2,
   bulwark: 6, bulwarkFloor: 4,
@@ -80,6 +80,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.luck += UP.clover; } },
   focus: { icon: 'spirits', max: 2, apply: (p) => { luckier(p, UP.focus); } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
+  weakspots: { icon: 'critical', max: 3, apply: (p) => { p.mods.crit += UP.weakspots; } },
   insight: { icon: 'insight', max: UP.insight.length, apply: (p) => { p.mods.xp += UP.insight[p.upgrades.get('insight')! - 1]; } },
 
   bellHeart: { icon: 'heart', max: 1, boss: true, apply: (p) => { p.addHearts(UP.bellHearts); p.heal(p.maxHp); } },

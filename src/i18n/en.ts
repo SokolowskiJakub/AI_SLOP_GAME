@@ -1,6 +1,7 @@
 import type { Steering } from '../core/controls';
 import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
+import { CRIT } from '../data/balance';
 import { CLERIC, WITCH, type GuestId } from '../data/bargains';
 import { CURSE, type CurseId } from '../data/curses';
 import type { Run } from '../core/chronicle';
@@ -321,7 +322,7 @@ export const en = {
   gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',
   heroStats: {
-    hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
+    hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', crit: 'Critical hits', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
     moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', luck: 'Luck: loot after a fight', xp: 'Experience', gate: 'Gate after the boss',
   },
   upgradesTitle: 'Upgrades',
@@ -348,13 +349,14 @@ export const en = {
     lantern: ['Brighter Lamp', `The fog keeps ${pct(UP.lantern)} further away`],
     clover: ['Stroke of Luck', `Luck up by ${pct(UP.clover)}: more and better loot after fights`],
     focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges, but never twice in a row`],
-    power: ['Might', (_, magic) => `Spells deal ${pct(UP.power)} more damage${magic ? `, and your weapon ${pct(UP.power * UP.magicShare)} more` : ''}`],
+    power: ['Might', (_, magic) => `Spells deal ${pct(UP.power)} more damage${magic ? `, and your weapon ${pct(UP.powerWeapon)} more` : ''}`],
+    weakspots: ['Weak Spots', `${pct(UP.weakspots)} more of your hits are critical and deal ${pct(CRIT.damage)} of the damage`],
     insight: ['Deep Learning', (have) => `You gain ${pct(UP.insight[have])} more experience from everything`],
     bellHeart: ['Heart of the Bell', `${UP.bellHearts / 2} more hearts and full health`],
     wrath: ['Wrath of the Fallen', `Every weapon deals ${pct(UP.wrath)} more damage`],
     frenzy: ['Battle Frenzy', `Every weapon attacks ${pct(UP.frenzy)} faster`],
     gale: ['Gale from Below', `Run ${pct(UP.galeRun)} faster, dodge cooldown ${pct(UP.galeDodge)} shorter`],
-    archmage: ['Archmage', (_, magic) => `Spells deal ${pct(UP.archmage)} more damage${magic ? `, and your weapon ${pct(UP.archmage * UP.magicShare)} more` : ''}`],
+    archmage: ['Archmage', (_, magic) => `Spells deal ${pct(UP.archmage)} more damage${magic ? `, and your weapon ${pct(UP.archmageWeapon)} more` : ''}`],
     wellspring: ['Wellspring', `Another ${pct(UP.wellspring)} chance that a spell uses no charges`],
     plunder: ['Plunderer', `Luck up by ${pct(UP.plunder)}, plus ${UP.plunderItems} keys and ${UP.plunderItems} bombs now`],
     bulwark: ['Guardian Plate', `${UP.bulwark / 2} pieces of armor now and ${UP.bulwarkFloor / 2} on every next floor`],
@@ -475,10 +477,10 @@ export const en = {
   /** Name and what makes the hero special. */
   heroNames: {
     sword: ['The Wanderer', `Luck up by ${pct(HEROES.sword.luck! - 1)}, for more and better loot, and a key`],
-    axe: ['The Executioner', 'One more heart, but a slightly slower run'],
-    daggers: ['The Shade', 'Faster run and more frequent dodges, but one heart fewer'],
+    axe: ['The Executioner', 'One more heart, but a slightly slower run and no critical hits'],
+    daggers: ['The Shade', `Faster run, more frequent dodges, ${pct(HEROES.daggers.crit!)} critical hits, but one heart fewer`],
     spear: ['The Warden', `${HEROES.spear.armor! / 2} pieces of armor`],
-    bow: ['The Hunter', `Sees ${pct(HEROES.bow.vision! - 1)} further in the fog`],
+    bow: ['The Hunter', `Sees ${pct(HEROES.bow.vision! - 1)} further in the fog, ${pct(HEROES.bow.crit!)} critical hits`],
     crossbow: ['The Sapper', `${HEROES.crossbow.bombs} bombs`],
     chakram: ['The Dancer', 'Much more frequent dodges, but one heart fewer'],
     staff: ['The Medium', 'Knows Call of the Dead, but has one heart fewer'],

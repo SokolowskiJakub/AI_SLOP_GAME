@@ -1,4 +1,5 @@
 import { ART, type ArtifactId } from '../data/artifacts';
+import { CRIT } from '../data/balance';
 import { CLERIC, WITCH, type GuestId } from '../data/bargains';
 import { CURSE, type CurseId } from '../data/curses';
 import type { Run } from '../core/chronicle';
@@ -320,7 +321,7 @@ export const pl: Texts = {
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',
   heroStats: {
-    hearts: 'Serca', armor: 'Zbroja', damage: 'Obrażenia broni', attackSpeed: 'Szybkość ataku', reach: 'Zasięg broni', spellPower: 'Moc zaklęć', freeCast: 'Zaklęcie bez ładunku',
+    hearts: 'Serca', armor: 'Zbroja', damage: 'Obrażenia broni', crit: 'Trafienia krytyczne', attackSpeed: 'Szybkość ataku', reach: 'Zasięg broni', spellPower: 'Moc zaklęć', freeCast: 'Zaklęcie bez ładunku',
     moveSpeed: 'Szybkość biegu', dodge: 'Przerwa między unikami', vision: 'Zasięg wzroku', luck: 'Szczęście: łupy po walce', xp: 'Doświadczenie', gate: 'Brama po bossie',
   },
   upgradesTitle: 'Ulepszenia',
@@ -347,13 +348,14 @@ export const pl: Texts = {
     lantern: ['Jaśniejsza lampa', `Mgła odsuwa się o ${pct(UP.lantern)} dalej`],
     clover: ['Łut szczęścia', `Szczęście większe o ${pct(UP.clover)}: częstsze i lepsze łupy po walkach`],
     focus: ['Skupienie', `Masz ${pct(UP.focus)} szans, że zaklęcie nie zużyje ładunków, ale nigdy dwa razy z rzędu`],
-    power: ['Potęga', (_, magic) => `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń${magic ? `, a twoja broń o ${pct(UP.power * UP.magicShare)}` : ''}`],
+    power: ['Potęga', (_, magic) => `Zaklęcia zadają o ${pct(UP.power)} więcej obrażeń${magic ? `, a twoja broń o ${pct(UP.powerWeapon)}` : ''}`],
+    weakspots: ['Słabe punkty', `O ${pct(UP.weakspots)} więcej trafień jest krytycznych i zadaje ${pct(CRIT.damage)} obrażeń`],
     insight: ['Głębokie uczenie', (have) => `Zdobywasz o ${pct(UP.insight[have])} więcej doświadczenia ze wszystkiego`],
     bellHeart: ['Serce dzwonu', `${UP.bellHearts / 2} serca więcej i pełne zdrowie`],
     wrath: ['Gniew pokonanych', `Każda broń zadaje o ${pct(UP.wrath)} więcej obrażeń`],
     frenzy: ['Szał bitewny', `Każda broń atakuje o ${pct(UP.frenzy)} szybciej`],
     gale: ['Wicher z głębin', `Bieg szybszy o ${pct(UP.galeRun)}, przerwa między unikami krótsza o ${pct(UP.galeDodge)}`],
-    archmage: ['Arcymag', (_, magic) => `Zaklęcia zadają o ${pct(UP.archmage)} więcej obrażeń${magic ? `, a twoja broń o ${pct(UP.archmage * UP.magicShare)}` : ''}`],
+    archmage: ['Arcymag', (_, magic) => `Zaklęcia zadają o ${pct(UP.archmage)} więcej obrażeń${magic ? `, a twoja broń o ${pct(UP.archmageWeapon)}` : ''}`],
     wellspring: ['Źródło mocy', `Dodatkowe ${pct(UP.wellspring)} szans, że zaklęcie nie zużyje ładunków`],
     plunder: ['Łupieżca', `Szczęście większe o ${pct(UP.plunder)}, od razu ${UP.plunderItems} klucze i ${UP.plunderItems} bomby`],
     bulwark: ['Zbroja strażnika', `Od razu ${UP.bulwark / 2} kawałki zbroi, a na każdym kolejnym piętrze ${UP.bulwarkFloor / 2}`],
@@ -470,10 +472,10 @@ export const pl: Texts = {
   } as Record<WeaponId, [string, string, string, string]>,
   heroNames: {
     sword: ['Wędrowiec', `Szczęście większe o ${pct(HEROES.sword.luck! - 1)}, czyli częstsze i lepsze łupy, oraz klucz`],
-    axe: ['Kat', 'Jedno serce więcej, ale trochę wolniejszy bieg'],
-    daggers: ['Cień', 'Szybszy bieg i częstsze uniki, ale jedno serce mniej'],
+    axe: ['Kat', 'Jedno serce więcej, ale trochę wolniejszy bieg i żadnych trafień krytycznych'],
+    daggers: ['Cień', `Szybszy bieg, częstsze uniki, ${pct(HEROES.daggers.crit!)} trafień krytycznych, ale jedno serce mniej`],
     spear: ['Strażnik', `${HEROES.spear.armor! / 2} kawałki zbroi`],
-    bow: ['Łowca', `Widzi o ${pct(HEROES.bow.vision! - 1)} dalej we mgle`],
+    bow: ['Łowca', `Widzi o ${pct(HEROES.bow.vision! - 1)} dalej we mgle, ${pct(HEROES.bow.crit!)} trafień krytycznych`],
     crossbow: ['Saper', `${HEROES.crossbow.bombs} bomby`],
     chakram: ['Tancerz', 'Znacznie częstsze uniki, ale jedno serce mniej'],
     staff: ['Medium', 'Zna Zew umarłych, ale ma jedno serce mniej'],

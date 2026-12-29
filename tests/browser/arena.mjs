@@ -98,7 +98,14 @@ export const installArena = (page) => page.evaluate(() => {
     step(0.2);
     return { p: s.player, room };
   };
-  window.arena = { game, s, input, step, setup, hidden, guest, court, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
+  // Luck would spoil every test that counts damage: critical hits come only where a test asks for them
+  const hero = Object.getPrototypeOf(s.player), { strike } = hero;
+  hero.strike = function (...blow) {
+    if (!window.arena.crits) Object.defineProperty(this, 'critChance', { value: 0, configurable: true });
+    strike.apply(this, blow);
+    delete this.critChance;
+  };
+  window.arena = { crits: false, game, s, input, step, setup, hidden, guest, court, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */

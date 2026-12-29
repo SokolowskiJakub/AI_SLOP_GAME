@@ -363,13 +363,13 @@ export class Enemy extends Foe {
   /** The knight's shield is up while it walks. */
   private get guarding(): boolean { return this.kind === 'knight' && this.state === 'move' && !this.frozen; }
 
-  hurt(damage: number, angle: number, knockback: number, heavy: boolean, sly = false): void {
+  hurt(damage: number, angle: number, knockback: number, heavy: boolean, sly = false, critical = false): void {
     const c = ENEMIES.knight;
-    if (this.dead || sly || !this.guarding || Math.cos(angle - this.dir) > -Math.cos(c.guardArc)) return super.hurt(damage, angle, knockback, heavy);
+    if (this.dead || sly || !this.guarding || Math.cos(angle - this.dir) > -Math.cos(c.guardArc)) return super.hurt(damage, angle, knockback, heavy, sly, critical);
     sfx.block('foes');
     this.g.fx.burst('spark', this.x + Math.cos(this.dir) * 8, this.cy + Math.sin(this.dir) * 6, heavy ? 24 : 12);
     if (heavy && this.reels(c.broken)) this.enter('stun', c.broken);
-    super.hurt(damage * (heavy ? 0.6 : c.guarded), angle, knockback * 0.4, heavy);
+    super.hurt(damage * (heavy ? 0.6 : c.guarded), angle, knockback * 0.4, heavy, sly, critical);
   }
 
   protected die(angle: number): void {
