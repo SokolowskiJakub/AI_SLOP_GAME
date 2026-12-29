@@ -16,7 +16,7 @@ import { CURSE_IDS } from '../../src/data/curses';
 import { arenaWaves } from '../../src/world/arena';
 import { addGuest, stockGuest } from '../../src/world/bargains';
 import { Deck } from '../../src/world/deck';
-import { generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
+import { doorLook, generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
 import { POOL, type Loose } from '../../src/data/loot';
@@ -101,6 +101,14 @@ describe('dungeon generator', () => {
       const gates = rooms.filter((r) => r.bossDoor);
       expect(gates).toHaveLength(1);
       expect(gates[0].doors[gates[0].bossDoor!]).toBe(final.id);
+      // Special rooms have gates of their own, the same on both sides of the passage. Nothing gives away the hidden room
+      for (const r of rooms) for (const dir of dirs) {
+        const next = rooms[r.doors[dir]!];
+        if (!next) continue;
+        const own = (x: Room) => (x.kind === 'armory' || x.kind === 'shop' || x.kind === 'arena' ? x.kind : x.reward === 'spell' ? 'grimoire' : null);
+        expect(doorLook(r, dir)).toBe([r, next].some((x) => x.kind === 'final') ? 'boss' : own(r) ?? own(next) ?? 'plain');
+      }
+      expect(secret.signs).toEqual({});
       // Nobody walks through a special room on the way to another one
       for (const r of rooms) if (r.reward) expect(Object.keys(r.doors)).toHaveLength(1);
       const rewards = (kind: string) => rooms.filter((r) => r.reward === kind);

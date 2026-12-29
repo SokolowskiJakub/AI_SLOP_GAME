@@ -130,7 +130,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
 - **The Blood Arena:** a room that is not on every floor. The chance is 20% on the first one, grows by 20 points with every floor without an arena, and goes back to 20% once one has appeared, visited or not. The fight starts only when the hero strikes the bell in the middle; before that they can look around, see the prize behind bars, leave and come back. There are five waves with 2, 3, 4, 5 and 6 enemies of the floor, weaker ones first and the most dangerous at the end. Everybody counts as one, also those who usually come in packs. After each wave there are 3 seconds to breathe and a 25% chance of something from the common pool. The prize is one artifact from the pool of the armory. The bones, weapons and old blood lie differently in every arena, but the space between the door and the bell stays clear. All numbers are in `src/data/arena.ts`.
 - **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The arena and the boss gate never need one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
-- **Special rooms:** the armory, the shop, the Grimoire, the arena and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+- **Special rooms:** the armory, the shop, the Grimoire, the arena and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. All but the hidden room can be told by their gate, which is the same on both sides of the passage: books and carved wood for the Grimoire, a shield on riveted steel for the armory, a coin over an awning for the shop, a skull in a helmet for the arena. The iron chest takes a dead end too whenever one is left.
 
 ### Hidden rooms
 
@@ -412,7 +412,7 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
+1. **More to find.** New spells and artifacts, new enemies, and a fuller shop.
 2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.

@@ -71,6 +71,8 @@ export interface Room {
   depth: number;
   seed: number;
   doors: Partial<Record<Dir, number>>;
+  /** Doors that lead to special rooms; those have gates of their own. */
+  signs: Partial<Record<Dir, SignId>>;
   /** This door leads to the boss arena. */
   bossDoor?: Dir;
   /** The gate that has opened in an arena, and who waits behind it. */
@@ -113,17 +115,21 @@ export interface Dungeon {
 
 export const isGuest = (kind: RoomKind | DoorLook): kind is GuestId => kind === 'witch' || kind === 'cleric';
 /** Whose gate a passage is. Those of the Witch and the Cleric have no bars and stay open. */
-export type DoorLook = 'plain' | 'boss' | GuestId;
-export function doorLook({ kind, guest, bossDoor }: Room, dir: Dir): DoorLook {
+export type DoorLook = 'plain' | 'boss' | SignId | GuestId;
+/** Special rooms that can be told by their gate, seen from both sides. */
+export type SignId = 'grimoire' | 'armory' | 'shop' | 'arena';
+const signOf = ({ kind, theme }: Room): SignId | null => (kind === 'armory' || kind === 'shop' || kind === 'arena' ? kind : theme === 'grimoire' ? theme : null);
+export function doorLook(room: Room, dir: Dir): DoorLook {
+  const { kind, guest, bossDoor, signs } = room;
   if (guest?.dir === dir) return guest.kind;
   if (isGuest(kind)) return kind;
-  return kind === 'final' || bossDoor === dir ? 'boss' : 'plain';
+  return kind === 'final' || bossDoor === dir ? 'boss' : signOf(room) ?? signs[dir] ?? 'plain';
 }
 
 /** An empty room. */
 export const newRoom = (id: number, gx: number, gy: number, depth: number, seed: number): Room => ({
   id, gx, gy, depth, seed, kind: 'fight',
-  doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, goods: [], locked: false,
+  doors: {}, signs: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, goods: [], locked: false,
   uses: 0, sleepers: [], noted: false,
 });
 
@@ -367,6 +373,11 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
     room.waves = makeWaves(rng, room.depth, floor, longest < LONGEST.most ? LONGEST.waves : LONGEST.waves - 1);
     if (room.waves.length === LONGEST.waves) longest++;
+  }
+
+  for (const room of rooms) for (const [dir, id] of Object.entries(room.doors) as [Dir, number][]) {
+    const sign = signOf(rooms[id]);
+    if (sign) room.signs[dir] = sign;
   }
 
   // The hidden room lies next to one of the fights, where nothing else is, preferably away from all other rooms.

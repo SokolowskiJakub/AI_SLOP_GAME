@@ -244,6 +244,10 @@ def doors(img):
         bars = gate(north, colors, 8)
         save(row(with_lock(bars, 0, 8) if kind else bars), 'dungeon', f'gate{kind}-n')
         opening(north)
+        # The line drawn between the feet of the arch would cut the floor of the passage off from the room
+        for y in range(north.height - 3, north.height):
+            for x in range(north.width // 4, north.width * 3 // 4):
+                north.putpixel((x, y), (0, 0, 0, 0))
         save(north, 'dungeon', f'arch{kind}-n')
         bars = gate(side[kind], colors, 5)
         opening(side[kind])

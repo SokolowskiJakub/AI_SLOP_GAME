@@ -143,7 +143,7 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 
 ## Roadmap
 
-1. **More to find.** New spells and artifacts, a fuller shop, and a gate of its own for every special room.
+1. **More to find.** New spells and artifacts, new enemies, and a fuller shop.
 2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.

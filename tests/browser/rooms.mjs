@@ -117,6 +117,19 @@ const results = await page.evaluate(() => {
   s.enterRoom(s.dungeon.rooms[shop.doors[into]], null); s.enemies.forEach((e) => e.destroy()); s.enemies = []; s.enterRoom(shop, into); step(0.2);
   check('the shop stays closed after that', !s.shop.open && !ware((g) => g.price), s.pickups.length);
 
+  // Gates: an arch for every look and all four walls, and five frames of its door. Nothing closes at the Witch and the Cleric
+  const missing = [], SIDES = ['n', 's', 'w', 'e'], frames = (key) => (s.textures.exists(key) ? s.textures.get(key).getFrameNames().length : 0);
+  for (const d of SIDES) {
+    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena', '-witch', '-cleric']) if (!s.textures.exists(`arch${look}-${d}`)) missing.push(`arch${look}-${d}`);
+    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena']) if (frames(`gate${look}-${d}`) !== 5) missing.push(`gate${look}-${d}`);
+  }
+  check('every gate has all its pictures', !missing.length, missing);
+  p = furnish([]);
+  const next = s.dungeon.rooms.find((r) => Object.values(r.signs).includes('shop')), toShop = Object.keys(next.signs).find((d) => next.signs[d] === 'shop');
+  s.enterRoom(next, null); step(0.1);
+  const hung = s.gates.find((g) => g.dir === toShop).bars.texture.key;
+  check('the shop has its own gate in the next room', hung === `gate-shop-${toShop}`, hung);
+
   // Locked doors: below the first floor special rooms want a key
   p = furnish([]);
   s.floor = 1; s.startFloor(); step(0.1);

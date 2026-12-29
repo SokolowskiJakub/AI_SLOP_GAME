@@ -4,6 +4,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Special rooms have gates of their own, so you know what waits before you go in: carved wood with books for the Grimoire, riveted steel with a shield for the armory, planks, crates and an awning for the shop, spikes and a skull in a helmet for the Blood Arena. Their doors swing open instead of sliding up, and light falls out of them. The way back out has the same gate
+- The floor runs through every doorway without a seam, over a worn step, and the moss of the Nests and the water under the Bell go with it
 - The arena has a name now: the Blood Arena, in the room itself and in the legend of the map
 - Whatever strengthens spells now also strengthens the weapon of a magic hero: Might adds 10% to the staff, the Rune Book and the Star Orbs, Archmage 28%. Archmage used to be worth less than half of Wrath of the Fallen to them, now the two are equal. The cards say so, but only to those it concerns
 

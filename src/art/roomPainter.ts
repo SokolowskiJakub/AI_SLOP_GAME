@@ -59,24 +59,78 @@ function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
 }
 
 /** What shines out of a passage. */
-const THRESHOLD: Record<DoorLook, string | null> = { plain: null, boss: 'rgba(194,58,58,0.22)', witch: 'rgba(214,52,66,0.26)', cleric: 'rgba(255,236,196,0.3)' };
+const THRESHOLD: Record<DoorLook, [r: number, g: number, b: number, strength: number] | null> = {
+  plain: null, boss: [194, 58, 58, 0.34], witch: [214, 52, 66, 0.4], cleric: [255, 236, 196, 0.42],
+  grimoire: [255, 206, 120, 0.3], armory: [150, 186, 226, 0.26], shop: [255, 186, 84, 0.32], arena: [214, 64, 40, 0.34],
+};
+/** The passages in the walls. */
+const PASSAGE: Record<Dir, [x: number, y: number, w: number, h: number]> = { n: [224, 0, 32, 32], s: [224, ROOM_H - TILE, 32, 16], w: [0, 112, 16, 32], e: [ROOM_W - TILE, 112, 16, 32] };
 
-function doorway(ctx: Ctx, rng: Rng, dir: Dir, whose: DoorLook, hole: boolean): void {
-  const tiles = DOOR_TILES[dir];
-  for (const [c, r] of tiles) slab(ctx, rng, c * TILE, r * TILE);
-  const x = tiles[0][0] * TILE, y = tiles[0][1] * TILE;
-  const w = dir === 'n' || dir === 's' ? 32 : 16, h = dir === 'n' ? 32 : dir === 's' ? 16 : 32;
-  // The deeper into the passage, the darker
+/** The floor of a passage with its worn step. It is laid together with the floor of the room, so moss and water go on through the door. */
+function layPassage(ctx: Ctx, seed: number, dir: Dir, hole: boolean): void {
+  const rng = new Rng(seed + 33 + 'nswe'.indexOf(dir));
+  for (const [c, r] of DOOR_TILES[dir]) slab(ctx, rng, c * TILE, r * TILE);
+  if (hole) return;
+  const img = imageOf('step'), w = img.width / DENSITY, h = img.height / DENSITY, [x, y, pw, ph] = PASSAGE[dir];
+  ctx.save();
+  ctx.translate(...({ n: [x + pw / 2, y + ph - h / 2 + 1], s: [x + pw / 2, y + h / 2 - 1], w: [x + pw - h / 2 + 1, y + ph / 2], e: [x + h / 2 - 1, y + ph / 2] } satisfies Record<Dir, [number, number]>)[dir]);
+  if (dir === 'w' || dir === 'e') ctx.rotate(Math.PI / 2);
+  ctx.scale(rng.pick([-1, 1]), 1);
+  // Only its light and shade: the colour is that of the slabs of this floor
+  ctx.globalCompositeOperation = 'luminosity';
+  ctx.filter = 'brightness(0.5)';
+  ctx.globalAlpha = 0.8;
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+/** Height of the wall over the passage in the north, which has a round top just like its arches. */
+const LINTEL = 9;
+
+/** Adds the outline of a passage to the path; into: how far it reaches into the room. */
+function outline(ctx: Ctx, dir: Dir, into = 0): void {
+  const [x, y, w, h] = PASSAGE[dir];
+  if (dir === 'n') ctx.roundRect(x, y + LINTEL, w, h - LINTEL + into, [12, 12, 0, 0]);
+  else if (dir === 's') ctx.rect(x, y - into, w, h + into);
+  else ctx.rect(dir === 'e' ? x - into : x, y, w + into, h);
+}
+
+/** Keeps the walls and their shadows out of the passages, so that the floor runs through the doors without a seam. */
+function sparePassages(ctx: Ctx, ways: Dir[]): void {
+  ctx.beginPath();
+  ctx.rect(0, 0, ROOM_W, ROOM_H);
+  for (const dir of ways) outline(ctx, dir, 8);
+  ctx.clip('evenodd');
+}
+
+function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean): void {
+  const [x, y, w, h] = PASSAGE[dir];
+  // The deeper into the passage, the darker; at the edge of the room there is no darkness yet
   const grad = dir === 'n' ? ctx.createLinearGradient(0, y + h, 0, y)
     : dir === 's' ? ctx.createLinearGradient(0, y, 0, y + h)
     : dir === 'w' ? ctx.createLinearGradient(x + w, 0, x, 0)
     : ctx.createLinearGradient(x, 0, x + w, 0);
-  grad.addColorStop(0, 'rgba(10,7,15,0.25)');
+  grad.addColorStop(0, 'rgba(10,7,15,0)');
+  grad.addColorStop(0.35, 'rgba(10,7,15,0.3)');
   grad.addColorStop(1, 'rgba(10,7,15,0.95)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
   const shine = THRESHOLD[whose];
-  if (shine) rect(ctx, shine, x, y, w, h);
+  if (shine) {
+    // It comes from inside and fades away on the floor of the room
+    const [r, g, b, strength] = shine, cx = x + w / 2 + (dir === 'w' ? -4 : dir === 'e' ? 4 : 0), cy = y + (dir === 'n' ? 18 : dir === 's' ? h - 4 : h / 2), glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 40);
+    glow.addColorStop(0, `rgba(${r},${g},${b},${strength})`);
+    glow.addColorStop(0.5, `rgba(${r},${g},${b},${strength * 0.42})`);
+    glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.save();
+    ctx.beginPath();
+    outline(ctx, dir);
+    ctx.rect(FLOOR.c0 * TILE, FLOOR.r0 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE);
+    ctx.clip();
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 40, cy - 40, 80, 80);
+    ctx.restore();
+  }
   const key = hole ? `hole-${dir}` : doorKey('arch', dir, whose), img = imageOf(key), at = doorSpot(dir, key);
   ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
 }
@@ -246,10 +300,15 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
 
   for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
     for (let c = FLOOR.c0; c <= FLOOR.c1; c++) slab(ctx, rng, c * TILE, r * TILE);
+  const ways = Object.keys(room.doors) as Dir[];
+  for (const dir of ways) layPassage(ctx, room.seed, dir, room.hole === dir);
   if (room.kind === 'secret' || room.kind === 'arena') paintRuin(ctx, room, room.kind);
   paintGround(ctx, room, floorNo);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
+  ctx.save();
+  sparePassages(ctx, ways);
+  if (room.doors.n !== undefined) rect(ctx, VOID, PASSAGE.n[0], 0, PASSAGE.n[2], PASSAGE.n[3]);
   bricks(ctx, rng, x0, y0 - 18, x1 - x0);
   rect(ctx, '#241d2d', x0, y0 - 2, x1 - x0, 2);
   // Shadow under the walls
@@ -269,9 +328,10 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     const y = vertical ? rng.int(4, ROOM_H - 6) : rng.pick([rng.int(1, 10), ROOM_H - rng.int(3, 11)]);
     rect(ctx, '#1b1525', x, y, rng.int(2, 6), 1);
   }
+  ctx.restore();
 
   if (room.kind === 'final') paintArena(ctx, rng, room, FLOORS[floor].boss);
-  for (const dir of Object.keys(room.doors) as Dir[]) doorway(ctx, rng, dir, doorLook(room, dir), room.hole === dir);
+  for (const dir of ways) doorway(ctx, dir, doorLook(room, dir), room.hole === dir);
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
   if (room.kind === 'shop') stamp(ctx, 'sign-shop', room.doors.n === undefined ? 240 : 292, 2 * TILE + 1);

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Rng } from '../core/rng';
 import { isGuest, type Room } from '../world/dungeon';
-import { FLOOR, ROOM_W, TILE } from '../world/grid';
+import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 import { DENSITY, imageOf } from './images';
 
 type Ctx = CanvasRenderingContext2D;
@@ -14,7 +14,8 @@ type Color = [number, number, number];
 
 /** The floor inside the walls, in world pixels and in drawing pixels. */
 const X0 = FLOOR.c0 * TILE, Y0 = FLOOR.r0 * TILE, W = (FLOOR.c1 - FLOOR.c0 + 1) * TILE, H = (FLOOR.r1 - FLOOR.r0 + 1) * TILE;
-const PW = W * DENSITY, PH = H * DENSITY;
+/** Tiles of the passages of the current room, as numbers: what covers the floor goes on through the doors. */
+const passages = new Set<number>();
 
 /** Smooth noise from 0 to 1; cell: size of its blobs in drawing pixels. */
 export function noise(rng: Rng, cell: number, stretch = 1): (x: number, y: number) => number {
@@ -26,21 +27,23 @@ export function noise(rng: Rng, cell: number, stretch = 1): (x: number, y: numbe
   };
 }
 
-/** Paints the floor pixel by pixel; paint returns a colour with its strength, or null to leave the slab as it is. */
+/** Paints the floor and the passages pixel by pixel, counted from the corner of the room; paint returns a colour with its strength, or null to leave the slab as it is. */
 function cover(ctx: Ctx, paint: (x: number, y: number) => [Color, number] | null): void {
-  const canvas = document.createElement('canvas');
-  canvas.width = PW;
-  canvas.height = PH;
-  const c = canvas.getContext('2d')!, img = c.createImageData(PW, PH);
-  for (let y = 0, i = 0; y < PH; y++)
-    for (let x = 0; x < PW; x++, i += 4) {
-      const p = paint(x, y);
+  const canvas = document.createElement('canvas'), pw = ROOM_W * DENSITY, ph = ROOM_H * DENSITY;
+  canvas.width = pw;
+  canvas.height = ph;
+  const c = canvas.getContext('2d')!, img = c.createImageData(pw, ph);
+  for (let y = 0, i = 0; y < ph; y++)
+    for (let x = 0; x < pw; x++, i += 4) {
+      const col = Math.floor(x / DENSITY / TILE), row = Math.floor(y / DENSITY / TILE);
+      if ((col < FLOOR.c0 || col > FLOOR.c1 || row < FLOOR.r0 || row > FLOOR.r1) && !passages.has(row * 100 + col)) continue;
+      const p = paint(x - X0 * DENSITY, y - Y0 * DENSITY);
       if (!p) continue;
       [img.data[i], img.data[i + 1], img.data[i + 2]] = p[0];
       img.data[i + 3] = p[1] * 255;
     }
   c.putImageData(img, 0, 0);
-  ctx.drawImage(canvas, X0, Y0, W, H);
+  ctx.drawImage(canvas, 0, 0, ROOM_W, ROOM_H);
 }
 
 /** Water on the floor of the current room, one byte per world pixel. */
@@ -72,7 +75,7 @@ function water(ctx: Ctx, rng: Rng): void {
   const big = noise(rng, 110), small = noise(rng, 26), wave = noise(rng, 5, 7), level = rng.range(0.5, 0.58);
   cover(ctx, (x, y) => {
     const deep = big(x, y) * 0.8 + small(x, y) * 0.2 - level;
-    if (deep > 0 && x % DENSITY === 0 && y % DENSITY === 0) pools[(y / DENSITY) * W + x / DENSITY] = 1;
+    if (deep > 0 && x % DENSITY === 0 && y % DENSITY === 0 && x >= 0 && y >= 0 && x < W * DENSITY && y < H * DENSITY) pools[(y / DENSITY) * W + x / DENSITY] = 1;
     if (deep < -0.035) return null;
     if (deep < 0) return [[6, 8, 18], 0.4];
     if (deep < 0.009) return [[104, 146, 172], 0.75];
@@ -89,6 +92,8 @@ const isTidy = ({ theme, kind }: Room): boolean => theme === 'grimoire' || kind 
 /** What grows on the floor or floods it; painted right on the slabs. */
 export function paintGround(ctx: Ctx, room: Room, floorNo: number): void {
   pools.fill(0);
+  passages.clear();
+  for (const dir of Object.keys(room.doors) as Dir[]) for (const [c, r] of DOOR_TILES[dir]) passages.add(r * 100 + c);
   // The ring of an arena has to stay readable, and books do not like water
   if (floorNo === 1 || room.kind === 'final' || isTidy(room)) return;
   const rng = new Rng(room.seed + 77);
@@ -111,7 +116,7 @@ export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
   const secret = room.kind === 'secret';
   if ((floorNo === 1 && !secret) || room.kind === 'final' || isTidy(room)) return;
   const rng = new Rng(room.seed + 99), top = Y0 - 18, taken: [number, number][] = torchSpots(room).map((x) => [x, 8]);
-  if (northWay(room)) taken.push([ROOM_W / 2, 27]);
+  if (northWay(room)) taken.push([ROOM_W / 2, 31]);
   const hang = (key: string, count: number, y: number, trim = 0) => {
     const img = imageOf(key), w = img.width / DENSITY, h = img.height / DENSITY;
     for (let tries = count * 6; tries > 0 && count > 0; tries--) {
