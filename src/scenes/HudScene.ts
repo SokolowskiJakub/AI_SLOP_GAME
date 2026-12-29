@@ -18,7 +18,7 @@ import { HoldBar } from '../ui/HoldBar';
 import { fitIcon } from '../ui/icons';
 import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
-import { VolumeWindow, volumeButton } from '../ui/VolumeWindow';
+import { textButton, VolumeWindow } from '../ui/VolumeWindow';
 import { choiceWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import type { GameScene } from './GameScene';
@@ -156,6 +156,7 @@ export class HudScene extends Phaser.Scene {
     kb.on('keydown-P', () => this.togglePause());
     kb.on('keydown-M', () => this.show(this.hint, T.sounds[switchSound()], 900));
     kb.on('keydown-V', () => this.toggleVolume());
+    kb.on('keydown-Q', () => this.toMenu());
     kb.on('keydown-O', () => this.scale.toggleFullscreen());
     for (const key of ['ENTER', 'ESC']) kb.on(`keydown-${key}`, () => this.skip());
     kb.on('keydown-ENTER', () => { if (this.ended) this.restart(); });
@@ -201,7 +202,18 @@ export class HudScene extends Phaser.Scene {
     playMusic(this.g.track, false);
     this.hideMessages();
     this.panel = pauseWindow(this, this.g);
-    this.panel.add(volumeButton(this, 1880, 1040, () => this.toggleVolume()).setOrigin(1, 0.5));
+    this.panel.add(textButton(this, 1880, 1040, 'volume', T.volume.open, () => this.toggleVolume()).setOrigin(1, 0.5));
+    this.panel.add(textButton(this, 1660, 1040, 'leave', T.away.menu, () => this.toMenu()).setOrigin(1, 0.5));
+    if (!this.g.atPeace) this.panel.add(this.add.text(1866, 1000, T.away.again, { fontFamily: FONT, fontSize: '24px', color: '#a596a0' }).setOrigin(1, 0.5));
+  }
+
+  /** The run waits in the main menu. */
+  private toMenu(): void {
+    if (!this.panel || this.ended || this.volume) return;
+    this.g.leaveRun();
+    sfx.choose();
+    this.scene.stop('game');
+    this.scene.start('title');
   }
 
   private showChoice(): void {

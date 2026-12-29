@@ -320,6 +320,27 @@ export class Player implements Prey {
     return 2;
   }
 
+  /** The hero as a saved run keeps them: all that lasts longer than a room. */
+  save() {
+    const { weapon, maxHp, hp, level, xp, pendingLevels, shattered, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts } = this;
+    return {
+      weapon, heartCap: Number.isFinite(this.heartCap) ? this.heartCap : null,
+      upgrades: [...this.upgrades], artifacts: [...this.artifacts], forms: [...this.forms], curses: [...this.curses], spent: [...this.spent],
+      spells: [...this.spells], spellCharge: [...this.spellCharge], wasFree: [...this.wasFree],
+      mods: this.mods, form: this.form, burden: this.burden,
+      numbers: { maxHp, hp, level, xp, pendingLevels, shattered, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts },
+    };
+  }
+
+  /** What things have changed is already in the numbers, so nothing is taken for the second time here. */
+  load(saved: ReturnType<Player['save']>): void {
+    Object.assign(this, saved.numbers);
+    this.heartCap = saved.heartCap ?? Infinity;
+    for (const [id, count] of saved.upgrades) this.upgrades.set(id, count);
+    for (const kept of ['artifacts', 'forms', 'curses', 'spent'] as const) for (const id of saved[kept]) (this[kept] as Set<string>).add(id);
+    for (const kept of ['spells', 'spellCharge', 'wasFree', 'mods', 'form', 'burden'] as const) Object.assign(this[kept], saved[kept]);
+  }
+
   /** Every hit dealt by the hero goes through here, so this is where artifacts work. */
   strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy, sly = false): void {
     let power = 1 + this.fury + this.g.pacts.power(e);

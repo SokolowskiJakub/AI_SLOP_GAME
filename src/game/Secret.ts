@@ -25,7 +25,7 @@ export class Secret {
   /** Coins on the table of the gambler. */
   private stake: number = GAMBLE.bet;
   /** Seconds until the dice or the generator show what they have; then this happens. */
-  private busy = 0;
+  busy = 0;
   private then: () => void = () => {};
   private blinkT = 2;
 
@@ -195,8 +195,14 @@ export class Secret {
   }
 
   /** Whoever leaves in the middle of something still gets the result. */
+  settle(): void {
+    if (this.busy <= 0) return;
+    this.busy = 0;
+    this.then();
+  }
+
   destroy(): void {
-    if (this.busy > 0) this.then();
+    this.settle();
     this.speech.destroy();
   }
 }

@@ -11,7 +11,12 @@ export class Deck<T extends string> {
     return ids;
   }
 
-  shuffle(): void {
+  /** Everything that has been dealt. */
+  get dealt(): T[] { return [...this.gone]; }
+
+  /** All cards back in the deck, but for the ones that have been dealt. */
+  shuffle(dealt: readonly T[] = []): void {
     this.gone.clear();
+    dealt.forEach((id) => this.gone.add(id));
   }
 }

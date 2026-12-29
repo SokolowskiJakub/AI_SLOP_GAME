@@ -32,10 +32,14 @@ export const en = {
     'Someone has to go down and see what woke up.',
   ],
   menu: {
-    play: 'New game', help: 'How to play', volume: 'Volume', language: 'Language: English',
+    continue: 'Continue', play: 'New game', help: 'How to play', volume: 'Volume', language: 'Language: English',
     hint: 'W S: choose     Enter: confirm',
     back: 'Esc: back',
+    anew: 'A new game?', begin: 'Begin anew', stay: 'Go back',
+    waiting: (hero: string): string => `${hero} is still waiting for you in the dark. There is room for one run only, so a new one takes the place of the old one.`,
+    lost: 'The saved run could not be read. It is gone, and it was not even slop.',
   },
+  away: { menu: 'Q: save and leave', again: 'This fight will begin again from the door' },
   controls: [
     ['WASD', 'move'],
     ['Mouse', 'aim'],

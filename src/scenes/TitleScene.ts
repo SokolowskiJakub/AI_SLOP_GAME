@@ -2,19 +2,23 @@ import Phaser from 'phaser';
 import { imageOf } from '../art/images';
 import { createTextures } from '../art/textures';
 import { playMusic } from '../core/music';
+import { forgetRun, openRun, type SavedRun } from '../core/save';
 import { sfx, unlockAudio } from '../core/sfx';
 import { VERSION } from '../core/version';
 import { LANGUAGES, language, setLanguage, T, type Language } from '../i18n';
+import { AskWindow } from '../ui/AskWindow';
+import { clock } from '../ui/ChroniclePage';
 import { Embers } from '../ui/Embers';
 import { HelpWindow } from '../ui/HelpWindow';
 import { VolumeWindow } from '../ui/VolumeWindow';
 import { FONT, VIEW_H, VIEW_W } from '../view';
 
-const ITEMS = ['play', 'help', 'volume', 'language'] as const;
+/** The first one is there only when a run waits. */
+const ITEMS = ['continue', 'play', 'help', 'volume', 'language'] as const;
 type Item = (typeof ITEMS)[number];
 
-/** The menu stands on the left, where the picture is calm and dark. */
-const MENU = { x: 500, y: 590, step: 118 };
+/** The menu stands on the left, where the picture is calm and dark. Under a run that waits the other buttons are smaller. */
+const MENU = { x: 500, y: 590, step: 118 }, SMALL = { y: 696, step: 94, scale: 0.8 };
 /** The picture is a bit larger than the screen and leans away from the mouse. */
 const ZOOM_IN = 1.03, LEAN = 14;
 /** Lights of the picture that flicker: the lantern, the candles, the hands and the face of the king. */
@@ -36,15 +40,25 @@ export class TitleScene extends Phaser.Scene {
   private embers!: Embers;
   private fog: Phaser.GameObjects.TileSprite[] = [];
   private buttons: { plate: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
-  private window: VolumeWindow | HelpWindow | null = null;
+  private window: VolumeWindow | HelpWindow | AskWindow | null = null;
+  private items: readonly Item[] = ITEMS;
   private at = 0;
+  private run: SavedRun | null = null;
 
   constructor() {
     super('title');
   }
 
-  create(): void {
+  /** lost: the saved run turned out to be broken when the game tried to open it. */
+  create(data: { lost?: boolean; item?: Item } = {}): void {
+    // The engine keeps what a scene was given and would hand it over again next time
+    this.scene.settings.data = {};
     playMusic('menu');
+    const saved = openRun(), lost = data.lost || saved === 'spoiled';
+    if (lost) forgetRun();
+    this.run = saved === 'spoiled' || lost ? null : saved;
+    this.items = ITEMS.filter((item) => item !== 'continue' || this.run);
+    this.at = Math.max(0, this.items.indexOf(data.item ?? 'continue'));
     if (!this.textures.exists('fog')) createTextures(this);
     this.window = null;
     this.cameras.main.setBackgroundColor('#0b0812').fadeIn(700, 7, 5, 11);
@@ -54,28 +68,32 @@ export class TitleScene extends Phaser.Scene {
 
     const logo = this.add.image(MENU.x, 254, `menu-logo-${language}`);
     this.tweens.add({ targets: logo, y: 262, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.add.text(MENU.x, 508, T.credit, { fontFamily: FONT, fontSize: '30px', color: '#5fe0c4' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 4);
+    this.add.text(MENU.x, 508, lost ? T.menu.lost : T.credit, { fontFamily: FONT, fontSize: '30px', color: lost ? '#e8a93c' : '#5fe0c4' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 4);
     this.add.text(MENU.x, 1044, T.menu.hint, { fontFamily: FONT, fontSize: '28px', color: '#a596a0' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 4);
 
     this.add.text(VIEW_W - 24, 1044, VERSION, { fontFamily: FONT, fontSize: '28px', color: '#a596a0' }).setOrigin(1, 0.5).setShadow(0, 2, '#07050b', 4);
 
-    this.buttons = ITEMS.map((item, i) => {
-      const y = MENU.y + i * MENU.step;
-      const plate = this.add.image(MENU.x, y, 'menu-button').setName(`menu-${item}`).setInteractive();
+    const { run } = this;
+    this.buttons = this.items.map((item, i) => {
+      const small = run && item !== 'continue', y = small ? SMALL.y + (i - 1) * SMALL.step : MENU.y + i * MENU.step, scale = small ? SMALL.scale : 1;
+      const plate = this.add.image(MENU.x, y, 'menu-button').setName(`menu-${item}`).setScale(scale).setInteractive();
       plate.on('pointerover', () => this.point(i));
       plate.on('pointerdown', () => this.choose(item));
-      return { plate, label: this.add.text(MENU.x, y - 2, T.menu[item], { fontFamily: FONT, fontSize: '50px', color: '#c2b6ab' }).setOrigin(0.5).setShadow(0, 3, '#07050b', 0) };
+      return { plate, label: this.add.text(MENU.x, y - (item === 'continue' ? 17 : 2), T.menu[item], { fontFamily: FONT, fontSize: `${50 * scale}px`, color: '#c2b6ab' }).setOrigin(0.5).setShadow(0, 3, '#07050b', 0) };
     });
+    if (run) this.add.text(MENU.x, MENU.y + 23, `${T.heroNames[run.hero.weapon][0]}  ·  ${T.floorName(run.floor)}  ·  ${clock(run.stats.time)}`, { fontFamily: FONT, fontSize: '25px', color: '#c2b6ab' }).setOrigin(0.5).setShadow(0, 2, '#07050b', 0);
     this.point(this.at, true);
 
-    const kb = this.input.keyboard!;
-    const move = (by: number) => () => { if (!this.window) this.point((this.at + by + ITEMS.length) % ITEMS.length); };
-    for (const key of ['UP', 'W']) kb.on(`keydown-${key}`, move(-1));
-    for (const key of ['DOWN', 'S']) kb.on(`keydown-${key}`, move(1));
-    for (const key of ['ENTER', 'SPACE']) kb.on(`keydown-${key}`, () => { if (!this.window) this.choose(ITEMS[this.at]); });
-    kb.on('keydown-L', () => { if (!this.window) this.choose('language'); });
-    kb.on('keydown-V', () => { if (this.window) this.close(); else this.choose('volume'); });
-    kb.on('keydown-ESC', () => this.close());
+    const move = (by: number) => this.point((this.at + by + this.items.length) % this.items.length), enter = () => this.choose(this.items[this.at]);
+    const acts: Record<string, () => void> = {
+      ArrowUp: () => move(-1), KeyW: () => move(-1), ArrowDown: () => move(1), KeyS: () => move(1),
+      Enter: enter, NumpadEnter: enter, Space: enter, KeyL: () => this.choose('language'), KeyV: () => this.choose('volume'),
+    };
+    this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
+      if (this.window instanceof AskWindow) this.window.key(e);
+      else if (!this.window) acts[e.code]?.();
+      else if (e.code === 'Escape' || e.code === 'KeyV') this.close();
+    });
   }
 
   /** The picture with everything that moves in it. */
@@ -115,14 +133,20 @@ export class TitleScene extends Phaser.Scene {
   private choose(item: Item): void {
     if (this.window) return;
     unlockAudio();
-    this.point(ITEMS.indexOf(item), true);
-    if (item === 'play') this.scene.start('heroes');
+    this.point(this.items.indexOf(item), true);
+    if (item === 'continue') {
+      sfx.choose();
+      this.scene.start('game', { saved: this.run! });
+      this.scene.launch('hud');
+    } else if (item === 'play' && this.run) {
+      this.window = new AskWindow(this, T.menu.anew, T.menu.waiting(T.heroNames[this.run.hero.weapon][0]), T.menu.begin, T.menu.stay, (yes) => { if (yes) this.scene.start('heroes'); else this.close(); });
+    } else if (item === 'play') this.scene.start('heroes');
     else if (item === 'help') this.window = new HelpWindow(this, () => this.close());
     else if (item === 'volume') this.window = new VolumeWindow(this);
     else {
       const ids = Object.keys(LANGUAGES) as Language[];
       setLanguage(ids[(ids.indexOf(language) + 1) % ids.length]);
-      this.scene.restart();
+      this.scene.restart({ item });
     }
   }
 

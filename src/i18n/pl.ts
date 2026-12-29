@@ -34,10 +34,14 @@ export const pl: Texts = {
     'Ktoś musi zejść i sprawdzić, co się obudziło.',
   ],
   menu: {
-    play: 'Nowa gra', help: 'Jak grać', volume: 'Głośność', language: 'Język: polski',
+    continue: 'Kontynuuj', play: 'Nowa gra', help: 'Jak grać', volume: 'Głośność', language: 'Język: polski',
     hint: 'W S: wybór     Enter: zatwierdź',
     back: 'Esc: wróć',
+    anew: 'Nowa gra?', begin: 'Zacznij od nowa', stay: 'Wróć',
+    waiting: (hero: string): string => `${hero} wciąż czeka na ciebie w ciemności. Zapis jest tylko jeden, więc nowa gra zajmie miejsce starej.`,
+    lost: 'Zapisanej gry nie da się odczytać. Przepadła, a nawet nie była slopem.',
   },
+  away: { menu: 'Q: zapisz i wyjdź', again: 'Ta walka zacznie się od nowa, od drzwi' },
   controls: [
     ['WASD', 'ruch'],
     ['Mysz', 'celowanie'],

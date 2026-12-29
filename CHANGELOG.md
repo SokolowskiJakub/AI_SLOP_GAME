@@ -4,6 +4,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Runs are saved. Leave through the pause (Q) or simply close the tab, and the main menu offers to continue, with the hero, the floor and the time on the button. In a quiet room everything is as you left it, down to the cards on the table; a fight you walked out of begins again from the door, as if it had never happened. There is one saved run, a new game asks before it takes its place, and death still erases it at once
+- The gate of the Witch or the Cleric no longer gives up on a hero who leaves the arena right after the boss. It waits until they come back
 - Special rooms have gates of their own, so you know what waits before you go in: carved wood with books for the Grimoire, riveted steel with a shield for the armory, planks, crates and an awning for the shop, spikes and a skull in a helmet for the Blood Arena. Their doors swing open instead of sliding up, and light falls out of them. The way back out has the same gate
 - The floor runs through every doorway without a seam, over a worn step, and the moss of the Nests and the water under the Bell go with it
 - The arena has a name now: the Blood Arena, in the room itself and in the legend of the map

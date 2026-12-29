@@ -67,7 +67,7 @@ To play offline, download `slop-and-sorcery-….html` from the [latest release](
 You need a computer with a mouse and a keyboard, and a current Chrome, Edge or Firefox.
 
 > [!NOTE]
-> The game is in active development. Runs are not saved yet: death, or closing the tab, means a new start. The chronicle does remember how your last twenty ended.
+> The game is in active development. A run waits for you when you leave or close the tab, one at a time and only in the same browser. Death is final, but the chronicle remembers how your last twenty runs ended.
 
 ## Screenshots
 

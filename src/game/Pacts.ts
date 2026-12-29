@@ -45,6 +45,16 @@ export class Pacts {
 
   constructor(private g: GameScene) {}
 
+  /** What has to be remembered from one room to the next. */
+  save() {
+    const { owed, count, bites, bellT, debts } = this;
+    return { owed, count, bites, bellT, debts };
+  }
+
+  load(saved: ReturnType<Pacts['save']>): void {
+    Object.assign(this, { ...saved, count: { ...this.count, ...saved.count } });
+  }
+
   /** Whoever the enemies are after now. */
   get prey(): Prey { return this.straw ?? this.g.player; }
   /** Nobody sees the hero yet. */

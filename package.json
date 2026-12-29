@@ -26,6 +26,7 @@
     "test:bargains": "node tests/browser/bargains.mjs",
     "test:death": "node tests/browser/death.mjs",
     "test:seed": "node tests/browser/seed.mjs",
+    "test:save": "node tests/browser/save.mjs",
     "test:life": "node tests/browser/life.mjs",
     "test:foes": "node tests/browser/foes.mjs",
     "test:music": "node tests/browser/music.mjs",

@@ -21,6 +21,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:bargains` | the Witch and the Cleric: their gates, prices, gifts and curses |
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
+| `npm run test:save` | the saved run: leaving and coming back in every room of three floors, in fights, with cards on the table, through the menu, and with a broken save |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
 | `npm run test:life` | statues, rocks and small animals of every floor: they flee, come back and never get in the way |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
@@ -62,6 +63,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 ## How to change something
 
 **Difficulty:** change the numbers in `src/data/balance.ts`, build the game and run the bot.
+
+**Anything the game has to remember for longer than one room** belongs in the saved run (`src/core/save.ts`), or it is lost when the player closes the tab. Rooms are plain data and are saved whole, so what happens to a room should be written into `Room`. Counters of the hero go into `Player.save`, those of the Witch and the Cleric into `Pacts.save`, those of the run into `GameScene.write` and `GameScene.resume`. New fields need a default for older saves; when that is not possible, raise `FORMAT`, and the menu will say that the old run cannot be read. Never draw loot, goods or cards with `Math.random`: only `GameScene.luck` gives the same result after coming back. `npm run test:save` compares the whole page before and after in every room.
 
 **Texts:** edit `src/i18n/en.ts` and the other languages. TypeScript reports any text missing from a translation.
 
@@ -213,6 +216,8 @@ npm run test:relics
 npm run test:outfit
 npm run test:transformations
 npm run test:controls
+npm run test:seed
+npm run test:save
 npm run test:music
 ```
 

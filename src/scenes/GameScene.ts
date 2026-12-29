@@ -5,6 +5,7 @@ import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { forgetTaps, isHeld, wasTapped } from '../core/keys';
 import { Rng } from '../core/rng';
+import { forgetRun, writeRun, type SavedRun } from '../core/save';
 import { luckOf, randomSeed } from '../core/seed';
 import { sfx } from '../core/sfx';
 import { VERSION } from '../core/version';
@@ -51,6 +52,8 @@ import { addGuest, stockGuest } from '../world/bargains';
 import { stockShop } from '../world/shop';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
+/** In a room without a fight the run is written down every so many seconds. */
+const SAVE_EVERY = 1;
 /** Centres of the door bars. */
 const GATE_AT: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
 /** Bottom edges of the rubble that closes a hole during a fight. */
@@ -225,13 +228,18 @@ export class GameScene extends Phaser.Scene {
   private transitioning = false;
   private attackPressed = false;
   private armed = false;
+  /** The side by which the hero came into this room, and seconds until the run is written down again. */
+  private cameFrom: Dir | null = null;
+  private saveT = 0;
+  /** A saved run that turned out to be broken; the scene is about to close. */
+  private broken = false;
 
   constructor() {
     super('game');
   }
 
-  /** hero: the weapon chosen on the selection screen; chosen: the seed comes from the player. */
-  create(data: { seed?: number; hero?: WeaponId; chosen?: boolean }): void {
+  /** hero: the weapon chosen on the selection screen; chosen: the seed comes from the player; saved: a run that goes on. */
+  create(data: { seed?: number; hero?: WeaponId; chosen?: boolean; saved?: SavedRun }): void {
     this.input.setDefaultCursor('crosshair');
     this.enemies = [];
     this.projectiles = [];
@@ -299,7 +307,7 @@ export class GameScene extends Phaser.Scene {
     this.props = new Props(this);
     this.hazards = new Hazards(this);
     this.pacts = new Pacts(this);
-    this.player = new Player(this, data.hero ?? 'sword');
+    this.player = new Player(this, data.saved?.hero.weapon ?? data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
     // The keys are read in core/keys.ts; Phaser only keeps the browser from scrolling the page with them.
@@ -311,10 +319,88 @@ export class GameScene extends Phaser.Scene {
     });
     const onResume = () => this.releaseInput();
     this.events.on('resume', onResume);
-    this.events.once('shutdown', () => this.events.off('resume', onResume));
+    // A closed tab does not end the run
+    const onLeave = () => this.keepRun();
+    window.addEventListener('pagehide', onLeave);
+    this.events.once('shutdown', () => { this.events.off('resume', onResume); window.removeEventListener('pagehide', onLeave); });
 
-    this.startFloor();
+    this.broken = false;
+    if (data.saved) {
+      try { this.resume(data.saved); } catch (e) { return this.giveUp(e); }
+    } else this.startFloor();
     cam.fadeIn(500, 7, 5, 11);
+  }
+
+  // --- The saved run -------------------------------------------------------
+
+  /** Nobody fights and nothing is in the middle of happening, so the run can be written down as it is. */
+  get atPeace(): boolean { return this.room.cleared && !this.transitioning && !this.finished && (this.secret?.busy ?? 0) <= 0; }
+
+  /** Writes the run down, unless there is a fight: then the last page stays, the one from the door of this room. */
+  keepRun(): void {
+    if (this.atPeace) this.write(this.room, this.cameFrom);
+  }
+
+  /** The player goes back to the menu. What has been paid for in a hidden room is given out first. */
+  leaveRun(): void {
+    this.secret?.settle();
+    this.keepRun();
+  }
+
+  /** The hero as they are now, at the door of the given room. */
+  private write(room: Room, from: Dir | null): void {
+    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts } = this;
+    this.saveT = SAVE_EVERY;
+    writeRun({
+      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, stats, leaning, flawless,
+      streams: [...streams].map(([name, luck]) => [name, luck.state]), dealt: deck.dealt, plans: seenPlans, toll: [...toll],
+      boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
+      told: { bomb: bombSeen, armor: armorSeen },
+      table: choice && { kind: this.choiceKind, cards: choice, redraw: this.canRedraw, picks: this.picks },
+      hero: player.save(), pacts: pacts.save(),
+    });
+  }
+
+  /** Goes on with a run that was left. The hero comes into the room once more, by the same door. */
+  private resume(run: SavedRun): void {
+    const { seed, chosen, floor, dungeon, withoutArena, stats, leaning, flawless, told, table } = run;
+    Object.assign(this, { seed, chosen, floor, dungeon, withoutArena, stats, leaning, flawless });
+    this.streams = new Map(run.streams.map(([name, state]) => [name, new Rng(state)]));
+    this.deck.shuffle(run.dealt);
+    this.seenPlans = run.plans;
+    this.toll = new Map(run.toll);
+    this.boonReady = run.boon;
+    this.bombSeen = told.bomb;
+    this.armorSeen = told.armor;
+    this.player.load(run.hero);
+    this.pacts.load(run.pacts);
+    if (run.guest) this.growth = { kind: run.guest, t: -GUEST.delay };
+    if (run.companion) this.companion = new Companion(this, 240, 134);
+    this.lighting.setFog(FLOORS[floor].look.fog);
+    if (run.souls) this.player.gainXp(run.souls);
+    if (table) {
+      this.choiceKind = table.kind;
+      this.choice = table.cards;
+      this.canRedraw = table.redraw;
+      this.picks = table.picks;
+    }
+    this.levelDelay = 0.7;
+    this.enterRoom(dungeon.rooms[run.room], run.from);
+    this.announceFloor();
+  }
+
+  /** The saved run cannot be put together again: back to the menu, which says so. */
+  private giveUp(reason: unknown): void {
+    console.info('The saved run could not be opened:', reason);
+    this.broken = true;
+    this.scene.stop('hud');
+    this.scene.start('title', { lost: true });
+  }
+
+  private announceFloor(): void {
+    this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
+    // The boss track must be ready the moment its gate closes.
+    this.time.delayedCall(4000, () => prepareMusic(FLOORS[this.floor].boss));
   }
 
   /**
@@ -330,6 +416,7 @@ export class GameScene extends Phaser.Scene {
   // --- Floors --------------------------------------------------------------
 
   private startFloor(): void {
+    this.growth = null;
     this.lighting.setFog(FLOORS[this.floor].look.fog);
     this.flawless = false;
     const arena = this.luck('arena', this.seed).chance(ARENA.chance + ARENA.more * this.withoutArena);
@@ -347,9 +434,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
     if (this.floor && p.has('bread')) p.heal(p.maxHp);
-    this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
-    // The boss track must be ready the moment its gate closes.
-    this.time.delayedCall(4000, () => prepareMusic(FLOORS[this.floor].boss));
+    this.write(this.room, null);
+    this.announceFloor();
   }
 
   /** Stairs in the arena: a lower floor or the end of the run. */
@@ -432,10 +518,14 @@ export class GameScene extends Phaser.Scene {
     this.host?.destroy();
     this.host = null;
     this.arena = null;
-    this.growth = null;
+    // A gate that has begun to grow is there when the hero comes back; one that has not will wait for them
+    if (this.growth?.dir) this.growth = null;
     this.hazards.clear();
+    // Before the room uses any luck, so that it is the same when the run goes on
+    this.write(room, from);
 
     this.room = room;
+    this.cameFrom = from;
     if (!room.visited) {
       room.visited = true;
       this.stats.rooms++;
@@ -999,7 +1089,7 @@ export class GameScene extends Phaser.Scene {
   /** The gate waits until the hero has chosen the power of the boss, and then grows out of the wall. */
   private grow(dt: number): void {
     const g = this.growth, { room } = this;
-    if (!g || this.boonReady || this.player.pendingLevels > 0 || this.souls.length) return;
+    if (!g || room.kind !== 'final' || this.boonReady || this.player.pendingLevels > 0 || this.souls.length) return;
     const before = g.t;
     g.t += dt;
     if (g.t < 0) return;
@@ -1132,6 +1222,7 @@ export class GameScene extends Phaser.Scene {
     this.canRedraw = false;
     this.picks = 1;
     this.choice = cards;
+    this.keepRun();
   }
 
   /** The Bloody Note: one special room of this floor that the hero has not seen yet appears on the map. */
@@ -1351,6 +1442,7 @@ export class GameScene extends Phaser.Scene {
     if (!cards.length) return;
     this.choiceKind = kind;
     this.choice = cards;
+    this.keepRun();
   }
 
   /** A choice from the upgrade screen. */
@@ -1366,6 +1458,7 @@ export class GameScene extends Phaser.Scene {
     if (isForm(id)) sfx.artifact(); else sfx.choose();
     // The same upgrade may have reached its limit, but the others on the table are still good
     if (--this.picks > 0 && others.length) { this.choice = others; this.canRedraw = false; }
+    this.keepRun();
     this.releaseInput();
   }
 
@@ -1414,6 +1507,7 @@ export class GameScene extends Phaser.Scene {
 
   onPlayerDead(by: Culprit): void {
     this.finished = 'dead';
+    forgetRun();
     this.killer = by;
     sfx.dead();
     const { x, y } = this.player, far = (e: Foe) => Math.hypot(e.x - x, e.y - y);
@@ -1436,6 +1530,7 @@ export class GameScene extends Phaser.Scene {
 
   private win(): void {
     this.finished = 'won';
+    forgetRun();
     sfx.win();
     this.cameras.main.fadeOut(900, 7, 5, 11);
     this.time.delayedCall(950, () => this.events.emit('finished'));
@@ -1481,6 +1576,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    if (this.broken) return;
     const dt = Math.min(deltaMs / 1000, 1 / 30);
     this.clock += dt;
     if (this.dying) return this.fade(dt);
@@ -1551,6 +1647,8 @@ export class GameScene extends Phaser.Scene {
       this.grow(dt);
       this.checkDoors();
       this.stairsDelay -= dt;
+      this.saveT -= dt;
+      if (this.saveT <= 0) this.keepRun();
     }
   }
 

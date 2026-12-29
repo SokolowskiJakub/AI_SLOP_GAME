@@ -6,6 +6,9 @@ export class Rng {
     this.s = seed >>> 0;
   }
 
+  /** How far it has got. A generator made from this number goes on from the same place. */
+  get state(): number { return this.s; }
+
   next(): number {
     this.s = (this.s + 0x6d2b79f5) >>> 0;
     let t = this.s;

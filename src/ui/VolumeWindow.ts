@@ -85,9 +85,9 @@ export class VolumeWindow {
   }
 }
 
-/** A clickable label that opens the window. */
-export function volumeButton(scene: Phaser.Scene, x: number, y: number, open: () => void): Phaser.GameObjects.Text {
-  const label = scene.add.text(x, y, T.volume.open, { fontFamily: FONT, fontSize: '34px', color: '#a596a0', padding: { x: 14, y: 10 } }).setName('volume').setInteractive({ useHandCursor: true });
+/** A clickable label in the pause. */
+export function textButton(scene: Phaser.Scene, x: number, y: number, name: string, text: string, open: () => void): Phaser.GameObjects.Text {
+  const label = scene.add.text(x, y, text, { fontFamily: FONT, fontSize: '34px', color: '#a596a0', padding: { x: 14, y: 10 } }).setName(name).setInteractive({ useHandCursor: true });
   label.on('pointerover', () => label.setColor('#e8a93c'));
   label.on('pointerout', () => label.setColor('#a596a0'));
   label.on('pointerdown', (_p: unknown, _x: number, _y: number, e: Phaser.Types.Input.EventData) => { e.stopPropagation(); open(); });
