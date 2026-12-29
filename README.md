@@ -86,7 +86,7 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
 | ![The arena](docs/images/arena.jpg) | ![The forgotten forge](docs/images/forgotten.jpg) |
-| **The arena.** Five waves, one bell, no refunds | **Another hidden room.** Somebody planned every corridor of this place right here |
+| **The arena.** Five waves, one bell, no refunds | **The forgotten forge.** Still hot, with metal for exactly one strike |
 | ![The Witch](docs/images/witch.jpg) | ![The Cleric](docs/images/cleric.jpg) |
 | **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
 | ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
