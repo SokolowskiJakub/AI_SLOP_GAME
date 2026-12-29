@@ -2,6 +2,10 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- The arena has a name now: the Blood Arena, in the room itself and in the legend of the map
+
 ## v0.6.1: Ring for More Slop (29 December 2026)
 
 - The arena. A new kind of room that may turn up on any floor, and the longer it stays away, the more likely it is to come. A bell hangs in the middle and a prize sits in a cage. Strike the bell and five waves come, two enemies in the first one and one more in each of the next. In between there are three seconds to breathe, and now and then something useful drops. Whoever lasts to the end takes a thing from the armory's own shelves. Nobody has to ring: look around, leave, come back later. Those who did ring are still there, among their broken shields and the swords they left stuck in the ground

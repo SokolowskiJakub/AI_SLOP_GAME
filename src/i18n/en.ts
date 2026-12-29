@@ -160,7 +160,7 @@ export const en = {
   grimoireHint: 'The Grimoire. Quiet, please. The readers would rather fight',
   armoryHint: 'The armory. Somebody left in a hurry. You can take only one thing',
   arena: {
-    hint: 'The arena. Ring the bell and five waves will come. The prize is not going anywhere',
+    hint: 'The Blood Arena. Ring the bell and five waves will come. The prize is not going anywhere',
     ring: 'F: ring the bell',
     wave: (n: number, of: number) => `Wave ${n} of ${of}`,
     rest: ['Breathe. The crowd has gone for snacks', 'Breathe. The crowd is made up. The claws are not', 'Breathe. Nobody has ever asked for a refund', 'Breathe. The last one is the best one. For them'],
@@ -283,7 +283,7 @@ export const en = {
   forgeHint: 'There is metal for one strike. Choose with a number key or the mouse',
   swapSpell: 'Q or E: replace that spell',
   mapTitle: 'Map',
-  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', arena: 'arena', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
+  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', arena: 'Blood Arena', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   controlsTitle: 'Controls',
   gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',

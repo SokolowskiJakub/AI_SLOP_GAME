@@ -48,7 +48,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
-- **An arena** with a bell, five waves and a prize in a cage. Ring it only if you mean it
+- **The Blood Arena** with a bell, five waves and a prize in a cage. Ring it only if you mean it
 - **The Witch and the Cleric**, who may open a gate after a boss. She sells power for hearts and curses, he gives away one thing for free
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
 - **A chronicle** that writes down how every run ended, and who ended it
@@ -85,8 +85,8 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The sunken chapel.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
-| ![The arena](docs/images/arena.jpg) | ![The forgotten forge](docs/images/forgotten.jpg) |
-| **The arena.** Five waves, one bell, no refunds | **The forgotten forge.** Still hot, with metal for exactly one strike |
+| ![The Blood Arena](docs/images/arena.jpg) | ![The forgotten forge](docs/images/forgotten.jpg) |
+| **The Blood Arena.** Five waves, one bell, no refunds | **The forgotten forge.** Still hot, with metal for exactly one strike |
 | ![The Witch](docs/images/witch.jpg) | ![The Cleric](docs/images/cleric.jpg) |
 | **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
 | ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
