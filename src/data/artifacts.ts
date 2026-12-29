@@ -79,7 +79,7 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   guard: (p) => { p.shield = true; },
   whetstone: (p) => { p.mods.damage += ART.whetstone; },
   chainmail: (p) => { p.addArmor(ART.chainArmor); },
-  magnet: (p) => { p.mods.dropChance += ART.magnetLuck; },
+  magnet: (p) => { p.mods.luck += ART.magnetLuck; },
   belt: (p) => { p.bombs += ART.beltBombs; },
   contract: (p) => { p.mods.damage += ART.contractDamage; p.maxHp -= ART.contractHp; p.hp = Math.min(p.hp, p.maxHp); p.armor = Math.min(p.armor, p.maxHp); },
   glass: (p) => { p.mods.damage += ART.glassDamage; },

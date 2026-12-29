@@ -201,5 +201,5 @@ export function waveChances(floor: number): number[] {
 }
 /** How much of the budget a fight with this many waves gets. A single wave is smaller, because everybody comes at once. */
 export const WAVE_BUDGET = [0.75, 1, 1.3, 1.6];
-/** The longest fight is a rare surprise: at most so many of them on a floor, and loot is likelier after it. */
+/** The longest fight is a rare surprise: at most so many of them on a floor, and whoever survives it is luckier for a moment. */
 export const LONGEST = { waves: 4, most: 1, luck: 0.35 };

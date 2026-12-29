@@ -10,7 +10,7 @@ const results = await page.evaluate(() => {
   // A room without dummies counts as cleared and would drop random loot in the middle of a check.
   const setup = (relics = [], dummies = [], { weapon, spells, curses = [] } = {}) => {
     const p = window.arena.setup({ dummies, weapon, spells });
-    p.mods.dropChance -= 9;
+    p.mods.luck = -9;
     curses.forEach((c) => p.takeCurse(c));
     relics.forEach((r) => p.takeArtifact(r));
     return p;
@@ -273,8 +273,8 @@ const results = await page.evaluate(() => {
   check('Short Context Window: the map forgets', cells() <= clear + 3, [clear, map.root.length]);
   p = cursed('scatter', undefined, { spells: ['fireball', 'storm'] }); const thoughts = () => p.spellCharge[0] + p.spellCharge[1], had = thoughts(); p.hurt(1, 0, 0, 'skeleton');
   check('Scattered Thoughts', thoughts() === had - 1, [had, thoughts()]);
-  p = setup(); const luck = p.mods.dropChance; p.takeCurse('badluck');
-  check('Bad Luck', near(p.mods.dropChance * 10, luck * 10 - 2.5), [luck, p.mods.dropChance]);
+  p = setup(); const luck = p.mods.luck; p.takeCurse('badluck');
+  check('Bad Luck', near(p.mods.luck * 10, luck * 10 - 5), [luck, p.mods.luck]);
   const crowd = (curse) => { p = setup(); if (curse) p.takeCurse(curse); const room = s.dungeon.rooms.find((r) => r.kind === 'fight' && !r.visited); room.waves = [['skeleton', 'skeleton']]; room.cleared = false; s.enterRoom(room, null); step(1.5); return s.enemies.length; };
   const pair = crowd(), trio = crowd('guest');
   check('Uninvited Guest', pair === 2 && trio === 3, [pair, trio]);

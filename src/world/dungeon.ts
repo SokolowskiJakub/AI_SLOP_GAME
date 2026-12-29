@@ -134,7 +134,7 @@ export const newRoom = (id: number, gx: number, gy: number, depth: number, seed:
 });
 
 /** Chance of a wooden chest in a room without a main reward. */
-const CHEST_CHANCE = 0.25;
+const CHEST_CHANCE = 0.15;
 
 export function mirrorLayout(quarter: readonly [number, number][]): [number, number][] {
   return quarter.flatMap(([c, r]): [number, number][] => [
@@ -237,8 +237,8 @@ export const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14
 const STAND_ROW = 8;
 
 /** Heights of things that other things lie on. */
-const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, prizecage: 17, lectern: 25, cushion: 17, maptable: 22, rootstand: 25, marblestand: 26 };
-/** Where the hero stands to take a thing from a pedestal, a lectern or a cushion, and how high it lies. */
+const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, prizecage: 17, lectern: 25, cushion: 17, maptable: 22, rootstand: 25, marblestand: 26, strongbox: 21 };
+/** Where the hero stands to take a thing from a pedestal, a cushion or an open iron chest, and how high it lies. */
 export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + PROPS[kind].w / 2) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
 
 /** Sets up a row of pedestals or lecterns. */

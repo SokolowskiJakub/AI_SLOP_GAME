@@ -18,7 +18,7 @@ import { CLERIC, GUEST, LAST_HEART, type GiftId, type GuestId } from '../data/ba
 import { CURSE, CURSE_IDS, sealOf } from '../data/curses';
 import { ART, canUse, CHOICES, ORDINARY, POOLS, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
-import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
+import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, spoils, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { ARENA } from '../data/arena';
@@ -896,8 +896,8 @@ export class GameScene extends Phaser.Scene {
     if (this.arena) return this.finishArena();
     // One thing per room: an offer or a draw. A second one is a rare treat.
     if (reward) this.offer(reward);
-    const luck = this.luck('spoils'), chance = CLEAR_CHANCE + p.mods.dropChance + (this.room.waves.length === LONGEST.waves ? LONGEST.luck : 0), lucky = !reward && luck.chance(chance);
-    if (lucky) this.dropLoot(240, 134, luck, fits, chance > 1 && luck.chance((chance - 1) * SURPLUS) ? RICH_POOL : POOL);
+    const luck = this.luck('spoils'), { chance, better } = spoils(p.mods.luck + (this.room.waves.length === LONGEST.waves ? LONGEST.luck : 0)), lucky = !reward && luck.chance(chance);
+    if (lucky) this.dropLoot(240, 134, luck, fits, luck.chance(better) ? RICH_POOL : POOL);
     if ((lucky || reward) && luck.chance(CLEAR_SECOND)) this.dropLoot(264, 138, luck, fits);
   }
 
@@ -979,7 +979,7 @@ export class GameScene extends Phaser.Scene {
   private emptyChest(spot: PropSpot): void {
     const luck = this.luck(`${spot.kind} ${spot.c} ${spot.r}`), { x, y } = this.props.open(spot);
     sfx.chest();
-    if (this.hidesArtifact(luck)) return this.offer('artifact');
+    if (this.hidesArtifact(luck)) return this.offer('artifact', spot);
     this.spill(IRON_DRAWS, x, y, luck, 1);
     this.events.emit('hint', T.chest.iron);
   }
@@ -999,16 +999,19 @@ export class GameScene extends Phaser.Scene {
   /** Bone Dice add one more thing to every choice, apart from the iron chest, which offers a single one. */
   private get more(): number { return this.player.has('dice') ? 1 : 0; }
 
-  /** Puts spells on the lecterns of the Grimoire or an artifact from the iron chest on the floor. */
-  private offer(kind: Reward): void {
+  /** Puts spells on the lecterns of the Grimoire, or an artifact on top of the iron chest that hid it. */
+  private offer(kind: Reward, chest?: PropSpot): void {
     const ids = kind === 'artifact' ? this.dealArtifacts(this.luck('chest artifacts'), POOLS.chest, CHOICES.chest) : this.stock(this.room);
-    if (!ids.length) { this.dropLoose('heart', 228, 134); this.dropLoose('armor', 252, 134); return; }
-    const stands = kind === 'spell' ? this.room.props.filter((q) => q.kind === 'lectern') : [];
+    const stands = chest ? [chest] : this.room.props.filter((q) => q.kind === 'lectern'), { x, y } = chest ? onStand(chest) : { x: 240, y: 134 };
+    if (!ids.length) { this.dropLoose('heart', x - 12, y); this.dropLoose('armor', x + 12, y); return; }
     ids.forEach((id, i) => {
-      const spot = { kind, id, offer: true, ...(stands[i] ? onStand(stands[i]) : this.freeSpot(240 + (i - (ids.length - 1) / 2) * 160, 134)) };
+      const spot = { kind, id, offer: true, ...(stands[i] ? onStand(stands[i]) : this.freeSpot(x + (i - (ids.length - 1) / 2) * 160, y)) };
       this.room.pickups.push(spot);
       this.showPickup(spot);
       this.fx.burst('spark', spot.x, spot.y - (stands[i] ? 26 : 6), 14);
+      if (!chest) return;
+      const { image } = this.pickups.at(-1)!;
+      this.tweens.add({ targets: image, scale: { from: image.scale * 0.25, to: image.scale }, duration: 340, ease: 'Back.Out' });
     });
     sfx.artifact();
     if (ids.length > 1) this.events.emit('hint', T.chooseOne);

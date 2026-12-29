@@ -35,7 +35,7 @@ Doors close for the time of a fight, and sometimes something drops after it (see
 | II | 15% | 55% | 24% | 6% |
 | III | 15% | 55% | 22% | 8% |
 
-A single wave is a smaller but denser fight: everybody comes at once, with three quarters of the usual budget. Three waves get 130% of it and four waves 160%. There is at most one fight of four waves on a floor, nothing announces it, and loot is likelier after it.
+A single wave is a smaller but denser fight: everybody comes at once, with three quarters of the usual budget. Three waves get 130% of it and four waves 160%. There is at most one fight of four waves on a floor, nothing announces it, and the hero has 35% more luck after it.
 
 Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
@@ -135,8 +135,8 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
-- **Wooden chest:** opens after the fight without a key. It holds two things from the common pool. One fight room in four has one.
-- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
+- **Wooden chest:** opens after the fight without a key. It holds two things from the common pool. One fight room in seven has one.
+- **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. The artifact jumps out onto the chest and waits there. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
@@ -197,13 +197,13 @@ They talk, and so does the keeper of the shop: a greeting at the door, another o
 | Bad Reputation | everything in the shop costs 50% more |
 | Scattered Thoughts | every hit taken costs one of the spells a charge |
 | Thick Skins | enemies have 15% more health |
-| Bad Luck | loot chance after a fight down by 25% |
+| Bad Luck | luck down by 50% |
 | Uninvited Guest | one more enemy in every fight |
 | Last One Standing | the last enemy in a room is 40% faster |
 
 ### Loot
 
-Nothing is certain. First a roll decides whether anything drops at all: 45% after a fight, 10% from a broken barrel, crate or jar. Stroke of Luck, Plunderer and the Lodestone raise the first chance, and about 1 drop in 17 after a fight comes with a second one. The chance can exceed 100%: half of what is above it is the chance that the thing comes from the better part of the pool, from a whole armor up. That way a point above 100% is worth as much as a point below. Then everything is drawn from one common pool, in which the more valuable is the rarer:
+There are 13 to 14 things on a floor, and nothing is certain. First a roll decides whether anything drops at all: 40% after a fight, 10% from a broken barrel, crate or jar. About 1 drop in 17 after a fight comes with a second one. Then everything is drawn from one common pool, in which the more valuable is the rarer:
 
 | Loot | Chance of each | Effect |
 |---|---|---|
@@ -216,6 +216,16 @@ Nothing is certain. First a roll decides whether anything drops at all: 45% afte
 | Two armors, gold bar | 1.2% | a bar is worth 20 |
 
 A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks, and one of the four draws of an iron chest, use only the better part of the pool: what is worth more than a key or a bomb. A room with a spell counts as having dropped something already. A boss leaves two draws. Souls come only from enemies.
+
+**Luck** starts at 100% and works after fights. Stroke of Luck adds 20% (twice at most), Plunderer 35%, the Lodestone 15%, and the Wanderer is born with 15% more. It makes loot a little likelier, up to 50%, and then only better: 60% of all luck above 100% is the chance that the thing comes from the better part of the pool, from a whole armor up. So a lucky hero does not wade through trinkets, and twice as much luck makes loot worth about twice as much. Whoever has no such chance, or misses it, draws from the whole pool. The numbers are in `LUCK` in `src/data/loot.ts`:
+
+| Luck | Something drops | Chance of the better part |
+|---|---|---|
+| 50% (Bad Luck) | 20% | 0% |
+| 100% | 40% | 0% |
+| 120% | 45% | 12% |
+| 140% | 50% | 24% |
+| 190% | 50% | 54% |
 
 ## Map
 
@@ -277,7 +287,7 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 
 | Hero | Weapon | How it works | Good against | Bad against | From the start |
 |---|---|---|---|---|---|
-| Wanderer | Sword | three quick cuts, the third one stuns | a bit of everything | excels at nothing | better loot chance and a key |
+| Wanderer | Sword | three quick cuts, the third one stuns | a bit of everything | excels at nothing | 15% more luck and a key |
 | Executioner | Axe | a slow, very wide swing; every hit stuns | groups, knights | fast enemies: a missed swing leaves you open | one more heart, slower run |
 | Shade | Daggers | fast and short; double damage while an enemy winds up or is stunned; the third cut slips past a shield | single enemies, bosses | groups | faster run and dodges, one heart fewer |
 | Warden | Spear | a long thrust that pierces everyone in line | lines of enemies | enemies at your sides | two pieces of armor |
@@ -309,7 +319,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 ## Level-ups
 
-Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
+Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, more luck, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
 
 For the heroes of magic, spells and the weapon are one craft: 40% of everything that strengthens spells (`magicShare` in `src/data/upgrades.ts`) also goes into the weapon, so Might gives them 25% stronger spells and a 10% stronger weapon, and Archmage 70% and 28%. The spell bonus of the staff itself does not count. Measured on the second floor with a bot, in seconds of fighting saved: Archmage 85, 80 and 61 with the staff, the Rune Book and the Star Orbs, Wrath of the Fallen 80, 68 and 59.
 
@@ -344,7 +354,7 @@ The first 34 come from three places, and each place has its own pool (`POOLS` in
 | Cracked Hourglass | A, B | after a dodge enemies and their shots slow down for 1.2 s |
 | Mirror Shield | A, B | every 5 s throws one shot back at the enemies |
 | Old Chainmail | A | a piece of armor now and half a piece after every second fight |
-| Lodestone | C | useful things fly to the hero, and loot after a fight is more likely |
+| Lodestone | C | useful things fly to the hero, and luck is 15% higher |
 | Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero, and open iron chests without losing anything |
 | Warden's Keyring | A | iron chests and locked doors need no key, and the chests hide artifacts twice as often |
 | Terms of Service | A | 45% more weapon damage, one heart fewer |

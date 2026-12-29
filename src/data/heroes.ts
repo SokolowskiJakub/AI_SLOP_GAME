@@ -16,8 +16,8 @@ export interface Hero {
   moveSpeed?: number;
   dodgeWait?: number;
   vision?: number;
-  /** Added to the chance of loot after a fight. */
-  dropChance?: number;
+  /** More and better loot after fights (see LUCK in loot.ts). */
+  luck?: number;
   keys?: number;
   bombs?: number;
   /** A spell known from the start. */
@@ -25,7 +25,7 @@ export interface Hero {
 }
 
 export const HEROES: Record<WeaponId, Hero> = {
-  sword: { hp: 10, skill: 2, dropChance: 0.15, keys: 1 },
+  sword: { hp: 10, skill: 2, luck: 1.15, keys: 1 },
   axe: { hp: 12, skill: 4, moveSpeed: 0.94 },
   daggers: { hp: 8, skill: 7, moveSpeed: 1.1, dodgeWait: 0.75 },
   spear: { hp: 10, skill: 3, armor: 4 },

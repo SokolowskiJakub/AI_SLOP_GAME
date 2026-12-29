@@ -33,14 +33,19 @@ export const POOL: Partial<Record<Loose, number>> = {
 /** The better part of the pool: everything worth more than a key or a bomb. Loot sealed behind rocks and one thing in every iron chest come from here, so the bomb or the key never goes to waste. */
 export const RICH_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;
 
-/** Chance that anything drops after clearing a room, and that a second thing lies next to it. */
-export const CLEAR_CHANCE = 0.45;
-export const CLEAR_SECOND = 0.06;
 /**
- * The chance of loot can be raised above 100%, and what exceeds it is not lost: this share of it is the chance that the thing comes
- * from the better part of the pool. With one half, a point above 100% is worth as much as a point below.
+ * Loot after a fight depends on the luck of the hero, and 1 is normal luck. `chance` is what everybody has, every point of luck above 1 adds
+ * `step` of itself to it, but never above `most`: the floor must not fill with things. The rest of luck goes into quality, `better` is the share
+ * of it that becomes the chance of a thing from the better part of the pool. Twice as much luck makes loot worth about twice as much.
  */
-export const SURPLUS = 0.5;
+export const LUCK = { chance: 0.4, step: 0.25, most: 0.5, better: 0.6 };
+/** The chance that anything drops after a fight, and that it comes from the better part of the pool. Bad luck only makes drops rarer. */
+export function spoils(luck: number): { chance: number; better: number } {
+  if (luck < 1) return { chance: LUCK.chance * Math.max(0, luck), better: 0 };
+  return { chance: Math.min(LUCK.most, LUCK.chance + (luck - 1) * LUCK.step), better: Math.min(1, (luck - 1) * LUCK.better) };
+}
+/** The chance that a second thing lies next to the first one. */
+export const CLEAR_SECOND = 0.06;
 /** The same for a broken barrel, crate or jar. Crystals always hold something. */
 export const BREAK_CHANCE = 0.1;
 

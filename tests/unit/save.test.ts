@@ -8,7 +8,7 @@ import { generateDungeon } from '../../src/world/dungeon';
 const page = (change: (run: any) => void = () => {}): string => {
   const run: any = {
     format: FORMAT, version: 'v0', floor: 0, room: 0, dungeon: generateDungeon(5), table: null,
-    hero: { weapon: 'axe', numbers: { hp: 3 }, artifacts: ['whetstone'], forms: [], curses: [], upgrades: [['vigor', 2]], spells: ['ward', null] },
+    hero: { weapon: 'axe', numbers: { hp: 3 }, mods: { luck: 1.2 }, artifacts: ['whetstone'], forms: [], curses: [], upgrades: [['vigor', 2]], spells: ['ward', null] },
   };
   change(run);
   return JSON.stringify(run);
@@ -30,6 +30,13 @@ describe('saved run', () => {
     const glass = (cracks?: number) => read(page((r) => { r.hero.artifacts.push('glass'); r.hero.numbers.cracks = cracks; })).hero.numbers.cracks;
     expect([glass(), glass(0), glass(3)]).toEqual([1, 0, 3]);
     expect(read(page()).hero.numbers.cracks).toBeUndefined();
+  });
+
+  it('turns the old chance of loot into luck', () => {
+    const mods = (dropChance: number, curses: string[] = []) => read(page((r) => { r.hero.mods = { dropChance }; r.hero.curses = curses; })).hero.mods as Record<string, number>;
+    expect(mods(0.4)).toEqual({ luck: 1.4 });
+    // Bad Luck takes twice as much now
+    expect(mods(-0.25, ['badluck'])).toEqual({ luck: 0.5 });
   });
 
   it('leaves out what is no longer in the game', () => {

@@ -9,7 +9,7 @@ await startRun(page);
 await installArena(page);
 const results = await page.evaluate(() => {
   const { s, input, step, attack, lost, near, FORMS } = window.arena;
-  const setup = (forms, dummies = [], weapon = 'sword', relics = []) => { const p = window.arena.setup({ dummies, weapon, relics }); p.mods.dropChance -= 9; forms.forEach((f) => p.transform(f)); return p; };
+  const setup = (forms, dummies = [], weapon = 'sword', relics = []) => { const p = window.arena.setup({ dummies, weapon, relics }); p.mods.luck = -9; forms.forEach((f) => p.transform(f)); return p; };
   const out = [];
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
   const losses = () => s.enemies.map((e) => Math.round(lost(e) * 10) / 10);
@@ -68,7 +68,7 @@ const results = await page.evaluate(() => {
   // --- Every weapon
   p = setup(['vampirism'], [[120, 134]]); p.hp = 5; for (let i = 0; i < 19; i++) p.strike(s.enemies[0], 0, 0, 0, false); const thirst = p.hp; p.strike(s.enemies[0], 0, 0, 0, false);
   check('Vampirism heals with every 20th hit of the sword', thirst === 5 && p.hp === 6, [thirst, p.hp]);
-  const hearts = (forms) => { let n = 0; const q = setup(forms); q.mods.dropChance = 9; for (let i = 0; i < 40; i++) { q.hp = 2; s.room.pickups = []; s.clearRoom(); n += s.room.pickups.filter((k) => /heart/i.test(k.kind)).length; } return n; };
+  const hearts = (forms) => { let n = 0; const q = setup(forms); q.mods.luck = 2; for (let i = 0; i < 80; i++) { q.hp = 2; s.room.pickups = []; s.clearRoom(); n += s.room.pickups.filter((k) => /heart/i.test(k.kind)).length; } return n; };
   const kept = hearts([]), none = hearts(['vampirism']);
   check('Vampirism: no hearts after fights', kept > 3 && none === 0, [kept, none]);
 

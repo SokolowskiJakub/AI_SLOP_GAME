@@ -10,7 +10,7 @@ await installArena(page);
 const results = await page.evaluate(() => {
   const { s, input, step, attack, lost, near } = window.arena;
   // A room without dummies counts as cleared and would drop random loot in the middle of a check.
-  const setup = (relics, dummies, weapon) => { const p = window.arena.setup({ relics, dummies, weapon }); p.mods.dropChance -= 9; return p; };
+  const setup = (relics, dummies, weapon) => { const p = window.arena.setup({ relics, dummies, weapon }); p.mods.luck = -9; return p; };
   const out = [];
   const check = (name, ok, info = '') => out.push([name, !!ok, info]);
 

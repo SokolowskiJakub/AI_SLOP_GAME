@@ -2,11 +2,10 @@ import type { Player } from '../game/Player';
 import { PLAYER } from './balance';
 import { GUEST } from './bargains';
 import { T } from '../i18n';
-import { CLEAR_CHANCE } from './loot';
 import { HEROES } from './heroes';
 import { hitRange, WEAPONS } from './weapons';
 
-export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'loot' | 'xp' | 'gate';
+export type StatId = 'damage' | 'attackSpeed' | 'reach' | 'spellPower' | 'freeCast' | 'moveSpeed' | 'dodge' | 'vision' | 'luck' | 'xp' | 'gate';
 
 export interface Stat {
   id: StatId;
@@ -44,7 +43,7 @@ export function heroStats(p: Player): Stat[] {
     { id: 'moveSpeed', icon: 'boot', now: m.moveSpeed, start: hero.moveSpeed ?? 1 },
     { id: 'dodge', icon: 'cape', now: PLAYER.dodgeCooldown * p.dodgeWait, start: PLAYER.dodgeCooldown * (hero.dodgeWait ?? 1), less: true, seconds: true },
     { id: 'vision', icon: 'lantern', now: m.vision, start: hero.vision ?? 1 },
-    { id: 'loot', icon: 'clover', now: CLEAR_CHANCE + m.dropChance, start: CLEAR_CHANCE + (hero.dropChance ?? 0) },
+    { id: 'luck', icon: 'clover', now: m.luck, start: hero.luck ?? 1 },
     { id: 'xp', icon: 'insight', now: m.xp, start: 1 },
     { id: 'gate', icon: 'twogates', now: p.gateChance, start: p.gateChance > 0 ? GUEST.chance : 0 },
   ];

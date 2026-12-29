@@ -14,7 +14,7 @@ const results = await page.evaluate(() => {
     const p = setup(options);
     // The Wanderer's luck and key would change the counts
     p.keys = 0;
-    p.mods.dropChance = 0;
+    p.mods.luck = 1;
     s.room.props = props;
     s.room.pits = pits;
     s.grid = new s.grid.constructor();
@@ -77,6 +77,9 @@ const results = await page.evaluate(() => {
   const got = p.keys;
   roll(0.01, () => s.interact()); step(0.1);
   check('the iron chest wants a key and can hide an artifact', shut && got === 1 && p.keys === 0 && props[0].open && s.pickups.filter((k) => k.spot.kind === 'artifact').length === 1, [shut, got, p.keys, s.pickups.map((k) => k.spot.kind)]);
+  const prize = s.pickups.find((k) => k.spot.kind === 'artifact');
+  p.placeAt(104, 111); const above = s.nearestItem() === prize; p.placeAt(104, 140);
+  check('the artifact jumps out onto the chest, within reach from every side', prize.spot.x === 104 && prize.spot.lift > 0 && Math.abs(prize.spot.y - 134) < 1 && above && s.nearestItem() === prize, [prize.spot, above]);
   s.enterRoom(s.room, null);
   check('an opened chest and its offer stay after coming back', s.props.chestNear(104, 130, 40) === null && s.pickups.length === 1, s.pickups.length);
 
@@ -209,21 +212,21 @@ const results = await page.evaluate(() => {
     if (!got.length) nothing++;
     for (const kind of got) seen[kind] = (seen[kind] ?? 0) + 1;
   }
-  check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.5 && nothing < RUNS * 0.6, nothing);
-  check('two things at once are rare', pairs > RUNS * 0.02 && pairs < RUNS * 0.055, pairs);
+  check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.55 && nothing < RUNS * 0.65, nothing);
+  check('two things at once are rare', pairs > RUNS * 0.014 && pairs < RUNS * 0.036, pairs);
   const tiers = [['halfHeart'], ['heart', 'halfArmor', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['twoArmors', 'goldBar']];
   const usual = tiers.map((tier) => tier.reduce((sum, kind) => sum + (seen[kind] ?? 0), 0) / tier.length);
   check('everything can drop, and the more valuable the rarer', Object.keys(seen).length === 14 && usual.every((n, i) => !i || n < usual[i - 1]), seen);
-  // Above 100% the number of things stays the same, but they get better
+  // Luck adds only a little to the number of things, the rest makes them better
   const better = ['armor', ...tiers.slice(4).flat()], share = (luck) => {
-    p.mods.dropChance = luck;
+    p.mods.luck = luck;
     let all = 0, good = 0;
     for (let i = 0; i < 1500; i++) for (const kind of clear()) { all++; if (better.includes(kind)) good++; }
-    p.mods.dropChance = 0;
+    p.mods.luck = 1;
     return [all / 1500, good / all];
   };
-  const [some, plainly] = share(0.55), [same, richly] = share(1.05);
-  check('loot chance above 100% makes the loot better, not more of it', some > 1.02 && same > 1.02 && same < 1.1 && plainly < 0.22 && richly > 0.32 && richly < 0.44, [some, plainly, same, richly]);
+  const [few] = share(0.5), [some, plainly] = share(1.4), [same, richly] = share(1.9);
+  check('nobody is lucky after every fight, but the luckier the hero, the better the loot', few > 0.17 && few < 0.26 && some > 0.48 && some < 0.59 && same > 0.48 && same < 0.59 && plainly > 0.3 && plainly < 0.46 && richly > 0.54 && richly < 0.7, [few, some, plainly, same, richly]);
   s.room.reward = 'spell';
   let extra = 0;
   for (let i = 0; i < 200; i++) if (clear().length) extra++;

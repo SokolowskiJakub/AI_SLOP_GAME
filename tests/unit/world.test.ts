@@ -19,7 +19,7 @@ import { Deck } from '../../src/world/deck';
 import { doorLook, generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
-import { POOL, type Loose } from '../../src/data/loot';
+import { POOL, spoils, type Loose } from '../../src/data/loot';
 import { COLS, DIRS, ENTRY, FlowField, FLOOR, Grid, heading, TILE, type Dir } from '../../src/world/grid';
 
 const dirs = Object.keys(DIRS) as Dir[];
@@ -538,6 +538,20 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
           expect(n, from).toBeLessThan(3000);
         }
       }
+    }
+  });
+});
+
+describe('luck', () => {
+  it('makes loot a little likelier and much better, and never certain', () => {
+    expect(spoils(1)).toEqual({ chance: 0.4, better: 0 });
+    expect(spoils(0.5)).toEqual({ chance: 0.2, better: 0 });
+    expect(spoils(-9)).toEqual({ chance: 0, better: 0 });
+    for (let luck = 1; luck < 2.5; luck += 0.1) {
+      const now = spoils(luck), more = spoils(luck + 0.1);
+      expect(now.chance).toBeLessThanOrEqual(0.5);
+      expect(more.chance).toBeGreaterThanOrEqual(now.chance);
+      expect(more.better).toBeGreaterThan(now.better);
     }
   });
 });

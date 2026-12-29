@@ -249,7 +249,7 @@ export const en = {
     fame: ['Bad Reputation', `Everything in the shop costs ${pct(CURSE.famePrice - 1)} more`],
     scatter: ['Scattered Thoughts', 'Every hit you take costs one of your spells a charge'],
     thick: ['Thick Skins', `Enemies have ${pct(CURSE.thickHp - 1)} more health`],
-    badluck: ['Bad Luck', `Loot chance after a fight down by ${pct(CURSE.badluck)}`],
+    badluck: ['Bad Luck', `Luck down by ${pct(CURSE.badluck)}: less and poorer loot after fights`],
     guest: ['Uninvited Guest', 'One more enemy in every fight'],
     laststand: ['Last One Standing', `The last enemy in a room is ${pct(CURSE.lastPace - 1)} faster`],
   } as Record<CurseId, [string, string]>,
@@ -322,7 +322,7 @@ export const en = {
   statsTitle: 'Stats',
   heroStats: {
     hearts: 'Hearts', armor: 'Armor', damage: 'Weapon damage', attackSpeed: 'Attack speed', reach: 'Weapon reach', spellPower: 'Spell power', freeCast: 'Free spell chance',
-    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', loot: 'Loot chance after a fight', xp: 'Experience', gate: 'Gate after the boss',
+    moveSpeed: 'Move speed', dodge: 'Dodge cooldown', vision: 'Sight range', luck: 'Luck: loot after a fight', xp: 'Experience', gate: 'Gate after the boss',
   },
   upgradesTitle: 'Upgrades',
   noUpgrades: 'You get the first one at level 2',
@@ -346,7 +346,7 @@ export const en = {
     boots: ['Soft Boots', `Run ${pct(UP.boots)} faster`],
     cape: ['Shorter Cloak', `Dodge cooldown ${pct(UP.cape)} shorter`],
     lantern: ['Brighter Lamp', `The fog keeps ${pct(UP.lantern)} further away`],
-    clover: ['Stroke of Luck', `Loot chance after a fight up by ${pct(UP.clover)}. Above 100%, the loot gets better`],
+    clover: ['Stroke of Luck', `Luck up by ${pct(UP.clover)}: more and better loot after fights`],
     focus: ['Focus', `${pct(UP.focus)} chance that a spell uses no charges, but never twice in a row`],
     power: ['Might', (_, magic) => `Spells deal ${pct(UP.power)} more damage${magic ? `, and your weapon ${pct(UP.power * UP.magicShare)} more` : ''}`],
     insight: ['Deep Learning', (have) => `You gain ${pct(UP.insight[have])} more experience from everything`],
@@ -356,7 +356,7 @@ export const en = {
     gale: ['Gale from Below', `Run ${pct(UP.galeRun)} faster, dodge cooldown ${pct(UP.galeDodge)} shorter`],
     archmage: ['Archmage', (_, magic) => `Spells deal ${pct(UP.archmage)} more damage${magic ? `, and your weapon ${pct(UP.archmage * UP.magicShare)} more` : ''}`],
     wellspring: ['Wellspring', `Another ${pct(UP.wellspring)} chance that a spell uses no charges`],
-    plunder: ['Plunderer', `Loot chance after a fight up by ${pct(UP.plunder)}, plus ${UP.plunderItems} keys and ${UP.plunderItems} bombs now`],
+    plunder: ['Plunderer', `Luck up by ${pct(UP.plunder)}, plus ${UP.plunderItems} keys and ${UP.plunderItems} bombs now`],
     bulwark: ['Guardian Plate', `${UP.bulwark / 2} pieces of armor now and ${UP.bulwarkFloor / 2} on every next floor`],
   } as Record<UpgradeId, [string, string | ((have: number, magic: boolean) => string)]>,
   artifacts: {
@@ -377,7 +377,7 @@ export const en = {
     hourglass: ['Cracked Hourglass', `After a dodge enemies and their shots are slow for ${ART.hourglassTime} s`],
     mirror: ['Mirror Shield', `Every ${ART.mirrorEvery} s it throws a shot back at the enemies`],
     chainmail: ['Old Chainmail', `A piece of armor now and half a piece after every second fight`],
-    magnet: ['Lodestone', `Useful things fly to you. Loot chance after a fight up by ${pct(ART.magnetLuck)}`],
+    magnet: ['Lodestone', `Useful things fly to you. Luck up by ${pct(ART.magnetLuck)}: more and better loot after fights`],
     belt: ["Sapper's Belt", `${ART.beltBombs} bombs now. Your bombs hurt enemies ${pct(ART.beltBlast - 1)} more, and never you. They open iron chests without losing anything`],
     keyring: ["Warden's Keyring", 'Iron chests and locked doors open without a key, and the chests hide artifacts twice as often'],
     contract: ['Terms of Service', `Your weapon deals ${pct(ART.contractDamage)} more damage, but you have one heart fewer. Nobody reads them anyway`],
@@ -474,7 +474,7 @@ export const en = {
   } as Record<WeaponId, [string, string, string, string]>,
   /** Name and what makes the hero special. */
   heroNames: {
-    sword: ['The Wanderer', `Loot chance after a fight up by ${pct(HEROES.sword.dropChance!)}, and a key`],
+    sword: ['The Wanderer', `Luck up by ${pct(HEROES.sword.luck! - 1)}, for more and better loot, and a key`],
     axe: ['The Executioner', 'One more heart, but a slightly slower run'],
     daggers: ['The Shade', 'Faster run and more frequent dodges, but one heart fewer'],
     spear: ['The Warden', `${HEROES.spear.armor! / 2} pieces of armor`],

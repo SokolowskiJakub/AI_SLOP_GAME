@@ -3,7 +3,7 @@ import { ARTIFACT_IDS } from '../data/artifacts';
 import { ENEMIES } from '../data/balance';
 import type { GuestId } from '../data/bargains';
 import type { Culprit } from '../data/culprits';
-import { CURSE_IDS } from '../data/curses';
+import { CURSE, CURSE_IDS } from '../data/curses';
 import { FLOORS } from '../data/floors';
 import { PROPS } from '../data/props';
 import { SPELLS } from '../data/spells';
@@ -71,6 +71,10 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
     hero.curses = known(CURSE_IDS, hero.curses);
     // Up to v0.6.2 the Glass Blade added 80% and never broke: as much as it adds now with one piece missing
     if (hero.artifacts.includes('glass')) hero.numbers.cracks ??= 1;
+    // Up to v0.7.0 the chance of loot was added up straight, and Bad Luck took a quarter of a point instead of a half
+    const mods = hero.mods as Partial<typeof hero.mods> & { dropChance?: number };
+    mods.luck ??= 1 + (mods.dropChance ?? 0) - (hero.curses.includes('badluck') ? CURSE.badluck - 0.25 : 0);
+    delete mods.dropChance;
     hero.upgrades = hero.upgrades.filter(([id]) => upgrades.includes(id));
     hero.spells = hero.spells.map((id) => (id && spells.includes(id) ? id : null));
     const items: readonly ItemId[] = [...ARTIFACT_IDS, ...spells];

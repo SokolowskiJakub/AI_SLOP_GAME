@@ -123,7 +123,7 @@ export class Player implements Prey {
   readonly mods = { damage: 1, attackSpeed: 1,
     /** Range of swings, speed of shots, size of runes and circles. */
     reach: 1,
-    spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, dropChance: 0, xp: 1,
+    spellPower: 1, freeCast: 0, moveSpeed: 1, dodgeWait: 1, vision: 1, luck: 1, xp: 1,
     /** Armor halves received at the start of every floor. */
     floorArmor: 0 };
 
@@ -187,7 +187,7 @@ export class Player implements Prey {
     m.moveSpeed = hero.moveSpeed ?? 1;
     m.dodgeWait = hero.dodgeWait ?? 1;
     m.vision = hero.vision ?? 1;
-    m.dropChance = hero.dropChance ?? 0;
+    m.luck = hero.luck ?? 1;
     if (hero.spell) this.learn(hero.spell, 0);
     this.echoes = new Afterimages(g);
     if (w.kind === 'chakram') this.arm = new Chakram(g, this, w);

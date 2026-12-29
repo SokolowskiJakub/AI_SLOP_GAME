@@ -1,6 +1,6 @@
 import type { Loose } from './loot';
 
-/** The shop: what is for sale and for how much. A careful hero finds 15 to 25 coins on a floor. */
+/** The shop: what is for sale and for how much. A hero finds about 15 coins on a floor, a lucky one more than 20. */
 export type Ware = Extract<Loose, 'heart' | 'armor' | 'key' | 'bomb' | 'charge'>;
 
 /** Prices of small things, in coins. */

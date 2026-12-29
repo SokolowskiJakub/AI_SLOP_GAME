@@ -77,7 +77,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   boots: { icon: 'boot', max: 3, apply: (p) => { p.mods.moveSpeed += UP.boots; } },
   cape: { icon: 'cape', max: 3, apply: (p) => { p.mods.dodgeWait *= 1 - UP.cape; } },
   lantern: { icon: 'lantern', max: 3, apply: (p) => { p.mods.vision += UP.lantern; } },
-  clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.dropChance += UP.clover; } },
+  clover: { icon: 'clover', max: 2, apply: (p) => { p.mods.luck += UP.clover; } },
   focus: { icon: 'spirits', max: 2, apply: (p) => { luckier(p, UP.focus); } },
   power: { icon: 'fireball', max: 3, apply: (p) => { p.mods.spellPower += UP.power; } },
   insight: { icon: 'insight', max: UP.insight.length, apply: (p) => { p.mods.xp += UP.insight[p.upgrades.get('insight')! - 1]; } },
@@ -88,7 +88,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   gale: { icon: 'boot', max: 1, boss: true, apply: (p) => { p.mods.moveSpeed += UP.galeRun; p.mods.dodgeWait *= 1 - UP.galeDodge; } },
   archmage: { icon: 'storm', max: 1, boss: true, apply: (p) => { p.mods.spellPower += UP.archmage; } },
   wellspring: { icon: 'spirits', max: 1, boss: true, apply: (p) => { luckier(p, UP.wellspring); } },
-  plunder: { icon: 'key', max: 1, boss: true, apply: (p) => { p.mods.dropChance += UP.plunder; p.keys += UP.plunderItems; p.bombs += UP.plunderItems; } },
+  plunder: { icon: 'key', max: 1, boss: true, apply: (p) => { p.mods.luck += UP.plunder; p.keys += UP.plunderItems; p.bombs += UP.plunderItems; } },
   bulwark: { icon: 'armor', max: 1, boss: true, apply: (p) => { p.addArmor(UP.bulwark); p.mods.floorArmor += UP.bulwarkFloor; } },
 };
 

@@ -21,7 +21,7 @@ export const CURSE = {
   rustArmor: 2,
   famePrice: 1.5,
   thickHp: 1.15,
-  badluck: 0.25,
+  badluck: 0.5,
   lastPace: 1.4,
 };
 
@@ -29,5 +29,5 @@ export const CURSE = {
 export const ON_CURSE: Partial<Record<CurseId, (p: Player) => void>> = {
   moth: (p) => { p.mods.vision *= CURSE.mothVision; },
   lead: (p) => { p.mods.dodgeWait *= CURSE.leadWait; },
-  badluck: (p) => { p.mods.dropChance -= CURSE.badluck; },
+  badluck: (p) => { p.mods.luck -= CURSE.badluck; },
 };
