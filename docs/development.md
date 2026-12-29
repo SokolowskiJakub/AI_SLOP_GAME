@@ -14,6 +14,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:controls` | real keyboard and mouse, language switch, sounds, the loading screen and the note for phones |
 | `npm run test:steering` | playing without a mouse: the arrow keys, and a gamepad the page is made to believe in, through every menu and window; `node tests/browser/steering.mjs pad` runs one part, the others are `arrows` and `keys`, which gives the keys new places |
 | `npm run test:relics` | every artifact and upgrade |
+| `npm run test:trinkets` | artifacts that follow the hero, lie on the floor, work in the shop or remember something, from the Bottle to the Pawn Ticket |
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, every weapon and the spells that heroes start with |
 | `npm run test:spells` | the spells that leave something in the room or play tricks: fire, bell, eye, chain, rat, swap, double |
@@ -127,11 +128,11 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`. No attack is shared between bosses. An attack that lives longer than a moment gets its own class like `Gaze.ts`, kept by `Hazards.ts`. Helpers are drawn from `helpers.from` in `floors.ts` within a budget; the look of the arena is in `ARENAS` and `REMAINS` in `dungeon.ts`.
 
 **New artifact:**
-1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`; heroes who cannot use it are left out in `canUse`
+1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`, and what has to be taken back when the hero pawns the thing to `ON_SALE`; heroes who cannot use it are left out in `canUse`
 2. a name and description in `src/i18n/`, using the numbers from `ART`
 3. a drawing `assets/gfx/items/<id>.png`; the sheets are cut by `tools/cut_armory.py` and, for the things of the Witch and the Cleric, `tools/cut_bargain.py`, and for the newest ones, with their helpers and spells, `tools/cut_relics.py`. How it looks on the hero is described under "Dressed heroes"
-4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`
-5. a check in `tests/browser/relics.mjs` and a row in the table in [game-design.md](game-design.md)
+4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`. What follows the hero, lies on the floor or has to remember something belongs in `src/game/Trinkets.ts`
+5. a check in `tests/browser/relics.mjs` or `trinkets.mjs` and a row in the table in [game-design.md](game-design.md)
 
 **New weapon transformation:**
 1. in `transformations.ts`: an identifier in `FORM_IDS`, numbers in `FORM`, and an entry in `FORMS` with the weapons it suits. Changes made once go to `apply`: `form.damage` and `form.pace` multiply, so two transformations add up on their own
@@ -220,6 +221,7 @@ npm run test:gear
 npm run test:spells
 npm run test:bosses
 npm run test:relics
+npm run test:trinkets
 npm run test:outfit
 npm run test:transformations
 npm run test:controls

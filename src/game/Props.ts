@@ -111,15 +111,20 @@ export class Props {
     this.list = [];
   }
 
-  /** A weapon hit: breaks everything within the swing. */
-  strike(inSwing: (x: number, y: number, radius: number) => boolean): void {
-    for (const p of [...this.list]) if (PROPS[p.spot.kind].breaks && inSwing(p.x, p.y, 7 * PROPS[p.spot.kind].w)) this.smash(p);
+  /** A weapon hit: breaks everything within the swing; mining: rocks too, with the Pickaxe. */
+  strike(inSwing: (x: number, y: number, radius: number) => boolean, mining = false): void {
+    for (const p of [...this.list]) {
+      const { breaks, mined, w } = PROPS[p.spot.kind];
+      if ((!breaks && !(mined && mining)) || !inSwing(p.x, p.y, 7 * w)) continue;
+      if (breaks) this.smash(p); else this.crush(p);
+    }
   }
 
-  /** A shot, a charge or anything else that ran into an obstacle. Tells whether something broke. */
-  smashAt(x: number, y: number, reach = 2): boolean {
-    const hit = this.list.find((p) => PROPS[p.spot.kind].breaks && Math.abs(p.x - x) < (PROPS[p.spot.kind].w * TILE) / 2 + reach && Math.abs(p.y - y) < TILE / 2 + reach);
-    if (hit) this.smash(hit);
+  /** A shot, a charge or anything else that ran into an obstacle. Tells whether something broke. mining: as above. */
+  smashAt(x: number, y: number, reach = 2, mining = false): boolean {
+    const can = ({ breaks, mined }: { breaks?: boolean; mined?: boolean }) => breaks || (mined && mining);
+    const hit = this.list.find((p) => can(PROPS[p.spot.kind]) && Math.abs(p.x - x) < (PROPS[p.spot.kind].w * TILE) / 2 + reach && Math.abs(p.y - y) < TILE / 2 + reach);
+    if (hit) { if (PROPS[hit.spot.kind].breaks) this.smash(hit); else this.crush(hit); }
     return !!hit;
   }
 

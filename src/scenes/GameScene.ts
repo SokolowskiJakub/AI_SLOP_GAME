@@ -17,7 +17,7 @@ import { ENEMIES, LONGEST, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, typ
 import type { Culprit } from '../data/culprits';
 import { CLERIC, GUEST, LAST_HEART, type GiftId, type GuestId } from '../data/bargains';
 import { CURSE, CURSE_IDS, sealOf } from '../data/curses';
-import { ART, canUse, CHOICES, ORDINARY, POOLS, type ArtifactId } from '../data/artifacts';
+import { ART, canUse, CHOICES, FOR_SALE, ORDINARY, POOLS, sell, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, spoils, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
@@ -46,6 +46,7 @@ import { Lighting } from '../game/Lighting';
 import { Ambience } from '../game/Ambience';
 import { Critters } from '../game/Critters';
 import { Pacts } from '../game/Pacts';
+import { Trinkets } from '../game/Trinkets';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { Arena } from '../game/Arena';
@@ -137,7 +138,7 @@ const describe = (kind: Reward, id: ItemId, weapon: WeaponId): [string, string] 
   kind === 'artifact' ? artifactText(id as ArtifactId, weapon) : T.spells[id as SpellId];
 
 /** What the cards are for: a new level, the power of a fallen boss or a visit to the forgotten forge. */
-export type ChoiceKind = 'level' | 'boss' | 'forge';
+export type ChoiceKind = 'level' | 'boss' | 'forge' | 'pawn';
 
 /** A new gate that grows in the wall of an arena; t: seconds since it began, below zero before that. */
 interface Growth { kind: GuestId; t: number; dir?: Dir; image?: Phaser.GameObjects.Image }
@@ -152,6 +153,7 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   pacts!: Pacts;
   conjured!: Conjured;
+  trinkets!: Trinkets;
   fx!: Fx;
   props!: Props;
   enemies: Foe[] = [];
@@ -222,7 +224,7 @@ export class GameScene extends Phaser.Scene {
   private waves: EnemyKind[][] = [];
   private souls: Soul[] = [];
   private blasts: { x: number; y: number; t: number }[] = [];
-  private bombs: { x: number; y: number; t: number; image: Phaser.GameObjects.Image }[] = [];
+  private bombs: { x: number; y: number; t: number; full: number; image: Phaser.GameObjects.Image; /** Out of a slingshot and still in the air. */ flight?: { x: number; y: number; t: number; time: number } }[] = [];
   /** Spells lasting in the room: seconds left for frost and storm. */
   frostLeft = 0;
   private storm = { left: 0, next: 0, damage: 0 };
@@ -325,8 +327,9 @@ export class GameScene extends Phaser.Scene {
     this.hazards = new Hazards(this);
     this.pacts = new Pacts(this);
     this.conjured = new Conjured(this);
+    this.trinkets = new Trinkets(this);
     this.player = new Player(this, data.saved?.hero.weapon ?? data.hero ?? 'sword');
-    this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
+    this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4, align: 'center' }).setOrigin(0.5, 0).setDepth(9021);
 
     this.aimMark = this.add.image(0, 0, 'aim').setDepth(9020).setVisible(false);
 
@@ -370,7 +373,7 @@ export class GameScene extends Phaser.Scene {
 
   /** The hero as they are now, at the door of the given room. */
   private write(room: Room, from: Dir | null): void {
-    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts } = this;
+    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
     this.saveT = SAVE_EVERY;
     writeRun({
       seed, chosen, floor, dungeon, room: room.id, from, withoutArena, stats, leaning, flawless,
@@ -378,7 +381,7 @@ export class GameScene extends Phaser.Scene {
       boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
       told: { bomb: bombSeen, armor: armorSeen },
       table: choice && { kind: this.choiceKind, cards: choice, redraw: this.canRedraw, picks: this.picks },
-      hero: player.save(), pacts: pacts.save(),
+      hero: player.save(), pacts: pacts.save(), trinkets: trinkets.save(),
     });
   }
 
@@ -395,6 +398,7 @@ export class GameScene extends Phaser.Scene {
     this.armorSeen = told.armor;
     this.player.load(run.hero);
     this.pacts.load(run.pacts);
+    if (run.trinkets) this.trinkets.load(run.trinkets);
     if (run.guest) this.growth = { kind: run.guest, t: -GUEST.delay };
     if (run.companion) this.companion = new Companion(this, 240, 134);
     this.lighting.setFog(FLOORS[floor].look.fog);
@@ -455,6 +459,9 @@ export class GameScene extends Phaser.Scene {
     }
     if (p.mods.floorArmor) p.addArmor(p.mods.floorArmor);
     if (this.floor && p.has('bread')) p.heal(p.maxHp);
+    const interest = this.floor && p.has('piggy') ? Math.min(ART.piggyMost, Math.floor(p.coins / ART.piggyEvery)) : 0;
+    if (interest) { p.coins += interest; sfx.coin(); this.fx.gain(p.x, p.y - 28, interest, 'piggy', '#ffcf5a'); }
+    this.trinkets.bury(this.dungeon);
     this.write(this.room, null);
     this.announceFloor();
   }
@@ -584,6 +591,7 @@ export class GameScene extends Phaser.Scene {
     this.player.shield = this.player.has('guard');
     this.player.rampage = 0;
     this.findWays();
+    this.trinkets.enter(entry.x, entry.y);
 
     this.hangGates();
     if (room.cleared) {
@@ -647,7 +655,7 @@ export class GameScene extends Phaser.Scene {
     const artifacts = (pool: readonly ArtifactId[], count: number) => fill(pool, count, (id) => canUse(id, p));
     const spells = (count: number) => fill(SPELL_IDS, count, (id) => !p.spells.includes(id));
     if (room.kind === 'armory') artifacts(POOLS.armory, CHOICES.armory + this.more);
-    else if (room.kind === 'shop') artifacts(ORDINARY, SHOP_ARTIFACTS);
+    else if (room.kind === 'shop') artifacts(FOR_SALE, SHOP_ARTIFACTS + (p.has('loyalty') ? ART.loyaltyMore : 0));
     else if (room.kind === 'arena') artifacts(POOLS.armory, 1);
     else if (room.reward === 'spell') spells(SPELL_CHOICES + this.more);
     else if (room.plan === 'book') spells(1);
@@ -669,6 +677,8 @@ export class GameScene extends Phaser.Scene {
 
   private gatherWaves(): void {
     this.waves = this.room.waves.map((w) => [...w]);
+    this.foreseen = undefined;
+    this.pondered = null;
     if (this.player.cursed('guest')) this.waves[0]?.push(this.luck('guest').pick(FLOORS[this.floor].late));
   }
 
@@ -816,14 +826,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnWave(): void {
-    const wave = this.waves.shift();
-    if (wave) this.summon(wave);
+    const wave = this.waves.shift(), next = this.waves[0];
+    if (!wave) return;
+    this.trinkets.waveCalled();
+    this.summon(wave, this.foreseen);
+    this.foreseen = next && this.player.has('crystalBall') ? this.places(next) : undefined;
+    if (this.foreseen) this.trinkets.foresee(this.foreseen);
   }
 
-  /** Summoning circles in free spots away from the hero; enemies step out of them after a moment. */
-  private summon(wave: EnemyKind[]): void {
+  /** Crystal Ball: places of the next wave, chosen ahead. */
+  private foreseen?: { x: number; y: number }[];
+
+  /** Free spots away from the hero and from each other. */
+  private places(wave: EnemyKind[]): { x: number; y: number }[] {
     const taken: { x: number; y: number }[] = [], luck = this.luck('places');
-    for (const kind of wave) {
+    for (let n = 0; n < wave.length; n++) {
       let best = { x: 240, y: 134 }, bestScore = -1;
       for (let i = 0; i < 60; i++) {
         const c = luck.int(FLOOR.c0 + 1, FLOOR.c1 - 1), r = luck.int(FLOOR.r0 + 1, FLOOR.r1 - 1), charm = luck.range(0, 25);
@@ -835,10 +852,18 @@ export class GameScene extends Phaser.Scene {
         if (score > bestScore) { bestScore = score; best = { x, y }; }
       }
       taken.push(best);
-      const rune = this.add.image(best.x, best.y - 1, 'rune').setDepth(9002).setTint(0xc23a3a).setAlpha(0).setScale(0.4);
-      this.tweens.add({ targets: rune, alpha: 0.9, scale: 1, duration: SPAWN_WARNING * 800 });
-      this.pending.push({ kind, ...best, t: SPAWN_WARNING + luck.range(0, 0.25), rune });
     }
+    return taken;
+  }
+
+  /** Summoning circles; enemies step out of them after a moment. */
+  private summon(wave: EnemyKind[], spots = this.places(wave)): void {
+    const luck = this.luck('delays');
+    wave.forEach((kind, i) => {
+      const { x, y } = spots[i], rune = this.add.image(x, y - 1, 'rune').setDepth(9002).setTint(0xc23a3a).setAlpha(0).setScale(0.4);
+      this.tweens.add({ targets: rune, alpha: 0.9, scale: 1, duration: SPAWN_WARNING * 800 });
+      this.pending.push({ kind, x, y, t: SPAWN_WARNING + luck.range(0, 0.25), rune });
+    });
     sfx.spawn();
   }
 
@@ -871,6 +896,7 @@ export class GameScene extends Phaser.Scene {
       if (p.risen) { enemy.risen = true; enemy.hp = enemy.barHp = enemy.maxHp * CURSE.restlessHp; }
       if (this.frostLeft > 0) enemy.freeze(this.frostLeft);
       this.enemies.push(enemy);
+      if (!p.egg && !p.risen) this.trinkets.arrived(enemy);
       if (p.egg) sfx.hatch();
       this.fx.burst(p.egg ? 'ichor' : 'ember', p.x, p.y - 6, 12);
     }
@@ -886,6 +912,7 @@ export class GameScene extends Phaser.Scene {
     this.player.roomCleared();
     this.pacts.fightEnds();
     this.conjured.fightEnds();
+    this.trinkets.fightEnds();
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
@@ -925,6 +952,9 @@ export class GameScene extends Phaser.Scene {
   private spill(draws: number, x: number, y: number, luck: Rng, rich = 0): void {
     for (let i = 0; i < draws; i++) this.dropLoot(x + (i - (draws - 1) / 2) * 19, y + 20 + (i % 2) * 7, luck, undefined, i < rich ? RICH_POOL : POOL);
   }
+
+  /** The same, but only good things. */
+  dropRich(draws: number, x: number, y: number, luck: Rng): void { this.spill(draws, x, y, luck, draws); }
 
   /** A heart, armor, key, bomb or coin on the floor; picked up by walking over it. */
   dropLoose(kind: Loose, x0: number, y0: number): void {
@@ -1277,6 +1307,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.player;
     p.rampage++;
     this.pacts.killed(e);
+    this.trinkets.killed(e);
     if (p.has('crown')) p.pride = Math.min(ART.crownMax, p.pride + ART.crownStep);
     if (p.has('fang') && this.stats.kills % ART.fangKills === 0 && p.hp < p.maxHp) {
       p.heal(1);
@@ -1356,7 +1387,7 @@ export class GameScene extends Phaser.Scene {
     this.breach(x, y);
   }
 
-  /** The R key: a bomb at the hero's feet. */
+  /** The R key: a bomb at the hero's feet, or in flight with the Slingshot. */
   placeBomb(): void {
     const p = this.player;
     if (this.finished || this.transitioning) return;
@@ -1364,13 +1395,26 @@ export class GameScene extends Phaser.Scene {
     p.bombs--;
     sfx.fuse();
     const image = this.add.image(p.x, p.y + 1, 'bomb').setOrigin(0.5, 1).setDepth(p.y - 0.1);
-    this.bombs.push({ x: p.x, y: p.y, t: BOMB.fuse, image });
+    if (!p.has('slingshot')) { this.bombs.push({ x: p.x, y: p.y, t: BOMB.fuse, full: BOMB.fuse, image }); return; }
+    const to = this.landing(p.mark), time = Math.max(0.15, Math.hypot(to.x - p.x, to.y - p.y) / ART.slingSpeed), full = time + ART.slingFuse;
+    this.bombs.push({ x: p.x, y: p.y, t: full, full, image, flight: { ...to, t: 0, time } });
+    sfx.catch('hero');
+  }
+
+  /** Where a bomb shot at this point comes down: over rocks and pits, but not into them. */
+  private landing(at: Point): Point {
+    const p = this.player, a = Math.atan2(at.y - p.y, at.x - p.x);
+    for (let d = Math.min(ART.slingRange, Math.hypot(at.x - p.x, at.y - p.y)); d > 0; d -= 4) {
+      const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+      if (!this.grid.boxHits(x, y - 3, 4, 3)) return { x, y };
+    }
+    return { x: p.x, y: p.y };
   }
 
   /** Whoever holds R wants a new run and not a bomb: the one from the same press goes back to the belt. */
   takeBackBomb(): void {
     const last = this.bombs[this.bombs.length - 1];
-    if (!last || BOMB.fuse - last.t > 0.6) return;
+    if (!last || last.full - last.t > 0.6) return;
     this.bombs.pop();
     last.image.destroy();
     this.player.bombs++;
@@ -1380,7 +1424,8 @@ export class GameScene extends Phaser.Scene {
     for (const b of [...this.bombs]) {
       b.t -= dt;
       // The closer to the explosion, the faster it pulses.
-      const beat = Math.sin((BOMB.fuse - b.t) * (10 + 22 * (1 - b.t / BOMB.fuse)));
+      const beat = Math.sin((b.full - b.t) * (10 + 22 * (1 - b.t / b.full)));
+      if (b.flight) this.fly(b, b.flight, dt);
       b.image.setScale(scaleOf('bomb') * (1 + beat * 0.1)).setTint(beat > 0.4 ? 0xff9a6a : 0xffffff);
       if (Math.random() < 0.25) this.fx.burst('ember', b.x + 4, b.y - 13, 1);
       if (b.t > 0) continue;
@@ -1388,6 +1433,18 @@ export class GameScene extends Phaser.Scene {
       this.bombs = this.bombs.filter((q) => q !== b);
       this.mineBlast(b.x, b.y - 4, BOMB);
     }
+  }
+
+  private fly(b: { x: number; y: number; image: Phaser.GameObjects.Image; flight?: Point }, f: { x: number; y: number; t: number; time: number }, dt: number): void {
+    const left = f.time - f.t, q = Math.min(1, dt / left);
+    f.t += dt;
+    b.x += (f.x - b.x) * q;
+    b.y += (f.y - b.y) * q;
+    b.image.setPosition(b.x, b.y + 1 - Math.sin(Math.min(1, f.t / f.time) * Math.PI) * 26).setAngle(f.t * 700).setDepth(b.y);
+    if (f.t < f.time) return;
+    b.flight = undefined;
+    b.image.setPosition(b.x, b.y + 1).setAngle(0);
+    this.fx.burst('dust', b.x, b.y, 6);
   }
 
   freezeRoom(time: number): void {
@@ -1477,7 +1534,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Second Chance: other cards instead of these. */
   redraw(): void {
-    if (!this.choice || !this.canRedraw || this.choiceKind === 'forge') return;
+    if (!this.choice || !this.canRedraw || this.choiceKind === 'forge' || this.choiceKind === 'pawn') return;
     this.canRedraw = false;
     sfx.pageturn();
     this.drawCards(this.choiceKind, this.choice);
@@ -1507,6 +1564,7 @@ export class GameScene extends Phaser.Scene {
     const others = this.choice!.filter((_, i) => i !== index);
     this.choice = null;
     this.levelDelay = 0.35;
+    if (this.choiceKind === 'pawn') return this.pawn(id as ArtifactId);
     if (isUpgrade(id)) this.player.takeUpgrade(id);
     else if (isForm(id)) this.player.transform(id);
     else this.player.takeArtifact(id);
@@ -1514,6 +1572,34 @@ export class GameScene extends Phaser.Scene {
     // The same upgrade may have reached its limit, but the others on the table are still good
     if (--this.picks > 0 && others.length) { this.choice = others; this.canRedraw = false; }
     this.keepRun();
+    this.releaseInput();
+  }
+
+  /** Pawn Ticket: the keeper of the shop looks at what the hero has. */
+  private offerPawn(): void {
+    this.choiceKind = 'pawn';
+    this.canRedraw = false;
+    this.picks = 1;
+    this.choice = this.trinkets.pawnable;
+    sfx.pageturn();
+  }
+
+  private pawn(id: ArtifactId): void {
+    const p = this.player;
+    sell(id, p);
+    p.coins += ART.pawnPrice;
+    this.shop?.pawned();
+    this.fx.gain(p.x, p.y - 28, ART.pawnPrice, 'coin', '#ffcf5a');
+    this.tagAgain();
+    this.keepRun();
+    this.releaseInput();
+  }
+
+  /** Nothing from the table; only at the counter of the shop. */
+  decline(): void {
+    if (this.choiceKind !== 'pawn' || !this.choice) return;
+    this.choice = null;
+    sfx.choose();
     this.releaseInput();
   }
 
@@ -1631,10 +1717,58 @@ export class GameScene extends Phaser.Scene {
       dodgePressed: wasTapped(codeOf('dodge')), spellPressed: this.readSpellKey(),
     };
     this.attackPressed = false;
-    if (wasTapped(codeOf('use'))) this.interact();
+    if (wasTapped(codeOf('use'))) {
+      const p = this.nearestItem();
+      if (p && this.canChange(p)) this.pondered = { p, t: 0 }; else this.interact();
+    }
+    this.ponder(dt);
     if (wasTapped(codeOf('bomb'))) this.placeBomb();
     return input;
   }
+
+  /** Regenerate Button: a thing for which the key is held down. */
+  private pondered: { p: Pickup; t: number } | null = null;
+
+  /** Whether the button works on this thing: not on what the hero has just put down, nor on what the Witch and the Cleric have. */
+  private canChange({ spot }: Pickup): boolean {
+    return this.trinkets.canRegenerate && isItem(spot) && !this.host && !spot.caged && spot.charge === undefined;
+  }
+
+  /** A short press takes the thing, a long one turns it into another. */
+  private ponder(dt: number): void {
+    const now = this.pondered;
+    if (!now) return;
+    const held = isHeld(codeOf('use')), here = this.nearestItem() === now.p;
+    now.t += dt;
+    if (held && here && now.t < ART.regenerateHold) return;
+    this.pondered = null;
+    if (!here) return;
+    if (held) this.regenerate(now.p); else this.interact();
+  }
+
+  private regenerate(p: Pickup): void {
+    const { spot } = p, { room } = this, luck = this.luck('regenerate', this.dungeon.seed);
+    if (!isItem(spot)) return;
+    const pool = room.kind === 'shop' ? FOR_SALE : room.kind === 'armory' || room.kind === 'arena' ? POOLS.armory : spot.offer ? POOLS.chest : ORDINARY;
+    const [id] = spot.kind === 'spell' ? this.deck.deal(luck, SPELL_IDS, 1, (s) => !this.player.spells.includes(s)) : this.dealArtifacts(luck, pool, 1);
+    if (!id) { sfx.locked(); this.events.emit('hint', T.hints.sameAgain); return; }
+    this.trinkets.regenerated();
+    spot.id = id;
+    this.showAgain(p);
+    this.fx.burst('violet', spot.x, spot.y - floatOf(spot), 26);
+    this.fx.nova(spot.x, spot.y - floatOf(spot), 24, 0xe0344a);
+    sfx.regenerate();
+  }
+
+  /** Draws a thing anew: it, its price or its description has changed. */
+  private showAgain(p: Pickup): void {
+    this.dropPickup(p);
+    this.pickups = this.pickups.filter((q) => q !== p);
+    this.showPickup(p.spot);
+  }
+
+  /** Prices in the shop have changed. */
+  private tagAgain(): void { for (const p of [...this.pickups]) if (p.spot.price) this.showAgain(p); }
 
   /** The keys of the spells cast them, but next to a spell on the floor, when the hero has no room for it, they choose which one to swap. */
   private readSpellKey(): number | null {
@@ -1700,6 +1834,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) if (!e.dead) e.update(dt * this.pacts.pace(e) * (!slow ? 1 : e === this.boss ? ART.hourglassBoss : ART.hourglassSlow));
     this.pacts.update(dt);
     this.conjured.update(dt);
+    this.trinkets.update(dt);
     this.companion?.update(dt);
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
@@ -1762,7 +1897,7 @@ export class GameScene extends Phaser.Scene {
         p.y += (p.vy * dt) / steps;
         if ((!p.ghost && this.grid.stopsShot(p.x, p.y + 5)) || p.life <= 0) {
           const back = p.life > 0 && p.bounces ? this.mirrored(p, dt / steps) : null;
-          if (!p.ghost && this.props.smashAt(p.x, p.y + 5) && p.pierce) continue;
+          if (!p.ghost && this.props.smashAt(p.x, p.y + 5, 2, p.fromPlayer && this.player.has('pickaxe')) && p.pierce) continue;
           if (p.bursts) this.burst(p);
           if (back) { this.bounce(p, back); p.hits.clear(); continue; }
           p.dead = true;
@@ -1923,18 +2058,36 @@ export class GameScene extends Phaser.Scene {
     p.shadow.setPosition(spot.x, spot.y + 1);
   }
 
-  /** Whether a thing would change anything; Blood Chalice turns whole hearts that would be left behind into armor. */
+  /** Whether a thing would change anything; the Bottle keeps a heart for later, and Blood Chalice turns whole hearts that would be left behind into armor. */
   private useful(kind: Loose): boolean {
     const me = this.player, { heal, armor, charge } = GAINS[kind], bare = me.armor < me.maxHp;
-    if (heal) return me.hp < me.maxHp || (me.has('chalice') && bare && heal >= ART.chaliceCup);
+    if (heal) return me.hp < me.maxHp || this.trinkets.thirsty || (me.has('chalice') && bare && heal >= ART.chaliceCup);
     return armor ? bare : charge ? me.spells.some((id, i) => id && !me.spellFull(i)) : true;
+  }
+
+  /** Crucible: hearts and armor of no use to the hero are still metal, more or less. */
+  private melts(kind: Loose): boolean { return this.player.has('crucible') && !!(GAINS[kind].heal || GAINS[kind].armor); }
+
+  private melt(halves: number): void {
+    const me = this.player, coins = Math.min(ART.crucibleMost, halves);
+    me.coins += coins;
+    sfx.coin();
+    this.fx.burst('ember', me.x, me.cy, 12);
+    this.fx.gain(me.x, me.y - 28, coins, 'coin', '#ffcf5a');
+  }
+
+  /** Hearts found at full health: first for the Bottle, then for the Chalice, and the rest for the Crucible. */
+  private spare(halves: number): void {
+    const me = this.player, left = halves - this.trinkets.fill(halves), cups = me.has('chalice') && me.armor < me.maxHp ? Math.floor(left / ART.chaliceCup) : 0;
+    if (cups) { me.addArmor(cups); sfx.armorUp(); } else if (left && me.has('crucible')) this.melt(left);
   }
 
   /** Gives the hero what a thing on the floor or from the shop holds. */
   private gain(kind: Loose): void {
     const me = this.player, { heal, armor, keys, bombs, coins, charge } = GAINS[kind];
-    if (heal && me.hp >= me.maxHp) { me.addArmor(Math.floor(heal / ART.chaliceCup)); sfx.armorUp(); }
-    else if (heal) { me.warm(heal); sfx.pickup(); }
+    if (heal && me.hp >= me.maxHp) this.spare(heal);
+    else if (heal) { me.warm(heal + (me.has('chefhat') ? Math.ceil(heal / 2) : 0)); sfx.pickup(); }
+    else if (armor && me.armor >= me.maxHp) this.melt(armor);
     else if (armor) { me.addArmor(armor); sfx.armorUp(); if (!this.armorSeen) this.events.emit('hint', T.hints.armor); this.armorSeen = true; }
     else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }
     else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
@@ -1942,10 +2095,10 @@ export class GameScene extends Phaser.Scene {
     else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, LOOSE_ART[kind] ?? kind, kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
   }
 
-  /** What a thing in the shop costs this hero: Bad Reputation raises prices, Alms lower them. */
+  /** What a thing in the shop costs this hero: Bad Reputation raises prices, Alms and the Loyalty Card lower them. */
   priceOf(price: number): number {
     const me = this.player;
-    return Math.ceil(price * (me.cursed('fame') ? CURSE.famePrice : 1) * (me.has('alms') ? CLERIC.almsPrice : 1));
+    return Math.ceil(price * (me.cursed('fame') ? CURSE.famePrice : 1) * (me.has('alms') ? CLERIC.almsPrice : 1) * (this.trinkets.bargain ? ART.loyaltyPrice : 1));
   }
 
   /** Pays for a thing on a cushion and takes it. */
@@ -1955,9 +2108,13 @@ export class GameScene extends Phaser.Scene {
     me.coins -= price;
     this.fx.gain(me.x, me.y - 28, -price, 'coin', '#e8a93c');
     this.shop?.sold(isItem(spot) ? undefined : spot.kind as Ware);
-    if (isItem(spot)) return this.take(p, me.spells.indexOf(null));
-    this.gain(spot.kind);
-    this.removePickup(p, 'spark');
+    this.trinkets.bought();
+    if (isItem(spot)) this.take(p, me.spells.indexOf(null));
+    else {
+      this.gain(spot.kind);
+      this.removePickup(p, 'spark');
+    }
+    this.tagAgain();
   }
 
   private updatePickups(dt: number): void {
@@ -1970,19 +2127,21 @@ export class GameScene extends Phaser.Scene {
       p.image.y = p.spot.y - floatOf(p.spot) + bob * (p.label ? 2 : 1.2);
       p.shadow.setAlpha(0.85 + bob * 0.15);
       p.label?.setVisible(p === read);
-      if (isItem(p.spot) || p.spot.price || !this.useful(p.spot.kind)) continue;
-      if (me.has('magnet')) this.pull(p, dt);
+      if (isItem(p.spot) || p.spot.price) continue;
+      const useful = this.useful(p.spot.kind);
+      if (!useful && !this.melts(p.spot.kind)) continue;
+      if (useful && me.has('magnet')) this.pull(p, dt);
       if (this.distanceTo(p) > 13) continue;
       this.gain(p.spot.kind);
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt;
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt ?? this.shop?.prompt ?? this.trinkets.prompt;
     this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     const say = (x: number, y: number, text: string) => this.prompt.setPosition(x, y).setText(keyed(text));
     if (near) {
       const { kind, x, y, price, cost } = near.spot;
-      say(x, y + 6, price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? (me.spells.length > SPELL_SLOTS ? T.swapThree : T.swapSpell) : T.take);
+      say(x, y + 6, (this.canChange(near) ? `${T.regenerate}\n` : '') + (price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? (me.spells.length > SPELL_SLOTS ? T.swapThree : T.swapSpell) : T.take));
     } else if (chest) say((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4, chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
     else if (lock) say(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26, wayIn);
     else if (thing) say(thing.x, thing.y, thing.text);
@@ -1998,6 +2157,8 @@ export class GameScene extends Phaser.Scene {
       else if (lock) this.unlock(lock);
       else if (this.secret?.prompt) this.secret.use();
       else if (this.arena?.prompt) this.arena.ring();
+      else if (this.shop?.prompt) this.offerPawn();
+      else if (this.trinkets.prompt) this.trinkets.dig();
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }
@@ -2083,6 +2244,7 @@ export class GameScene extends Phaser.Scene {
     this.hazards.light(L);
     this.pacts.light(L, t);
     this.conjured.light(L, t);
+    this.trinkets.light(L);
     this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));
     for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
@@ -2098,6 +2260,10 @@ export class GameScene extends Phaser.Scene {
       this.overlay.lineStyle(2, 0x8ff0dc, 0.8 * fade).strokeCircle(this.player.x, this.player.cy, 16 + Math.sin(t * 9));
     } else if (this.player.shield && !this.player.dead) {
       this.overlay.lineStyle(1, 0x5fe0c4, 0.5 + Math.sin(t * 5) * 0.2).strokeEllipse(this.player.x, this.player.cy, 24, 26);
+    }
+    if (this.pondered) {
+      const { spot } = this.pondered.p, y = spot.y - floatOf(spot), end = -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.pondered.t / ART.regenerateHold);
+      this.overlay.lineStyle(4, 0x07050b, 0.9).strokeCircle(spot.x, y, 13).lineStyle(2, 0xf0776a, 1).beginPath().arc(spot.x, y, 13, -Math.PI / 2, end).strokePath();
     }
     this.hazards.draw(this.overlay, t);
     this.pacts.draw(this.overlay, t);

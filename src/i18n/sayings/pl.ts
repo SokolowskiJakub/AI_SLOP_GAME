@@ -168,6 +168,12 @@ export const pl: Sayings = {
       'Zapakować? Nie da rady. Zjedliśmy papier.',
       'Sprzedane! Niech ktoś to zapisze. Ktoś, kto umie pisać.',
     ],
+    pawned: [
+      'Osiem monet. Siedem dla ciebie i jeszcze jedna dla ciebie. Dziś jesteśmy uczciwi.',
+      'Ładne. Będzie mi pasować na głowę. Na którąś z głów.',
+      'Bierzemy wszystko. Oprócz kotów.',
+      'Jest na tym klątwa? Nie? Szkoda. Za klątwę liczymy więcej.',
+    ],
     poor: [
       'Wróć z monetami. Albo z serem.',
       'To za mało. Wszyscy policzyliśmy.',

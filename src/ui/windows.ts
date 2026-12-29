@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { steering } from '../core/controls';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
-import type { ArtifactId } from '../data/artifacts';
+import { ART, type ArtifactId } from '../data/artifacts';
 import { sealOf } from '../data/curses';
 import { SPELL_SLOTS } from '../data/spells';
 import { HEROES } from '../data/heroes';
@@ -179,14 +179,15 @@ export class MapWindow {
   }
 }
 
-/** Upgrade cards after a level-up, boss boons or what the forgotten forge can do. point: lights up a card for those who play without a mouse. */
-export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: number) => void, redraw: () => void, pointed: (i: number) => void): { root: Root; point: (i: number) => void } {
+/** Upgrade cards after a level-up, boss boons, what the forgotten forge can do or what the hero can pawn. other: draws the cards anew or leaves the table. point: lights up a card for those who play without a mouse. */
+export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: number) => void, other: () => void, pointed: (i: number) => void): { root: Root; point: (i: number) => void } {
   const { choiceKind: kind, player: hero } = g, options: Card[] = g.choice!;
-  const boss = kind === 'boss', [title, hint] = { level: [T.levelUp, T.levelUpHint], boss: [T.boon, T.boonHint], forge: [T.forge, T.forgeHint] }[kind];
+  const boss = kind === 'boss', [title, hint] = { level: [T.levelUp, T.levelUpHint], boss: [T.boon, T.boonHint], forge: [T.forge, T.forgeHint], pawn: [T.shop.pawnTitle, T.shop.pawnHint(ART.pawnPrice)] }[kind];
   const root = backdrop(scene, title, boss ? '#e8655a' : GOLD, 250, kind === 'level' ? 170 : 140);
   follow(write(scene, root, VIEW_W / 2, 380, '', 34, DIM).setOrigin(0.5), () => keyed(hint, 'cards'));
   // What the Second Chance and the Second Signature allow
-  if (g.canRedraw) follow(write(scene, root, VIEW_W / 2, 990, '', 36, '#5fe0c4').setOrigin(0.5), () => keyed(T.redraw, 'cards')).setInteractive({ useHandCursor: true }).on('pointerdown', redraw);
+  if (g.canRedraw) follow(write(scene, root, VIEW_W / 2, 990, '', 36, '#5fe0c4').setOrigin(0.5), () => keyed(T.redraw, 'cards')).setInteractive({ useHandCursor: true }).on('pointerdown', other);
+  else if (kind === 'pawn') follow(write(scene, root, VIEW_W / 2, 990, '', 36, '#5fe0c4').setOrigin(0.5), () => keyed(T.shop.keep, 'cards')).setInteractive({ useHandCursor: true }).on('pointerdown', other);
   else if (hero.has('signature') && kind === 'level' && g.picks === 1) write(scene, root, VIEW_W / 2, 990, T.another, 36, '#5fe0c4').setOrigin(0.5);
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   const lights = options.map((id, i) => {
@@ -209,7 +210,7 @@ export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: numb
     const text = { align: 'center', wordWrap: { width: w - 70 } }, gain = write(scene, root, x, top + 296, about, 29, form ? BETTER : SOFT, text).setOrigin(0.5, 0);
     if (form) write(scene, root, x, gain.y + gain.height + 8, form.price, 29, WORSE, text).setOrigin(0.5, 0);
     // Dots show how many times the upgrade was taken and how many times it still can be
-    if (!boss && !form) for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
+    if (!boss && !form && kind !== 'pawn') for (let n = 0; n < max; n++) root.add(scene.add.rectangle(x + (n - (max - 1) / 2) * 26, top + h - 42, 16, 16, n < have ? 0xe8a93c : 0x07050b).setStrokeStyle(2, n < have ? 0xffe9a3 : 0x574a64));
     return light;
   });
   return { root, point: (at) => lights.forEach((light, i) => light(i === at)) };

@@ -4,6 +4,15 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Thirty-five new artifacts, 110 in all:
+  - some follow the hero: a Tame Mimic that bites, a Ball and Chain that rolls over enemies, a Throwing Hat that comes back, fireflies that stop shots
+  - some change what the hero does: bombs fly out of a Slingshot, a Pickaxe breaks rocks, a dodge leaves a Banana Peel, Spurs reward a long run
+  - some remember: the Bottle keeps a heart for the last moment, Training Data makes the hero stronger against whoever has hit them, a Hamster in a Wheel charges spells
+  - half a Treasure Map marks a room on every floor where the hero can dig
+  - the Regenerate Button turns an artifact or a spell into another one, once on every floor. Hold the key to use it
+  - CAPTCHA makes every third enemy prove that they are human
+  - five are sold only in the shop, among them the Loyalty Card with a third artifact on the shelf and the Pawn Ticket, with which the keeper buys artifacts back
+  - eight are small and cheap: socks, a carrot, cold coffee
 - Eight new spells, fourteen in all:
   - Wall of Fire burns whoever crosses it and stops the shots of enemies
   - Great Bell stuns the whole room and wipes every enemy shot out of the air

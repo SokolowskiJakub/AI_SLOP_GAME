@@ -75,7 +75,7 @@ export class Chakram implements Arm {
         if (!out) d.dir = Math.atan2(p.cy - d.y, p.x - d.x);
         d.x += (Math.cos(d.dir) * speed * dt) / steps;
         d.y += (Math.sin(d.dir) * speed * dt) / steps;
-        if (out && g.grid.stopsShot(d.x, d.y + 5) && !g.props.smashAt(d.x, d.y + 5)) {
+        if (out && g.grid.stopsShot(d.x, d.y + 5) && !g.props.smashAt(d.x, d.y + 5, 2, this.p.has('pickaxe'))) {
           d.x -= Math.cos(d.dir) * 4;
           d.y -= Math.sin(d.dir) * 4;
           d.state = 'stuck';
@@ -164,7 +164,7 @@ export class Runes implements Arm {
     sfx.blast('hero');
     g.fx.nova(r.x, r.y, r.radius, 0xc79bf0);
     g.fx.burst('violet', r.x, r.y, 22);
-    g.props.blast(r.x, r.y, r.radius * 0.8);
+    g.props.blast(r.x, r.y, r.radius * 0.8, this.p.has('pickaxe'));
     for (const e of g.enemiesNear(r.x, r.y, r.radius)) if (e.vulnerable) p.strike(e, w.damage * r.power, Math.atan2(e.cy - r.y, e.x - r.x), w.knockback, true);
   }
 
@@ -278,7 +278,7 @@ export class Orbs implements Arm {
           o.x += (Math.cos(o.dir) * step) / n;
           o.y += (Math.sin(o.dir) * step) / n;
           o.left -= step / n;
-          if (g.grid.stopsShot(o.x, o.y + 5) && !g.props.smashAt(o.x, o.y + 5)) { o.left = 0; g.fx.burst('violet', o.x, o.y, 8); }
+          if (g.grid.stopsShot(o.x, o.y + 5) && !g.props.smashAt(o.x, o.y + 5, 2, this.p.has('pickaxe'))) { o.left = 0; g.fx.burst('violet', o.x, o.y, 8); }
           for (const e of g.enemiesNear(o.x, o.y, 6)) {
             if (o.hits.has(e) || !e.vulnerable) continue;
             o.hits.add(e);

@@ -16,7 +16,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
   const step = () => { now += DT; game.headlessStep(now, DT); };
   const until = performance.now() + budget * 1000;
   const results = [], LIMIT = 60 * 2400;
-  const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3, firewall: 2, bell: 2, stoneEye: 2, soulChain: 3, undo: 3, hallucination: 3, swap: 1, double: 2 };
+  const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3, firewall: 2, bell: 2, stoneEye: 2, soulChain: 2, undo: 3, hallucination: 2, swap: 1, double: 2 };
   const DOORSTEP = { n: [240, 46], s: [240, 216], w: [26, 132], e: [454, 132] };
   const TARGET = { n: [240, 12], s: [240, 238], w: [4, 131], e: [476, 131] };
 

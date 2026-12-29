@@ -7,6 +7,8 @@ export type Ware = Extract<Loose, 'heart' | 'armor' | 'key' | 'bomb' | 'charge'>
 export const WARES: Record<Ware, number> = { heart: 4, armor: 5, key: 5, bomb: 3, charge: 6 };
 /** The lowest and the highest price of an artifact. */
 export const ARTIFACT_PRICE: [number, number] = [18, 22];
+/** The same for the small ones (SMALL in artifacts.ts). */
+export const SMALL_PRICE: [number, number] = [10, 12];
 /** How many artifacts and small things lie on the cushions. */
 export const SHOP_ARTIFACTS = 2, SHOP_WARES = 3;
 /** Coins left in the coat after a bomb has scared the keeper away. */

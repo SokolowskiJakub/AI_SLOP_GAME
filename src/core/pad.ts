@@ -19,7 +19,7 @@ const ACTIONS: Partial<Record<Button, Action>> = { a: 'use', b: 'dodge', x: 'bom
 const KEYS: Record<Exclude<Place, 'game'>, Partial<Record<Button, string>>> = {
   menu: { a: 'Enter', b: 'Escape', start: 'Enter' },
   pause: { a: 'Enter', b: 'Escape', x: 'KeyV', y: 'KeyQ', back: 'KeyC', start: 'Escape' },
-  cards: { a: 'Enter', y: 'KeyF' },
+  cards: { a: 'Enter', b: 'Escape', y: 'KeyF' },
   end: { a: 'Enter', x: 'KeyS', y: 'KeyH', start: 'Enter' },
 };
 const ARROWS: Record<Side, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };

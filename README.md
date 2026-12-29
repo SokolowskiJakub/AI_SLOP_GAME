@@ -46,7 +46,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Ten heroes**, each with a weapon that plays differently
 - **Nineteen kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
 - **Fourteen spells** that recharge as you clear rooms
-- **74 artifacts** that combine and never come twice in a run, and the newest five show on your hero
+- **110 artifacts** that combine and never come twice in a run, and the newest five show on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
@@ -157,7 +157,7 @@ The four-leaf clover among your statistics decides what a fight leaves behind. A
 | 120% | 55% | 33% | 12% |
 | 140% | 50% | 31% | 19% |
 | 190% | 50% | 19% | 31% |
-| 205%, the most there is | 50% | 15% | 35% |
+| 225%, the most there is | 50% | 10% | 40% |
 
 Valuable things are an armor, an armor with a helmet, two hearts, two keys, two bombs, a pile of coins and a gold bar. The ordinary ones are single hearts, helmets, keys, bombs and coins.
 
@@ -166,6 +166,7 @@ Valuable things are an armor, an armor with a helmet, two hearts, two keys, two 
 | **Stroke of Luck**, a card at a new level, twice at most | +20% each |
 | **Plunderer**, a card after a boss | +35%, with 2 keys and 2 bombs |
 | **Lodestone**, an artifact from iron chests | +15%, and useful things fly to you |
+| **Rabbit's Foot**, an artifact | +20%, and luck above 100% turns into critical hits too |
 | **The Wanderer** | starts with 115% |
 | A fight of four waves | +35%, only for what that fight leaves |
 | **Bad Luck**, a curse of the Witch | -50% until the end of the run |

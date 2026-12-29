@@ -14,7 +14,9 @@ const results = await page.evaluate(() => {
   const WORN = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
     'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'breath',
     'frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone', 'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed',
-    'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
+    'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak',
+    'thirdHand', 'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana', 'regenerate', 'ironBall',
+    'retort', 'chefhat', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket', 'captcha', 'trainingData', 'hamster', 'throwingHat', 'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers'], DODGE = ['cuttingDodge', 'voidStep', 'fireTrail'];
   /** The pixels of a strip; with a frame, only of that one, w pixels wide around its middle. */
   const pixels = (key, frame = null, w = 0) => {
     const img = s.textures.get(key).getSourceImage(), c = document.createElement('canvas'), wide = img.width / FRAMES;

@@ -431,7 +431,7 @@ export class Enemy extends Foe {
     this.anim += dt * (this.moving ? LOOK[this.kind].rate * (charging ? 1.6 : 1) : 2);
     const pulse = this.state === 'windup' && this.t < 0.16;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
-    if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
+    if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.pallor);
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
     // Steps are a small hop, unless they are drawn, and standing still is breathing
     const leap = this.state === 'strike' && (this.kind === 'skitter' || this.kind === 'mimic') ? Math.sin((1 - this.t / ENEMIES[this.kind].chargeTime) * Math.PI) * 9 : 0;

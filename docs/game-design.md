@@ -139,7 +139,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. The artifact jumps out onto the chest and waits there. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
-- **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
+- **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins, or 10 to 12 for one of the small ones, and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
 - **The Blood Arena:** a room that is not on every floor. The chance is 20% on the first one, grows by 20 points with every floor without an arena, and goes back to 20% once one has appeared, visited or not. The fight starts only when the hero strikes the bell in the middle; before that they can look around, see the prize behind bars, leave and come back. There are five waves with 2, 3, 4, 5 and 6 enemies of the floor, weaker ones first and the most dangerous at the end. Everybody counts as one, also those who usually come in packs. After each wave there are 3 seconds to breathe and a 25% chance of something from the common pool. The prize is one artifact from the pool of the armory. The bones, weapons and old blood lie differently in every arena, but the space between the door and the bell stays clear. All numbers are in `src/data/arena.ts`.
 - **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The arena and the boss gate never need one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
 - **Special rooms:** the armory, the shop, the Grimoire, the arena and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. All but the hidden room can be told by their gate, which is the same on both sides of the passage: books and carved wood for the Grimoire, a shield on riveted steel for the armory, a coin over an awning for the shop, a skull in a helmet for the arena. The iron chest takes a dead end too whenever one is left.
@@ -217,7 +217,7 @@ There are 13 to 14 things on a floor, and nothing is certain. First a roll decid
 
 A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks, and one of the four draws of an iron chest, use only the better part of the pool: what is worth more than a key or a bomb. A room with a spell counts as having dropped something already. A boss leaves two draws. Souls come only from enemies.
 
-**Luck** starts at 100% and works after fights. Stroke of Luck adds 20% (twice at most), Plunderer 35%, the Lodestone 15%, and the Wanderer is born with 15% more, so 205% is the most there is. A fight of four waves adds 35% for its own loot, and the curse Bad Luck takes 50% away until the end of the run. All of it adds up. Luck makes loot a little likelier, up to 50%, and then only better, so a lucky hero does not wade through trinkets, and twice as much luck makes loot worth about twice as much. Below 100% things get rarer, but not worse. Chests, barrels, crystals, bosses, the arena and the shop do not depend on luck.
+**Luck** starts at 100% and works after fights. Stroke of Luck adds 20% (twice at most), Plunderer 35%, the Lodestone 15%, the Rabbit's Foot 20%, and the Wanderer is born with 15% more, so 225% is the most there is. A fight of four waves adds 35% for its own loot, and the curse Bad Luck takes 50% away until the end of the run. All of it adds up. Luck makes loot a little likelier, up to 50%, and then only better, so a lucky hero does not wade through trinkets, and twice as much luck makes loot worth about twice as much. Below 100% things get rarer, but not worse. Chests, barrels, crystals, bosses, the arena and the shop do not depend on luck.
 
 This is what a fight leaves. A valuable thing is one from the better part of the pool, from an armor up:
 
@@ -228,7 +228,7 @@ This is what a fight leaves. A valuable thing is one from the better part of the
 | 120% | 55% | 33% | 12% |
 | 140% | 50% | 31% | 19% |
 | 190% | 50% | 19% | 31% |
-| 205% | 50% | 15% | 35% |
+| 225% | 50% | 10% | 40% |
 
 Under the hood (`LUCK` in `src/data/loot.ts`) 60% of all luck above 100% is the chance to draw from the better part alone. Whoever misses it draws from the whole pool, where 18% of things are valuable anyway.
 
@@ -324,11 +324,11 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 | Great Bell | 2 | everybody in the room is stunned for 3 seconds, bosses for half of that, and all enemy shots are gone |
 | Stone Eye | 2 | a pillar next to the hero shoots at the nearest enemy in sight for 10 seconds |
 | Double | 2 | enemies go for a copy of the hero for 5 seconds, then the copy explodes |
+| Soul Chain | 2 | binds the three nearest enemies: each feels half of what the others take. Links that hold nobody make every hit 20% stronger, so it also works on a lone boss |
+| Hallucination | 2 | the most dangerous enemy lives as a harmless rat for 8 seconds and takes double damage. A boss only gets dizzy |
 | Winter Breath | 3 | frost holds all enemies, the next wave included, and bosses half as long; the frozen take double damage |
 | Storm Wrath | 3 | for a few seconds the storm strikes enemies across the room on its own |
-| Soul Chain | 3 | binds the three nearest enemies: each feels half of what the others take. Links that hold nobody make every hit 20% stronger, so it also works on a lone boss |
 | Ctrl+Z | 3 | takes the hero back to the place and the health of 4 seconds ago, and never to a worse one |
-| Hallucination | 3 | the most dangerous enemy lives as a harmless rat for 8 seconds and takes 50% more damage. A boss only gets dizzy |
 
 ## Level-ups
 
@@ -340,15 +340,16 @@ For the heroes of magic, spells and the weapon are one craft: whatever strengthe
 
 ## Artifacts
 
-There are 74, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.
+There are 110, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.
 
 The hero shows the five newest things they carry, and only the newest one on the head. The Guardian Skull and the Glass Blade always show, because they tell the player something. Names and descriptions appear when the hero comes close to a thing.
 
-The first 34 come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
+Seventy of them lie in the dungeon. They come from four places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
 - **A, armory:** one out of two, on every floor
 - **C, iron chest:** a quarter of the chests hide one, the more modest kind
 - **B, boss:** one card with a strong artifact among the boons
+- **S, shop:** everything from the armory and the iron chests is for sale, and these five are found nowhere else
 
 | Artifact | From | Effect |
 |---|---|---|
@@ -386,6 +387,52 @@ The first 34 come from three places, and each place has its own pool (`POOLS` in
 | Blood Chalice | A, C | one more heart; at full health a whole heart turns into half an armor and two hearts into a whole one, half hearts cannot be picked up |
 | Map | C | the map shows the outlines of every floor, but not what the rooms are; the hidden one stays hidden |
 | Bloody Note | C | on every floor the map shows one special room that has not been seen yet, sometimes the hidden one |
+| Third Hand | A | holds a third spell. It comes empty |
+
+The second shelf holds things that follow the hero, lie on the floor or remember what has happened. Those are in `src/game/Trinkets.ts`:
+
+| Artifact | From | Effect |
+|---|---|---|
+| Heart Bottle | A, C | keeps one heart found at full health, and the hero drinks it at the last one |
+| Slingshot | A | bombs fly where the hero aims, over rocks and pits, and explode half a second after they land |
+| Loyalty Card | S | every shop has a third artifact, and the first purchase on a floor costs half |
+| Rabbit's Foot | A, C | 20% more luck, and every 10% of luck above 100% adds 1% of critical hits |
+| Monocle | A | 10% more critical hits, and each of them makes the dodge ready at once |
+| Spiked Bracelet | A, C | critical hits make enemies bleed for 4 s: 6 damage a second, 12 while they walk |
+| Spurs | A | after 1.5 s of running without a break the next hit deals 60% more damage and throws enemies far away |
+| Pot Lid | C | takes a blow from behind once every 6 s |
+| Piggy Bank | S | one coin for every 3 on every new floor, 12 at most |
+| Crucible | C | hearts and armor there is no room for turn into coins, 3 at most from one thing |
+| Rune Glove | A, C | after a spell the weapon deals 50% more damage for 4 s; offered only to a hero who has a spell |
+| Crystal Ball | S | shows where the next wave will step out, and everybody comes out dazed for 1.5 s |
+| Jar of Fireflies | A | slain enemies leave fireflies, three at most, and each stops one shot |
+| Pickaxe | C | the attacks of the hero break rocks |
+| Banana Peel | C | a dodge in a fight leaves a peel, once every 4 s; whoever steps on it is stunned for 1.5 s, bosses for a moment |
+| Regenerate Button | C | once on every floor it turns an artifact or a spell into another one |
+| Ball and Chain | C | the ball deals 12 damage to everybody it rolls over, and the hero runs 8% slower |
+| Alembic | A, C | 20% more damage for every effect on an enemy: fire, poison, blood, ice, stun |
+| Chef's Hat | A | hearts heal half as much again |
+| Half a Treasure Map | C | one room on every floor has an X. What lies there is always worth more than a key, and one time in five it is an artifact |
+| Premium Subscription | S | every fight costs a coin, and the hero deals 30% more damage in it |
+| Tame Mimic | C | runs after the hero and bites for 9, and for 3 more on every next floor; whoever it finishes off leaves a coin |
+| Pawn Ticket | S | the keeper of the shop buys artifacts back for 8 coins each, one of the four newest at a time |
+| CAPTCHA | A | every third enemy of the first wave has to prove that they are human, which takes 3 s |
+| Training Data | A, C | every hit taken adds 10% damage against that kind of enemy, 50% at most |
+| Hamster in a Wheel | C | every 14 s of running in a fight charge the spells a little; offered only to a hero who has a spell |
+| Throwing Hat | A | every 5 s it leaves the head, deals 22 damage to the nearest enemy and comes back |
+
+The last eight are small ones. They never lie in the armory, where the choice is between two, and the shop sells them for 10 to 12 coins:
+
+| Artifact | From | Effect |
+|---|---|---|
+| Fingerless Gloves | C | 15% faster attacks |
+| Somebody's Signet | C | 10% more damage and 5% more critical hits |
+| Second Breakfast | C | two more hearts |
+| Woollen Socks | C | 10% faster running, and the dodge comes back 10% sooner |
+| Reading Glasses | C | 20% stronger spells; for the heroes of magic also a 5% stronger weapon |
+| Carrot | C | 20% longer sight and 10% longer reach |
+| Cold Coffee | C | 30% faster running outside of fights |
+| Brown Trousers | C | 25% faster running for 3 s after a hit |
 
 The Witch and the Cleric have twenty things each that cannot be found anywhere else (pools `witch` and `cleric`, prices and numbers in `src/data/bargains.ts`). Their stands hold three at a time.
 

@@ -104,6 +104,8 @@ export interface Room {
   sleepers: { x: number; y: number }[];
   /** Shown on the map by the Bloody Note. */
   noted: boolean;
+  /** Half a Treasure Map: where to dig. The spot is chosen when the hero walks in, and until then it is 0, 0. */
+  treasure?: { x: number; y: number; dug: boolean };
 }
 
 export interface Dungeon {

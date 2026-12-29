@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
+import { ART } from '../data/artifacts';
 import { COAT_COINS, type Ware } from '../data/shop';
 import { T } from '../i18n';
 import type { GameScene } from '../scenes/GameScene';
@@ -48,6 +49,16 @@ export class Shop {
   sold(ware?: Ware): void {
     sfx.buy();
     this.feel(FRAME.coin, ware && Math.random() < 0.5 ? T.sayings.shop.wares[ware] : nextLine(T.sayings.shop.sold));
+  }
+
+  /** Pawn Ticket: at the counter the hero can sell something. */
+  get prompt(): { x: number; y: number; text: string } | null {
+    const { image, g: { trinkets } } = this;
+    return this.open && trinkets.atCounter(image.x, image.y) && trinkets.pawnable.length ? { x: image.x, y: image.y + 26, text: T.shop.pawn(ART.pawnPrice) } : null;
+  }
+  pawned(): void {
+    sfx.pawn();
+    this.feel(FRAME.coin, nextLine(T.sayings.shop.pawned));
   }
 
   /** needless: the hero has the coins, but the thing would be of no use. */

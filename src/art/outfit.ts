@@ -26,11 +26,7 @@ const PLACES = places as unknown as Record<WeaponId, (Place | null)[]>;
 
 /** Cells of worn.png: things on a hero that stands like the Star Mage. */
 const CELL = 72, COLUMNS = 8;
-/** Drawn already, but not to be found in the dungeon yet. */
-type Drawn = 'bottle' | 'slingshot' | 'loyalty' | 'rabbitfoot' | 'monocle' | 'bracelet' | 'spurs' | 'potLid' | 'piggy' | 'crucible' | 'runeGlove' | 'crystalBall' | 'fireflies' | 'pickaxe' | 'banana'
-  | 'regenerate' | 'ironBall' | 'retort' | 'chefhat' | 'fingerless' | 'signet' | 'breakfast' | 'socks' | 'glasses' | 'carrot' | 'coffee' | 'trousers' | 'treasureMap' | 'premium' | 'tameMimic' | 'pawnTicket'
-  | 'captcha' | 'trainingData' | 'hamster' | 'throwingHat';
-type Worn = ArtifactId | FormId | Drawn;
+type Worn = ArtifactId | FormId;
 const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fang', 'vengeance', 'guard', 'icicle', 'chainmail', 'contract', 'soulJar', 'mirror', 'urn', 'thorns', 'gauntlet',
   'belt', 'keyring', 'bile', 'hourglass', 'dice', 'chalice', 'whetstone', 'magnet', 'ember', 'spark', 'split', 'echo', 'ironBoots', 'cuttingDodge', 'voidStep', 'fireTrail',
   // From the Witch and from the Cleric, in the order of their sheets

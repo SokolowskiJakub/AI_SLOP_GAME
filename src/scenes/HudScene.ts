@@ -182,6 +182,7 @@ export class HudScene extends Phaser.Scene {
     const aside = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 }[code];
     if (aside && !this.playing && !this.window) return this.aside(aside);
     if (repeat) return;
+    if (code === 'Escape' && this.choicePanel) return this.decline();
     if (code === 'Escape') this.togglePause();
     if (code === 'Escape' || code === 'Enter') this.skip();
     if (this.playing) return this.act(code);
@@ -267,7 +268,7 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const { root, point } = choiceWindow(this, this.g, (i) => this.choose(i), () => this.redraw(), (i) => this.pointAt(i));
+    const { root, point } = choiceWindow(this, this.g, (i) => this.choose(i), () => (this.g.canRedraw ? this.redraw() : this.decline()), (i) => this.pointAt(i));
     root.setAlpha(0);
     this.tweens.add({ targets: root, alpha: 1, duration: 200 });
     this.choicePanel = root;
@@ -284,6 +285,11 @@ export class HudScene extends Phaser.Scene {
 
   private redraw(): void {
     if (this.choicePanel && this.choiceAge >= 0.35) this.g.redraw();
+  }
+
+  /** Leaves the table without taking anything, where that is allowed. */
+  private decline(): void {
+    if (this.choicePanel && this.choiceAge >= 0.35) this.g.decline();
   }
 
   private choiceAge = 0;

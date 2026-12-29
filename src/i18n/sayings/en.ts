@@ -24,7 +24,7 @@ export interface Sayings {
     things: Record<(typeof POOLS.cleric)[number], string>;
   };
   shop: Voice & {
-    sold: string[]; poor: string[]; needless: string[];
+    sold: string[]; poor: string[]; needless: string[]; pawned: string[];
     wares: Record<Ware, string>;
     panic: string; gone: string;
   };
@@ -197,6 +197,12 @@ export const en: Sayings = {
       'Gold! And it is not even cheese.',
       'Shall I wrap it? No. We have eaten the paper.',
       'Sold! Write that down, somebody. Somebody who can write.',
+    ],
+    pawned: [
+      'Eight coins. Seven for you, and one more for you. We are honest today.',
+      'Lovely. It will look very good on my head. On one of them.',
+      'We take everything. Except cats.',
+      'Was it cursed? No? Pity. We charge extra for that.',
     ],
     poor: [
       'Come back with more coins. Or with cheese.',

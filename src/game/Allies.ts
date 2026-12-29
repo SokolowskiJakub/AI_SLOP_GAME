@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
 import { beatOf, FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
 import { sfx } from '../core/sfx';
+import { ART } from '../data/artifacts';
 import type { EnemyKind } from '../data/balance';
 import { THRALL, WITCH } from '../data/bargains';
 import type { GameScene } from '../scenes/GameScene';
@@ -163,6 +164,66 @@ export class Frog {
     this.image.destroy();
     this.shadow.destroy();
     this.tongue.destroy();
+  }
+}
+
+/** Frames of the Tame Mimic: three steps and a wide open lid. */
+const MIMIC = { steps: 3, bite: 3 }, MIMIC_LOST = 160;
+
+/** A chest that has decided that the hero is its family. Whoever it bites to death leaves a coin. */
+export class TameMimic {
+  private image: Phaser.GameObjects.Image;
+  private shadow: Phaser.GameObjects.Image;
+  private wait = 0.5;
+  private jaws = 0;
+  private anim = 0;
+
+  constructor(private g: GameScene, public x: number, public y: number) {
+    this.shadow = g.add.image(x, y, 'shadow').setDepth(6);
+    this.image = g.add.image(x, y, 'tame-mimic', 'f0').setOrigin(0.5, 1).setScale(scaleOf('tame-mimic'));
+  }
+
+  join(x: number, y: number): void { Object.assign(this, { x: x + 14, y: y + 4, wait: 0.5, jaws: 0 }); }
+
+  update(dt: number): void {
+    const { g } = this, hero = g.player, d = (e: Foe) => Math.hypot(e.x - this.x, e.cy - this.y + 6), away = Math.hypot(hero.x - this.x, hero.y - this.y);
+    this.wait -= dt;
+    this.jaws -= dt;
+    let moved = false;
+    const foe = g.enemies.filter((e) => isOpen(e) && d(e) < THRALL.sight).sort((a, b) => d(a) - d(b))[0];
+    if (away > MIMIC_LOST) { g.fx.burst('dust', this.x, this.y - 5, 10); this.join(hero.x, hero.y); }
+    else if (this.jaws > 0) { /* it chews */ }
+    else if (foe && d(foe) < foe.radius + 14) {
+      this.image.setFlipX(foe.x < this.x);
+      if (this.wait <= 0) this.bite(foe);
+    } else if (foe && g.grid.lineClear(this.x, this.y - 3, foe.x, foe.y - 3, 5)) moved = this.walk(dt, Math.atan2(foe.y - this.y, foe.x - this.x));
+    else if (away > 26) moved = this.walk(dt, heading(g.grid, g.flow, this.x, this.y - 3, hero.x, hero.y - 3, 5));
+    this.anim = moved ? this.anim + dt * 9 : 0;
+    this.image.setFrame(`f${this.jaws > 0 ? MIMIC.bite : Math.floor(this.anim) % MIMIC.steps}`).setPosition(this.x, this.y + 1 - (moved ? Math.abs(Math.sin(this.anim * 1.6)) * 2 : 0)).setDepth(this.y);
+    this.shadow.setPosition(this.x, this.y);
+  }
+
+  private walk(dt: number, angle: number): boolean {
+    const b = { x: this.x, y: this.y - 3 };
+    this.g.grid.move(b, Math.cos(angle) * ART.mimicSpeed * dt, Math.sin(angle) * ART.mimicSpeed * dt, 5, 3);
+    this.x = b.x;
+    this.y = b.y + 3;
+    if (Math.abs(Math.cos(angle)) > 0.2) this.image.setFlipX(Math.cos(angle) < 0);
+    return true;
+  }
+
+  private bite(foe: Foe): void {
+    const { g } = this;
+    this.wait = ART.mimicEvery;
+    this.jaws = 0.25;
+    sfx.mimicbite();
+    foe.hurt(ART.mimicDamage + ART.mimicPerFloor * g.floor, Math.atan2(foe.cy - this.y + 6, foe.x - this.x), 60, false);
+    if (foe.dead) g.dropLoose('silver', foe.x, foe.y);
+  }
+
+  destroy(): void {
+    this.image.destroy();
+    this.shadow.destroy();
   }
 }
 

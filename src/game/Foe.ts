@@ -67,7 +67,7 @@ export abstract class Foe {
   fresh = true;
   /** Stood up again after death, so it will not do that twice. */
   risen = false;
-  protected burnT = 0; protected poisonT = 0;
+  protected burnT = 0; protected poisonT = 0; protected bleedT = 0;
   private statusT: number = ART.statusTick;
   /** Seconds left in which nothing throws it off balance: while it staggers and for a while after. */
   protected firm = 0;
@@ -92,7 +92,11 @@ export abstract class Foe {
   protected get prey(): Prey { return this.g.conjured.decoy ?? this.g.pacts.prey; }
   get vulnerable(): boolean { return !this.dead; }
   get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
-  get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
+  get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0 || this.bleedT > 0; }
+  /** The colour it takes on because of them. */
+  protected get pallor(): number { return this.burnT > 0 ? 0xffb27a : this.poisonT > 0 ? 0xb4ff8c : 0xff9a92; }
+  /** How many different things are wrong with it: fire, poison, blood and ice. */
+  get states(): number { return [this.burnT, this.poisonT, this.bleedT, this.frozenT].filter((t) => t > 0).length; }
   /** Open to a dagger strike: asleep, winding up, stunned or frozen. */
   get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
@@ -123,20 +127,23 @@ export abstract class Foe {
   daze(time: number, _boss?: number): void { if (!this.dead && !this.asleep) this.enter('stun', time); }
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
+  bleed(): void { this.bleedT = ART.bleedTime; }
 
-  /** Fire and poison: every half second, without interrupting movement. */
+  /** Fire, poison and bleeding: every half second, without interrupting movement. */
   private updateStatus(dt: number): void {
     if (!this.afflicted) { this.statusT = ART.statusTick; return; }
     this.statusT -= dt;
     if (this.statusT <= 0) {
       this.statusT += ART.statusTick;
       const burn = this.burnT > 0 ? ART.emberDamage : 0, poison = this.poisonT > 0 ? ART.bileDamage : 0;
-      this.drain(burn + poison, burn ? '#ff9a4a' : '#a6c062', burn ? 'ember' : 'ichor');
+      const blood = this.bleedT > 0 ? ART.bleedDamage * (this.moving ? ART.bleedMoving : 1) : 0;
+      this.drain(burn + poison + blood, burn ? '#ff9a4a' : poison ? '#a6c062' : '#ff6a5a', burn ? 'ember' : poison ? 'ichor' : 'blood');
       if (this.dead) return;
     }
     if (this.g.player.has('witchfire')) return;
     this.burnT -= dt;
     this.poisonT -= dt;
+    this.bleedT -= dt;
   }
 
   /** Damage without a blow: it neither pushes nor interrupts. */
@@ -317,8 +324,8 @@ export abstract class Foe {
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(this.hp), h);
     gfx.fillStyle(0xe8655a, 1).fillRect(x, y, len(this.hp), 0.5);
     gfx.fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 0.5, len(this.hp), 0.5);
-    // Coloured dots under the bar: fire, poison, ice
-    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
+    // Coloured dots under the bar: fire, poison, blood, ice
+    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.bleedT > 0 && 0xe0344a, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
     marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }
 

@@ -26,5 +26,6 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   cleric: ['', '    Y', '   YYY', '    Y', '   www', '   wwf', '   wwf', '  fffff', ''],
   lock: ['', '   JJJ', '  J   J', '  J   J', ' IIIIIII', ' IIIkIII', ' IIIkIII', '  iiiii', ''],
   secret: ['', '    n', '  NNn NN', ' NN    N', ' N     nn', ' nN    N', '  N   NN', ' NNnN Nn', ''],
+  treasure: ['', '', ' RR   RR', '  RR RR', '   RRR', '   RRr', '  RR RR', ' RRr  Rr', ''],
   unknown: ['', '   ccc', '  c   c', '      c', '     c', '    c', '', '    c', ''],
 };

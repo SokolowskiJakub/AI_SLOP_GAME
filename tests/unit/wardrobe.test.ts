@@ -14,6 +14,7 @@ describe('what shows on the hero', () => {
     expect(shown('belt', 'crown', 'fang', 'thorns', 'urn', 'straw', 'magnet')).toEqual(['belt', 'fang', 'magnet', 'straw', 'thorns', 'urn'].filter((id) => id !== 'belt'));
     expect(shown('belt', 'fang', 'crown', 'urn', 'straw', 'magnet')).toEqual(['belt', 'fang', 'magnet', 'straw', 'urn']);
   });
+  it('takes one hat off for another, whoever has worn it', () => expect(shown('chefhat', 'throwingHat', 'carrot')).toEqual(['carrot', 'throwingHat']));
   it('does not count things without a place on the body', () => expect(shown('belt', 'fang', 'thorns', 'urn', 'magnet', 'map', 'imp', 'note')).toEqual(['belt', 'fang', 'magnet', 'thorns', 'urn']));
   it('always shows the ready skull and the glass of the weapon', () => expect(shown('guard', 'glass', 'belt', 'fang', 'thorns', 'urn', 'magnet', 'dice')).toEqual(['dice', 'fang', 'glass', 'guard', 'magnet', 'thorns', 'urn']));
 });

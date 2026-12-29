@@ -294,7 +294,7 @@ export class Boss extends Foe {
     const pulse = this.state === 'windup' && this.t < 0.16;
     flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
     if (this.flashT <= 0 && !pulse) {
-      if (this.afflicted) this.sprite.setTint(this.burnT > 0 ? 0xffb27a : 0xb4ff8c);
+      if (this.afflicted) this.sprite.setTint(this.pallor);
       else if (this.raging) this.sprite.setTint(Math.sin(this.g.time.now / 130) > 0 ? 0xffc0b0 : 0xffffff);
     }
     const shown = this.state === 'intro' ? Phaser.Math.Clamp(1.3 - this.t / BOSS_INTRO, 0, 1) : 1;

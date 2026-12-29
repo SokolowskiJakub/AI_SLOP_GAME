@@ -13,20 +13,27 @@ export const ARTIFACT_IDS = [
   // Gifts of the Cleric
   'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness',
   'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak',
-  // The second shelf of the armory
-  'thirdHand',
+  // The second shelf: things from the armory, the shop and iron chests
+  'thirdHand', 'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
+  'regenerate', 'ironBall', 'retort', 'chefhat', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket', 'captcha', 'trainingData', 'hamster', 'throwingHat',
+  // Small ones, which only add a little to the numbers
+  'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
 /**
  * Where artifacts come from; one may be in several places. The strongest wait behind a boss and in the armory,
- * the iron chest has the more modest ones. Spells of the Grimoire are in spells.ts.
+ * the iron chest has the more modest ones. The shop sells all of these and a few things of its own. Spells of the Grimoire are in spells.ts.
  * The Witch and the Cleric have things nobody else has; their numbers and prices are in bargains.ts.
  */
 export const POOLS = {
   armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
-    'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather', 'thirdHand'],
-  chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note'],
+    'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather', 'thirdHand',
+    'bottle', 'slingshot', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'runeGlove', 'fireflies', 'retort', 'chefhat', 'captcha', 'trainingData', 'throwingHat'],
+  chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note',
+    'bottle', 'rabbitfoot', 'bracelet', 'potLid', 'crucible', 'runeGlove', 'pickaxe', 'banana', 'regenerate', 'ironBall', 'retort', 'treasureMap', 'tameMimic', 'trainingData', 'hamster',
+    'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers'],
+  shop: ['loyalty', 'piggy', 'crystalBall', 'premium', 'pawnTicket'],
   boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
   witch: ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone',
     'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed'],
@@ -34,11 +41,14 @@ export const POOLS = {
     'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'],
 } as const satisfies Record<string, readonly ArtifactId[]>;
 export type PoolId = keyof typeof POOLS;
-/** Everything that may turn up in a shop, in a hidden room or as a gift. */
+/** Everything that may turn up in a hidden room or as a gift, and what the shop has. */
 export const ORDINARY: readonly ArtifactId[] = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])];
+export const FOR_SALE: readonly ArtifactId[] = [...ORDINARY, ...POOLS.shop];
+/** Weaker than the rest, so the shop asks less for them, and the armory does not have them. */
+export const SMALL: readonly ArtifactId[] = ['fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers'];
 
 /** How many artifacts each place offers; the hero takes one. After a boss it is one card among the boons. */
-export const CHOICES: Record<PoolId, number> = { armory: 2, chest: 1, boss: 1, witch: GUEST.goods, cleric: GUEST.goods };
+export const CHOICES: Record<Exclude<PoolId, 'shop'>, number> = { armory: 2, chest: 1, boss: 1, witch: GUEST.goods, cleric: GUEST.goods };
 
 /** Numbers behind the effects. The descriptions in i18n use the same values. */
 export const ART = {
@@ -74,6 +84,49 @@ export const ART = {
   icicleEvery: 8, icicleTime: 1.2,
   /** Half hearts found at full health that make up half an armor. */
   chaliceHp: 2, chaliceCup: 2,
+  /** Half hearts that fit into the Bottle, and with how much health left the hero drinks them. */
+  bottleHolds: 2, bottleAt: 2,
+  /** How far a bomb flies, how fast, and how long after landing it explodes. */
+  slingRange: 150, slingSpeed: 300, slingFuse: 0.45,
+  /** Every shop has this many artifacts more, and the first thing on every floor costs this share. */
+  loyaltyMore: 1, loyaltyPrice: 0.5,
+  /** The luck it brings, and the chance of a critical hit for every point of luck above 1. */
+  rabbitLuck: 0.2, rabbitCrit: 0.1,
+  monocleCrit: 0.1,
+  /** Every half a second, twice as much while the enemy walks. */
+  bleedDamage: 3, bleedTime: 4, bleedMoving: 2,
+  spursTime: 1.5, spursPower: 0.6, spursThrow: 2.5,
+  /** Behind means further than this from where the hero looks, in radians. */
+  lidEvery: 6, lidAngle: 1.9,
+  /** One coin for this many, but no more than that. */
+  piggyEvery: 3, piggyMost: 12,
+  crucibleMost: 3,
+  gloveTime: 4, gloveBonus: 0.5,
+  ballDaze: 1.5,
+  firefliesMost: 3, fireflyReach: 26,
+  peelEvery: 4, peelStun: 1.5, peelBoss: 0.4, peelsMost: 4,
+  regenerateHold: 0.6,
+  chainSlow: 0.08, chainLength: 24, chainDamage: 12, chainAgain: 0.7,
+  retortStep: 0.2,
+  treasureDraws: 2, treasureArtifact: 0.2,
+  premiumFee: 1, premiumPower: 0.3,
+  mimicDamage: 9, mimicPerFloor: 3, mimicEvery: 1.1, mimicSpeed: 78,
+  pawnPrice: 8, pawnCards: 4,
+  /** One in this many enemies of the first wave. */
+  captchaEvery: 3, captchaTime: 3,
+  trainingStep: 0.1, trainingMost: 0.5,
+  /** Seconds of running in a fight that make one charge. */
+  hamsterRun: 14,
+  hatEvery: 5, hatDamage: 22, hatRange: 160, hatSpeed: 250,
+  fingerless: 0.15,
+  signetDamage: 0.1, signetCrit: 0.05,
+  breakfastHp: 4,
+  socksRun: 0.1, socksDodge: 0.1,
+  /** As with Might, only a little of it goes into the weapon of a magic hero. */
+  glassesPower: 0.2, glassesWeapon: 0.05,
+  carrotVision: 0.2, carrotReach: 0.1,
+  coffeeRun: 0.3,
+  trousersRun: 0.25, trousersTime: 3,
 };
 
 /** What happens at the moment of taking; everything else works through Player.has. */
@@ -90,14 +143,51 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   bread: (p) => { p.heal(p.maxHp); },
   indulgence: (p) => { p.forgive(); },
   thirdHand: (p) => { p.growHand(); },
+  rabbitfoot: (p) => { p.mods.luck += ART.rabbitLuck; },
+  monocle: (p) => { p.mods.crit += ART.monocleCrit; },
+  ironBall: (p) => { p.mods.moveSpeed -= ART.chainSlow; },
+  fingerless: (p) => { p.mods.attackSpeed += ART.fingerless; },
+  signet: (p) => { p.mods.damage += ART.signetDamage; p.mods.crit += ART.signetCrit; },
+  breakfast: (p) => { p.addHearts(ART.breakfastHp); p.heal(ART.breakfastHp); },
+  socks: (p) => { p.mods.moveSpeed += ART.socksRun; p.mods.dodgeWait *= 1 - ART.socksDodge; },
+  glasses: (p) => { p.mods.spellPower += ART.glassesPower; },
+  carrot: (p) => { p.mods.vision += ART.carrotVision; p.mods.reach += ART.carrotReach; },
 };
+
+/** The same when the hero sells the thing: only what would otherwise stay behind. */
+const ON_SALE: Partial<Record<ArtifactId, (p: Player) => void>> = {
+  guard: (p) => { p.shield = false; },
+  whetstone: (p) => { p.mods.damage -= ART.whetstone; },
+  magnet: (p) => { p.mods.luck -= ART.magnetLuck; },
+  contract: (p) => { p.mods.damage -= ART.contractDamage; p.addHearts(ART.contractHp); },
+  glass: (p) => { p.mods.damage -= ART.glassDamage - p.cracks * ART.glassCrack; },
+  chalice: (p) => { p.loseHearts(ART.chaliceHp); },
+  crown: (p) => { p.pride = 0; },
+  rabbitfoot: (p) => { p.mods.luck -= ART.rabbitLuck; },
+  monocle: (p) => { p.mods.crit -= ART.monocleCrit; },
+  ironBall: (p) => { p.mods.moveSpeed += ART.chainSlow; },
+  fingerless: (p) => { p.mods.attackSpeed -= ART.fingerless; },
+  signet: (p) => { p.mods.damage -= ART.signetDamage; p.mods.crit -= ART.signetCrit; },
+  breakfast: (p) => { p.loseHearts(ART.breakfastHp); },
+  socks: (p) => { p.mods.moveSpeed -= ART.socksRun; p.mods.dodgeWait /= 1 - ART.socksDodge; },
+  glasses: (p) => { p.mods.spellPower -= ART.glassesPower; },
+  carrot: (p) => { p.mods.vision -= ART.carrotVision; p.mods.reach -= ART.carrotReach; },
+};
+/** What the keeper of the shop buys back. A hand with a spell in it is too much for him, and gifts of the Witch and the Cleric he would rather not touch. */
+export const canSell = (id: ArtifactId): boolean => id !== 'thirdHand' && id !== 'pawnTicket' && ([...FOR_SALE, ...POOLS.boss] as ArtifactId[]).includes(id);
+export function sell(id: ArtifactId, p: Player): void {
+  p.artifacts.delete(id);
+  p.spent.add(id);
+  ON_SALE[id]?.(p);
+}
 
 /** Whether the hero can still get this artifact and make use of it. */
 export function canUse(id: ArtifactId, p: Player): boolean {
   if (p.has(id) || p.spent.has(id)) return false;
   if (id === 'split') return schoolOf(p.weapon) !== 'melee';
-  if (id === 'echo' || id === 'ink' || id === 'sixth' || id === 'prayer') return p.spells.some((s) => s !== null);
+  if (id === 'echo' || id === 'ink' || id === 'sixth' || id === 'prayer' || id === 'hamster' || id === 'runeGlove') return p.spells.some((s) => s !== null);
   if (id === 'indulgence') return p.forms.size > 0;
   if (id === 'contract') return p.maxHp > ART.contractHp * 2;
+  if (id === 'breakfast') return p.maxHp < p.heartCap;
   return true;
 }

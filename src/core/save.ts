@@ -13,6 +13,7 @@ import { UPGRADES, type Card } from '../data/upgrades';
 import { WEAPON_IDS } from '../data/weapons';
 import type { Pacts } from '../game/Pacts';
 import type { Player } from '../game/Player';
+import type { Trinkets } from '../game/Trinkets';
 import { isItem, type Dungeon, type ItemId } from '../world/dungeon';
 import type { Dir } from '../world/grid';
 import { VERSION } from './version';
@@ -22,7 +23,7 @@ const KEY = 'slop-and-sorcery.run';
 export const FORMAT = 1;
 
 /** The cards on the table. */
-export interface Table { kind: 'level' | 'boss' | 'forge'; cards: Card[]; redraw: boolean; picks: number }
+export interface Table { kind: 'level' | 'boss' | 'forge' | 'pawn'; cards: Card[]; redraw: boolean; picks: number }
 
 export interface SavedRun {
   format: number;
@@ -56,6 +57,8 @@ export interface SavedRun {
   table: Table | null;
   hero: ReturnType<Player['save']>;
   pacts: ReturnType<Pacts['save']>;
+  /** Runs from before v0.8.0 do not have it. */
+  trinkets?: ReturnType<Trinkets['save']>;
 }
 
 /** Up to v0.7.1 half a piece of armor was half of a breastplate, and the best find was a double armor. */

@@ -77,9 +77,9 @@ const results = await page.evaluate(() => {
   const knight = s.enemies[1]; cast(0, 0.1); const rat = s.enemies.find((q) => q.constructor !== s.enemies[0].constructor);
   check('the Hallucination turns the most dangerous enemy into a rat', rat?.kind === 'knight' && !s.enemies.includes(knight) && !knight.sprite.visible && rat.hp === 300, [s.enemies.map((q) => q.kind), rat?.hp]);
   p.placeAt(rat.x - 14, rat.y); p.invulnerable = 0; rat.hurt(20, 0, 0, false); step(2);
-  check('a rat has no shield, takes more and harms nobody', near(rat.hp, 270) && p.hp === p.maxHp, [rat.hp, p.hp]);
+  check('a rat has no shield, takes more and harms nobody', near(rat.hp, 260) && p.hp === p.maxHp, [rat.hp, p.hp]);
   step(6.2);
-  check('then it comes to its senses, with its wounds', s.enemies.includes(knight) && !s.enemies.includes(rat) && knight.sprite.visible && near(knight.hp, 270), [knight.hp]);
+  check('then it comes to its senses, with its wounds', s.enemies.includes(knight) && !s.enemies.includes(rat) && knight.sprite.visible && near(knight.hp, 260), [knight.hp]);
   p = setup({ spells: ['hallucination'], dummies: [[260, 134, 30, 'knight']] }); const { kills } = s.stats; cast(0, 0.1); s.enemies[0].hurt(999, 0, 0, false); step(0.3);
   check('a dead rat is a dead knight, and the fight is over', s.stats.kills === kills + 1 && !s.enemies.length && s.room.cleared, [s.stats.kills, s.enemies.length, s.room.cleared]);
   p = setup({ spells: ['hallucination'], dummies: [] }); e = meet('ringer'); while (e.state === 'intro') step(1 / 60); cast(0, 0.1);

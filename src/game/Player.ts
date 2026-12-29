@@ -142,6 +142,8 @@ export class Player implements Prey {
   private delayT = 0;
   /** Where the Shadow Step would go. */
   private leap = { x: 0, y: 0 };
+  /** Where the hero aims. */
+  readonly mark = { x: 0, y: 0 };
   private spellBuffer: { slot: number; t: number } | null = null;
   /** Spells whose last cast was free: the next one always uses charges. */
   private wasFree = [false, false];
@@ -218,11 +220,11 @@ export class Player implements Prey {
   /** What the hero has learned about their weapon. Magic heroes also learn from whatever strengthens spells; the staff's own gift to spells does not count. */
   get skill(): number {
     const taken = (id: UpgradeId) => this.upgrades.get(id) ?? 0;
-    return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? taken('power') * UP.powerWeapon + taken('archmage') * UP.archmageWeapon : 0);
+    return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? taken('power') * UP.powerWeapon + taken('archmage') * UP.archmageWeapon + (this.has('glasses') ? ART.glassesWeapon : 0) : 0);
   }
-  get critChance(): number { return Math.min(1, this.mods.crit); }
+  get critChance(): number { return Math.min(1, this.mods.crit + (this.has('rabbitfoot') ? Math.max(0, this.mods.luck - 1) * ART.rabbitCrit : 0)); }
   /** Damage of the weapon with everything that changes it; 1 = base value. */
-  get might(): number { return this.skill * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
+  get might(): number { return this.skill * this.form.damage * (this.forgiven ? 1 : this.burden.damage) * (this.g.trinkets.glowing ? 1 + ART.gloveBonus : 1); }
   /** Damage added for as long as something lasts: the Broken Crown, missing hearts, coins or full health. */
   get fury(): number {
     return this.pride + (this.has('moon') ? ((this.maxHp - this.hp) / 2) * WITCH.moonStep : 0) + (this.has('stone') ? Math.min(WITCH.stoneMost, this.coins * WITCH.stoneStep) : 0)
@@ -321,6 +323,7 @@ export class Player implements Prey {
     this.artifacts.add(id);
     ON_TAKE[id]?.(this);
     if (id === 'note') this.g.readNote();
+    if (id === 'treasureMap') this.g.trinkets.bury(this.g.dungeon);
   }
 
   transform(id: FormId): void {
@@ -362,7 +365,8 @@ export class Player implements Prey {
 
   /** Every hit dealt by the hero goes through here, so this is where artifacts work. */
   strike(e: Foe, damage: number, angle: number, knockback: number, heavy: boolean, ignites = heavy, sly = false): void {
-    let power = 1 + this.fury + this.g.pacts.power(e);
+    let power = 1 + this.fury + this.g.pacts.power(e) + this.g.trinkets.power(e);
+    if (knockback && this.g.trinkets.spurred()) { power += ART.spursPower; knockback *= ART.spursThrow; }
     if (this.vengeanceT > 0) power += ART.vengeanceBonus;
     if (this.has('eye') && Math.hypot(e.x - this.x, e.cy - this.cy) > this.visionRadius) power += ART.eyeBonus;
     if (this.has('bile')) e.poison();
@@ -379,6 +383,8 @@ export class Player implements Prey {
     }
     const critical = Math.random() < this.critChance;
     if (critical) power *= CRIT.damage;
+    if (critical && this.has('monocle')) this.dodgeCooldown = 0;
+    if (critical && this.has('bracelet')) { e.bleed(); this.g.fx.flare('blood-drops', e.x, e.cy + 4, 0.5); }
     e.hurt(damage * power, angle, knockback, heavy, sly, critical);
     this.g.pacts.struck(e, damage * power);
     if (this.turned('chainLightning')) this.g.chain(e, damage * power * FORM.chainDamage, FORM.chainRange, FORM.chainTargets, 0);
@@ -501,6 +507,8 @@ export class Player implements Prey {
     this.slowT -= dt;
     this.attackCooldown -= dt;
     this.updateCharms(dt);
+    this.mark.x = input.aimX;
+    this.mark.y = input.aimY;
     this.leap.x = input.leap?.x ?? input.aimX;
     this.leap.y = input.leap?.y ?? input.aimY;
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
@@ -524,7 +532,7 @@ export class Player implements Prey {
       if (this.dodgeT <= 0) this.endDodge();
     } else {
       const len = Math.hypot(input.mx, input.my) || 1;
-      let speed = PLAYER.speed * this.mods.moveSpeed;
+      let speed = PLAYER.speed * this.mods.moveSpeed * this.g.trinkets.haste;
       if (this.charging) speed *= WEAPONS.bow.slowWhileCharging;
       if (this.swingT > 0 || this.delayT > 0) speed *= 0.6;
       if (this.snareT > 0) speed *= ENEMIES.weaver.web.slow;
@@ -554,7 +562,8 @@ export class Player implements Prey {
   private updateCharms(dt: number): void {
     if (this.has('mirror') && this.mirrorT > 0 && (this.mirrorT -= dt) <= 0) { sfx.ready(); this.g.fx.burst('spark', this.x, this.cy, 12); }
     if (this.has('imp')) (this.imp ??= new Imp(this.g, this)).update(dt);
-    if (!this.has('candle')) return;
+    else if (this.imp) { this.imp.destroy(); this.imp = null; }
+    if (!this.has('candle')) { this.candleGlow?.setVisible(false); return; }
     this.candleGlow ??= this.g.add.image(0, 0, 'glow').setTint(0x4fae6a).setBlendMode(Phaser.BlendModes.ADD).setDepth(5).setScale((ART.candleRange * 2) / 96);
     this.candleGlow.setPosition(this.x, this.y - 2).setAlpha(0.3 + Math.sin(this.anim * 2) * 0.05);
     this.candleT -= dt;
@@ -616,6 +625,7 @@ export class Player implements Prey {
     this.flameGap = 4;
     if (this.has('hourglass')) { this.slowT = ART.hourglassTime; this.g.fx.nova(this.x, this.cy, 60, 0x5fe0c4); }
     this.dodgeBuffer = 0;
+    this.g.trinkets.dodged();
     this.cancelAttack();
     this.kx = this.ky = 0;
     if (this.turned('voidStep')) return this.slip();
@@ -707,6 +717,7 @@ export class Player implements Prey {
         this.g.fx.burst('blood', this.x, this.cy, 18);
       }
       this.g.pacts.spell();
+      this.g.trinkets.spell();
       castSpell(this.g, id, this.leap);
     } else if ((this.spellBuffer.t -= dt) <= 0) this.spellBuffer = null;
   }
@@ -799,7 +810,7 @@ export class Player implements Prey {
 
   private sweep(): void {
     const { cut } = this;
-    this.g.props.strike((x, y, radius) => this.inSwing(this, cut, x, y, radius));
+    this.g.props.strike((x, y, radius) => this.inSwing(this, cut, x, y, radius), this.has('pickaxe'));
     this.land(this, cut);
     this.g.parry((x, y) => this.inSwing(this, cut, x, y, 5));
     this.g.hazards.bat((x, y, radius) => this.inSwing(this, cut, x, y, radius), this.aim);
@@ -914,6 +925,10 @@ export class Player implements Prey {
   /** Returns false when the hit did not land (dodge or brief invulnerability). */
   hurt(damage: number, fromX: number, fromY: number, by: Culprit): boolean {
     if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
+    if (this.g.trinkets.covers(fromX, fromY)) {
+      this.invulnerable = 0.5;
+      return true;
+    }
     if (this.wardT > 0 || this.shield || this.g.pacts.serene) {
       if (this.wardT > 0) this.burstWard();
       else if (this.shield) this.shield = false;
@@ -960,6 +975,7 @@ export class Player implements Prey {
     this.g.shake('hurt');
     this.g.events.emit('player-hurt');
     this.g.pacts.wounded(lost, fromX, fromY, by);
+    this.g.trinkets.wounded(by);
     if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
   }
 
@@ -1046,10 +1062,10 @@ export class Player implements Prey {
 
   /** Things worn by the hero and the look of the weapon. The Guardian Skull is gone until it is ready again, and so is the broom while the hero sits on it. */
   private dress(): void {
-    const riding = this.flying && this.dodgeT <= 0, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0);
+    const riding = this.flying && this.dodgeT <= 0, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0) + (this.g.trinkets.hatAway ? 0.5 : 0);
     if (now === this.dressed) return;
     this.dressed = now;
-    dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), this.forms);
+    dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding) && !(id === 'throwingHat' && this.g.trinkets.hatAway))), this.forms);
   }
 
   draw(dt: number): void {
