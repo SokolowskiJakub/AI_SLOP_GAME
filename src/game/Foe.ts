@@ -8,6 +8,7 @@ import type { BossId } from '../data/bosses';
 import type { Culprit } from '../data/culprits';
 import { CURSE } from '../data/curses';
 import { SPELLS } from '../data/spells';
+import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
 import type { Decal } from '../world/dungeon';
 import { heading } from '../world/grid';
@@ -59,6 +60,8 @@ export abstract class Foe {
   protected moving = false;
   protected barT = 0;
   protected frozenT = 0;
+  /** Cold without ice: slower for a while. */
+  private numbT = 0;
   /** Sleeps until somebody touches it or takes what it guards. */
   asleep = false;
   /** Health from before the latest hits; the bar catches up with a delay and shows how hard the hit was. */
@@ -100,6 +103,8 @@ export abstract class Foe {
   /** Open to a dagger strike: asleep, winding up, stunned, frozen or caught off guard. */
   get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0 || this.openT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
+  /** How fast time goes for it because of its own state. */
+  get haste(): number { return this.numbT > 0 ? FORM.inkSlow : 1; }
   /** Off balance after a heavy blow. */
   protected get reeling(): boolean { return this.firm > STAGGER.grace; }
   /** Damage multiplier while the enemy is exposed; above 1 it counts as a critical hit. */
@@ -125,6 +130,7 @@ export abstract class Foe {
   }
   /** Stunned by something that is not a blow, for example by the sound of a bell. boss: the time for a boss, if it can be interrupted at all. */
   daze(time: number, _boss?: number): void { if (!this.dead && !this.asleep) this.enter('stun', time); }
+  numb(time: number): void { this.numbT = Math.max(this.numbT, time); }
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
   bleed(): void { this.bleedT = ART.bleedTime; }
@@ -168,6 +174,7 @@ export abstract class Foe {
     const frozen = this.frozenT > 0;
     this.barT -= dt;
     this.openT -= dt;
+    this.numbT -= dt / this.haste;
     this.moving = false;
     if (frozen) this.frozenT -= dt;
     else {
@@ -188,7 +195,7 @@ export abstract class Foe {
     this.ky *= decay;
     this.flashT -= dt;
     this.draw(frozen ? 0 : dt);
-    if (frozen && this.flashT <= 0) this.sprite.setTint(0x7fc4ff);
+    if ((frozen || this.numbT > 0) && this.flashT <= 0) this.sprite.setTint(frozen ? 0x7fc4ff : 0xb5dcff);
   }
 
   /** Decisions and attacks; dist is the distance to the hero. */

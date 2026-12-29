@@ -9,7 +9,7 @@ import type { Run } from '../core/chronicle';
 import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
-import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
+import { feastOf, FORM, leechOf, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
 import type { Generated, SecretId } from '../data/secrets';
@@ -108,6 +108,8 @@ export const en = {
     premium: 'No coin for the premium plan. This fight comes in the free version',
     bottle: 'You drink the heart from the bottle',
     sameAgain: 'There is nothing left to turn it into',
+    quiver: 'The quiver is empty. A dodge calls the arrows back',
+    axe: 'The axe stays where it hit. Walk over it to pick it up',
   },
   stairsOpen: 'The way down is open',
   floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
@@ -526,16 +528,27 @@ export const en = {
     ricochet: ['Ricochet', `Shots bounce ${FORM.bounces} times off walls and enemies`, `They deal ${pct(1 - FORM.bounceDamage)} less damage`],
     blastTips: ['Blast Tips', 'Every shot explodes and hurts everyone around', 'You are part of everyone. Shots no longer pierce'],
     fan: ['Fan', `${FORM.fanShots} shots at once, each with ${pct(FORM.fanDamage)} of the damage`, 'They fly only a short way'],
-    vampirism: ['Vampirism', (w) => `Every ${LEECH[w]} hits heal half a heart`, 'No hearts are left after fights'],
+    vampirism: ['Vampirism', (w, forms) => `Every ${leechOf(w, forms)} hits heal half a heart`, 'No hearts are left after fights'],
     afterimage: ['Echo', `A ghost repeats every attack for ${pct(FORM.echoDamage)} of the damage`, `You attack ${pct(1 - FORM.echoPace)} slower`],
     glassScythe: ['Glass Scythe', 'Your weapon deals double damage', `You can have ${FORM.scytheHp / 2} hearts at most`],
     chainLightning: ['Chain Lightning', `Every hit jumps to ${FORM.chainTargets} enemies nearby for ${pct(FORM.chainDamage)} of the damage`, 'Your hits no longer push anyone back'],
     cuttingDodge: ['Cutting Dodge', 'A dodge cuts everyone on the way as hard as your strongest hit', `Dodge cooldown ${pct(FORM.cutWait - 1)} longer`],
     voidStep: ['Void Step', `The dodge becomes an instant jump, also over obstacles. Cooldown ${pct(1 - FORM.voidWait)} shorter`, `It takes you ${pct(1 - FORM.voidShare)} less far`],
     fireTrail: ['Fire Trail', 'A dodge leaves a burning path that sets enemies on fire', 'The fire hurts you too'],
-    hungryMagic: ['Hungry Magic', (w) => `Every ${FEAST[w]} hits add a charge to your spells`, `Your weapon deals ${pct(1 - FORM.hungryDamage)} less damage`],
+    hungryMagic: ['Hungry Magic', (w, forms) => `Every ${feastOf(w, forms)} hits add a charge to your spells`, `Your weapon deals ${pct(1 - FORM.hungryDamage)} less damage`],
     rampage: ['Rampage', `Every kill makes you attack ${pct(FORM.rampageStep)} faster until the end of the room`, `You start every room ${pct(1 - FORM.rampageStart)} slower`],
-  } as Record<FormId, [string, string | ((weapon: WeaponId) => string), string]>,
+    // Each of these belongs to one weapon. Some have no price
+    riposte: ['Riposte', `A shot that you cut flies back at whoever fired it, for ${FORM.riposteDamage} damage. A cut at the very moment of a blow wards it off`, ''],
+    thrownAxe: ['Thrown Axe', 'Hold the attack and let go: the axe flies and deals double damage. It stays where it hits. Walk over it, and the next swing is ready at once', 'Without the axe you can only kick'],
+    pistol: ['Pistol', 'After every third cut your other hand fires a pistol, and its ball poisons', ''],
+    vault: ['Pole Vault', 'The dodge becomes a leap on the spear, also over pits, and lands with a blow at everyone around', `Dodge cooldown ${pct(FORM.vaultWait - 1)} longer`],
+    quiver: ['Quiver', `Arrows stay where they hit. A dodge calls them all back, and on their way they deal ${pct(FORM.recallDamage)} of their damage`, `There are only ${FORM.quiverSize} of them`],
+    cannon: ['Small Cannon', 'Fires bombs. Whatever makes bombs stronger works on them too', 'The blast hurts you too, and it opens neither iron chests nor walls'],
+    yinYang: ['Yin and Yang', `Two chakrams, each with ${pct(FORM.discDamage)} of the damage. The one caught during a dodge hits ${pct(FORM.discBoost - 1)} harder in its next flight`, ''],
+    ray: ['Ray', 'Hold the attack: instead of bolts, a ray burns everyone on its way', 'It turns slowly, slows you down and stuns nobody'],
+    inks: ['Three Inks', 'Runes take turns: fire burns, ice freezes, and the third one drags everyone to its middle', 'Bosses are only slowed by the ice, and nothing drags them'],
+    constellation: ['Constellation', `${FORM.stars} stars instead of orbs. They hang where you send them for ${FORM.starStay} s, and the light between them burns everyone inside. Send them all and attack once more: they come back`, `Every star deals ${pct(1 - FORM.starDamage)} less damage`],
+  } as Record<FormId, [string, string | ((weapon: WeaponId, forms: ReadonlySet<FormId>) => string), string]>,
   /** Name, how it works, what it is good and bad at. */
   weapons: {
     sword: ['Sword', 'Three quick cuts. The third one stuns', 'a bit of everything', 'nothing in particular, but it excels at nothing'],

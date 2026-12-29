@@ -11,6 +11,7 @@ In the game the weapon in the hero's hands looks like the pictures below. Transf
 - [Staff](#staff)
 - [Chakram, tome and orbs](#chakram-tome-and-orbs)
 - [For every weapon](#for-every-weapon)
+- [One for every hero](#one-for-every-hero)
 - [Transformations of the dodge](#transformations-of-the-dodge)
 
 ## Swords, axes, daggers and spears
@@ -85,7 +86,7 @@ Bolts of the staff find their targets by themselves, so it has no Soul Hunters. 
 
 ## Chakram, tome and orbs
 
-These weapons have no transformations of their own shape. They change with the four that suit every weapon; what those do is in the next table. With two of them the chakram and the tome take the look of the first in this order and an ornament of the other, and the orbs take turns.
+Apart from [the one that belongs to each of them](#one-for-every-hero), these weapons change with the four that suit every weapon; what those do is in the next table. With two of them the chakram and the tome take the look of the first in this order and an ornament of the other, and the orbs take turns.
 
 **Chakram**
 
@@ -126,6 +127,33 @@ Pairs worth trying:
 - **Echo + Shockwave:** the ghost repeats the whole attack, not only the hit.
 - **Rampage + Whirl:** the more enemies around you, the faster you spin.
 - **Vampirism + Fan:** five shots are five hits, so half a heart comes back sooner.
+
+## One for every hero
+
+Each weapon has one transformation that no other weapon can go through. They are rare: about one offer in seven, after a boss or in the forgotten forge. They add up with all the others, too.
+
+![The transformations that belong to one weapon each](images/combinations/own.jpg)
+
+| Transformation | Weapon | What it gives | Its price | With others |
+| --- | --- | --- | --- | --- |
+| **Riposte** | Sword | A shot that you cut flies back at whoever fired it, for 30 damage. A cut at the very moment of a blow wards it off | None | With Whirl the last cut wards off blows from every side |
+| **Thrown Axe** | Axe | Hold the attack and let go: the axe flies and deals double damage. Walk over it, and the next swing is ready at once | It stays where it hits, and without it you can only kick | With Whirl it hurts everyone where it lands, with Shockwave a wave goes on from there. With Echo the ghost throws one too |
+| **Pistol** | Daggers | After every third cut your other hand fires a pistol, and its ball poisons | None | With Echo the ghost fires as well |
+| **Pole Vault** | Spear | The dodge becomes a leap, also over pits, and lands with a blow at everyone around | Dodge cooldown 40% longer | With Giant's Edge the blow reaches 50% further, with Void Step it comes at once |
+| **Quiver** | Bow | Arrows stay where they hit. A dodge calls them all back, and on their way they deal 50% of their damage | There are only 5 of them | A whole Fan takes one arrow. With Blast Tips it explodes and still comes back |
+| **Small Cannon** | Crossbow | Fires bombs, as strong as those from your belt | The blast hurts you too, and it opens neither iron chests nor walls | Blast Tips make the blast 40% bigger, Fan turns one bomb into five small ones, and with Ricochet they bounce off walls |
+| **Yin and Yang** | Chakram | Two chakrams. The one caught during a dodge hits 50% harder in its next flight | Each deals 70% of the damage | Vampirism and Hungry Magic need 60% more hits |
+| **Ray** | Staff | Hold the attack: a ray burns everyone on its way | It turns slowly, slows you down and stuns nobody | Fan makes it five rays, Ricochet bends it twice, and Blast Tips make its end explode |
+| **Three Inks** | Tome | Runes take turns: fire burns, ice freezes, and the third one drags everyone to its middle | Bosses are only slowed by the ice, and nothing drags them | With Echo the ghost writes in the same ink |
+| **Constellation** | Orbs | 5 stars instead of orbs. They hang where you send them, and the light between them burns everyone inside | Every star deals 35% less damage | Vampirism and Hungry Magic need 60% more hits |
+
+The Small Cannon has all the looks of the crossbow:
+
+![Sixteen looks of the small cannon](images/combinations/cannon.jpg)
+
+Both chakrams and the stars change with the transformations for every weapon:
+
+![The two chakrams and the star, as they are and with four transformations](images/combinations/own-flying.jpg)
 
 ## Transformations of the dodge
 

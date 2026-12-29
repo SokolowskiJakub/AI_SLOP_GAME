@@ -9,3 +9,6 @@ export const CULPRITS = [
   'spikes', 'keg', 'bomb', 'tips', 'trail',
 ] as const satisfies readonly (EnemyKind | BossId | 'shade' | 'spikes' | 'keg' | 'bomb' | 'tips' | 'trail')[];
 export type Culprit = (typeof CULPRITS)[number];
+const TRAPS: readonly Culprit[] = ['spikes', 'keg', 'bomb', 'tips', 'trail'];
+/** Not somebody but something: nobody can strike back at it. */
+export const isTrap = (by: Culprit): boolean => TRAPS.includes(by);

@@ -47,7 +47,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Nineteen kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
 - **Fourteen spells** that recharge as you clear rooms
 - **110 artifacts** that combine and never come twice in a run, and the newest five show on your hero
-- **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
+- **27 weapon transformations** after bosses: a ghost that repeats your attacks, arrows that bounce, a trail of fire, and one for every hero that no other weapon can go through, from a thrown axe to a constellation. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
 - **The Blood Arena** with a bell, five waves and a prize in a cage. Ring it only if you mean it

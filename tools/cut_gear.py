@@ -1,11 +1,15 @@
 """Cuts what the heroes wear and their transformed weapons, and splits the frames of the heroes so that things fit between the body and the hands.
 
 Usage: python tools/cut_gear.py   (after cut_characters.py)
-Input: assets/gfx/sources/wear-1.png to wear-6.png, forge-1.png to forge-6.png and assets/gfx/characters/hero-*.png
+Input: assets/gfx/sources/wear-1.png to wear-6.png, forge-1.png to forge-6.png, own-2.png, own-3.png and assets/gfx/characters/hero-*.png
 Output in assets/gfx/gear/:
   parts-<weapon>.png  rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, then what goes on both feet: iron boots, woollen socks, spurs
   worn.png            artifacts on the standing hero, one cell each, in the order of WORN
-  look-<weapon>.png   the transformed weapon: a row per look and four rows of ornaments, a column per stance (two for weapons with two ends); the hand (or the socket of the axe) is in the middle of a cell
+  look-<weapon>.png   the transformed weapon: a row per look and four rows of ornaments, a column per stance (two for weapons with two ends); the hand (or the socket of the axe) is in the middle of a cell.
+                      One more row for the ornament of the upgrade that only this weapon has, and one more column for the axe: the whole of it, in flight
+  bare-axe.png        the frames of the hero whose axe has been thrown, and under them the hands that go over the clothes
+  look-cannon.png     the same for the crossbow turned into a small cannon
+  look-rings.png      the white and the black ring of the chakram, a column each: plain, the four transformations, the four ornaments
   ../items/chakram-*.png, star-orb-*.png  both weapons in flight
   anchors.json        where the head, the body and the hands are in every frame
 src/art/outfit.ts puts it all together. Needs Pillow and numpy (pip install pillow numpy).
@@ -200,10 +204,10 @@ EYES = {'sword': (255, 226, 90), 'axe': (255, 150, 60), 'daggers': (214, 150, 25
 LOOKS = {
     'sword': dict(sheet='forge-1', first=0, count=8, height=21, source='heroes-1', row=0, guide=2.2, grip=(208, 189), left=0, level={2: 11, 3: 18, 4: 11, 5: 18, 6: 11, 7: 11},
                   hold=dict(stand=[(39.5, 38.5, 28, '')], run=[(42.5, 32.8, 17.5, '')], windup=[(45, 30.7, -28, '')], attack=[(65.5, 27.5, 0, '')]),
-                  marks=(0, [(250, 189, 0), (330, 189, 0), (178, 189, 0), (285, 189, 0)])),
+                  marks=(0, [(250, 189, 0), (330, 189, 0), (178, 189, 0), (285, 189, 0)]), own=('hooks', 243, 189, 0.62, 0)),
     'axe': dict(sheet='forge-1', first=8, count=8, height=22, source='heroes-1', row=1, guide=2.2, grip=(412, 189), left=312,
                 hold=dict(stand=[(69.5, 28, -19, '')], run=[(70.5, 28, -20, '')], windup=[(26, 17, 222, 'over')], attack=[(77.5, 28, -14, '')]),
-                marks=(1, [(330, 189, 0), (405, 250, 90), (455, 189, 0), (365, 189, 0)])),
+                marks=(1, [(330, 189, 0), (405, 250, 90), (455, 189, 0), (365, 189, 0)]), own=('ribbon', 326, 189, 0.6, 0), flight=(264, 200)),
     'daggers': dict(sheet='forge-2', first=0, count=8, height=21, source='heroes-1', row=2, guide=2.5, grip=(208, 189), left=0,
                     hold=dict(stand=[(39.5, 40, 30, ''), (57.5, 38.5, 28, '')], run=[(39.5, 36, 30, ''), (59.5, 35.5, 22, '')],
                               windup=[(42, 36.5, -39, ''), (62, 35.5, -56, '')], attack=[(45, 36.5, -38, ''), (67, 30.5, 0, '')]),
@@ -211,7 +215,7 @@ LOOKS = {
     'spear': dict(sheet='forge-2', first=8, count=8, height=22, source='heroes-1', row=3, guide=2.5, grip=(356, 189), left=335, back={1: 236, 4: 209, 5: 238, 7: 203},
                   hold=dict(stand=[(67, 26.2, -22, ''), (29, 40.5, -22, 'back')], run=[(69, 24.8, -22, ''), (29, 39.8, -22, 'back')],
                             windup=[(70, 24.2, -15, ''), (27, 36.8, -15, 'back')], attack=[(71, 27.4, -10, ''), (28, 36, -10, 'back')]),
-                  marks=(1, [(330, 189, 0), (372, 189, 0), (300, 189, 0), (290, 189, 0)])),
+                  marks=(1, [(330, 189, 0), (372, 189, 0), (300, 189, 0), (290, 189, 0)]), own=('ribbon', 340, 189, 0.7, 0)),
     'bow': dict(sheet='forge-3', first=0, count=16, height=22, source='heroes-1', row=4, guide=1.3, grip=(358, 189), left=0,
                 hold=dict(stand=[(60, 36.5, 44, '')], run=[(61.5, 36, 45, '')], windup=[(66, 26.7, 0, '')], attack=[(69.5, 28, 0, '')]),
                 marks=(1, [(330, 100, -60), (330, 275, 60), (352, 145, -80), (352, 235, 80)])),
@@ -223,11 +227,19 @@ LOOKS = {
                     marks=(2, [(336, 75, 0), (336, 189, 0), (336, 300, 0), (250, 189, 0)])),
     'staff': dict(sheet='forge-5', first=0, count=8, height=21, source='heroes-2', row=2, guide=2.5, grip=(330, 189), left=243,
                   hold=dict(stand=[(62.7, 22, -85, '')], run=[(65.5, 19.5, -85, '')], windup=[(65.5, 27.7, -19, '')], attack=[(72, 28.7, -12, '')]),
-                  marks=(1, [(318, 189, 0), (400, 189, 0), (290, 189, 0), (270, 189, 0)])),
+                  marks=(1, [(318, 189, 0), (400, 189, 0), (290, 189, 0), (270, 189, 0)]), own=('lens', 462, 189, 0.85, -24)),
     'tome': dict(sheet='forge-5', first=12, count=4, height=22, source='heroes-2', row=3, guide=3, grip=(336, 189), left=0,
                  hold=dict(stand=[(60.3, 28.7, 0, '')], run=[(59.3, 27.8, 0, '')], windup=[(61.3, 30.5, 0, '')], attack=[(39.5, 30.5, 0, 'mirror')]),
                  marks=(2, [(330, 110, 0), (255, 215, 0), (430, 180, 0), (330, 250, 0)])),
 }
+LOOKS['cannon'] = {**LOOKS['crossbow'], 'sheet': 'own-3', 'marks': (1, [(400, 190, 0), (340, 190, 0), (255, 185, 0), (300, 190, 0)])}
+# Ornaments of the upgrades that only one weapon has: the cell of own-2.png and the point of it that is fastened to the weapon.
+OWN = {'hooks': (18, 113, 191), 'ribbon': (19, 372, 134), 'lens': (17, 226, 191)}
+# The rings of the chakram on the same sheet: the first cell of each, the middle of a cell and how much bigger than in the game they are drawn. Where the other hand holds the black one, in every stance.
+RINGS, RING_AT, RING_GUIDE = (0, 5), (224, 199), 3.15
+OTHER_RING = dict(stand=(32.5, 40), run=(29, 36), windup=(61, 35), attack=(30, 35.5))
+# Things from the same sheet on the body of the hero: cell, longer side, the middle in a cell of worn.png, angle and whether it is mirrored.
+OWN_WORN = {'pistol': (10, 22, 27, 57, 118, False), 'quiver': (11, 31, 24, 43, 0, True), 'inks': (20, 25, 36, 53, 0, False)}
 # The middles of the ornaments in the cells of the first three rows of forge-6.png, and how much their guides were enlarged.
 MARKS = [[(256, 184), (276, 186), (250, 186), (233, 191)], [(347, 191), (350, 191), (360, 191), (306, 191)], [(339, 188), (336, 191), (336, 191), (337, 193)]]
 MARK_GUIDE = (2.2, 2.5, 3)
@@ -431,6 +443,43 @@ def booted(frame, i, pictures):
     return np.array(out)
 
 
+# The handle of the axe goes away with it. Polygons in the frames of MODEL: the end behind the back hand, the part between the hands and the one behind the front hand.
+HANDLE = dict(
+    stand=[[(28, 37.5), (36, 37.5), (36, 45), (28, 45)], [(41.5, 34.8), (57, 29.6), (57, 33.6), (41.5, 38.8)], [(62.5, 24), (69, 24), (69, 33), (63.5, 33)]],
+    run=[[(27, 37.5), (35, 37.5), (35, 43), (27, 43)], [(41.5, 34.8), (58, 29.6), (58, 33.4), (41.5, 38.8)], [(64, 24), (70, 24), (70, 33), (65, 33)]],
+    windup=[[(26, 17), (31, 17), (34, 21), (31, 24), (26, 24)], [(38.5, 22.5), (43, 23), (56, 34), (54, 38.5), (39, 27.5)], [(58, 36), (64, 38), (64, 45), (58, 43)]],
+    attack=[[(28, 35), (36.5, 35), (36.5, 42), (28, 42)], [(42, 32.6), (59, 29.8), (59, 33.4), (42, 37)], [(66, 25), (76, 25), (76, 34), (67, 34)]])
+# How far the body reaches under the handle
+BEHIND = dict(stand=(36, 62), run=(35, 63), windup=(33, 60), attack=(36, 64))
+
+
+def bare(name='axe'):
+    """The hero with empty hands: the thrown axe may lie on the other side of the room."""
+    hero = HEROES[name]
+    strip = np.array(Image.open(GFX / f'characters/hero-{name}.png').convert('RGBA'))
+    h, w = strip.shape[0], strip.shape[1] // FRAMES
+    frame = lambda i: strip[:, i * w:(i + 1) * w]
+    out = np.zeros((h * 2, w * FRAMES, 4), np.uint8)
+    cover = lambda polygons: np.any([inside(points, w, h) for points in polygons], axis=0)
+    for stance in STANCES:
+        model, weapon, stick, front = frame(MODEL[stance]), cover(hero['weapon'][stance]), cover(HANDLE[stance]), cover(hero['front'][stance])
+        held = (weapon | front) & (model[..., 3] > 0)
+        for i in REPEATS[stance]:
+            px = frame(i).copy()
+            dx, dy = tracked(model, px, held) if i != MODEL[stance] else (0, 0)
+            on = px[..., 3] > 0
+            gone = moved(weapon | stick, dx, dy) & on
+            gone |= loose(on & ~gone)
+            hands = moved(front, dx, dy) & on & ~gone | eyes_of(px, EYES[name])
+            body = filled(px, gone, [e + dx for e in BEHIND[stance]])
+            out[h:, i * w:(i + 1) * w][hands] = px[hands]
+            px[gone] = body[gone]
+            out[:h, i * w:(i + 1) * w] = px
+    roll = MODEL['attack'] + 1
+    out[:h, roll * w:(roll + 1) * w] = frame(roll)
+    Image.fromarray(out).save(OUT / f'bare-{name}.png', optimize=True)
+
+
 def split(name):
     """The rows of layers, and the places of the head, the body and the hands in every frame."""
     hero = HEROES[name]
@@ -472,6 +521,8 @@ def split(name):
             if name in LOOKS:
                 first = sum(len(LOOKS[name]['hold'][s]) for s in STANCES[:STANCES.index(stance)])
                 place['hold'] = [[x + dx - w / 2, h - y - dy, first + k] for k, (x, y, _, _) in enumerate(LOOKS[name]['hold'][stance])]
+            if name == 'chakram':
+                place['other'] = [OTHER_RING[stance][0] + dx - w / 2, h - OTHER_RING[stance][1] - dy]
             place['stance'] = STANCES.index(stance)
             places[i] = place
     Image.fromarray(rows).save(OUT / f'parts-{name}.png', optimize=True)
@@ -525,6 +576,46 @@ def wide_cell(sheet, i, belted=False):
     return Image.fromarray(out)
 
 
+def own_cell(i):
+    """A cell of own-2.png, which has six columns, in the middle of one as wide as those of the other sheets."""
+    sheet, w = Image.open(GFX / 'sources/own-2.png').convert('RGB'), CELL_W * 4 // 6
+    out = Image.new('RGB', (CELL_W, CELL_H), (255, 0, 255))
+    out.paste(sheet.crop((i % 6 * w, i // 6 * CELL_H, (i % 6 + 1) * w, (i // 6 + 1) * CELL_H)), ((CELL_W - w) // 2, 0))
+    return out
+
+
+def own_ornament(what, x, y, factor, angle):
+    """An ornament of the upgrade that only this weapon has, where it belongs."""
+    i, ax, ay = OWN[what]
+    ax += (CELL_W - CELL_W * 4 // 6) // 2
+    px = np.array(keyed(own_cell(i)))
+    if what == 'hooks':  # between them there is a spike that would cover the blade
+        px[ay - 30:ay + 30, ax + 40:] = 0
+    if what == 'lens':  # only the frame; the crystal shines through it
+        px[(px[..., 2].astype(int) > px[..., 0].astype(int) - 12) & (px[..., 1] > 100)] = 0
+        px[(px[..., 0].astype(int) + px[..., 2] - 2 * px[..., 1].astype(int) > 60) & (px[..., 2] > 110)] = 0
+    big = Image.new('RGBA', (900, 900))
+    big.paste(Image.fromarray(px), (450 - ax, 450 - ay))
+    size = round(900 * factor)
+    big = big.convert('RGBa').rotate(-angle, Image.BICUBIC).resize((size, size), Image.BICUBIC).convert('RGBA')
+    out = Image.new('RGBA', (CELL_W, CELL_H))
+    out.paste(big, (x - size // 2, y - size // 2))
+    return out
+
+
+def rings():
+    """The white and the black ring: a column each, then a row per look and the ornaments of the chakram over them."""
+    look = LOOKS['chakram']
+    scale, marks = sheet_scale(look), Image.open(GFX / 'sources/forge-6.png').convert('RGB')
+    grip = (RING_AT[0] + (CELL_W - CELL_W * 4 // 6) // 2, RING_AT[1])
+    out = Image.new('RGBA', (LOOK_CELL * 2, LOOK_CELL * 9))
+    for column, first in enumerate(RINGS):
+        for row in range(9):
+            cell, at, guide = (keyed(own_cell(first + row)), grip, RING_GUIDE) if row < 5 else (ornament(marks, look['marks'][0], row - 5, look), look['grip'], look['guide'])
+            out.paste(turned(cell, at, 0, '', scale / guide), (column * LOOK_CELL, row * LOOK_CELL))
+    out.save(OUT / 'look-rings.png', optimize=True)
+
+
 def cell_of(sheet, i):
     x, y = i % 4 * CELL_W, i // 4 * CELL_H
     return sheet.crop((x, y, x + CELL_W, y + CELL_H))
@@ -572,16 +663,21 @@ def looks(name):
     look = LOOKS[name]
     sheet, marks = (Image.open(GFX / f'sources/{n}.png').convert('RGB') for n in (look['sheet'], 'forge-6'))
     scale, count = sheet_scale(look) / look['guide'], look['count']
-    holds = [(stance, hold) for stance in STANCES for hold in look['hold'][stance]]
-    out = Image.new('RGBA', (LOOK_CELL * len(holds), LOOK_CELL * (count + 4)))
-    for row in range(count + 4):
+    holds = [(stance, hold) for stance in STANCES for hold in look['hold'][stance]] + ([('flight', (0, 0, 0, ''))] if 'flight' in look else [])
+    rows = count + 4 + ('own' in look)
+    out = Image.new('RGBA', (LOOK_CELL * len(holds), LOOK_CELL * rows))
+    for row in range(rows):
         if row < count:
             cell = keyed(cell_of(sheet, look['first'] + row))
-        else:
+        elif row < count + 4:
             cell = ornament(marks, look['marks'][0], row - count, look)
+        else:
+            cell = own_ornament(*look['own'])
         for column, (stance, (_, _, angle, way)) in enumerate(holds):
             img, grip = cell.copy(), look['grip']
-            if way == 'back':
+            if stance == 'flight':
+                grip = look['flight']
+            elif way == 'back':
                 if row not in look['back']:
                     continue
                 grip = look['back'][row], grip[1]
@@ -719,16 +815,41 @@ def ridden(cell, scale):
     outlined(quantized(small, 24)).save(GFX / 'items/broom-flat.png', optimize=True)
 
 
+def belongings(name):
+    """What an upgrade of the weapon hangs on the hero, in a cell of worn.png."""
+    i, side, x, y, angle, mirror = OWN_WORN[name]
+    px = np.array(own_cell(i).convert('RGBA')).astype(int)
+    r, g, b = px[..., 0], px[..., 1], px[..., 2]
+    tint = np.minimum(r, b) - g
+    px[tint > 60 if name != 'inks' else tint > 130] = 0
+    if name == 'inks':  # glass that let the pink through
+        glass = (tint > 26) & (tint <= 130)
+        px[glass, :3] = np.stack([g * 0.8 + 18, g * 0.9 + 26, g + 44], axis=2)[glass]
+    img = Image.fromarray(np.clip(px, 0, 255).astype(np.uint8))
+    img = img.crop(img.getbbox())
+    if mirror:
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    k = side / max(img.size)
+    big = img.convert('RGBa').rotate(-angle, Image.BICUBIC, expand=True)
+    small = outlined(quantized(big.resize((round(big.width * k), round(big.height * k)), Image.BOX).convert('RGBA'), 20))
+    out = Image.new('RGBA', (WORN_W, WORN_H))
+    out.paste(small, (round(x - small.width / 2), round(y - small.height / 2)))
+    return out
+
+
 def worn():
     sheets = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB') for n in (1, 2)]
     wide = [wide_sheet(n) for n in (3, 4, 5, 6)]
-    names = WORN + WIDE
+    names = WORN + WIDE + list(OWN_WORN)
     star = np.array(Image.open(GFX / 'sources/heroes-2.png').convert('RGB').crop((0, 1210, 448, 1512))).astype(int)
     on = np.nonzero((np.minimum(star[..., 0], star[..., 2]) - star[..., 1] <= 60).any(axis=1))[0]
     scale = 22 * DENSITY / (on[-1] - on[0] + 1) / MANNEQUIN
     out = Image.new('RGBA', (WORN_W * WORN_COLS, WORN_H * -(-len(names) // WORN_COLS)))
     for i, name in enumerate(names):
         n = i - len(WORN)
+        if name in OWN_WORN:
+            out.paste(belongings(name), (i % WORN_COLS * WORN_W, i // WORN_COLS * WORN_H))
+            continue
         cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True) if n < 0 else wide_cell(wide[n // 20], n % 20, n < 40), scale)
         if name == 'broom':
             ridden(cell, scale)
@@ -752,6 +873,8 @@ if __name__ == '__main__':
         drawn = pool.map_async(looks, LOOKS, 1)
         anchors = dict(zip(HEROES, pool.map(split, HEROES, 1)))
         drawn.get()
+    rings()
+    bare()
     (OUT / 'anchors.json').write_text(json.dumps(anchors, separators=(',', ':')) + '\n', encoding='utf-8')
     worn()
     flying()

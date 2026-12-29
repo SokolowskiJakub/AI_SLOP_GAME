@@ -27,7 +27,7 @@ import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
 import { BREACH_REACH, JAR_FOE, type SecretId } from '../data/secrets';
 import { SPELL_CHOICES, SPELL_IDS, SPELL_SLOTS, SPELLS, type SpellId } from '../data/spells';
 import { artifactText, T } from '../i18n';
-import { canTurn, FORM, FORM_IDS, MOST_FORMS } from '../data/transformations';
+import { canTurn, FORM, FORM_IDS, MOST_FORMS, OWN_FORMS, type FormId } from '../data/transformations';
 import { isForm, isUpgrade, isUseful, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 import { Aiming, type Point } from '../game/aiming';
@@ -47,6 +47,7 @@ import { Ambience } from '../game/Ambience';
 import { Critters } from '../game/Critters';
 import { Pacts } from '../game/Pacts';
 import { Trinkets } from '../game/Trinkets';
+import type { Quiver } from '../game/ownArms';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
 import { Arena } from '../game/Arena';
@@ -76,11 +77,13 @@ export interface Shot {
   /** Who shot it, if not the hero. */
   by?: Culprit;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'bolt' | 'slash' | 'web-ball' | 'page' | 'eye-bolt' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'slash' | 'web-ball' | 'page' | 'eye-bolt' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit' | 'pistol-ball' | 'cannon-ball';
   /** Staggers and breaks a guard; by default only piercing shots do. */
   heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
   homing?: number;
+  /** Whom it turns to; without it, whoever is the closest. */
+  target?: Foe;
   /** Passes through walls and pillars. */
   ghost?: boolean;
   /** Flight time in seconds. */
@@ -95,14 +98,22 @@ export interface Shot {
   bursts?: boolean;
   /** Titan Gauntlet on the crossbow: takes everyone it hits along. */
   drag?: typeof ART.gauntletDrag;
+  /** Small Cannon: a bomb that explodes where it hits; the size of the explosion compared with that of a bomb. */
+  shell?: number;
+  /** Quiver: the arrow stays where it ends its flight and waits to be called. */
+  sticks?: boolean;
+  /** The ball of the Pistol. */
+  poisons?: boolean;
 }
 
 const WEB_FRAMES = 3;
+/** How hard the explosion of the Small Cannon throws. */
+const CANNON_PUSH = 240;
 
 /** Arrows and crossbow bolts, unlike glowing magic shots. */
 const isSolid = (s: Shot): boolean => s.fromPlayer && (!s.look || s.look === 'bolt');
 /** Shots drawn from the side, so they turn with the direction of the flight. */
-const isPointed = (s: Shot): boolean => isSolid(s) || s.look === 'web-ball' || s.look === 'slash' || s.look === 'eye-bolt';
+const isPointed = (s: Shot): boolean => isSolid(s) || s.look === 'web-ball' || s.look === 'pistol-ball' || s.look === 'slash' || s.look === 'eye-bolt';
 
 interface Projectile extends Shot {
   dead: boolean;
@@ -1280,9 +1291,15 @@ export class GameScene extends Phaser.Scene {
     this.companion = new Companion(this, (spot.c + 0.5) * TILE, (spot.r + 1) * TILE + 2);
   }
 
+  /** A transformation to choose. Now and then it is the one that no other weapon can go through. */
+  private dealForm(luck: Rng): FormId[] {
+    const p = this.player, own = OWN_FORMS[p.weapon], rare = luck.chance(FORM.ownChance) ? this.deck.deal(luck, [own], 1, (id) => canTurn(id, p)) : [];
+    return rare.length ? rare : this.deck.deal(luck, FORM_IDS.filter((id) => !Object.values(OWN_FORMS).includes(id)), 1, (id) => canTurn(id, p));
+  }
+
   /** The forgotten forge: a transformation or a plain improvement of the weapon. */
   offerForge(): void {
-    const p = this.player, luck = this.luck('forge'), forms = p.forms.size < MOST_FORMS ? this.deck.deal(luck, FORM_IDS, 1, (id) => canTurn(id, p)) : [];
+    const p = this.player, luck = this.luck('forge'), forms = p.forms.size < MOST_FORMS ? this.dealForm(luck) : [];
     const plain = luck.shuffle(Object.keys(UPGRADES) as UpgradeId[]).filter((id) => UPGRADES[id].school && (p.upgrades.get(id) ?? 0) < UPGRADES[id].max && isUseful(id, p));
     const cards: Card[] = [...forms, ...plain.slice(0, 1)];
     if (!cards.length) return this.giveArtifact(240, 134);
@@ -1550,7 +1567,7 @@ export class GameScene extends Phaser.Scene {
     if (kind === 'level') cards = luck.shuffle(ids).filter(open).sort((a, b) => Number(without.includes(a)) - Number(without.includes(b))).slice(0, 3);
     else {
       // A weapon transformation and a strong artifact among the boons; whoever wants neither takes a boon
-      const won: Card[] = [...this.dealArtifacts(luck, POOLS.boss, CHOICES.boss), ...this.deck.deal(luck, FORM_IDS, 1, (id) => canTurn(id, p))];
+      const won: Card[] = [...this.dealArtifacts(luck, POOLS.boss, CHOICES.boss), ...this.dealForm(luck)];
       cards = luck.shuffle([...won, ...this.deck.deal(luck, ids, 3 + this.more - won.length, open)]);
     }
     if (!cards.length) return;
@@ -1627,6 +1644,13 @@ export class GameScene extends Phaser.Scene {
   /** A brief freeze of the world that gives hits their weight. */
   freeze(t: number): void {
     this.frozen = Math.max(this.frozen, t);
+  }
+
+  /** For whatever hurts all the time: its hits do not stop the world. */
+  steadily(act: () => void): void {
+    const { frozen } = this;
+    act();
+    this.frozen = frozen;
   }
 
   /** Shakes the screen and fades out. Shakes never add up: until the last one has had its rest, only a stronger one is let through. */
@@ -1833,7 +1857,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.updateSpawns(dt);
     const slow = this.player.slowT > 0;
-    for (const e of this.enemies) if (!e.dead) e.update(dt * this.pacts.pace(e) * (!slow ? 1 : e === this.boss ? ART.hourglassBoss : ART.hourglassSlow));
+    for (const e of this.enemies) if (!e.dead) e.update(dt * this.pacts.pace(e) * e.haste * (!slow ? 1 : e === this.boss ? ART.hourglassBoss : ART.hourglassSlow));
     this.pacts.update(dt);
     this.conjured.update(dt);
     this.trinkets.update(dt);
@@ -1904,7 +1928,7 @@ export class GameScene extends Phaser.Scene {
           if (back) { this.bounce(p, back); p.hits.clear(); continue; }
           p.dead = true;
           this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 6);
-          if (isSolid(p)) sfx.thud();
+          if (isSolid(p) && !p.sticks) sfx.thud();
         } else if (p.fromPlayer) {
           this.dragAlong(p, (p.vx * dt) / steps, (p.vy * dt) / steps);
           this.hitEnemies(p);
@@ -1918,6 +1942,8 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
+      if (p.dead && p.shell) this.shellBlast(p);
+      if (p.dead && p.sticks) (this.player.arm as Quiver).stick(p);
       p.image.setPosition(p.x, p.y);
       if (isPointed(p)) p.image.setRotation(Math.atan2(p.vy, p.vx));
       if (p.look === 'web-ball') {
@@ -1925,7 +1951,12 @@ export class GameScene extends Phaser.Scene {
         if (p.dead) this.hazards.web(p.x, p.y + 6);
       } else if (p.look === 'page') p.image.setRotation(this.clock * 9 + p.vx).setScale(scaleOf('page') * (0.75 + 0.25 * Math.abs(Math.sin(this.clock * 7 + p.vy))), scaleOf('page'));
       else if (p.look === 'slash') p.image.setFrame(`f${Math.floor(this.clock * 16) % 2}`).setAlpha(Math.min(0.9, p.life * 4));
-      else if (!isSolid(p)) {
+      else if (p.look === 'cannon-ball') {
+        p.image.setAngle(p.image.angle + (p.vx < 0 ? -500 : 500) * dt);
+        if (Math.random() < dt * 40) this.fx.burst('ember', p.x, p.y, 1);
+      } else if (p.look === 'pistol-ball') {
+        if (Math.random() < dt * 40) this.fx.burst('ichor', p.x, p.y, 1);
+      } else if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
       }
@@ -1961,7 +1992,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Blast Tips: a small explosion that does not tell friends from enemies. */
-  private burst(p: Projectile, struck?: Foe): void {
+  burst(p: Pick<Shot, 'x' | 'y' | 'damage'>, struck?: Foe): void {
     const { tipRadius: radius, tipDamage, tipHurt } = FORM, me = this.player;
     sfx.blast('hero');
     this.fx.blast(p.x, p.y, radius);
@@ -1970,11 +2001,37 @@ export class GameScene extends Phaser.Scene {
     if (!me.forgiven && Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
   }
 
+  /** Small Cannon: a bomb that does not wait. It is too small for walls and iron chests. */
+  private shellBlast({ x, y, damage, shell }: Projectile): void {
+    const me = this.player, belt = me.has('belt'), radius = BOMB.radius * shell!;
+    sfx.explosion('hero');
+    this.fx.blast(x, y, radius);
+    this.fx.burst('ember', x, y, 14);
+    this.shake('thud');
+    if (shell! >= 1) this.leaveDecal({ x, y, kind: 'scorch', seed: Math.floor(Math.random() * 1e6) });
+    for (const e of this.enemiesNear(x, y, radius)) if (e.vulnerable) me.strike(e, damage * (belt ? ART.beltBlast : 1), Math.atan2(e.cy - y, e.x - x), CANNON_PUSH, true);
+    if (!belt && !me.forgiven && Math.hypot(me.x - x, me.cy - y) < radius - me.slack) me.hurt(BOMB.playerDamage, x, y, 'bomb');
+    this.props.blast(x, y, radius);
+    this.shop?.scare();
+  }
+
   /** Mirror Shield: the shot turns around and works for the hero. */
   private reflect(p: Projectile): void {
-    Object.assign(p, { vx: -p.vx * 1.4, vy: -p.vy * 1.4, fromPlayer: true, damage: ART.mirrorDamage, knockback: 90, homing: 0, life: 2, look: p.look ?? 'shot-bolt' });
-    p.image.setTint(0xbfe8ff);
+    this.turnShot(p, { vx: -p.vx * 1.4, vy: -p.vy * 1.4, damage: ART.mirrorDamage, homing: 0 });
     sfx.parry();
+  }
+
+  /** Riposte: a shot that was cut flies back to whoever fired it, or to the nearest enemy. */
+  private riposte(p: Projectile): void {
+    const far = (e: Foe) => Math.hypot(e.x - p.x, e.cy - p.y) + (e.kind === p.by ? 0 : 1000), foe = this.enemies.filter((e) => e.vulnerable).sort((a, b) => far(a) - far(b))[0];
+    const a = foe ? Math.atan2(foe.cy - p.y, foe.x - p.x) : this.player.aim, { riposteSpeed: speed, riposteDamage, riposteTurn } = FORM;
+    this.turnShot(p, { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage: riposteDamage * this.player.might, homing: riposteTurn, target: foe });
+    sfx.riposte();
+  }
+
+  private turnShot(p: Projectile, to: Pick<Shot, 'vx' | 'vy' | 'damage' | 'homing' | 'target'>): void {
+    Object.assign(p, to, { fromPlayer: true, knockback: 90, life: 2, look: p.look ?? 'shot-bolt' });
+    p.image.setTint(0xbfe8ff);
     this.fx.burst('spark', p.x, p.y, 12);
     this.freeze(0.04);
   }
@@ -1983,12 +2040,17 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) {
       if (!e.vulnerable || p.hits.has(e) || Math.hypot(e.x - p.x, e.cy - p.y) > e.radius + (p.radius ?? (p.look ? 5 : 3))) continue;
       p.hits.add(e);
-      if (!p.explode) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
+      if (p.poisons) {
+        e.poison();
+        sfx.poison();
+        this.fx.flare('poison-mark', e.x, e.y - e.body.top - 4, 0.6, { from: 0.6 });
+      }
+      if (!p.explode && !p.shell) this.player.strike(e, p.damage, Math.atan2(p.vy, p.vx), p.knockback, p.heavy ?? p.pierce, p.ignites ?? p.heavy ?? p.pierce);
       if (p.bursts) this.burst(p, e);
       // Bosses are too heavy, and one bolt of a fan is enough
       if (p.drag && p.pierce && !e.dead && e !== this.boss && !this.projectiles.some((q) => q.dragged.has(e))) p.dragged.set(e, p.drag.range * e.body.weight);
       if (p.pierce) continue;
-      if (p.bounces) this.bounceOff(p, e); else p.dead = true;
+      if (p.bounces && !p.shell) this.bounceOff(p, e); else p.dead = true;
       return;
     }
   }
@@ -2005,10 +2067,11 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Destroys enemy shots inside a swing or near a blade. */
-  parry(inside: (x: number, y: number) => boolean): void {
+  /** Destroys enemy shots inside a swing or near a blade. riposte: sends them back instead. */
+  parry(inside: (x: number, y: number) => boolean, riposte = false): void {
     for (const p of this.projectiles) {
       if (p.fromPlayer || p.dead || !inside(p.x, p.y)) continue;
+      if (riposte) { this.riposte(p); continue; }
       p.dead = true;
       sfx.parry();
       this.fx.burst(p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 8);
@@ -2023,7 +2086,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Turns a shot towards the nearest enemy by at most the given angle. */
   private steer(p: Projectile, maxTurn: number): void {
-    const target = this.enemiesNear(p.x, p.y, p.ghost ? 400 : 110).find((e) => !p.hits.has(e));
+    const target = p.target && !p.target.dead ? p.target : this.enemiesNear(p.x, p.y, p.ghost ? 400 : 110).find((e) => !p.hits.has(e));
     if (!target) return;
     const speed = Math.hypot(p.vx, p.vy), now = Math.atan2(p.vy, p.vx);
     const turn = Phaser.Math.Angle.Wrap(Math.atan2(target.cy - p.y, target.x - p.x) - now);

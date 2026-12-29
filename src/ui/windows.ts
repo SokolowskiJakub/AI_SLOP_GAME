@@ -11,6 +11,7 @@ import { artifactText, T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
 import { schoolOf, type WeaponId } from '../data/weapons';
+import type { Player } from '../game/Player';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
@@ -61,9 +62,9 @@ function list(scene: Phaser.Scene, root: Root, x: number, y: number, width: numb
 }
 
 /** What a weapon transformation gives and what it costs. */
-function formText(id: FormId, weapon: WeaponId): { name: string; gain: string; price: string } {
+function formText(id: FormId, { weapon, forms }: Player): { name: string; gain: string; price: string } {
   const [name, gain, price] = T.forms[id];
-  return { name, gain: typeof gain === 'string' ? gain : gain(weapon), price };
+  return { name, gain: typeof gain === 'string' ? gain : gain(weapon, forms), price };
 }
 
 /** Name and description of a regular upgrade. Some of them give a different amount each time, and those for spells also help the weapons of magic heroes. */
@@ -117,7 +118,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   section(scene, root, 660, top, 600, 456, T.gearTitle);
   const gear = [
     { icon: p.weapon, name: T.weapons[p.weapon][0], about: T.weapons[p.weapon][1] },
-    ...[...p.forms].map((id) => { const { name, gain, price } = formText(id, p.weapon); return { icon: id, name, about: `${gain}. ${price}` }; }),
+    ...[...p.forms].map((id) => { const { name, gain, price } = formText(id, p); return { icon: id, name, about: price ? `${gain}. ${price}` : gain }; }),
     ...p.spells.filter((id) => id !== null).map((id) => ({ icon: id, name: T.spells[id][0], about: T.spells[id][1] })),
   ];
   list(scene, root, 690, top + 74, 540, gear, Math.min(122, 372 / gear.length));
@@ -192,7 +193,7 @@ export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: numb
   const many = options.length > 3, w = many ? 410 : 440, h = 480, gap = many ? 30 : 50, x0 = VIEW_W / 2 - ((options.length - 1) * (w + gap)) / 2;
   const lights = options.map((id, i) => {
     const x = x0 + i * (w + gap), top = 450, left = x - w / 2;
-    const form = isForm(id) ? formText(id, hero.weapon) : null;
+    const form = isForm(id) ? formText(id, hero) : null;
     const card = panel(scene, left, top, w, h, form ? 'violet' : boss ? 'blood' : 'stone', form ? '#1a1228' : boss ? '#1f1218' : '#1a1523'), lit = panel(scene, left, top, w, h, 'gold', '#2a2234').setVisible(false);
     const box = slot(scene, x, top + 140, 160, 'stone');
     const hit = scene.add.zone(x, top + h / 2, w, h).setInteractive({ useHandCursor: true });

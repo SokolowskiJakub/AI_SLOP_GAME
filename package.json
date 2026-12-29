@@ -18,6 +18,7 @@
     "test:controls": "node tests/browser/controls.mjs",
     "test:relics": "node tests/browser/relics.mjs",
     "test:transformations": "node tests/browser/transformations.mjs",
+    "test:ownforms": "node tests/browser/ownforms.mjs",
     "test:outfit": "node tests/browser/outfit.mjs",
     "test:gear": "node tests/browser/gear.mjs",
     "test:trinkets": "node tests/browser/trinkets.mjs",

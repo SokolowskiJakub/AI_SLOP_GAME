@@ -4,6 +4,17 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Ten new weapon transformations, one for every hero. They turn up less often than the others, after a boss or in the forgotten forge, and change the weapon for good:
+  - Riposte: a shot cut with the sword flies back at whoever fired it, and a cut at the right moment wards off a blow
+  - Thrown Axe: hold the attack and let go. It hits twice as hard, stays where it lands and has to be fetched, and until then there is only a kick
+  - Pistol: after every third cut the other hand of the Shade fires a poisoned ball
+  - Pole Vault: the dodge of the Warden is a leap, also over pits, that ends with a blow
+  - Quiver: five arrows that stay where they hit and all come back when you dodge, through whoever stands in the way
+  - Small Cannon: the crossbow fires bombs. Keep your distance, or wear the Sapper's Belt
+  - Yin and Yang: a second chakram. Catch one during a dodge and its next flight is stronger
+  - Ray: a beam instead of bolts, for as long as you hold the attack
+  - Three Inks: runes of fire, ice and pull take turns
+  - Constellation: five stars that hang where you send them, and the light between them burns
 - Thirty-five new artifacts, 110 in all:
   - some follow the hero: a Tame Mimic that bites, a Ball and Chain that rolls over enemies, a Throwing Hat that comes back, fireflies that stop shots
   - some change what the hero does: bombs fly out of a Slingshot, a Pickaxe breaks rocks, a dodge leaves a Banana Peel, Spurs reward a long run

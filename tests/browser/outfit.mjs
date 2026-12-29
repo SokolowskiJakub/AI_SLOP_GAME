@@ -84,12 +84,17 @@ const results = await page.evaluate(() => {
     }
     check(`${id}: all 64 combinations of its transformations look different`, seen.length === 64, seen.length);
   }
+  const OWN = { sword: 'riposte', axe: 'thrownAxe', daggers: 'pistol', spear: 'vault', bow: 'quiver', crossbow: 'cannon', chakram: 'yinYang', staff: 'ray', tome: 'inks' };
   const MARKS = ['vampirism', 'hungryMagic', 'rampage', 'chainLightning'], ARROWS = ['soulHunters', 'ricochet', 'blastTips', 'fan'];
   const SHAPES = { sword: FORMS, axe: FORMS, daggers: FORMS, spear: FORMS, bow: ARROWS, crossbow: ARROWS, staff: ARROWS.slice(1), chakram: [], tome: [] };
   for (const [id, shape] of Object.entries(SHAPES)) {
     const rest = [...MARKS, 'glassScythe', 'afterimage', ...(shape === FORMS ? ['bloodSteel'] : [])], all = [...shape, ...rest], sets = [];
     for (let n = 0; n < 1 << shape.length; n++) sets.push(shape.filter((_, i) => n & (1 << i)));
     all.forEach((a, i) => { if (rest.includes(a)) sets.push([a]); all.slice(i + 1).forEach((b) => { if (rest.includes(b)) sets.push([a, b]); }); });
+    // With the upgrade that belongs to this weapon everything has to look different once more
+    const own = OWN[id];
+    for (let n = 0; n < 1 << shape.length; n++) sets.push([own, ...shape.filter((_, i) => n & (1 << i))]);
+    rest.forEach((a) => sets.push([own, a]));
     const seen = new Map(), twins = [];
     for (const forms of sets) {
       dress(id, [], forms);
@@ -102,6 +107,13 @@ const results = await page.evaluate(() => {
     }
     check(`${id}: every combination of its shapes and every pair of transformations looks different (${sets.length})`, twins.length === 0, twins);
   }
+  // Out of the hand, out of the picture
+  dress('axe', [], ['thrownAxe']);
+  const whole = dressed(); model.equip(); model.arm.throw(model, 1); model.draw(0); const empty = dressed();
+  check('a thrown axe is not in the hands any more', !same(whole, empty));
+  dress('chakram', [], ['yinYang']);
+  const both = dressed(); model.arm.throw(model, 1); model.draw(0); const black = dressed(); model.arm.throw(model, 1); model.draw(0); const none = dressed();
+  check('each of the two discs leaves its own hand', !same(both, black) && !same(black, none) && !same(both, none));
   check('nothing worn or held is cut off by the edge of a frame', cut.length === 0, cut);
 
   dress('sword');

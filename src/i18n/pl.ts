@@ -6,7 +6,7 @@ import type { Run } from '../core/chronicle';
 import type { Culprit } from '../data/culprits';
 import type { BossId } from '../data/bosses';
 import { SPELLS, type SpellId } from '../data/spells';
-import { FEAST, FORM, LEECH, type FormId } from '../data/transformations';
+import { feastOf, FORM, leechOf, type FormId } from '../data/transformations';
 import { UP, type UpgradeId } from '../data/upgrades';
 import { HEROES } from '../data/heroes';
 import type { Generated, SecretId } from '../data/secrets';
@@ -106,6 +106,8 @@ export const pl: Texts = {
     premium: 'Brak monety na plan premium. Ta walka jest w wersji darmowej',
     bottle: 'Wypijasz serce z butelki',
     sameAgain: 'Nie ma już w co tego zmienić',
+    quiver: 'Kołczan jest pusty. Unik przywoła strzały',
+    axe: 'Topór został tam, gdzie trafił. Przejdź po nim, aby go podnieść',
   },
   stairsOpen: 'Zejście stoi otworem',
   floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
@@ -521,16 +523,26 @@ export const pl: Texts = {
     ricochet: ['Rykoszet', `Pociski odbijają się ${FORM.bounces} razy od ścian i wrogów`, `Zadają o ${pct(1 - FORM.bounceDamage)} mniej obrażeń`],
     blastTips: ['Wybuchowe groty', 'Każdy pocisk wybucha i rani wszystkich wokół', 'Ciebie też. Pociski już nie przebijają wrogów'],
     fan: ['Wachlarz', `${FORM.fanShots} pocisków naraz, każdy zadaje ${pct(FORM.fanDamage)} obrażeń`, 'Lecą tylko kawałek'],
-    vampirism: ['Wampiryzm', (w) => `Co ${LEECH[w]} trafień leczysz pół serca`, 'Po walkach nie zostają serca'],
+    vampirism: ['Wampiryzm', (w, forms) => `Co ${leechOf(w, forms)} trafień leczysz pół serca`, 'Po walkach nie zostają serca'],
     afterimage: ['Echo', `Widmo powtarza każdy atak za ${pct(FORM.echoDamage)} obrażeń`, `Atakujesz o ${pct(1 - FORM.echoPace)} wolniej`],
     glassScythe: ['Szklana kosa', 'Twoja broń zadaje podwójne obrażenia', `Możesz mieć najwyżej ${FORM.scytheHp / 2} serca`],
     chainLightning: ['Łańcuch błyskawic', `Każde trafienie przeskakuje na ${FORM.chainTargets} wrogów obok za ${pct(FORM.chainDamage)} obrażeń`, 'Twoje ciosy nikogo już nie odpychają'],
     cuttingDodge: ['Tnący unik', 'Unik tnie wszystkich po drodze tak mocno jak twój najsilniejszy cios', `Przerwa między unikami dłuższa o ${pct(FORM.cutWait - 1)}`],
     voidStep: ['Krok w pustkę', `Unik staje się natychmiastowym skokiem, także nad przeszkodami. Przerwa krótsza o ${pct(1 - FORM.voidWait)}`, `Skok jest o ${pct(1 - FORM.voidShare)} krótszy od uniku`],
     fireTrail: ['Ognisty ślad', 'Unik zostawia płonącą ścieżkę, która podpala wrogów', 'Ogień rani także ciebie'],
-    hungryMagic: ['Głodna magia', (w) => `Co ${FEAST[w]} trafień zaklęcia dostają ładunek`, `Twoja broń zadaje o ${pct(1 - FORM.hungryDamage)} mniej obrażeń`],
+    hungryMagic: ['Głodna magia', (w, forms) => `Co ${feastOf(w, forms)} trafień zaklęcia dostają ładunek`, `Twoja broń zadaje o ${pct(1 - FORM.hungryDamage)} mniej obrażeń`],
     rampage: ['Szał', `Każdy pokonany wróg przyspiesza ataki o ${pct(FORM.rampageStep)} do końca komnaty`, `Każdą komnatę zaczynasz o ${pct(1 - FORM.rampageStart)} wolniej`],
-  } as Record<FormId, [string, string | ((weapon: WeaponId) => string), string]>,
+    riposte: ['Riposta', `Przecięty pocisk wraca do tego, kto go wystrzelił, i zadaje ${FORM.riposteDamage} obrażeń. Cięcie dokładnie w chwili ciosu wroga go odbija`, ''],
+    thrownAxe: ['Rzucany topór', 'Przytrzymaj atak i puść: topór leci i zadaje podwójne obrażenia. Zostaje tam, gdzie trafi. Przejdź po nim, a następny zamach jest gotowy od razu', 'Bez topora możesz tylko kopać'],
+    pistol: ['Pistolet', 'Po każdym trzecim cięciu druga ręka strzela z pistoletu, a kula zatruwa', ''],
+    vault: ['Skok o tyczce', 'Unik staje się skokiem na włóczni, także nad dziurami, a lądowanie uderza wszystkich wokół', `Przerwa między unikami dłuższa o ${pct(FORM.vaultWait - 1)}`],
+    quiver: ['Kołczan', `Strzały zostają tam, gdzie trafią. Unik przywołuje wszystkie, a po drodze zadają ${pct(FORM.recallDamage)} swoich obrażeń`, `Masz ich tylko ${FORM.quiverSize}`],
+    cannon: ['Mała armata', 'Strzela bombami. Działa na nie wszystko, co wzmacnia bomby', 'Wybuch rani też ciebie i nie otwiera żelaznych skrzyń ani ścian'],
+    yinYang: ['Yin i yang', `Dwa czakramy, każdy zadaje ${pct(FORM.discDamage)} obrażeń. Złapany w trakcie uniku bije w następnym locie o ${pct(FORM.discBoost - 1)} mocniej`, ''],
+    ray: ['Promień', 'Przytrzymaj atak: zamiast pocisków promień pali wszystkich na swojej drodze', 'Skręca powoli, spowalnia bieg i nikogo nie ogłusza'],
+    inks: ['Trzy atramenty', 'Runy działają na zmianę: ogień podpala, lód zamraża, a trzecia wciąga wszystkich do środka', 'Bossów lód tylko spowalnia i nic ich nie wciąga'],
+    constellation: ['Gwiazdozbiór', `${FORM.stars} gwiazd zamiast kul. Zostają na ${FORM.starStay} s tam, gdzie je wyślesz, a światło między nimi pali każdego w środku. Wyślij wszystkie i zaatakuj jeszcze raz: wrócą`, `Każda gwiazda zadaje o ${pct(1 - FORM.starDamage)} mniej obrażeń`],
+  } as Record<FormId, [string, string | ((weapon: WeaponId, forms: ReadonlySet<FormId>) => string), string]>,
   weapons: {
     sword: ['Miecz', 'Trzy szybkie cięcia. Trzecie ogłusza', 'wszystko po trochu', 'nic szczególnego, ale w niczym nie jest najlepszy'],
     axe: ['Topór', 'Powolny, bardzo szeroki zamach. Każdy cios ogłusza', 'grupy, rycerzy i wrogów szykujących cios', 'szybkich wrogów: chybiony zamach odsłania cię'],

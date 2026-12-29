@@ -28,7 +28,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     const seen = new WeakMap();
     // How many times it has used the thing in each hidden room
     const tried = {};
-    let held = 0, hand = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
+    let held = 0, hand = 0, sent = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
     const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
     // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
@@ -240,6 +240,29 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           held = p.charge >= 1 ? held + DT / 1000 : 0;
           if (!held) hand = late ?? 0.03 + Math.random() * 0.35;
           input.attackHeld = held < hand;
+          // The ray only burns what it can see, and the cannon does not tell friends from enemies
+          if (hero.turned('ray')) input.attackHeld = clear && d < 155;
+          if (hero.turned('cannon') && !hero.has('belt')) input.attackHeld = clear && d > 54;
+        }
+        const ready = p.dodgeCooldown <= 0, calm = !s.enemies.some((e) => e.attacking);
+        if (hero.turned('thrownAxe')) {
+          const axe = p.arm.lying, clear = s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true);
+          if (p.arm.away) {
+            // Empty-handed: back to the axe, and a kick for whoever stands in the way
+            if (axe) [input.mx, input.my] = goTo(axe.x, axe.y - 3);
+            input.attackHeld = d < 22;
+          } else if (d > reach + 14 && d < 165 && clear) input.attackHeld = p.raiseT * p.pace < 0.34;
+        }
+        // The leap is an attack too, when nobody is just striking
+        if (hero.turned('vault') && ready && calm && d > 40 && d < 80) { [input.mx, input.my] = [(target.x - p.x) / d, (target.cy - p.cy) / d]; input.dodgePressed = true; }
+        if (hero.turned('quiver') && ready && p.arm.left < (calm ? 2 : 1) && !p.charging) input.dodgePressed = true;
+        if (hero.turned('constellation')) {
+          // Stars around the target, and back again once it walks away or a while has passed
+          const stars = p.arm.hanging, a = stars.length * 2.5;
+          sent = stars.length ? sent + DT / 1000 : 0;
+          input.attackHeld = d > 34 && d < 110;
+          input.aimX = target.x + Math.cos(a) * 24; input.aimY = target.cy + Math.sin(a) * 24;
+          if (p.arm.spread && (sent > 5 || !stars.some((o) => Math.hypot(o.x - target.x, o.y - target.cy) < 60))) input.attackPressed = true;
         }
       } else [input.mx, input.my] = goTo(240, 131);
       const cast = spellToCast(p);

@@ -8,7 +8,8 @@ export const installArena = (page) => page.evaluate(() => {
   s.readInput = () => { const i = { ...input }; input.dodgePressed = false; input.spellPressed = null; return i; };
   const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
   const BOONS = ['wrath', 'frenzy', 'gale', 'archmage', 'wellspring', 'plunder', 'bulwark', 'bellHeart'];
-  const FORMS = ['whirl', 'giantEdge', 'shockwave', 'bloodSteel', 'soulHunters', 'ricochet', 'blastTips', 'fan', 'vampirism', 'afterimage', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage'];
+  const FORMS = ['whirl', 'giantEdge', 'shockwave', 'bloodSteel', 'soulHunters', 'ricochet', 'blastTips', 'fan', 'vampirism', 'afterimage', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage',
+    'riposte', 'thrownAxe', 'pistol', 'vault', 'quiver', 'cannon', 'yinYang', 'ray', 'inks', 'constellation'];
 
   /** An empty room, the hero with the given weapon on the left (100, 134), motionless dummies [x, y, health = 1000, kind = skeleton]. */
   const setup = ({ relics = [], dummies = [], weapon = 'sword', spells = [] } = {}) => {

@@ -104,10 +104,11 @@ export class Fx {
     this.scene.time.delayedCall(time * 1000, () => image.destroy());
   }
 
-  /** Shows a single picture that grows, turns if it should and fades away. */
-  flare(key: string, x: number, y: number, time: number, { scale = 1, from = 0.5, turn = 0, depth = 9046 } = {}): void {
-    const image = this.scene.add.image(x, y, key).setDepth(depth).setScale((from * scale) / DENSITY), ms = time * 1000;
-    this.scene.tweens.add({ targets: image, scale: scale / DENSITY, angle: turn, duration: ms * 0.5, ease: 'Quad.easeOut' });
+  /** Shows a single picture that grows, turns if it should and fades away. angle: where it points, in radians; then it is never upside down. turn: in degrees. */
+  flare(key: string, x: number, y: number, time: number, { scale = 1, from = 0.5, turn = 0, depth = 9046, angle = 0, originX = 0.5 } = {}): void {
+    const image = this.scene.add.image(x, y, key).setDepth(depth).setScale((from * scale) / DENSITY).setOrigin(originX, 0.5).setRotation(angle).setFlipY(Math.cos(angle) < 0), ms = time * 1000;
+    this.scene.tweens.add({ targets: image, scale: scale / DENSITY, duration: ms * 0.5, ease: 'Quad.easeOut' });
+    if (turn) this.scene.tweens.add({ targets: image, angle: turn, duration: ms * 0.5, ease: 'Quad.easeOut' });
     this.scene.tweens.add({ targets: image, alpha: 0, delay: ms * 0.45, duration: ms * 0.55, onComplete: () => image.destroy() });
   }
 
@@ -123,11 +124,12 @@ export class Fx {
     this.burst('spark', x, y, 10);
   }
 
-  /** A beam of light that fades at once and breaks into shards at its end. */
-  beam(x0: number, y0: number, x1: number, y1: number): void {
-    const g = this.scene.add.graphics().setDepth(9048);
-    for (const [width, color, alpha] of [[11, 0x5f58c8, 0.35], [6, 0xa9a4ff, 0.7], [2.5, 0xffffff, 1]] as const) g.lineStyle(width, color, alpha).lineBetween(x0, y0, x1, y1);
+  /** A beam of light that fades at once. The one of crystal also breaks into shards at its end. */
+  beam(x0: number, y0: number, x1: number, y1: number, kind: 'crystal' | 'soul' = 'crystal'): void {
+    const g = this.scene.add.graphics().setDepth(9048), soul = kind === 'soul';
+    for (const [width, color, alpha] of [[soul ? 7 : 11, soul ? 0x1f6f6b : 0x5f58c8, 0.35], [soul ? 4 : 6, soul ? 0x8ff0dc : 0xa9a4ff, 0.7], [soul ? 1.5 : 2.5, 0xffffff, 1]] as const) g.lineStyle(width, color, alpha).lineBetween(x0, y0, x1, y1);
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 240, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+    if (soul) return;
     this.play('crystal-burst', x1, y1, 3, 0.24, { depth: 9049 });
     this.burst('crystal', x1, y1, 10);
   }

@@ -129,7 +129,7 @@ const results = await page.evaluate(() => {
   check('one of three cards after a boss is a transformation', oneEach);
   check('the sword gets only transformations that suit it', blade.has('whirl') && !blade.has('fan') && !blade.has('soulHunters') && !blade.has('hungryMagic'), [...blade]);
   check('the bow gets arrows, and the staff no hunters', string.has('soulHunters') && string.has('fan') && !string.has('whirl') && wand.has('ricochet') && !wand.has('soulHunters') && wand.has('hungryMagic'), [[...string], [...wand]]);
-  check('orbs have nothing to echo', !stars.has('afterimage') && stars.size === 8, [...stars]);
+  check('orbs have nothing to echo', !stars.has('afterimage') && stars.size === 9, [...stars]);
   p = setup(['whirl']); let repeated = false; for (let i = 0; i < 60; i++) { s.deck.shuffle(); s.offerUpgrades('boss'); repeated ||= s.choice.includes('whirl'); s.choice = null; }
   s.choice = ['crown', 'wrath', 'rampage']; s.pick(2);
   check('a transformation is taken once and stays', !repeated && p.turned('rampage') && p.turned('whirl') && p.forms.size === 2, [...p.forms]);

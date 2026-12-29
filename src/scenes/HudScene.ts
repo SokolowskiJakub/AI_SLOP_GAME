@@ -11,6 +11,7 @@ import { BOSS_RAGE } from '../data/bosses';
 import { T } from '../i18n';
 import { isGuest } from '../world/dungeon';
 import { MOST_SPELLS, SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
+import { FORM } from '../data/transformations';
 import { xpToNext, type Card } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
@@ -26,6 +27,7 @@ import { recolour, StatsView } from '../ui/StatsView';
 import { textButton, VolumeWindow } from '../ui/VolumeWindow';
 import { choiceWindow, MapWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
+import { Quiver } from '../game/ownArms';
 import type { GameScene } from './GameScene';
 
 /** Frames on the bar: the weapon and the spells. */
@@ -537,21 +539,28 @@ export class HudScene extends Phaser.Scene {
         if (icon.texture.key !== id) fitIcon(icon, id, 66);
         icon.setAlpha(ready ? 1 : 0.35);
         if (isSpell) this.drawCharge(x, id as SpellId, p.spellCharge[n]);
-        else if (p.attackReady < 1) this.shade.fillStyle(0x07050b, 0.55).fillRect(x - half + 8, FRAME_Y - half + 8, FRAME - 16, (FRAME - 16) * (1 - p.attackReady));
+        else if (p.arm instanceof Quiver) this.segments(x, FORM.quiverSize, (n) => (n < (p.arm as Quiver).left ? 0xffd36a : 0x0e0b14));
+        if (!isSpell && p.attackReady < 1) this.shade.fillStyle(0x07050b, 0.55).fillRect(x - half + 8, FRAME_Y - half + 8, FRAME - 16, (FRAME - 16) * (1 - p.attackReady));
         trim = !isSpell ? 'gold' : ready ? 'violet' : 'stone';
       }
       setTrim(frame, FRAME, trim);
     });
   }
 
-  /** Segments on the right side of the frame: one per room needed to charge the spell. */
+  /** One segment for every room needed to charge the spell. */
   private drawCharge(x: number, id: SpellId, charge: number): void {
-    const { rooms } = SPELLS[id], gap = 4, h = (FRAME - gap * (rooms - 1)) / rooms, left = x + FRAME / 2 + 4;
-    for (let n = 0; n < rooms; n++) {
-      // Charges of the second use, from the Sixth Finger, turn the segments gold
-      const y = FRAME_Y + FRAME / 2 - h - n * (h + gap), full = charge >= rooms, second = n < charge - rooms;
+    const { rooms } = SPELLS[id];
+    // Charges of the second use, from the Sixth Finger, turn the segments gold
+    this.segments(x, rooms, (n) => (n < charge - rooms ? 0xffcf5a : n >= charge ? 0x0e0b14 : charge >= rooms ? 0xc79bf0 : 0x7a49ad));
+  }
+
+  /** A column of small windows on the right side of a frame, from the bottom up. */
+  private segments(x: number, count: number, color: (n: number) => number): void {
+    const gap = 4, h = (FRAME - gap * (count - 1)) / count, left = x + FRAME / 2 + 4;
+    for (let n = 0; n < count; n++) {
+      const y = FRAME_Y + FRAME / 2 - h - n * (h + gap);
       this.gfx.fillStyle(0x07050b, 1).fillRect(left, y, 14, h).fillStyle(0x574a64, 1).fillRect(left + 2, y + 2, 10, h - 4);
-      this.gfx.fillStyle(second ? 0xffcf5a : n >= charge ? 0x0e0b14 : full ? 0xc79bf0 : 0x7a49ad, 1).fillRect(left + 4, y + 4, 6, h - 8);
+      this.gfx.fillStyle(color(n), 1).fillRect(left + 4, y + 4, 6, h - 8);
     }
   }
 }

@@ -31,6 +31,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:transformations` | weapon transformations, alone and in pairs |
+| `npm run test:ownforms` | the ten transformations that belong to one weapon each, alone, with the others, and in a saved run |
 | `npm run test:balance` | compares the strength of spells, weapons or cards after a boss |
 | `npm run test:bot` | a bot plays full runs and measures difficulty |
 
@@ -41,7 +42,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
-| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
+| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`) and those that leave it after a transformation (`ownArms.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
@@ -86,7 +87,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Running heroes:** the eight frames of a run are whole drawings, made by Gemini over a pose guide (`sources/run-1.png` to `run-5.png`, two heroes on a sheet) and cut by `tools/runs.py`. The hood starts at the same place of a finished pixel in every frame and all eight share one palette, so nothing shimmers. Where a weapon or a hand jumps between frames, `SWAPS` takes the upper body from another frame. The run with a raised weapon is put together: the body of the attack pose, cut at the waist, on the lower half of the drawn run. `HALVES` says for every hero where to cut and what hangs in front of the legs. The pace follows the ground (`STRIDE` in `Player.ts`), and a hero who backs away from the target steps backwards.
 
-**Dressed heroes:** in a run the hero is one texture, `hero-dressed`, painted by `src/art/outfit.ts` whenever an artifact, a transformation or the Guardian Skull changes. `src/art/wardrobe.ts` decides what shows: the five newest things and one on the head. A frame is put together from layers: the mirror and everything in `ON_BACK` behind the body, the body, the artifacts in `ORDER`, the ghost of Echo, the weapon (a changed bow goes behind the body), its ornaments, the hands with the eyes, the gauntlets and what is wound around the back hand. The layers are made by `tools/cut_gear.py`. `HEROES` in it says for every hero and stance which part of the drawing is held and which hands hold it; the script finds the same part in the other frames of the run on its own. `LOOKS` says how a transformed weapon lies in each stance: the drawing is turned in full size and only then shrunk, so it stays sharp. Things worn are drawn on the standing Star Mage and follow the eyes and the top of the hood of every other hero. Iron Boots, socks and spurs are laid over the feet, whose places come from the same pose guide as the run (`booted`). Blood Steel and Glass are colours put on the metal (`forged`). After a change in `cut_characters.py` run `cut_gear.py` again.
+**Dressed heroes:** in a run the hero is one texture, `hero-dressed`, painted by `src/art/outfit.ts` whenever an artifact, a transformation or the Guardian Skull changes. `src/art/wardrobe.ts` decides what shows: the five newest things and one on the head. A frame is put together from layers: the mirror and everything in `ON_BACK` behind the body, the body, the artifacts in `ORDER`, the ghost of Echo, the weapon (a changed bow goes behind the body), its ornaments, the hands with the eyes, the gauntlets and what is wound around the back hand. The layers are made by `tools/cut_gear.py`. `HEROES` in it says for every hero and stance which part of the drawing is held and which hands hold it; the script finds the same part in the other frames of the run on its own. `LOOKS` says how a transformed weapon lies in each stance: the drawing is turned in full size and only then shrunk, so it stays sharp. Things worn are drawn on the standing Star Mage and follow the eyes and the top of the hood of every other hero. Iron Boots, socks and spurs are laid over the feet, whose places come from the same pose guide as the run (`booted`). Blood Steel and Glass are colours put on the metal (`forged`). What is not in the hands at the moment, like a thrown axe, is left out (`InHand`); the Executioner with empty hands is a strip of its own, `bare-axe.png`. After a change in `cut_characters.py` run `cut_gear.py` again.
 
 **Things and looks from a new sheet** (every combination is shown in [weapon-combinations.md](weapon-combinations.md)): add the names to `WORN` in `cut_gear.py` and in `outfit.ts` in the same order, and a place in `ORDER`, or in `ON_BACK` if it is worn on the back. A thing that sits on the head also belongs to `HATS` in `wardrobe.ts`. Sheets with five things in a row over a green mannequin (`wear-3.png` to `wear-6.png`) are listed in `WIDE`; `wide_cell` takes the mannequin away and `mended` corrects what is left. A thing worn on the head also goes to `ON_HEAD`, so that it follows the hood and not the body. For a weapon add `weapon` and `bare` to its entry in `HEROES`, an entry in `LOOKS` and one in `SHAPES` in `outfit.ts`. `npm run test:outfit` checks that everything can be seen, that all combinations differ and that nothing is cut off by the edge of a frame.
 
@@ -138,9 +139,9 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New weapon transformation:**
 1. in `transformations.ts`: an identifier in `FORM_IDS`, numbers in `FORM`, and an entry in `FORMS` with the weapons it suits. Changes made once go to `apply`: `form.damage` and `form.pace` multiply, so two transformations add up on their own
 2. a name, the advantage and the drawback in `src/i18n/`, using the numbers from `FORM`
-3. a drawing `assets/gfx/items/<id>.png`; the present ones come from one sheet cut by `tools/cut_transformations.py`
-4. the effect, wherever `Player.turned('<id>')` changes something: swings and shots in `Player.ts`, flight and bounces in `GameScene.ts`. The ghosts of Echo are in `Afterimages.ts`
-5. a check in `tests/browser/transformations.mjs` (and the list in `arena.mjs`), a balance measurement, and a row in the table in [game-design.md](game-design.md)
+3. a drawing `assets/gfx/items/<id>.png`; the present ones come from two sheets, cut by `tools/cut_transformations.py` and `tools/cut_own.py`
+4. the effect, wherever `Player.turned('<id>')` changes something: swings and shots in `Player.ts`, flight and bounces in `GameScene.ts`. The ghosts of Echo are in `Afterimages.ts`. One that belongs to a single weapon also goes to `OWN_FORMS`, which makes it rarer (`FORM.ownChance`); if something leaves the hand, it is an `Arm` in `ownArms.ts` that `Player.equip` hands out
+5. a check in `tests/browser/transformations.mjs` or `ownforms.mjs` (and the list in `arena.mjs`), a balance measurement, and a row in the table in [game-design.md](game-design.md)
 
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
@@ -226,6 +227,7 @@ npm run test:trinkets
 npm run test:owners
 npm run test:outfit
 npm run test:transformations
+npm run test:ownforms
 npm run test:controls
 npm run test:steering
 npm run test:seed

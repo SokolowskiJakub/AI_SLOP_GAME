@@ -4,7 +4,7 @@ import type { ArtifactId } from '../data/artifacts';
 import type { FormId } from '../data/transformations';
 import type { WeaponId } from '../data/weapons';
 import type { Ctx } from './canvas';
-import { DRESSED, imageOf } from './images';
+import { DENSITY, DRESSED, imageOf } from './images';
 import { framesOf } from './poses';
 
 /**
@@ -21,7 +21,9 @@ export const ROLL_ORIGIN = 1 - 17.5 / H;
 /** One frame: offsets from the middle of the frame and heights above the feet; null in the roll. */
 interface Place { head: [number, number]; hands: [number, number][];
   /** Where the weapon lies and the column of its picture; two for daggers and spears. */
-  hold?: [number, number, number][]; stance: number }
+  hold?: [number, number, number][];
+  /** Where the other hand of the Dancer holds the black ring. */
+  other?: [number, number]; stance: number }
 const PLACES = places as unknown as Record<WeaponId, (Place | null)[]>;
 
 /** Cells of worn.png: things on a hero that stands like the Star Mage. */
@@ -35,15 +37,15 @@ const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fan
   'secondchance', 'pilgrim', 'cloak',
   'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'thirdHand', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
   'regenerate', 'ironBall', 'retort', 'chefhat', 'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket',
-  'captcha', 'trainingData', 'hamster', 'throwingHat'];
+  'captcha', 'trainingData', 'hamster', 'throwingHat', 'pistol', 'quiver', 'inks'];
 /** From the bottom one to the top one. */
 const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'ironBall', 'chainmail', 'trousers', 'cloak', 'cuttingDodge', 'borrowed', 'stone', 'abyss',
-  'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
+  'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'pistol', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
   'treasureMap', 'breakfast', 'slingshot', 'loyalty', 'pawnTicket', 'retort', 'tameMimic', 'trainingData', 'captcha', 'fireflies', 'coffee', 'crystalBall', 'bottle', 'piggy', 'regenerate',
-  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'crucible', 'firstword', 'rosary', 'rabbitfoot', 'premium', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'banana', 'guard', 'fang', 'vengeance',
+  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'crucible', 'inks', 'firstword', 'rosary', 'rabbitfoot', 'premium', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'banana', 'guard', 'fang', 'vengeance',
   'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'chefhat', 'throwingHat', 'crown', 'candle', 'carrot', 'glasses', 'monocle', 'eye', 'halo', 'serenity'];
 /** These hang on the back, from the one closest to the body: the hero and the weapon cover them. */
-const ON_BACK: readonly Worn[] = ['potLid', 'crucible', 'hamster', 'wings', 'needle', 'pilgrim', 'pickaxe', 'thirdHand', 'broom', 'giantbone'];
+const ON_BACK: readonly Worn[] = ['quiver', 'potLid', 'crucible', 'hamster', 'wings', 'needle', 'pilgrim', 'pickaxe', 'thirdHand', 'broom', 'giantbone'];
 /** These lie on the ground. */
 const ON_GROUND: readonly Worn[] = ['voidStep', 'fireTrail', 'ironBall'];
 /** These are wound around the back hand, which on the hero of the sheet is here: offset from the middle and height. */
@@ -71,6 +73,14 @@ const SHAPES: Partial<Record<WeaponId, Shape>> = {
 };
 /** Transformations for every weapon. On the chakram and the tome the first one changes the whole weapon; everywhere else they are ornaments, in the rows after the looks. */
 const MARKS: readonly FormId[] = ['vampirism', 'hungryMagic', 'rampage', 'chainLightning'];
+/** Upgrades of one weapon that add an ornament to it: hooks on the guard, a ribbon on the shaft, a lens around the crystal. Their row comes after the others. */
+const OWN_MARKS: readonly FormId[] = ['riposte', 'thrownAxe', 'vault', 'ray'];
+/** What the hero holds at the moment: the axe may lie on the other side of the room, and so may either of two discs. */
+export interface InHand { weapon: boolean; white: boolean; black: boolean }
+const ALL: InHand = { weapon: true, white: true, black: true };
+/** Column of look-axe.png with the whole axe. */
+const FLIGHT = 4;
+
 /** There is little grey metal on these, so glass changes the whole weapon. */
 const WOODEN: readonly WeaponId[] = ['bow', 'crossbow', 'chakram', 'staff', 'tome'];
 
@@ -82,18 +92,19 @@ export function lookOf(weapon: WeaponId, forms: ReadonlySet<FormId>): number | n
     return first < 0 ? null : first;
   }
   const sum = shape.forms.reduce((n, form, i) => n + (forms.has(form) ? 1 << i : 0), 0);
-  return sum > 0 ? shape.rows[sum] : null;
+  return sum > 0 || forms.has('cannon') ? shape.rows[sum] : null;
 }
 
 /** Rows with the ornaments laid over the weapon. */
 export function marksOf(weapon: WeaponId, forms: ReadonlySet<FormId>): number[] {
   if (weapon === 'orbs') return [];
   const shape = SHAPES[weapon], whole = shape ? null : lookOf(weapon, forms);
-  return MARKS.flatMap((form, i) => (forms.has(form) && i !== whole ? [(shape?.rows.length ?? MARKS.length) + i] : []));
+  const after = shape?.rows.length ?? MARKS.length, own = OWN_MARKS.some((form) => forms.has(form)) ? [after + MARKS.length] : [];
+  return [...MARKS.flatMap((form, i) => (forms.has(form) && i !== whole ? [after + i] : [])), ...own];
 }
 
 /** The pictures of a thrown chakram or of the orbs. Several transformations of the orbs take turns. */
-export function flyingLooks(item: 'chakram' | 'star-orb', forms: ReadonlySet<FormId>): string[] {
+export function flyingLooks(item: 'chakram' | 'chakram-white' | 'chakram-black' | 'star-orb' | 'little-star', forms: ReadonlySet<FormId>): string[] {
   const own = MARKS.filter((form) => forms.has(form)).map((form) => `${item}-${form.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`);
   return own.length ? own : [item];
 }
@@ -144,17 +155,36 @@ const ghostly = (img: CanvasImageSource & { width: number; height: number }): HT
   ctx.fillRect(0, 0, img.width, img.height);
 });
 
+/** Red, clear or both. */
+const metalOf = (artifacts: ReadonlySet<ArtifactId>, forms: ReadonlySet<FormId>): [blood: boolean, glass: boolean] => [forms.has('bloodSteel'), forms.has('glassScythe') || artifacts.has('glass')];
+
+const FLYING_AXE = 'axe-flying';
+/** The whole axe with everything that has changed it, for the time it is out of the hand; the head is on the right. Returns the key of the texture. */
+export function flyingAxe(scene: Phaser.Scene, artifacts: ReadonlySet<ArtifactId>, forms: ReadonlySet<FormId>): string {
+  const texture = (scene.textures.exists(FLYING_AXE) ? scene.textures.get(FLYING_AXE) : scene.textures.createCanvas(FLYING_AXE, CELL, CELL)!) as Phaser.Textures.CanvasTexture;
+  const { context: ctx } = texture, looks = imageOf('gear-look-axe'), draw = (img: CanvasImageSource, row: number) => ctx.drawImage(img, FLIGHT * CELL, row * CELL, CELL, CELL, 0, 0, CELL, CELL);
+  ctx.clearRect(0, 0, CELL, CELL);
+  draw(forged(looks, ...metalOf(artifacts, forms), false), lookOf('axe', forms) ?? 0);
+  marksOf('axe', forms).forEach((row) => draw(looks, row));
+  texture.refresh();
+  return FLYING_AXE;
+}
+/** How much a texture painted here has to be made smaller. */
+export const PAINTED = 1 / DENSITY;
+
 /** Paints the hero anew and returns the key of the texture. */
-export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: ReadonlySet<ArtifactId>, forms: ReadonlySet<FormId>): string {
+export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: ReadonlySet<ArtifactId>, forms: ReadonlySet<FormId>, inHand: InHand = ALL): string {
   let texture = scene.textures.exists(DRESSED) ? scene.textures.get(DRESSED) as Phaser.Textures.CanvasTexture : null;
   if (!texture) {
     texture = scene.textures.createCanvas(DRESSED, W * FRAMES, H)!;
     for (let i = 0; i < FRAMES; i++) texture.add(`f${i}`, 0, i * W, 0, W, H);
   }
   const ctx = texture.context, hero = imageOf(`hero-${weapon}`), parts = imageOf(`gear-parts-${weapon}`), worn = imageOf('gear-worn');
+  // The hero with empty hands is another drawing: there is no handle to take out of this one
+  const bare = weapon === 'axe' && !inHand.weapon ? imageOf('gear-bare-axe') : null;
   const w = hero.width / FRAMES, h = hero.height, row = lookOf(weapon, forms), marks = marksOf(weapon, forms);
-  const looks = weapon === 'orbs' ? null : imageOf(`gear-look-${weapon}`), glass = forms.has('glassScythe') || artifacts.has('glass');
-  const steel = forged(row === null ? parts : looks!, forms.has('bloodSteel'), glass, WOODEN.includes(weapon)), ghost = forms.has('afterimage') ? ghostly(steel) : null, still = PLACES.orbs[0]!;
+  const pair = forms.has('yinYang'), looks = weapon === 'orbs' ? null : imageOf(`gear-look-${pair ? 'rings' : forms.has('cannon') ? 'cannon' : weapon}`);
+  const steel = forged(row === null && !pair ? parts : looks!, ...metalOf(artifacts, forms), WOODEN.includes(weapon)), ghost = forms.has('afterimage') ? ghostly(steel) : null, still = PLACES.orbs[0]!;
   ctx.clearRect(0, 0, W * FRAMES, H);
   PLACES[weapon].forEach((place, i) => {
     const left = i * W + (W - w) / 2, mid = i * W + W / 2;
@@ -171,8 +201,8 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
         const n = WORN.indexOf(id);
         ctx.drawImage(worn, (n % COLUMNS) * CELL + from, Math.floor(n / COLUMNS) * CELL, CELL - from, CELL, mid - CELL / 2 + x + from, H - CELL - rise, CELL - from, CELL);
       };
-      ctx.drawImage(hero, i * w, 0, w, h, left, H - h, w, h);
-      if (row !== null || steel !== parts) {
+      ctx.drawImage(bare ?? hero, i * w, 0, w, h, left, H - h, w, h);
+      if (!bare && (row !== null || steel !== parts)) {
         ctx.globalCompositeOperation = 'destination-out';
         part(1);
         ctx.globalCompositeOperation = 'source-over';
@@ -187,25 +217,30 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
       for (const id of ORDER) if (on(id)) wear(id, (ON_HEAD.includes(id) ? headX : bodyX) + (id === 'hood' ? HOOD_SHIFT : 0), STRAPS[id] ?? 0, ON_GROUND.includes(id) ? 0 : up);
       if (artifacts.has('breath')) breathe(ctx, Math.round(mid + place.head[0]) + 5 + (i % 2), Math.round(H - place.head[1]) + 15 - (i % 3 ? 0 : 1));
       const hold = (img: CanvasImageSource, dx: number, dy: number): void => {
-        if (row === null) ctx.drawImage(img, i * w, h, w, h, left + dx, H - h + dy, w, h);
+        if (pair) lay(img, row === null ? 0 : row + 1, dx, dy);
+        else if (row === null) ctx.drawImage(img, i * w, h, w, h, left + dx, H - h + dy, w, h);
         else lay(img, row, dx, dy);
       };
+      // Of the two rings each hand has its own column
+      const held: [number, number, number][] = !pair ? place.hold ?? [] : [...(inHand.black && place.other ? [[...place.other, 1] as [number, number, number]] : []), ...(inHand.white ? (place.hold ?? []).map(([x, y]): [number, number, number] => [x, y, 0]) : [])];
       const lay = (img: CanvasImageSource, n: number, dx = 0, dy = 0): void => {
-        for (const [x, y, column] of place.hold ?? []) ctx.drawImage(img, column * CELL, n * CELL, CELL, CELL, Math.round(mid + x) - CELL / 2 + dx, Math.round(H - y) - CELL / 2 + dy, CELL, CELL);
+        for (const [x, y, column] of held) ctx.drawImage(img, column * CELL, n * CELL, CELL, CELL, Math.round(mid + x) - CELL / 2 + dx, Math.round(H - y) - CELL / 2 + dy, CELL, CELL);
       };
       // A changed bow is held in front, but its limbs are behind the hood and the sleeves
       const behind = weapon === 'bow' && row !== null;
       // Echo: the blade is followed by its own ghost
-      if (ghost) for (const [n, alpha] of [[2, 0.3], [1, 0.5]]) {
+      if (ghost && !bare) for (const [n, alpha] of [[2, 0.3], [1, 0.5]]) {
         ctx.globalAlpha = alpha;
         hold(ghost, -4 * n, -3 * n);
       }
       ctx.globalAlpha = 1;
-      if (behind) ctx.globalCompositeOperation = 'destination-over';
-      hold(steel, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      marks.forEach((n) => lay(looks!, n));
-      part(0);
+      if (!bare) {
+        if (behind) ctx.globalCompositeOperation = 'destination-over';
+        hold(steel, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        marks.forEach((n) => lay(looks!, n + (pair ? 1 : 0)));
+      }
+      if (bare) part(1, bare); else part(0);
       for (const id of ON_HAND) if (on(id)) wear(id, Math.round(place.hands[0][0] - still.hands[0][0]), 0, Math.round(place.hands[0][1] - still.hands[0][1]));
       for (const id of GLOVES) if (on(id)) {
         const n = WORN.indexOf(id), half = CELL / 2, x = (n % COLUMNS) * CELL, y = Math.floor(n / COLUMNS) * CELL + half / 2;

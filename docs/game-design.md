@@ -501,7 +501,7 @@ Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn 
 
 ## Weapon transformations
 
-One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. The forgotten forge, one of the hidden rooms, can add a third. Only those that suit the weapon are offered, never the same one twice.
+One of the three cards after a boss is a transformation; the others are an artifact and a boon. Each one has an advantage and a drawback, and can be refused by picking another card. A transformation stays until the end of the run. A second one does not replace it: both work, with both drawbacks. The forgotten forge, one of the hidden rooms, can add a third. Only those that suit the weapon are offered, never the same one twice. About one offer in seven is the transformation that belongs to this weapon alone; whoever leaves it will not see it again in this run.
 
 | Transformation | For | Advantage | Drawback |
 |---|---|---|---|
@@ -523,7 +523,24 @@ One of the three cards after a boss is a transformation; the others are an artif
 | Hungry Magic | any, with a spell | every 16 hits give spells a charge | the weapon deals 10% less |
 | Rampage | any | every kill speeds attacks up by 15% until the end of the room, up to 8 kills | every room starts 20% slower |
 
-The numbers of hits for Vampirism and Hungry Magic are those of the sword. Weapons that hit more often need more of them, slow ones fewer (`LEECH` and `FEAST` in `transformations.ts`); the card shows the number for the weapon in hand. For the axe every hit is the last one of its combo. Iron Boots protect from the fire of Fire Trail.
+The ten that belong to one weapon each:
+
+| Transformation | For | Advantage | Drawback |
+|---|---|---|---|
+| Riposte | sword | a shot that is cut flies back at whoever fired it for 30 damage; a cut wards off blows from the front for the first 0.22 s | none |
+| Thrown Axe | axe | held for 0.3 s and let go, the axe flies up to 190 px, deals double damage and stays there; taken back, it swings at once | until then only a kick: 8 damage, but it throws far |
+| Pistol | daggers | after every third cut a ball for 8 damage that poisons | none |
+| Pole Vault | spear | the dodge is a leap, also over pits, that ends with a blow at everyone around for 19 damage | dodge cooldown 40% longer |
+| Quiver | bow | a dodge calls all arrows back, and on the way they deal half of their damage | only 5 arrows |
+| Small Cannon | crossbow | fires bombs: 45 damage to everyone around | the blast hurts the hero too; it opens neither chests nor walls |
+| Yin and Yang | chakram | a second disc; one caught during a dodge hits 50% harder in its next flight | each deals 70% of the damage |
+| Ray | staff | a ray instead of bolts: 20 damage per second to everyone on its way | turns slowly, slows the hero down, does not stun |
+| Three Inks | tome | runes take turns: fire burns, ice freezes for a second, pull drags everyone to the middle | a boss is only slowed by the ice and cannot be dragged |
+| Constellation | orbs | five stars that hang where they were sent for 9 s; the light between them burns everyone inside | each deals 35% less |
+
+Bombs from the Small Cannon are bombs: the Sapper's Belt makes them stronger and harmless to the hero. An arrow of the Quiver comes back on its own after a fight, and so does everything else that has left the hand when the hero enters another room.
+
+The numbers of hits for Vampirism and Hungry Magic are those of the sword. Weapons that hit more often need more of them, slow ones fewer (`LEECH` and `FEAST` in `transformations.ts`), and two discs or five stars need 60% more; the card shows the number for the weapon in hand. For the axe every hit is the last one of its combo. Iron Boots protect from the fire of Fire Trail.
 
 The numbers were tuned with `npm run test:balance -- cards`, with the boon Wrath of the Fallen as the yardstick. The bot has perfect aim, hardly uses reach and never gathers a crowd, so Soul Hunters, Whirl, Shockwave and the three dodges are worth more to a human than it shows.
 
