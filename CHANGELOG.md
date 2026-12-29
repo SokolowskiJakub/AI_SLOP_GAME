@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.6.2: Checkpoint (29 December 2026)
 
 - The game can be played without a mouse. A new window, Controls, in the main menu and in the pause (C), offers the arrow keys: WASD walks and the arrows attack in eight directions, two of them at once along the diagonal. The blow leans towards the nearest enemy in sight, but never gives away whoever hides in the dark. The mouse stays the default, and the choice is remembered
 - Gamepads work, and there is nothing to set up: touch one and the game follows, touch the keyboard or the mouse and it comes back. The left stick walks, the right one aims, the triggers attack and dodge, and every menu, card and window can be reached. Prompts, frames of spells and the drawings on the first floor show the buttons you have in your hands, with the names of Xbox, PlayStation or Nintendo gamepads. An unplugged gamepad pauses the game
