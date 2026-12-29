@@ -548,8 +548,8 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **More to find.** New spells and artifacts, things that mean more in the right hands, and a fuller shop.
-2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
+1. **The fourth floor.** A new place below the wells, with enemies and a boss of its own.
+2. **A choice of friends.** Whoever trades with the Witch will not see the Cleric again in that run, and the other way round.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-4. **A deeper dungeon.** About ten floors, with alternative paths between them.
+4. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

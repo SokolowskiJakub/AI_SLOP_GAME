@@ -31,7 +31,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/gameplay.webp" alt="Gameplay: a fight in the Grimoire, then all three bosses" width="800">
+  <img src="docs/images/gameplay.webp" alt="Gameplay: a ray in the Grimoire, stars, an axe and a sword in the Blood Arena, then all three bosses" width="800">
+</p>
+
+<p align="center">
+  <b>10</b> heroes · <b>3</b> bosses · <b>19</b> kinds of enemies · <b>14</b> spells · <b>110</b> artifacts · <b>27</b> weapon transformations · <b>90</b> rooms
 </p>
 
 ## About
@@ -42,21 +46,22 @@ The bell beneath the city rang again after a hundred years. The wells ran dry. S
 
 Pick a hero, fight room by room through the dark, and build a run out of whatever you find. Every attack is announced, a well-timed dodge gets you out of most trouble, and death means starting over.
 
-- **Three floors**, each with its own look, music, enemies and boss
 - **Ten heroes**, each with a weapon that plays differently
-- **Nineteen kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
-- **Fourteen spells** that recharge as you clear rooms
+- **27 weapon transformations** after bosses: a ghost that repeats your attacks, arrows that bounce, a trail of fire, and one for every hero that no other weapon can go through. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **110 artifacts** that combine and never come twice in a run, and the newest five show on your hero
-- **27 weapon transformations** after bosses: a ghost that repeats your attacks, arrows that bounce, a trail of fire, and one for every hero that no other weapon can go through, from a thrown axe to a constellation. They add up: see [all the combinations](docs/weapon-combinations.md)
-- **An armory on every floor**, where you may take only one thing
-- **A shop**, run by one perfectly normal man in a long coat
+- **Fourteen spells** that recharge as you clear rooms, from a wall of fire to Ctrl+Z
+- **Three floors**, each with its own look, music, enemies and boss, built from 90 hand-made rooms
+- **Nineteen kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
+- **Darkness that matters**: fog, torches, and eyes that look back
+
+Between the fights there is always somewhere to go:
+
+- **The armory**, where you may take only one thing, and **a shop** run by one perfectly normal man in a long coat
 - **The Blood Arena** with a bell, five waves and a prize in a cage. Ring it only if you mean it
 - **The Witch and the Cleric**, who may open a gate after a boss. She sells power for hearts and curses, he gives away one thing for free
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
-- **A chronicle** that writes down how every run ended, and who ended it
-- **Seeds**: play the same dungeon once more, or send it to a friend
-- **Darkness that matters**: fog, torches, and eyes that look back
-- **Barrels, bombs, powder kegs, spikes and stashes** in 90 hand-made rooms
+
+And when it ends, **the chronicle** writes down how it went and who is to blame. Every dungeon has a **seed**: play it once more, or send it to a friend.
 
 <br clear="right">
 
@@ -75,24 +80,16 @@ You need a computer with a keyboard and a mouse, or a gamepad, and a current Chr
 
 | | |
 |:---:|:---:|
-| ![The Bell Ringer](docs/images/ringer.jpg) | ![The Ghoul Mother](docs/images/matron.jpg) |
-| **The Bell Ringer.** Dead for a hundred years and still ringing | **The Ghoul Mother.** A rock will stop her charge, but only once |
-| ![The Sleeper](docs/images/sleeper.jpg) | ![The armory](docs/images/armory.jpg) |
-| **The Sleeper.** The bell was ringing for him | **The armory.** Somebody left in a hurry |
-| ![The Nests](docs/images/nests.jpg) | ![The Grimoire](docs/images/grimoire.jpg) |
-| **The Nests.** Glowing mushrooms, spiders and worse | **The Grimoire.** Quiet, please. The readers would rather fight |
-| ![The Crypts](docs/images/crypts.jpg) | ![Choice of the hero](docs/images/heroes.jpg) |
-| **The Crypts.** Something out there can see you better | **The camp.** Ten heroes, one weapon each, for the whole run |
-| ![The sunken chapel](docs/images/chapel.jpg) | ![The crystal cavern](docs/images/cavern.jpg) |
-| **The sunken chapel.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
-| ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
-| **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
-| ![The Blood Arena](docs/images/arena.jpg) | ![The forgotten forge](docs/images/forgotten.jpg) |
-| **The Blood Arena.** Five waves, one bell, no refunds | **The forgotten forge.** Still hot, with metal for exactly one strike |
-| ![The Witch](docs/images/witch.jpg) | ![The Cleric](docs/images/cleric.jpg) |
-| **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
-| ![The last moments](docs/images/death.jpg) | ![The chronicle](docs/images/chronicle.jpg) |
-| **The last moments.** The Warden dies standing | **The chronicle.** Every run ends with a page of its own |
+| ![The Sleeper and the Medium cross their rays](docs/images/sleeper.jpg) | ![The Bell Ringer in a rune of ice](docs/images/ringer.jpg) |
+| **The Sleeper.** The bell was ringing for him | **The Bell Ringer.** Dead for a hundred years and still ringing |
+| ![The Ghoul Mother spits slime](docs/images/matron.jpg) | ![A fight in the Blood Arena](docs/images/fight-arena.jpg) |
+| **The Ghoul Mother.** A rock will stop her charge, but only once | **The Blood Arena.** Five waves, one bell, no refunds |
+| ![A fight in the Grimoire](docs/images/fight-grimoire.jpg) | ![Five rays in the crystal cavern](docs/images/fight-cavern.jpg) |
+| **The Grimoire.** Quiet, please. The readers would rather fight | **The crystal cavern.** Pretty, sharp, and suddenly very bright |
+| ![The shop](docs/images/shop.jpg) | ![The Witch](docs/images/witch.jpg) |
+| **The shop.** One perfectly normal man in a long coat | **The Witch.** Everything has a price, and none of it is gold |
+
+There is more in the [gallery](docs/gallery.md): all the floors, the hidden rooms, the Cleric and the last moments of a hero.
 
 ## Controls
 
@@ -115,18 +112,18 @@ The language can be changed in the main menu.
 
 ## Heroes
 
-| | Hero | Weapon | How it plays |
+| | Hero | How it plays | A transformation of its own |
 |:---:|---|---|---|
-| <img src="docs/images/heroes/sword.png" alt="" width="60"> | The Wanderer | Sword | three quick cuts, and the third one stuns |
-| <img src="docs/images/heroes/axe.png" alt="" width="60"> | The Executioner | Axe | slow, very wide swings that stun everyone they hit |
-| <img src="docs/images/heroes/daggers.png" alt="" width="60"> | The Shade | Daggers | short and fast, deadly while an enemy winds up |
-| <img src="docs/images/heroes/spear.png" alt="" width="60"> | The Warden | Spear | long thrusts that pierce everyone in line |
-| <img src="docs/images/heroes/bow.png" alt="" width="60"> | The Hunter | Bow | light, quick arrows; let go right at the flash and the next draw is twice as fast |
-| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | The Sapper | Crossbow | one huge bolt that pierces everyone and breaks shields, then a long reload |
-| <img src="docs/images/heroes/chakram.png" alt="" width="60"> | The Dancer | Chakram | flies out and comes back, cutting both ways |
-| <img src="docs/images/heroes/staff.png" alt="" width="60"> | The Medium | Staff | bolts that turn towards the target, and stronger spells |
-| <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
-| <img src="docs/images/heroes/orbs.png" alt="" width="60"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
+| <img src="docs/images/heroes/sword.png" alt="" width="60"> | **The Wanderer**<br>Sword | three quick cuts, and the third one stuns | **Riposte**: a cut sends shots back at whoever fired them |
+| <img src="docs/images/heroes/axe.png" alt="" width="60"> | **The Executioner**<br>Axe | slow, very wide swings that stun everyone they hit | **Thrown Axe**: hold, let go, and then go and fetch it |
+| <img src="docs/images/heroes/daggers.png" alt="" width="60"> | **The Shade**<br>Daggers | short and fast, deadly while an enemy winds up | **Pistol**: every third cut ends with a poisoned ball |
+| <img src="docs/images/heroes/spear.png" alt="" width="60"> | **The Warden**<br>Spear | long thrusts that pierce everyone in line | **Pole Vault**: the dodge is a leap, over pits too, and lands with a blow |
+| <img src="docs/images/heroes/bow.png" alt="" width="60"> | **The Hunter**<br>Bow | light, quick arrows; let go right at the flash and the next draw is twice as fast | **Quiver**: a dodge calls every arrow back, through whoever stands in the way |
+| <img src="docs/images/heroes/crossbow.png" alt="" width="60"> | **The Sapper**<br>Crossbow | one huge bolt that pierces everyone and breaks shields, then a long reload | **Small Cannon**: fires bombs; keep your distance |
+| <img src="docs/images/heroes/chakram.png" alt="" width="60"> | **The Dancer**<br>Chakram | flies out and comes back, cutting both ways | **Yin and Yang**: a second disc, stronger if you catch it in a dodge |
+| <img src="docs/images/heroes/staff.png" alt="" width="60"> | **The Medium**<br>Staff | bolts that turn towards the target, and stronger spells | **Ray**: a beam that burns for as long as you hold the attack |
+| <img src="docs/images/heroes/tome.png" alt="" width="60"> | **The Scribe**<br>Rune Book | runes on the floor that explode under enemies | **Three Inks**: fire, ice and pull take turns |
+| <img src="docs/images/heroes/orbs.png" alt="" width="60"> | **The Stargazer**<br>Star Orbs | three orbs circle around you and stop shots | **Constellation**: the stars stay where you send them, and the light between them burns |
 
 The newest five things you pick up show on your hero, and every weapon looks like its transformations:
 
@@ -177,10 +174,10 @@ Luck works only after fights. Chests, barrels, crystals, bosses, the arena and t
 
 ## Roadmap
 
-1. **More to find.** New spells and artifacts, things that mean more in the right hands, and a fuller shop.
-2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
+1. **The fourth floor.** A new place below the wells, with enemies and a boss of its own.
+2. **A choice of friends.** Whoever trades with the Witch will not see the Cleric again in that run, and the other way round.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-4. **A deeper dungeon.** About ten floors, with alternative paths between them.
+4. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 
 The rules and all the numbers are in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).
@@ -198,6 +195,7 @@ npm test         # fast tests of the dungeon logic
 
 | Document | What is in it |
 |---|---|
+| [Gallery](docs/gallery.md) | pictures of every floor, room and boss |
 | [Weapon combinations](docs/weapon-combinations.md) | every combination of transformations: what it gives, what it costs and how it looks |
 | [Game design](docs/game-design.md) | rules, enemies, items and balance |
 | [Development](docs/development.md) | project structure, tests, how to add things |

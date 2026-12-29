@@ -1,0 +1,84 @@
+# Gallery
+
+Pictures from the game, in the order in which you are likely to meet these places. The [README](../README.md) shows them in motion.
+
+- [The camp](#the-camp)
+- [The three floors](#the-three-floors)
+- [Fights](#fights)
+- [Special rooms](#special-rooms)
+- [Those who trade](#those-who-trade)
+- [Hidden rooms](#hidden-rooms)
+- [Bosses](#bosses)
+- [The end](#the-end)
+
+## The camp
+
+![Ten heroes around a campfire, with the Medium chosen](images/heroes.jpg)
+
+**Who goes down?** Ten heroes, one weapon each, for the whole run.
+
+## The three floors
+
+| | |
+|:---:|:---:|
+| ![A cold stone hall with pits in the floor](images/crypts.jpg) | ![A ring of giant mushrooms around the Executioner](images/nests.jpg) |
+| **I. The Crypts.** Something out there can see you better | **II. The Nests.** Glowing mushrooms, spiders and worse |
+| ![Flooded altars, and stone hands on the walls](images/chapel.jpg) | ![Crystals along the walls, and one in the middle that takes aim at the Hunter](images/cavern.jpg) |
+| **III. Under the Bell.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
+
+## Fights
+
+| | |
+|:---:|:---:|
+| ![A ray from the staff burns an enemy among the shelves](images/fight-grimoire.jpg) | ![Five rays spread like a fan between crystals](images/fight-cavern.jpg) |
+| **Ray.** Hold the attack, and mind the books | **Ray with Fan.** Five of them at once, each a little weaker |
+| ![Light between hanging stars crosses the arena](images/fight-arena.jpg) | ![A wide swing of the axe among the fires of the arena](images/fight-axe.jpg) |
+| **Constellation.** Nobody should stand between the stars | **An axe on the second wave.** Three more to go |
+
+Every transformation, alone and with others, is in [weapon combinations](weapon-combinations.md).
+
+## Special rooms
+
+| | |
+|:---:|:---:|
+| ![Two artifacts on pedestals in an overgrown armory](images/armory.jpg) | ![A library full of candles with two spells to choose from](images/grimoire.jpg) |
+| **The armory.** Somebody left in a hurry | **The Grimoire.** You can take only one |
+| ![A bell in the middle, a prize in a cage, and those who rang before](images/arena.jpg) | |
+| **The Blood Arena.** Five waves, one bell, no refunds | |
+
+## Those who trade
+
+| | |
+|:---:|:---:|
+| ![A keeper in a long coat behind his counter](images/shop.jpg) | ![The Witch at her cauldron, and a poisoned apple](images/witch.jpg) |
+| **The shop.** One perfectly normal man in a long coat | **The Witch.** Everything has a price, and none of it is gold |
+| ![The Cleric in front of his altar, with three gifts](images/cleric.jpg) | |
+| **The Cleric.** One gift, no questions, a few remarks | |
+
+## Hidden rooms
+
+| | |
+|:---:|:---:|
+| ![A broken mirror, and the shadow that stepped out of it](images/mirror.jpg) | ![A great glowing anvil among old furniture](images/forgotten.jpg) |
+| **The broken mirror.** The reflection has other plans | **The forgotten forge.** Still hot, with metal for exactly one strike |
+
+## Bosses
+
+![The Bell Ringer in a rune of ice, with a ring of sound around the whole arena](images/ringer.jpg)
+
+**The Bell Ringer.** Dead for a hundred years and still ringing.
+
+![The Ghoul Mother spits slime among the bones of her arena](images/matron.jpg)
+
+**The Ghoul Mother.** A rock will stop her charge, but only once.
+
+![The Sleeper and the Medium cross their rays](images/sleeper.jpg)
+
+**The Sleeper.** The bell was ringing for him.
+
+## The end
+
+| | |
+|:---:|:---:|
+| ![The Warden kneels while the last light goes out](images/death.jpg) | ![An open book with a story of the run](images/chronicle.jpg) |
+| **The last moments.** The Warden dies standing | **The chronicle.** Every run ends with a page of its own |
