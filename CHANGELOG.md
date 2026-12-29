@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.6.1: Ring for More Slop (29 December 2026)
 
 - The arena. A new kind of room that may turn up on any floor, and the longer it stays away, the more likely it is to come. A bell hangs in the middle and a prize sits in a cage. Strike the bell and five waves come, two enemies in the first one and one more in each of the next. In between there are three seconds to breathe, and now and then something useful drops. Whoever lasts to the end takes a thing from the armory's own shelves. Nobody has to ring: look around, leave, come back later. Those who did ring are still there, among their broken shields and the swords they left stuck in the ground
 - Fights no longer come in two waves every time. Most still do, but some rooms throw everybody at you at once, some send three waves, and below the first floor there may be one long room with four, which nothing gives away. The deeper, the more waves
