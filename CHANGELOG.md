@@ -4,6 +4,15 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Eight new spells, fourteen in all:
+  - Wall of Fire burns whoever crosses it and stops the shots of enemies
+  - Great Bell stuns the whole room and wipes every enemy shot out of the air
+  - Stone Eye is a pillar that shoots at whoever it sees
+  - Soul Chain binds three enemies, and each feels half of what the others take
+  - Ctrl+Z takes the hero back four seconds, health included
+  - Hallucination persuades the most dangerous enemy that it is a rat
+  - Swap changes places with the enemy the hero looks at
+  - Double leaves a copy that enemies attack, and then it explodes
 - Every key can be changed. Controls, in the main menu and in the pause, now lists what each key does: click a line and press a new key or a button of the mouse. The mouse and the arrow keys have a set of their own, two actions that want the same key change places, and one click brings the usual keys back. The labels, the prompts and the drawings on the first floor follow
 - A new artifact, the Third Hand, holds a third spell. It lies in the armory and in the shop, and it comes empty. The third spell is cast with C or with the right mouse button, on a gamepad with Y, which leaves the map to View
 - C opens the controls only in the pause, no longer in the middle of a fight

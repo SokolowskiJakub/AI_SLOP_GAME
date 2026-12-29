@@ -6,7 +6,7 @@ import { finish, openGame, startRun } from './open.mjs';
 
 const [what = 'spells', runsEach = '60', only, hand = 'sword'] = process.argv.slice(2);
 const count = Number(runsEach), spells = what === 'spells', cards = what === 'cards';
-const all = cards ? ['wrath', 'vampirism', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage'] : spells ? ['blink', 'spirits', 'fireball', 'ward', 'frost', 'storm'] : ['axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'];
+const all = cards ? ['wrath', 'vampirism', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage'] : spells ? ['blink', 'spirits', 'fireball', 'ward', 'frost', 'storm', 'firewall', 'bell', 'stoneEye', 'soulChain', 'undo', 'hallucination', 'swap', 'double'] : ['axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs'];
 /** The first entry is the baseline: a sword without spells, or the weapon without any card. */
 const names = ['', ...(only?.split(',') ?? all)];
 /** Browsers working at the same time. More of them finish sooner, but take the whole processor away from its owner. */

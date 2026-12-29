@@ -16,7 +16,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
   const step = () => { now += DT; game.headlessStep(now, DT); };
   const until = performance.now() + budget * 1000;
   const results = [], LIMIT = 60 * 2400;
-  const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3 };
+  const ROOMS = { blink: 1, spirits: 1, fireball: 2, ward: 2, frost: 3, storm: 3, firewall: 2, bell: 2, stoneEye: 2, soulChain: 3, undo: 3, hallucination: 3, swap: 1, double: 2 };
   const DOORSTEP = { n: [240, 46], s: [240, 216], w: [26, 132], e: [454, 132] };
   const TARGET = { n: [240, 12], s: [240, 238], w: [4, 131], e: [476, 131] };
 
@@ -46,7 +46,9 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
      * Returns the slot number and the target.
      */
     const spellToCast = (p) => {
-      const n = s.enemies.length;
+      const n = s.enemies.length, way = p.spells.indexOf('undo');
+      // Taking back a bad moment does not wait for a crowd
+      if (way >= 0 && n && p.spellReady(way) && (s.conjured.past[0]?.hp ?? 0) + (s.conjured.past[0]?.armor ?? 0) - p.hp - p.armor >= 3) return [way, p.x + 10, p.cy];
       if (s.pending.length || n < (s.waves.length ? 3 : 2)) return null;
       const close = (r) => s.enemiesNear(p.x, p.cy, r).length;
       for (const [slot, id] of p.spells.entries()) {
@@ -59,9 +61,16 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           if (best && best[0] >= 2) return [slot, best[1].x, best[1].cy];
         } else if (id === 'blink') {
           if (close(38) >= 2) { const e = s.enemiesNear(p.x, p.cy, 38)[0]; return [slot, 2 * p.x - e.x, 2 * p.cy - e.cy].map((v, i) => (i ? v + (v - (i === 1 ? p.x : p.cy)) * 20 : v)); }
-        } else if (id === 'ward') {
+        } else if (id === 'ward' || id === 'double') {
           if (close(70) >= 2) return [slot, p.x + 10, p.cy];
-        } else return [slot, p.x + 10, p.cy];
+        } else if (id === 'firewall') {
+          const [e] = s.enemiesNear(p.x, p.cy, 90);
+          if (e) return [slot, e.x, e.cy];
+        } else if (id === 'swap') {
+          // Out of a crowd, into the place of whoever stands furthest
+          const e = close(45) >= 2 && s.enemiesNear(p.x, p.cy, 240).at(-1);
+          if (e && Math.hypot(e.x - p.x, e.cy - p.cy) > 80) return [slot, e.x, e.cy];
+        } else if (id !== 'undo') return [slot, p.x + 10, p.cy];
       }
       return null;
     };

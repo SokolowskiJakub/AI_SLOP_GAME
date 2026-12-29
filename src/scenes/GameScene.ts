@@ -36,6 +36,7 @@ import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
 import { OWN_WAYS } from '../game/foes';
 import { Companion } from '../game/Companion';
+import { Conjured } from '../game/Conjured';
 import type { Foe } from '../game/Foe';
 import type { Run } from '../core/chronicle';
 import { LastMoments, type Torch } from '../game/LastMoments';
@@ -74,7 +75,7 @@ export interface Shot {
   /** Who shot it, if not the hero. */
   by?: Culprit;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'bolt' | 'slash' | 'web-ball' | 'page' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'slash' | 'web-ball' | 'page' | 'eye-bolt' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
   /** Staggers and breaks a guard; by default only piercing shots do. */
   heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
@@ -100,7 +101,7 @@ const WEB_FRAMES = 3;
 /** Arrows and crossbow bolts, unlike glowing magic shots. */
 const isSolid = (s: Shot): boolean => s.fromPlayer && (!s.look || s.look === 'bolt');
 /** Shots drawn from the side, so they turn with the direction of the flight. */
-const isPointed = (s: Shot): boolean => isSolid(s) || s.look === 'web-ball' || s.look === 'slash';
+const isPointed = (s: Shot): boolean => isSolid(s) || s.look === 'web-ball' || s.look === 'slash' || s.look === 'eye-bolt';
 
 interface Projectile extends Shot {
   dead: boolean;
@@ -150,6 +151,7 @@ export class GameScene extends Phaser.Scene {
   flow!: FlowField;
   player!: Player;
   pacts!: Pacts;
+  conjured!: Conjured;
   fx!: Fx;
   props!: Props;
   enemies: Foe[] = [];
@@ -322,6 +324,7 @@ export class GameScene extends Phaser.Scene {
     this.props = new Props(this);
     this.hazards = new Hazards(this);
     this.pacts = new Pacts(this);
+    this.conjured = new Conjured(this);
     this.player = new Player(this, data.saved?.hero.weapon ?? data.hero ?? 'sword');
     this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', color: '#5fe0c4', stroke: '#0b0910', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 0).setDepth(9021);
 
@@ -577,6 +580,7 @@ export class GameScene extends Phaser.Scene {
     this.player.placeAt(entry.x, entry.y);
     this.companion?.join(entry.x, entry.y);
     this.pacts.enter(entry.x, entry.y);
+    this.conjured.clear();
     this.player.shield = this.player.has('guard');
     this.player.rampage = 0;
     this.findWays();
@@ -881,6 +885,7 @@ export class GameScene extends Phaser.Scene {
     this.room.cleared = true;
     this.player.roomCleared();
     this.pacts.fightEnds();
+    this.conjured.fightEnds();
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
@@ -939,6 +944,9 @@ export class GameScene extends Phaser.Scene {
   canStand(x: number, y: number): boolean {
     return !this.grid.boxHits(x, y - 3, 4, 3) && this.reachable(x, y);
   }
+
+  /** Where the hero can stand, as close to the given place as possible. */
+  footingNear(x: number, y: number): { x: number; y: number } { return this.canStand(x, y) ? { x, y } : this.freeSpot(x, y); }
 
   /** The nearest spot the hero can reach, so nothing drops inside a pillar or behind rocks. */
   private freeSpot(x: number, y: number): { x: number; y: number } {
@@ -1387,6 +1395,23 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) e.freeze(time);
   }
 
+  /** The Bell: it swings over the hero for a moment, and its sound fills the room. */
+  tollBell(x: number, y: number): void {
+    const bell = this.add.image(x, y - 46, 'great-bell').setOrigin(0.5, 0).setScale(scaleOf('great-bell')).setDepth(9046).setAngle(-26);
+    this.tweens.add({ targets: bell, angle: 26, duration: 260, ease: 'Sine.easeInOut', yoyo: true, repeat: 1 });
+    this.tweens.add({ targets: bell, alpha: 0, delay: 820, duration: 260, onComplete: () => bell.destroy() });
+    for (const [wait, radius] of [[0, 330], [150, 260], [320, 190]]) this.time.delayedCall(wait, () => this.fx.nova(x, y, radius, 0xffcf5a));
+  }
+
+  /** Every shot of the enemies falls to dust. */
+  silenceShots(): void {
+    for (const p of this.projectiles) {
+      if (p.fromPlayer || p.dead) continue;
+      p.dead = true;
+      this.fx.burst(p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 8);
+    }
+  }
+
   startStorm(damage: number): void {
     this.storm = { left: SPELLS.storm.time, next: 0, damage };
     this.shake('thud');
@@ -1674,6 +1699,7 @@ export class GameScene extends Phaser.Scene {
     const slow = this.player.slowT > 0;
     for (const e of this.enemies) if (!e.dead) e.update(dt * this.pacts.pace(e) * (!slow ? 1 : e === this.boss ? ART.hourglassBoss : ART.hourglassSlow));
     this.pacts.update(dt);
+    this.conjured.update(dt);
     this.companion?.update(dt);
     this.separate();
     this.enemies = this.enemies.filter((e) => !e.dead);
@@ -2056,6 +2082,7 @@ export class GameScene extends Phaser.Scene {
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
     this.pacts.light(L, t);
+    this.conjured.light(L, t);
     this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));
     for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);

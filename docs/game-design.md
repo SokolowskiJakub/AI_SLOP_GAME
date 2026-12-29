@@ -311,7 +311,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. With the Third Hand a third one fits, under C or the right mouse button. Heroes who start with a spell get to that choice a floor earlier.
 
-Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to both spells. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
+Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to each of them. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
 
 | Spell | Rooms | Effect |
 |---|---|---|
@@ -319,8 +319,16 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 | Call of the Dead | 1 | spirits seek enemies on their own, even through walls |
 | Fireball | 2 | a great blast that sets everyone around on fire |
 | Soul Shield | 2 | stops every hit for a few seconds and throws enemies back |
+| Swap | 1 | the hero and the enemy they look at change places; the enemy is hurt and stunned |
+| Wall of Fire | 2 | a wall of flames across the way burns whoever crosses it and stops the shots of enemies |
+| Great Bell | 2 | everybody in the room is stunned for 3 seconds, bosses for half of that, and all enemy shots are gone |
+| Stone Eye | 2 | a pillar next to the hero shoots at the nearest enemy in sight for 10 seconds |
+| Double | 2 | enemies go for a copy of the hero for 5 seconds, then the copy explodes |
 | Winter Breath | 3 | frost holds all enemies, the next wave included, and bosses half as long; the frozen take double damage |
 | Storm Wrath | 3 | for a few seconds the storm strikes enemies across the room on its own |
+| Soul Chain | 3 | binds the three nearest enemies: each feels half of what the others take. Links that hold nobody make every hit 20% stronger, so it also works on a lone boss |
+| Ctrl+Z | 3 | takes the hero back to the place and the health of 4 seconds ago, and never to a worse one |
+| Hallucination | 3 | the most dangerous enemy lives as a harmless rat for 8 seconds and takes 50% more damage. A boss only gets dizzy |
 
 ## Level-ups
 

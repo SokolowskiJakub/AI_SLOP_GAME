@@ -30,6 +30,8 @@ export class Boss extends Foe {
   /** Clock of consecutive orbs and rifts during an attack. */
   private beat = 0; private shots = 0; private spin = 0;
   private strafe = 1;
+  /** Seconds of a spell that began before the boss did. */
+  private dizzy = 0;
 
   constructor(g: GameScene, readonly kind: BossId, x: number, y: number) {
     const { hp, radius, xp, tall } = BOSSES[kind];
@@ -47,8 +49,11 @@ export class Boss extends Foe {
   /** Frost holds a boss for less time than regular enemies. */
   freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * SPELLS.frost.boss); }
 
-  /** Only between attacks, and for a shorter time. */
-  daze(): void { if (this.state === 'move' || this.state === 'recover') super.daze(CLERIC.bellBoss); }
+  /** The bell of the altar only reaches a boss between attacks, and for a shorter time; a spell always does. What comes during the entrance waits for its end. */
+  daze(_time: number, boss?: number): void {
+    if (this.state === 'intro') this.dizzy = Math.max(this.dizzy, boss ?? 0);
+    else if (boss !== undefined || this.state === 'move' || this.state === 'recover') super.daze(boss ?? CLERIC.bellBoss);
+  }
 
   protected think(dt: number, dist: number): void {
     const p = this.prey;
@@ -61,6 +66,7 @@ export class Boss extends Foe {
         this.g.shake('thud');
         // Frost cast during the entrance waits for the boss, as it does for the next wave
         if (this.g.frostLeft > 0) this.freeze(this.g.frostLeft);
+        if (this.dizzy > 0) this.daze(0, this.dizzy);
         break;
       case 'move':
         this.roam(dt, dist);

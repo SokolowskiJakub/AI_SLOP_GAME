@@ -1,6 +1,18 @@
+import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { SPELLS, type SpellId } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
+import type { Foe } from './Foe';
+
+/** Whom the Swap would exchange with the hero: whoever they look at comes before whoever is close. */
+function swapped(g: GameScene): Foe | undefined {
+  const p = g.player;
+  const far = (e: Foe) => Math.hypot(e.x - p.x, e.cy - p.cy) / 100 + Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(e.cy - p.cy, e.x - p.x) - p.aim)) * 2;
+  return g.enemiesNear(p.x, p.cy, SPELLS.swap.range).filter((o) => o.vulnerable).sort((a, b) => far(a) - far(b))[0];
+}
+
+/** Without anybody to work on, a spell is not cast and keeps its charges. */
+export const hasTarget = (g: GameScene, id: SpellId): boolean => g.enemies.length > 0 && (id !== 'swap' || !!swapped(g));
 
 /** Casts a spell where the hero aims; leap: where the Shadow Step goes. Damage goes through Player.strike, so it combines with artifacts. */
 export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: number }): void {
@@ -60,6 +72,48 @@ export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: numbe
           damage: s.damage * power, pierce: false, knockback: 70, homing: s.homing, ghost: true, ignites: true,
         });
       }
+      break;
+    }
+    case 'firewall': {
+      const s = SPELLS.firewall;
+      g.conjured.wall(p.x + cos * s.ahead, p.y - 3 + sin * s.ahead * 0.85, p.aim + Math.PI / 2, s.damage * power);
+      break;
+    }
+    case 'bell': {
+      const s = SPELLS.bell;
+      sfx.bigbell();
+      g.shake('slam');
+      g.tollBell(p.x, p.cy);
+      g.silenceShots();
+      for (const e of g.enemies) {
+        if (e.dead) continue;
+        if (e.vulnerable) p.strike(e, s.damage * power, Math.atan2(e.cy - p.cy, e.x - p.x), s.knockback, false);
+        e.daze(s.stun, s.boss);
+      }
+      break;
+    }
+    case 'stoneEye': {
+      const x = p.x + cos * 16, y = p.y + sin * 14, free = g.canStand(x, y);
+      g.conjured.eye(free ? x : p.x, free ? y : p.y, SPELLS.stoneEye.damage * power);
+      break;
+    }
+    case 'soulChain': g.conjured.chainUp(); break;
+    case 'undo': g.conjured.undo(); break;
+    case 'hallucination': g.conjured.hallucinate(); break;
+    case 'double': g.conjured.copy(SPELLS.double.damage * power); break;
+    case 'swap': {
+      const s = SPELLS.swap, x0 = p.x, y0 = p.y, e = swapped(g);
+      if (!e) break;
+      sfx.swap();
+      const to = g.footingNear(e.x, e.y);
+      p.blinkTo(to.x, to.y, s.invulnerable);
+      e.moveTo(x0, y0);
+      for (const [x, y] of [[x0, y0 - 8], [to.x, to.y - 8]]) {
+        g.fx.flare('swap-ring', x, y, 0.45, { scale: 1.2 });
+        g.fx.burst('soul', x, y, 16);
+      }
+      p.strike(e, s.damage * power, Math.atan2(y0 - to.y, x0 - to.x), 0, true);
+      e.daze(s.stun, s.boss);
       break;
     }
   }

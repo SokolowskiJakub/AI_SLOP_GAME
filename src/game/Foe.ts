@@ -89,7 +89,7 @@ export abstract class Foe {
   }
 
   get cy(): number { return this.y - this.body.tall; }
-  protected get prey(): Prey { return this.g.pacts.prey; }
+  protected get prey(): Prey { return this.g.conjured.decoy ?? this.g.pacts.prey; }
   get vulnerable(): boolean { return !this.dead; }
   get attacking(): boolean { return this.state === 'windup' || this.state === 'strike'; }
   get afflicted(): boolean { return this.burnT > 0 || this.poisonT > 0; }
@@ -119,8 +119,8 @@ export abstract class Foe {
     this.frozenT = Math.max(this.frozenT, time);
     if (this.attacking) this.enter('recover', 0.2);
   }
-  /** Stunned by something that is not a blow, for example by the sound of a bell. */
-  daze(time: number): void { if (!this.dead && !this.asleep) this.enter('stun', time); }
+  /** Stunned by something that is not a blow, for example by the sound of a bell. boss: the time for a boss, if it can be interrupted at all. */
+  daze(time: number, _boss?: number): void { if (!this.dead && !this.asleep) this.enter('stun', time); }
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
 
@@ -212,6 +212,14 @@ export abstract class Foe {
     return hit;
   }
 
+  /** Appears somewhere else, as close as its body fits. */
+  moveTo(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+    this.kx = this.ky = 0;
+    this.step(0, 0);
+  }
+
   /** Walks towards the player; straight when the way is clear, otherwise along the distance map. sway: turns away from that way, in radians. */
   protected chase(dt: number, speed: number, sway = 0): void {
     const p = this.prey;
@@ -241,6 +249,8 @@ export abstract class Foe {
     this.g.fx.burst('spark', this.x, this.cy, 3);
     this.g.freeze(heavy ? 0.065 : 0.035);
     if (critical) sfx.critical(); else if (weak) sfx.crit(); else sfx.hit();
+    this.g.conjured.shared(this, dealt);
+    if (this.dead) return;
     if (this.hp <= 0) return this.die(angle);
     this.flinch(heavy);
   }

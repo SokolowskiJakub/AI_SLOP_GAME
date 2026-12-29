@@ -16,7 +16,7 @@ import { Afterimages, type Stand } from './Afterimages';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe, Prey } from './Foe';
 import { Imp } from './Imp';
-import { castSpell } from './spells';
+import { castSpell, hasTarget } from './spells';
 import { dressHero, ROLL_ORIGIN } from '../art/outfit';
 import { visible } from '../art/wardrobe';
 import { POSE, runFrame, STEPS } from '../art/poses';
@@ -694,8 +694,8 @@ export class Player implements Prey {
     const { slot } = this.spellBuffer, id = this.spells[slot];
     // Blood Ink pays for what the charges do not cover, but never with the last drop
     const ready = this.spellReady(slot), blood = !ready && this.has('ink') && this.hp > WITCH.inkCost;
-    // Without enemies the spell does nothing, so nobody wastes charges collected over several rooms.
-    if (id && (ready || blood) && this.g.enemies.length) {
+    // Nobody wastes charges collected over several rooms
+    if (id && (ready || blood) && hasTarget(this.g, id)) {
       this.spellBuffer = null;
       const free = ready && !this.wasFree[slot] && Math.random() < this.mods.freeCast;
       if (ready) this.wasFree[slot] = free;

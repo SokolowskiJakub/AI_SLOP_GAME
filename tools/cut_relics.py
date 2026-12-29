@@ -110,6 +110,16 @@ def cold(img):
     return img
 
 
+def round_base(row, frames, deep=9):
+    """Fire drawn on a straight line gets a round, ragged foot, so that flames can stand one behind another."""
+    px, wide = row.load(), row.width // frames
+    for x in range(row.width):
+        side = abs((x % wide + 0.5) / wide * 2 - 1)
+        for y in range(round(row.height - deep * (1 - (1 - side ** 2) ** 0.5) - x * 7 % 3), row.height):
+            px[x, y] = (0, 0, 0, 0)
+    return row
+
+
 def lens(img):
     """A few pink pixels that the cracked glass has kept."""
     px = img.load()
@@ -154,6 +164,8 @@ def effects():
             frames = [whole(img, i, cols, ROWS[name]) for i in cells]
             frames = [f.crop(how) for f in frames] if isinstance(how, tuple) else together(frames, how)
             row = strip(frames, wide, line=key in ('great-bell', 'stone-eye', 'tame-mimic', 'spell-rat', 'captcha-board'))
+            if key == 'flame-wall':
+                row = round_base(row, len(cells))
             save(cold(row) if key in COLD else row, f'effects/{key}')
     img = sheet('helpers')
     balls = [whole(img, i, 4, ROWS['helpers']).crop((x - BALL_HALF, y - BALL_HALF, x + BALL_HALF, y + BALL_HALF)) for i, (x, y) in zip(BALLS, BALL_AT)]

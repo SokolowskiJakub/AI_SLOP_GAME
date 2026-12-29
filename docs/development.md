@@ -15,7 +15,8 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:steering` | playing without a mouse: the arrow keys, and a gamepad the page is made to believe in, through every menu and window; `node tests/browser/steering.mjs pad` runs one part, the others are `arrows` and `keys`, which gives the keys new places |
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
-| `npm run test:gear` | every hero, weapon and spell |
+| `npm run test:gear` | every hero, every weapon and the spells that heroes start with |
+| `npm run test:spells` | the spells that leave something in the room or play tricks: fire, bell, eye, chain, rat, swap, double |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
 | `npm run test:arena` | the arena: how often it comes, the bell, the five waves, the time to breathe and the prize behind bars |
@@ -216,6 +217,7 @@ npm run test:arena
 npm run test:bargains
 npm run test:death
 npm run test:gear
+npm run test:spells
 npm run test:bosses
 npm run test:relics
 npm run test:outfit

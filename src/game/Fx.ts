@@ -104,6 +104,13 @@ export class Fx {
     this.scene.time.delayedCall(time * 1000, () => image.destroy());
   }
 
+  /** Shows a single picture that grows, turns if it should and fades away. */
+  flare(key: string, x: number, y: number, time: number, { scale = 1, from = 0.5, turn = 0, depth = 9046 } = {}): void {
+    const image = this.scene.add.image(x, y, key).setDepth(depth).setScale((from * scale) / DENSITY), ms = time * 1000;
+    this.scene.tweens.add({ targets: image, scale: scale / DENSITY, angle: turn, duration: ms * 0.5, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: image, alpha: 0, delay: ms * 0.45, duration: ms * 0.55, onComplete: () => image.destroy() });
+  }
+
   ring(x: number, y: number): void {
     const r = this.scene.add.image(x, y, 'rune').setTint(0xffe9a3).setDepth(9045).setScale(0.6);
     this.scene.tweens.add({ targets: r, scale: 3, alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => r.destroy() });
