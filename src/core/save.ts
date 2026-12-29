@@ -5,6 +5,7 @@ import type { GuestId } from '../data/bargains';
 import type { Culprit } from '../data/culprits';
 import { CURSE, CURSE_IDS } from '../data/curses';
 import { FLOORS } from '../data/floors';
+import type { Loose } from '../data/loot';
 import { PROPS } from '../data/props';
 import { SPELLS } from '../data/spells';
 import { FORM_IDS } from '../data/transformations';
@@ -57,6 +58,9 @@ export interface SavedRun {
   pacts: ReturnType<Pacts['save']>;
 }
 
+/** Up to v0.7.1 half a piece of armor was half of a breastplate, and the best find was a double armor. */
+const RENAMED: Record<string, Loose> = { halfArmor: 'helmet', twoArmors: 'fullArmor' };
+
 const known = <T>(ids: readonly T[], list: readonly T[]): T[] => list.filter((id) => ids.includes(id));
 
 /** Reads what was saved: null when there is nothing, 'spoiled' when it cannot be read. What is no longer in the game is left out. */
@@ -82,6 +86,7 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
       room.props = room.props.filter(({ kind }) => kind in PROPS);
       room.waves = room.waves.map((wave) => wave.filter((kind) => kind in ENEMIES));
       room.pickups = room.pickups.filter((spot) => !isItem(spot) || items.includes(spot.id));
+      for (const spot of room.pickups) if (!isItem(spot)) spot.kind = RENAMED[spot.kind] ?? spot.kind;
       room.goods = known(items, room.goods);
     }
     if (table) table.cards = known<Card>([...upgrades, ...FORM_IDS, ...ARTIFACT_IDS], table.cards);

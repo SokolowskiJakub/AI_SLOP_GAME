@@ -1,5 +1,5 @@
 """Cuts icons out of a Gemini sheet (6x5 grid on pink): weapons, spells, artifacts, hearts and upgrades.
-Also draws the armor: a breastplate for the floor and plates laid over hearts on the bar.
+Also draws the armor: a helmet and a breastplate for the floor and plates laid over hearts on the bar.
 
 Usage: python tools/cut_items.py
 Input: assets/gfx/sources/items.png   Output: assets/gfx/items/*.png
@@ -33,7 +33,6 @@ LIFT = {
 # 0 to 3: steel from dark to light, b and B: brass, r: rivet, l: leather, o: outline, a dot: nothing.
 STEEL = {'0': (52, 50, 58), '1': (88, 86, 94), '2': (140, 138, 144), '3': (212, 210, 206), 'b': (150, 100, 44), 'B': (226, 172, 84), 'r': (226, 172, 84), 'l': (92, 58, 40), 'o': OUTLINE[:3]}
 DARKER = {'3': '2', '2': '1', '1': '0', 'B': 'b'}
-MISSING = {'o': OUTLINE[:3]}
 BREASTPLATE = """
 .......ooo..
 ...ooooB2o..
@@ -110,8 +109,8 @@ def lifted(img, gain, add):
     return rgb
 
 
-def drawn(rows, missing=False):
-    """A picture from its left half; with missing the right half is only a dark shape."""
+def drawn(rows):
+    """A picture from its left half; the right one is the same, only darker."""
     rows = rows.split()
     w, h = len(rows[0]), len(rows)
     img = Image.new('RGBA', (2 * w, h))
@@ -120,22 +119,20 @@ def drawn(rows, missing=False):
             if mark == '.':
                 continue
             img.putpixel((x, y), (*STEEL[mark], 255))
-            color = STEEL[DARKER.get(mark, mark)] if not missing else MISSING.get(mark, (44, 30, 54))
-            img.putpixel((2 * w - 1 - x, y), (*color, 255))
+            img.putpixel((2 * w - 1 - x, y), (*STEEL[DARKER.get(mark, mark)], 255))
     return img
 
 
 def armor():
-    """Armor for the floor, whole, half and with a helmet, and plates for the hearts on the bar."""
+    """Armor for the floor: the helmet, the breastplate and both together, and plates for the hearts on the bar."""
     plates = drawn(PLATES)
     half = Image.new('RGBA', plates.size)
     left = (0, 0, plates.width // 2, plates.height)
     half.paste(plates.crop(left), left)
-    # A better find is the breastplate with a helmet in front of it
     both = Image.new('RGBA', (36, 27))
     both.alpha_composite(drawn(BREASTPLATE))
     both.alpha_composite(drawn(HELMET), (20, 9))
-    return {'twoArmors': both, 'armor': drawn(BREASTPLATE), 'armorHalf': drawn(BREASTPLATE, missing=True), 'armorRim': plates, 'armorRimHalf': half}
+    return {'helmet': drawn(HELMET), 'armor': drawn(BREASTPLATE), 'fullArmor': both, 'armorRim': plates, 'armorRimHalf': half}
 
 
 def main():

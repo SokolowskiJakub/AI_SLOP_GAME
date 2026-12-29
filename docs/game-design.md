@@ -208,25 +208,29 @@ There are 13 to 14 things on a floor, and nothing is certain. First a roll decid
 | Loot | Chance of each | Effect |
 |---|---|---|
 | Half a heart | 19.4% | hearts heal and stay on the floor at full health |
-| Heart, half an armor, silver coin | 12.9% | armor covers hearts and takes damage first, and there can never be more of it than hearts; a silver coin is worth 1 |
+| Heart, helmet, silver coin | 12.9% | a helmet is half a piece of armor, which covers hearts and takes damage first, and there can never be more of it than hearts; a silver coin is worth 1 |
 | Key, bomb, gold coin | 8.1% | a key opens the iron chest or a locked door, a bomb breaks rocks and hurts enemies, a gold coin is worth 5 |
-| Armor | 4.8% | as above |
+| Armor | 4.8% | a whole piece |
 | Two hearts, pile of coins | 3.2% | a pile is worth 10 |
 | Two keys, two bombs | 2.0% | |
-| Two armors, gold bar | 1.2% | a bar is worth 20 |
+| Armor with a helmet, gold bar | 1.2% | a piece and a half; a bar is worth 20 |
 
 A wooden chest draws twice, an iron chest and a mimic four times, a crystal once. A stash behind rocks, and one of the four draws of an iron chest, use only the better part of the pool: what is worth more than a key or a bomb. A room with a spell counts as having dropped something already. A boss leaves two draws. Souls come only from enemies.
 
-**Luck** starts at 100% and works after fights. Stroke of Luck adds 20% (twice at most), Plunderer 35%, the Lodestone 15%, and the Wanderer is born with 15% more, so 205% is the most there is. A fight of four waves adds 35% for its own loot, and the curse Bad Luck takes 50% away until the end of the run. All of it adds up. Luck makes loot a little likelier, up to 50%, and then only better: 60% of all luck above 100% is the chance that the thing comes from the better part of the pool, from a whole armor up. So a lucky hero does not wade through trinkets, and twice as much luck makes loot worth about twice as much. Whoever has no such chance, or misses it, draws from the whole pool, where 18% of things are from the better part anyway. Below 100% things get rarer, but not worse. Chests, barrels, crystals, bosses, the arena and the shop do not depend on luck. The numbers are in `LUCK` in `src/data/loot.ts`:
+**Luck** starts at 100% and works after fights. Stroke of Luck adds 20% (twice at most), Plunderer 35%, the Lodestone 15%, and the Wanderer is born with 15% more, so 205% is the most there is. A fight of four waves adds 35% for its own loot, and the curse Bad Luck takes 50% away until the end of the run. All of it adds up. Luck makes loot a little likelier, up to 50%, and then only better, so a lucky hero does not wade through trinkets, and twice as much luck makes loot worth about twice as much. Below 100% things get rarer, but not worse. Chests, barrels, crystals, bosses, the arena and the shop do not depend on luck.
 
-| Luck | Something drops | Chance of the better part | Better things in all |
+This is what a fight leaves. A valuable thing is one from the better part of the pool, from an armor up:
+
+| Luck | Nothing | An ordinary thing | A valuable thing |
 |---|---|---|---|
-| 50% | 20% | 0% | 18% |
-| 100% | 40% | 0% | 18% |
-| 120% | 45% | 12% | 28% |
-| 140% | 50% | 24% | 37% |
-| 190% | 50% | 54% | 62% |
-| 205% | 50% | 63% | 70% |
+| 50% | 80% | 16% | 4% |
+| 100% | 60% | 33% | 7% |
+| 120% | 55% | 33% | 12% |
+| 140% | 50% | 31% | 19% |
+| 190% | 50% | 19% | 31% |
+| 205% | 50% | 15% | 35% |
+
+Under the hood (`LUCK` in `src/data/loot.ts`) 60% of all luck above 100% is the chance to draw from the better part alone. Whoever misses it draws from the whole pool, where 18% of things are valuable anyway.
 
 ## Map
 

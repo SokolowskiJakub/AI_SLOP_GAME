@@ -1,16 +1,17 @@
 /** What drops and how often. Chances are 0 to 1, weights are relative. Health and armor are counted in half hearts. */
 
 /** Things picked up just by walking over them. */
-export type Loose = 'halfHeart' | 'heart' | 'twoHearts' | 'halfArmor' | 'armor' | 'twoArmors' | 'key' | 'twoKeys' | 'bomb' | 'twoBombs' | 'charge' | Coin;
+export type Loose = 'halfHeart' | 'heart' | 'twoHearts' | 'helmet' | 'armor' | 'fullArmor' | 'key' | 'twoKeys' | 'bomb' | 'twoBombs' | 'charge' | Coin;
 export type Coin = 'silver' | 'gold' | 'coinPile' | 'goldBar';
 /** Drawings named differently from the thing. */
-export const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', halfArmor: 'armorHalf', gold: 'coin' };
+export const LOOSE_ART: Partial<Record<Loose, string>> = { halfHeart: 'heartHalf', gold: 'coin' };
 /**
  * What a pickup gives. Armor covers hearts and takes hits first: it does not heal and there can never be more of it than hearts.
+ * A helmet is half a piece, a breastplate a whole one, and both together, `fullArmor`, one and a half.
  */
 export const GAINS: Record<Loose, { heal?: number; armor?: number; keys?: number; bombs?: number; coins?: number; /** Fills all spells. */ charge?: boolean }> = {
   halfHeart: { heal: 1 }, heart: { heal: 2 }, twoHearts: { heal: 4 },
-  halfArmor: { armor: 1 }, armor: { armor: 2 }, twoArmors: { armor: 4 },
+  helmet: { armor: 1 }, armor: { armor: 2 }, fullArmor: { armor: 3 },
   key: { keys: 1 }, twoKeys: { keys: 2 },
   bomb: { bombs: 1 }, twoBombs: { bombs: 2 },
   charge: { charge: true },
@@ -23,12 +24,12 @@ export const GAINS: Record<Loose, { heal?: number; armor?: number; keys?: number
  */
 export const POOL: Partial<Record<Loose, number>> = {
   halfHeart: 24,
-  heart: 16, halfArmor: 16, silver: 16,
+  heart: 16, helmet: 16, silver: 16,
   key: 10, bomb: 10, gold: 10,
   armor: 6,
   twoHearts: 4, coinPile: 4,
   twoKeys: 2.5, twoBombs: 2.5,
-  twoArmors: 1.5, goldBar: 1.5,
+  fullArmor: 1.5, goldBar: 1.5,
 };
 /** The better part of the pool: everything worth more than a key or a bomb. Loot sealed behind rocks and one thing in every iron chest come from here, so the bomb or the key never goes to waste. */
 export const RICH_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;

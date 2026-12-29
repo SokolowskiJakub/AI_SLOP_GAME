@@ -615,7 +615,7 @@ export class GameScene extends Phaser.Scene {
   private openArmory(room: Room): void {
     const ids = this.stock(room) as ArtifactId[];
     if (ids.length) stockArmory(room, ids);
-    else room.pickups.push({ kind: 'heart', x: 228, y: 134 }, { kind: 'twoArmors', x: 252, y: 134 });
+    else room.pickups.push({ kind: 'heart', x: 228, y: 134 }, { kind: 'fullArmor', x: 252, y: 134 });
     this.events.emit('hint', T.armoryHint);
   }
 

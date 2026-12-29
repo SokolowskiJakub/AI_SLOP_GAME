@@ -39,6 +39,11 @@ describe('saved run', () => {
     expect(mods(-0.25, ['badluck'])).toEqual({ luck: 0.5 });
   });
 
+  it('swaps the old pieces of armor for the new ones', () => {
+    const run = read(page((r) => { r.dungeon.rooms[0].pickups = ['halfArmor', 'armor', 'twoArmors', 'key'].map((kind) => ({ kind, x: 1, y: 1 })); }));
+    expect(run.dungeon.rooms[0].pickups.map((p) => p.kind)).toEqual(['helmet', 'armor', 'fullArmor', 'key']);
+  });
+
   it('leaves out what is no longer in the game', () => {
     const run = read(page((r) => {
       r.hero.artifacts.push('spoon');

@@ -159,7 +159,7 @@ const results = await page.evaluate(() => {
   check('piles of books fall apart', stack.length > 1 && stack.every((q) => q.gone), stack.length);
 
   chestRoom('strongbox'); s.room.cleared = true; p.keys = 40;
-  const RICH = ['armor', 'twoHearts', 'coinPile', 'twoKeys', 'twoBombs', 'twoArmors', 'goldBar'];
+  const RICH = ['armor', 'twoHearts', 'coinPile', 'twoKeys', 'twoBombs', 'fullArmor', 'goldBar'];
   let gems = 0, plain = 0, poor = 0;
   for (let i = 0; i < 40; i++) {
     s.deck.shuffle();
@@ -214,7 +214,7 @@ const results = await page.evaluate(() => {
   }
   check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.55 && nothing < RUNS * 0.65, nothing);
   check('two things at once are rare', pairs > RUNS * 0.014 && pairs < RUNS * 0.036, pairs);
-  const tiers = [['halfHeart'], ['heart', 'halfArmor', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['twoArmors', 'goldBar']];
+  const tiers = [['halfHeart'], ['heart', 'helmet', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['fullArmor', 'goldBar']];
   const usual = tiers.map((tier) => tier.reduce((sum, kind) => sum + (seen[kind] ?? 0), 0) / tier.length);
   check('everything can drop, and the more valuable the rarer', Object.keys(seen).length === 14 && usual.every((n, i) => !i || n < usual[i - 1]), seen);
   // Luck adds only a little to the number of things, the rest makes them better
@@ -242,8 +242,8 @@ const results = await page.evaluate(() => {
   check('four kinds of coins are worth 1, 5, 10 and 20', worth.join() === '1,5,10,20', worth);
   check('a picked up coin shows its worth and its own picture', labels.join() === '+1 silver,+5 coin,+10 coinPile,+20 goldBar', labels);
   const twin = (kind) => { p = furnish([]); p.hp = 2; s.dropLoose(kind, p.x, p.y); step(0.05); return [p.hp, p.armor, p.keys, p.bombs]; };
-  const twins = ['twoHearts', 'twoArmors', 'twoKeys', 'twoBombs'].map(twin);
-  check('double things give twice as much', twins.join('|') === '6,0,0,1|2,4,0,1|2,0,2,1|2,0,0,3', twins);
+  const twins = ['twoHearts', 'fullArmor', 'twoKeys', 'twoBombs'].map(twin);
+  check('double things give twice as much, and armor with a helmet half as much again', twins.join('|') === '6,0,0,1|2,3,0,1|2,0,2,1|2,0,0,3', twins);
 
   // Pits stop walkers, not shots
   const chasm = [[9, 7], [9, 8], [10, 7], [10, 8]];
@@ -269,7 +269,7 @@ const results = await page.evaluate(() => {
   p = furnish([]); p.hp = 5;
   pick('halfHeart'); const h1 = p.hp; pick('heart');
   check('half a heart heals one half, a heart two', h1 === 6 && p.hp === 8, [h1, p.hp]);
-  pick('halfArmor'); const a1 = p.armor; pick('armor');
+  pick('helmet'); const a1 = p.armor; pick('armor');
   check('armor adds up', a1 === 1 && p.armor === 3, [a1, p.armor]);
   p.hurt(2, 0, 0); const mid = [p.hp, p.armor]; step(1.2); p.hurt(2, 0, 0);
   check('armor takes the hit first, the rest goes to the heart', mid.join() === '8,1' && p.hp === 7 && p.armor === 0, [mid, p.hp, p.armor]);

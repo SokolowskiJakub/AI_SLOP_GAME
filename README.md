@@ -147,18 +147,18 @@ Each of them has an arena, music and attacks of their own: see [how they fight](
 
 ## Luck
 
-The four-leaf clover among your statistics decides what a fight leaves behind. At first luck makes things drop more often. From 140% on it only makes them better, so nobody ever gets loot after every fight.
+The four-leaf clover among your statistics decides what a fight leaves behind. At first luck makes things drop more often. From 140% on it only makes them better, so nobody ever gets loot after every fight. This is what a fight leaves, depending on your luck:
 
-| Luck | Something drops after a fight | It is one of the better things |
-|---|---|---|
-| 50% | 20% | 18% |
-| **100%, the start** | **40%** | **18%** |
-| 120% | 45% | 28% |
-| 140% | 50% | 37% |
-| 190% | 50% | 62% |
-| 205%, the most there is | 50% | 70% |
+| Luck | Nothing | An ordinary thing | A valuable thing |
+|---|---|---|---|
+| 50% | 80% | 16% | 4% |
+| **100%, the start** | **60%** | **33%** | **7%** |
+| 120% | 55% | 33% | 12% |
+| 140% | 50% | 31% | 19% |
+| 190% | 50% | 19% | 31% |
+| 205%, the most there is | 50% | 15% | 35% |
 
-The better things are a whole armor, two armors, two hearts, two keys, two bombs, a pile of coins and a gold bar.
+Valuable things are an armor, an armor with a helmet, two hearts, two keys, two bombs, a pile of coins and a gold bar. The ordinary ones are single hearts, helmets, keys, bombs and coins.
 
 | What changes it | Luck |
 |---|---|

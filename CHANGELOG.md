@@ -2,6 +2,10 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Armor on the floor shows what it is worth: a helmet is half a piece, a breastplate a whole one, and a breastplate with a helmet one and a half. There is no double armor any more, and the set with a helmet drops as rarely as it did
+
 ## v0.7.1: Regression to the Mean (29 December 2026)
 
 - Luck is a statistic of its own. It starts at 100%, and Stroke of Luck, Plunderer, the Lodestone and the Wanderer add to it as before, but it no longer promises loot after every fight. Something drops after 40% of them, with enough luck after 50%, and the rest of the luck makes it better: whole armor, two hearts, piles of coins and gold bars instead of trinkets
