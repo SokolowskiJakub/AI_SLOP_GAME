@@ -233,7 +233,7 @@ describe('dungeon generator', () => {
     expect(boxes / 400).toBeGreaterThan(1.5);
     // An arena is not on every floor, the rooms of the Witch and the Cleric come later, and stands are set up when the hero walks into the armory, the Grimoire or the shop
     const guests = (['witch', 'cleric'] as const).flatMap((kind) => { const { arena, rooms } = court(); addGuest(rooms, arena, kind); return rooms.at(-1)!.props.map((p) => p.kind); });
-    const bell = generateDungeon(1, 0, [], true).rooms.find((r) => r.kind === 'arena')!.props.map((p) => p.kind);
+    const bell = Array.from({ length: 40 }, (_, seed) => generateDungeon(seed + 1, 0, [], true).rooms.find((r) => r.kind === 'arena')!.props.map((p) => p.kind)).flat();
     expect([...new Set([...kinds, ...guests, ...bell, 'pedestal', 'lectern', 'cushion', 'rootstand', 'marblestand'])].sort()).toEqual(Object.keys(PROPS).sort());
   });
 

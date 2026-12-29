@@ -78,12 +78,16 @@ const results = await page.evaluate(() => {
   check('dice: 5 coins become 10, then 20, then nothing, and that is the end', poor && once === 10 && twice === 20 && p.coins === 0 && s.secret.offer() === null, [poor, once, twice, p.coins]);
 
   ({ p } = hidden('smithy'));
+  const hot = s.secret.spot.kind === 'greatanvil' && !s.secret.spot.open;
   use(); step(0.6);
   const cards = [...(s.choice ?? [])];
   check('the forge offers a transformation and a plain upgrade', s.choiceKind === 'forge' && cards.length === 2 && window.arena.FORMS.includes(cards[0]) && ['blade', 'swift', 'length'].includes(cards[1]), cards);
   ['chainLightning', 'hungryMagic', 'rampage'].filter((id) => id !== cards[0]).slice(0, 2).forEach((id) => p.transform(id));
   s.pick(0); step(0.3);
   check('three transformations fit next to the weapon', p.forms.size === 3 && game.scene.getScene('hud').forms.filter((f) => f.icon.visible).length === 3 && s.secret.offer() === null, [...p.forms]);
+  const anvil = () => { const { spot, image } = s.props.list.find((q) => q.spot.kind === 'greatanvil'); return [!!spot.open, image.texture.key]; }, cold = anvil();
+  s.enterRoom(s.room, null);
+  check('the great anvil glows until its one strike and stays cold after it', hot && [cold, anvil()].every(([open, key]) => open && key === 'greatanvil-open'), [hot, cold, anvil()]);
 
   ({ p } = hidden('remains'));
   use(); step(0.1);

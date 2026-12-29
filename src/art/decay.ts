@@ -128,6 +128,7 @@ export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
       ctx.restore();
     }
   };
+  if (secret) hang('webs', rng.int(1, 2), top);
   if (floorNo === 3 || secret) hang(floorNo === 3 ? 'breach' : `breach-${floorNo}`, rng.int(1, 3), top - 1);
   if (floorNo === 3) hang('algae', rng.int(3, 5), top, 9);
   if (floorNo === 2) hang('vines', rng.int(3, 5), top, 6);

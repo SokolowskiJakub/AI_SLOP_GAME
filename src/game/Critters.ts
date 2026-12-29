@@ -8,8 +8,8 @@ import { FLOOR, ROOM_W, TILE } from '../world/grid';
 
 /** Above everything on the floor, under the darkness. */
 const AIR = 8985;
-/** Where the rats run: the feet of the north and of the south wall, from corner to corner. */
-const LINES = [38, 222], CORNERS = [22, 458] as const;
+/** The top of the north wall, where threads of spiders begin; where the rats run: the feet of the north and of the south wall, from corner to corner. */
+const WEB_TOP = 14, LINES = [38, 222], CORNERS = [22, 458] as const;
 /** Seconds before an animal that ran away dares to come back. */
 const AWAY = [4, 11] as const;
 
@@ -46,6 +46,8 @@ abstract class Critter {
     this.wait = between(...AWAY);
     this.image.setVisible(false);
   }
+
+  destroy(): void { this.image.destroy(); }
 
   /** Whether the hero is this close. */
   protected near(reach: number): boolean {
@@ -299,10 +301,44 @@ class Frog extends Critter {
   }
 }
 
-const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab, frog: Frog };
+/** Comes down from the vault on a thread by the north wall, hangs there for a while and climbs back; when somebody comes it is gone at once. */
+class Spider extends Critter {
+  private thread = this.g.add.image(0, WEB_TOP, 'px').setOrigin(0.5, 0).setTint(0xc9c4d2).setAlpha(0.45).setDepth(AIR).setVisible(false);
+  private low = 0;
+  private rest = 0;
+  private up = false;
+
+  protected arrive(): boolean {
+    this.image.setPosition(Math.round(between(...CORNERS)), WEB_TOP);
+    this.low = between(38, 78);
+    this.rest = between(3, 9);
+    this.up = false;
+    const crowded = this.g.critters.list.some((other) => other !== this && other.here && other.kind === this.kind && Math.abs(other.image.x - this.image.x) < 70);
+    return !crowded && !this.near(110);
+  }
+
+  protected live(dt: number, calm: boolean): void {
+    const { image, thread } = this, scared = !calm || Math.hypot(this.g.player.x - image.x, this.g.player.cy - image.y) < 50;
+    this.up ||= scared || this.rest <= 0;
+    const moving = this.up || image.y < this.low;
+    if (moving) image.y = this.up ? image.y - (scared ? 130 : 22) * dt : Math.min(this.low, image.y + 17 * dt);
+    else this.rest -= dt;
+    image.setFrame(scared ? 'f2' : moving && Math.floor(this.clock * 5) % 2 ? 'f1' : 'f0').setAngle(moving ? 0 : Math.sin(this.clock * 1.6) * 7);
+    thread.setVisible(true).setPosition(image.x, WEB_TOP).setDisplaySize(0.5, Math.max(1, image.y - WEB_TOP - 5));
+    if (image.y > WEB_TOP) return;
+    thread.setVisible(false);
+    this.leave();
+  }
+
+  override destroy(): void { super.destroy(); this.thread.destroy(); }
+}
+
+const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab, frog: Frog, spider: Spider };
 type Animals = Partial<Record<CritterKind, readonly [number, number]>>;
 /** Rooms with animals of their own. */
 const GUESTS: Partial<Record<RoomKind, Animals>> = { witch: { frog: [2, 4], rat: [1, 2], moth: [1, 2] }, cleric: { moth: [2, 3] } };
+/** Only hidden rooms are quiet enough for spiders. */
+const SPIDERS = [1, 3] as const;
 
 /**
  * Small animals in the background. Those on the floor flee from the hero and from any fight, so in a fight nobody takes them for enemies;
@@ -318,7 +354,7 @@ export class Critters {
     this.clear();
     const { room } = this.g, tidy = room.kind === 'armory' || room.kind === 'shop' || room.theme === 'grimoire';
     if (room.kind === 'final') return;
-    const animals: Animals = GUESTS[room.kind] ?? FLOORS[this.g.floor].animals;
+    const animals: Animals = GUESTS[room.kind] ?? { ...FLOORS[this.g.floor].animals, ...(room.kind === 'secret' ? { spider: SPIDERS } : {}) };
     for (const [kind, [fewest, most]] of Object.entries(animals) as [CritterKind, [number, number]][]) {
       if (tidy && kind !== 'moth') continue;
       for (let i = Math.floor(between(fewest, most + 1)); i > 0; i--) {
@@ -331,7 +367,7 @@ export class Critters {
   }
 
   clear(): void {
-    for (const { image } of this.list) image.destroy();
+    for (const critter of this.list) critter.destroy();
     this.list = [];
   }
 

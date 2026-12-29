@@ -67,6 +67,23 @@ const results = await page.evaluate(() => {
     check(`the ${kind} comes back later`, back);
   }
 
+  // Spiders: only in hidden rooms
+  const webs = [];
+  for (const [floor, id] of [[0, 'book'], [1, 'maproom'], [2, 'mirror']]) {
+    window.arena.hidden(id, { floor });
+    s.player.placeAt(240, 200);
+    const spider = s.critters.list.find((a) => a.kind === 'spider');
+    let lowest = 0, lonely = true;
+    for (let i = 0; i < 60; i++) { step(0.4); if (spider.here) lowest = Math.max(lowest, spider.image.y); }
+    for (let i = 0; i < 60 && !(spider.here && spider.image.y > 36); i++) step(0.4);
+    const down = here().filter((a) => a.kind === 'spider').map((a) => a.image.x);
+    down.forEach((x, i) => down.forEach((y, k) => { if (k > i && Math.abs(x - y) < 60) lonely = false; }));
+    s.player.placeAt(Math.max(30, Math.min(450, spider.image.x)), 60); step(0.1);
+    const curled = spider.image.frame.name; step(1.2);
+    webs.push([lowest > 36 && lowest <= 78, lonely, curled === 'f2', !spider.here && !spider.thread.visible]);
+  }
+  check('a spider comes down on its thread, curls up when the hero is near and climbs back', webs.every((w) => w.every(Boolean)) && met.every((set) => !set.has('spider')), webs);
+
   const crab = alone(2, 'crab');
   visit(crab, 14); step(0.2);
   const hidden = crab.image.frame.name; s.player.placeAt(crab.image.x > 240 ? 60 : 420, 134); step(1.8);

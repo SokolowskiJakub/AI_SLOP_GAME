@@ -23,28 +23,28 @@ const LAYOUTS: Record<SecretId, Spots> = {
   maproom: [['maptable', [[13, 6]]], ['scrolls', [[7, 2], [21, 2]]], ['shelf', [[4, 2], [24, 2]]], ['globe', [[11, 7]]], ['candelabra', [[17, 6]]], ['pages', [[12, 9], [19, 8]]]],
   mimic: [['oddchest', [[8, 7], [14, 7], [20, 7]]], PILLARS, ['bones', [[11, 9], [22, 6]]]],
   lair: [['ribcage', [[4, 4]]], ['gnawed', [[24, 5], [9, 11]]], ['skulls', [[21, 11]]], ['ribs', [[6, 9]]], ['bones', [[13, 4], [24, 10]]]],
-  gambler: [['gambler', [[14, 5]]], ['candelabra', [[12, 4], [17, 4]]], ['barrel', [[3, 3], [4, 3], [26, 11]]], ['bones', [[11, 8]]]],
-  mirror: [['lookingglass', [[14, 4]]], ['candelabra', [[12, 4], [17, 4]]], ['shards', [[9, 9], [20, 9]]]],
-  smithy: [['forge', [[8, 3]]], ['anvil', [[14, 6]]], ['rack', [[18, 2]]], ['swords', [[21, 3], [7, 10]]], ['crate', [[22, 10], [23, 10]]], ['brazier', [[12, 4], [17, 4]]]],
-  book: [['lectern', [[14, 6]]], ['candelabra', [[12, 6], [17, 6]]], ['bookpile', [[8, 4], [21, 5], [9, 10]]], ['books', [[20, 10], [7, 5]]], ['pages', [[13, 9], [18, 8]]]],
+  gambler: [['gambler', [[14, 5]]], ['oldcarpet', [[14, 6]]], ['candelabra', [[12, 4], [17, 4]]], ['barrel', [[3, 3], [4, 3], [26, 11]]], ['bones', [[11, 8]]]],
+  mirror: [['lookingglass', [[14, 4]]], ['oldcarpet', [[14, 6]]], ['candelabra', [[12, 4], [17, 4]]], ['shards', [[9, 9], [20, 9]]]],
+  smithy: [['forge', [[8, 3]]], ['greatanvil', [[14, 6]]], ['rack', [[18, 2]]], ['swords', [[21, 3], [7, 10]]], ['crate', [[22, 10], [23, 10]]], ['brazier', [[12, 4], [17, 4]]]],
+  book: [['lectern', [[14, 6]]], ['oldcarpet', [[14, 7]]], ['candelabra', [[12, 6], [17, 6]]], ['bookpile', [[8, 4], [21, 5], [9, 10]]], ['books', [[20, 10], [7, 5]]], ['pages', [[13, 9], [18, 8]]]],
   prisoner: [['prisoner', [[14, 2]]], ['chains', [[10, 3], [19, 3]]], ['skulls', [[8, 5]]], ['bones', [[20, 7], [12, 10]]], ['candles', [[12, 3], [17, 3]]]],
   generator: [['obelisk', [[13, 6]]], ['candles', [[9, 5], [20, 5], [9, 10], [20, 10]]], ['openbook', [[12, 9], [18, 9]]]],
 };
 
 /** What years without visitors have left in the hidden rooms: bigger things by the walls and small ones on the floor. Repeating a name raises its chance. */
 interface Leftovers { along: PropKind[]; litter: PropKind[] }
-const TOMB: Leftovers = { along: ['sarcophagus', 'urns', 'urns', 'tombstone', 'broken', 'broken'], litter: ['web', 'web', 'web', 'skulls', 'bones', 'ribs', 'stubs', 'stubs'] };
-const STUDY: Leftovers = { along: ['shelf', 'shelf', 'urns', 'broken', 'books'], litter: ['web', 'web', 'web', 'pages', 'pages', 'openbook', 'stubs'] };
-const STORE: Leftovers = { along: ['shelf', 'shelf', 'barrel', 'crate', 'crate', 'urns'], litter: ['web', 'web', 'web', 'bones', 'oldboot', 'stubs', 'debris'] };
-const CELL: Leftovers = { along: ['broken', 'broken', 'urns', 'barrel'], litter: ['web', 'web', 'chains', 'chains', 'bones', 'gnawed', 'oldboot', 'skulls'] };
+const TOMB: Leftovers = { along: ['sarcophagus', 'urns', 'urns', 'tombstone', 'broken', 'broken', 'webbed', 'webbed'], litter: ['web', 'web', 'skulls', 'bones', 'ribs', 'stubs', 'potsherds', 'sandheap', 'fallenbeams'] };
+const STUDY: Leftovers = { along: ['sunkshelf', 'sunkshelf', 'bareshelf', 'fallenshelf', 'oldclock', 'brokentable', 'brokenchair', 'coveredchair'], litter: ['web', 'web', 'pages', 'pages', 'openbook', 'stubs', 'sandheap', 'fallenbeams'] };
+const STORE: Leftovers = { along: ['bareshelf', 'sunkshelf', 'wardrobe', 'sacks', 'sacks', 'coveredchair', 'brokentable', 'brokenchair', 'crate'], litter: ['web', 'web', 'potsherds', 'potsherds', 'oldboot', 'stubs', 'fallenbeams', 'puddle', 'sandheap'] };
+const CELL: Leftovers = { along: ['webbed', 'webbed', 'broken', 'sacks', 'brokenchair'], litter: ['web', 'web', 'chains', 'chains', 'bones', 'gnawed', 'oldboot', 'skulls', 'puddle'] };
 const LEFT_IN: Record<SecretId, Leftovers> = {
   treasury: TOMB, remains: TOMB, altar: TOMB, shrine: TOMB, mimic: TOMB,
   maproom: STUDY, book: STUDY, generator: STUDY, mirror: STUDY,
   empty: STORE, chests: STORE, gambler: STORE, sapper: STORE, smithy: STORE, jars: STORE,
-  prisoner: CELL, lair: CELL, grotto: { along: ['broken', 'broken'], litter: ['web', 'shards', 'shards', 'bones', 'mushrooms', 'mushrooms'] },
+  prisoner: CELL, lair: CELL, grotto: { along: ['webbed', 'broken', 'broken'], litter: ['web', 'shards', 'shards', 'bones', 'mushrooms', 'mushrooms', 'puddle', 'puddle'] },
 };
 /** How many of them there are, and how many more come from the floor itself. */
-const ALONG: [number, number] = [4, 6], LITTER: [number, number] = [9, 13], OF_FLOOR = { along: 2, litter: 3 };
+const ALONG: [number, number] = [5, 7], LITTER: [number, number] = [9, 13], OF_FLOOR = { along: 2, litter: 3 };
 /** Small things lie at most this many tiles from a wall, so what matters in the room stays easy to see. */
 const NEAR_WALL = 3;
 
@@ -52,14 +52,14 @@ const NEAR_WALL = 3;
 function leaveBehind(rng: Rng, room: Room, id: SecretId, floor: number): void {
   const { props } = room, { along, litter } = LEFT_IN[id], own = FLOORS[floor];
   const tiles = occupied(props, room.pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const));
-  lineWalls(rng, props, tiles, [...rng.shuffle([...along]).slice(0, rng.int(...ALONG)), ...rng.shuffle([...own.along]).slice(0, OF_FLOOR.along)], ALONG[1] + OF_FLOOR.along);
+  lineWalls(rng, props, tiles, [...rng.shuffle([...along]).slice(0, rng.int(...ALONG)), ...rng.shuffle([...own.along]).slice(0, OF_FLOOR.along)], ALONG[1] + OF_FLOOR.along, false);
   const things = [...Array.from({ length: rng.int(...LITTER) }, () => rng.pick(litter)), ...Array.from({ length: OF_FLOOR.litter }, () => rng.pick(own.litter))];
   strew(rng, props, tiles, things, (c, r) => toWall(c, r) <= NEAR_WALL);
 }
 
 /** The thing that the hero uses with F in some of the rooms. */
 export const HEART_OF: Partial<Record<SecretId, PropKind>> = {
-  remains: 'predecessor', altar: 'bloodaltar', shrine: 'wayshrine', gambler: 'gambler', mirror: 'lookingglass', smithy: 'anvil', prisoner: 'prisoner', generator: 'obelisk',
+  remains: 'predecessor', altar: 'bloodaltar', shrine: 'wayshrine', gambler: 'gambler', mirror: 'lookingglass', smithy: 'greatanvil', prisoner: 'prisoner', generator: 'obelisk',
 };
 
 const FOUND: PickupSpot[] = [

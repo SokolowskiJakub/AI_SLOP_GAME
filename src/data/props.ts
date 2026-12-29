@@ -19,6 +19,13 @@ export type PropKind =
   | 'cleric' | 'holyaltar' | 'marblestand' | 'kneeler' | 'votives' | 'font'
   // The arena
   | 'warbell' | 'prizecage' | 'stakes' | 'warbanner' | 'helmpole' | 'armsheap' | 'splitshield'
+  // Those who lost there, and their weapons: stuck in the ground, left by the wall, broken
+  | 'deadknight' | 'deadgladiator' | 'deadshield' | 'deadwarrior' | 'crawler' | 'helmheap'
+  | 'stuckblade' | 'stuckspear' | 'stuckaxe' | 'stuckarrows' | 'stuckhelm' | 'stuckshield'
+  | 'leanspears' | 'leanshield' | 'leanhammer' | 'brokenrack' | 'choppost' | 'dummy' | 'brokenblade' | 'brokenspear' | 'brokenaxe'
+  // Old things in the hidden rooms, and the anvil of the forgotten forge
+  | 'greatanvil' | 'sunkshelf' | 'bareshelf' | 'fallenshelf' | 'wardrobe' | 'brokenchair' | 'brokentable' | 'oldclock' | 'sacks' | 'coveredchair' | 'webbed'
+  | 'potsherds' | 'sandheap' | 'fallenbeams' | 'oldcarpet' | 'puddle'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Crypts
@@ -119,6 +126,43 @@ export const PROPS: Record<PropKind, PropDef> = {
   helmpole: { w: 1, solid: true },
   armsheap: { w: 2, solid: true },
   splitshield: { w: 2, solid: false },
+  deadknight: { w: 1, solid: false, upright: true },
+  deadgladiator: { w: 1, solid: false, upright: true },
+  deadshield: { w: 1, solid: false, upright: true },
+  deadwarrior: { w: 1, solid: false, upright: true },
+  crawler: { w: 1, solid: false, upright: true },
+  helmheap: { w: 1, solid: false, upright: true },
+  stuckblade: { w: 1, solid: false, upright: true },
+  stuckspear: { w: 1, solid: false, upright: true },
+  stuckaxe: { w: 1, solid: false, upright: true },
+  stuckarrows: { w: 1, solid: false, upright: true },
+  stuckhelm: { w: 1, solid: false, upright: true },
+  stuckshield: { w: 1, solid: false, upright: true },
+  leanspears: { w: 2, solid: true },
+  leanshield: { w: 2, solid: true },
+  leanhammer: { w: 1, solid: true },
+  brokenrack: { w: 2, solid: true },
+  choppost: { w: 1, solid: true },
+  dummy: { w: 1, solid: true },
+  brokenblade: { w: 1, solid: false },
+  brokenspear: { w: 1, solid: false },
+  brokenaxe: { w: 1, solid: false },
+  greatanvil: { w: 2, solid: true, light: 'torch', glow: 0xff7a2e, flame: 20 },
+  sunkshelf: { w: 2, solid: true, tall: true },
+  bareshelf: { w: 2, solid: true, tall: true },
+  fallenshelf: { w: 3, solid: true },
+  wardrobe: { w: 2, solid: true, tall: true },
+  brokenchair: { w: 1, solid: true, breaks: true, empty: true },
+  brokentable: { w: 2, solid: true },
+  oldclock: { w: 1, solid: true, tall: true },
+  sacks: { w: 2, solid: true },
+  coveredchair: { w: 2, solid: true },
+  webbed: { w: 1, solid: true, tall: true },
+  potsherds: { w: 1, solid: false, upright: true },
+  sandheap: { w: 1, solid: false },
+  fallenbeams: { w: 1, solid: false },
+  oldcarpet: { w: 2, solid: false },
+  puddle: { w: 1, solid: false },
   bookcase: { w: 3, solid: true, tall: true },
   curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
   ladder: { w: 2, solid: true, tall: true },

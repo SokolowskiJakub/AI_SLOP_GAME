@@ -10,12 +10,18 @@ import { lineWalls, occupied, roomy, strew, toWall } from './lining';
 /** Furniture of the arena. The bell stands in the middle, everything else leaves room to run. */
 const COURT: [PropKind, readonly [number, number][]][] = [
   ['warbell', [[14, 7]]], ['brazier', [[9, 5], [20, 5], [9, 10], [20, 10]]],
-  ['stakes', [[2, 5], [25, 5], [2, 10], [25, 10]]], ['warbanner', [[8, 2], [21, 2]]], ['helmpole', [[3, 2], [26, 2]]],
+  ['stakes', [[2, 5], [25, 5], [2, 10], [25, 10]]], ['warbanner', [[8, 2], [21, 2]]], ['helmpole', [[1, 2], [28, 2]]],
   ['armsheap', [[2, 13], [26, 13]]],
 ];
-/** What the fights before this one have left: things by the walls, and those who lost with what they carried. A name can turn up as many times as it is written. */
-const BY_WALLS: PropKind[] = ['rack', 'rack', 'swords', 'swords', 'urns', 'armsheap', 'barrel'], LOST: PropKind[] = ['fallen', 'fallen', 'boneheap', 'skulls', 'skulls', 'bones', 'bones', 'bones', 'bones', 'ribs', 'gnawed', 'gnawed', 'splitshield', 'splitshield', 'splitshield', 'chains', 'oldboot'];
-const ALONG: [number, number] = [3, 5], FALLEN: [number, number] = [12, 16];
+/** What the fights before this one have left by the walls. */
+const BY_WALLS: PropKind[] = ['leanspears', 'leanshield', 'leanhammer', 'choppost', 'dummy', 'rack', 'brokenrack', 'brokenrack', 'swords', 'armsheap', 'sacks'], ALONG: [number, number] = [6, 9];
+/** Those who lost, weapons stuck in the ground, broken ones and bones, and how many of each. */
+const LOST: [PropKind[], [number, number]][] = [
+  [['deadknight', 'deadgladiator', 'deadshield', 'deadwarrior', 'crawler', 'helmheap', 'fallen'], [4, 5]],
+  [['stuckblade', 'stuckspear', 'stuckaxe', 'stuckarrows', 'stuckhelm', 'stuckshield'], [4, 5]],
+  [['brokenblade', 'brokenspear', 'brokenaxe', 'splitshield'], [3, 4]],
+  [['boneheap', 'skulls', 'bones', 'bones', 'ribs', 'gnawed', 'chains'], [3, 5]],
+];
 /** The sign under the bell stays clear, and so does the way between the door and the bell. */
 const kept = (c: number, r: number): boolean => Math.hypot((c + 0.5 - 15) / 4.6, (r + 0.5 - 8.5) / 4) < 1 || (c > 12 && c < 17) || (r > 6 && r < 10 && toWall(c, r) < 3);
 
@@ -40,5 +46,5 @@ export function buildArena(rng: Rng, room: Room, floor: number): void {
   Object.assign(room, { kind: 'arena', cleared: true, theme: 'hall', mood: 'court', waves: arenaWaves(rng, floor), props });
   const tiles = occupied(props);
   lineWalls(rng, props, tiles, BY_WALLS, rng.int(...ALONG));
-  strew(rng, props, tiles, rng.shuffle([...LOST]).slice(0, rng.int(...FALLEN)), (c, r) => c > FLOOR.c0 && c < FLOOR.c1 && !kept(c, r) && roomy(tiles, c, r));
+  strew(rng, props, tiles, rng.shuffle(LOST.flatMap(([kinds, count]) => rng.shuffle([...kinds]).slice(0, rng.int(...count)))), (c, r) => c > FLOOR.c0 && c < FLOOR.c1 && !kept(c, r) && roomy(tiles, c, r));
 }

@@ -85,7 +85,7 @@ You need a computer with a mouse and a keyboard, and a current Chrome, Edge or F
 | **The sunken chapel.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![The shop](docs/images/shop.jpg) | ![The broken mirror](docs/images/mirror.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **A hidden room.** The reflection has other plans |
-| ![The arena](docs/images/arena.jpg) | ![A forgotten room](docs/images/forgotten.jpg) |
+| ![The arena](docs/images/arena.jpg) | ![The forgotten forge](docs/images/forgotten.jpg) |
 | **The arena.** Five waves, one bell, no refunds | **Another hidden room.** Somebody planned every corridor of this place right here |
 | ![The Witch](docs/images/witch.jpg) | ![The Cleric](docs/images/cleric.jpg) |
 | **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |

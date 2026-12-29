@@ -171,7 +171,7 @@ export class GameScene extends Phaser.Scene {
   private boonReady = false;
   private lighting!: Lighting;
   private ambience!: Ambience;
-  private critters!: Critters;
+  critters!: Critters;
   private roomTex!: Phaser.Textures.CanvasTexture;
   private overlay!: Phaser.GameObjects.Graphics;
   private fog: Phaser.GameObjects.TileSprite[] = [];

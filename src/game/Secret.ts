@@ -108,7 +108,8 @@ export class Secret {
         sfx.block();
         g.fx.burst('spark', x, y - 14, 40);
         g.shake('thud');
-        return this.wait(0.45, () => g.offerForge());
+        // All its heat goes into the weapon
+        return this.wait(0.45, () => { g.props.open(this.spot!); g.offerForge(); });
       case 'prisoner': {
         const free = p.has('keyring');
         if (!p.keys && !free) { sfx.locked(); return; }

@@ -4,7 +4,9 @@ import type { PropSpot } from './dungeon';
 import { COLS, FLOOR, ROWS } from './grid';
 
 /** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
-const HIGH: readonly PropKind[] = ['statue', 'broken', 'sunkangel', 'stonehand', 'shelf', 'rack'];
+const HIGH: readonly PropKind[] = [
+  'statue', 'broken', 'sunkangel', 'stonehand', 'shelf', 'rack', 'sunkshelf', 'bareshelf', 'wardrobe', 'oldclock', 'webbed', 'leanspears', 'leanshield', 'leanhammer', 'choppost', 'dummy',
+];
 /** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
 const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
 
@@ -39,12 +41,12 @@ export const roomy = (tiles: Uint8Array, c: number, r: number): boolean => [-1, 
 /** How many tiles away the nearest wall is. */
 export const toWall = (c: number, r: number): number => Math.min(c - FLOOR.c0, FLOOR.c1 - c, r - FLOOR.r0, FLOOR.r1 - r);
 
-/** Stands things by the walls, away from the doors. The floor around each of them is free, so none of them can close a way. */
-export function lineWalls(rng: Rng, props: PropSpot[], tiles: Uint8Array, kinds: readonly PropKind[], count: number): void {
+/** Stands things by the walls, away from the doors. The floor around each of them is free, so none of them can close a way. torches: whether any hang on the wall. */
+export function lineWalls(rng: Rng, props: PropSpot[], tiles: Uint8Array, kinds: readonly PropKind[], count: number, torches = true): void {
   const fits = (kind: PropKind, c: number, r: number): boolean => {
     const { w } = PROPS[kind], high = HIGH.includes(kind), north = r === FLOOR.r0, across = north || r === FLOOR.r1;
     if (c + w - 1 > FLOOR.c1 || (high && !north) || (kind === 'fence' && !across)) return false;
-    for (let x = c; x < c + w; x++) if (tiles[r * COLS + x] || (across ? between(x, DOORWAY.c) : between(r, DOORWAY.r)) || (high && TORCHES.includes(x))) return false;
+    for (let x = c; x < c + w; x++) if (tiles[r * COLS + x] || (across ? between(x, DOORWAY.c) : between(r, DOORWAY.r)) || (high && torches && TORCHES.includes(x))) return false;
     for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + w; x++) if (tiles[y * COLS + x] === 2) return false;
     return true;
   };
