@@ -73,7 +73,10 @@ export class Player implements Prey {
   readonly burden = { damage: 1, pace: 1, dodgeWait: 1 };
   /** Curses taken from the Witch. */
   readonly curses = new Set<CurseId>();
-  /** Glass Scythe: pieces broken off so far. */
+  /** Glass Scythe: there can never be more hearts than this. It remembers those it took. */
+  heartCap = Infinity;
+  private shattered = 0;
+  /** Glass Blade: pieces broken off so far. */
   cracks = 0;
   /** The last place on firm ground; the Broom flies over pits, and nobody can follow it there. */
   readonly footing = { x: 240, y: 132 };
@@ -211,9 +214,7 @@ export class Player implements Prey {
   /** What the hero has learned about their weapon. Magic heroes also learn from whatever strengthens spells; the staff's own gift to spells does not count. */
   get skill(): number { return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? (this.mods.spellPower - 1) * UP.magicShare : 0); }
   /** Damage of the weapon with everything that changes it; 1 = base value. */
-  get might(): number { return this.skill * this.form.damage * (1 + this.glass) * (this.forgiven ? 1 : this.burden.damage); }
-  /** What the Glass Scythe adds now: less with every piece that has broken off. */
-  get glass(): number { return this.turned('glassScythe') ? Math.max(0, FORM.glassDamage - FORM.glassCrack * this.cracks) : 0; }
+  get might(): number { return this.skill * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
   /** Damage added for as long as something lasts: the Broken Crown, missing hearts, coins or full health. */
   get fury(): number {
     return this.pride + (this.has('moon') ? ((this.maxHp - this.hp) / 2) * WITCH.moonStep : 0) + (this.has('stone') ? Math.min(WITCH.stoneMost, this.coins * WITCH.stoneStep) : 0)
@@ -266,12 +267,24 @@ export class Player implements Prey {
   /** There can never be more armor than hearts. */
   addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
 
-  addHearts(halves: number): void { this.maxHp += halves; }
+  addHearts(halves: number): void { this.maxHp = Math.min(this.heartCap, this.maxHp + halves); }
+  capHearts(halves: number): void {
+    if (this.forgiven) return;
+    this.heartCap = halves;
+    this.shattered = Math.max(0, this.maxHp - halves);
+    this.loseHearts(this.shattered);
+  }
   /** Hearts gone for ever, or as good as that. The last one always stays. */
   loseHearts(halves: number): void {
     this.maxHp = Math.max(LAST_HEART, this.maxHp - halves);
     this.hp = Math.min(this.hp, this.maxHp);
     this.armor = Math.min(this.armor, this.maxHp);
+  }
+  /** The Indulgence gives back the room for hearts that the Glass Scythe took. */
+  forgive(): void {
+    this.heartCap = Infinity;
+    this.maxHp += this.shattered;
+    this.shattered = 0;
   }
 
   takeCurse(id: CurseId): void {
@@ -320,19 +333,20 @@ export class Player implements Prey {
 
   /** The hero as a saved run keeps them: all that lasts longer than a room. */
   save() {
-    const { weapon, maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks } = this;
+    const { weapon, maxHp, hp, level, xp, pendingLevels, shattered, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks } = this;
     return {
-      weapon,
+      weapon, heartCap: Number.isFinite(this.heartCap) ? this.heartCap : null,
       upgrades: [...this.upgrades], artifacts: [...this.artifacts], forms: [...this.forms], curses: [...this.curses], spent: [...this.spent],
       spells: [...this.spells], spellCharge: [...this.spellCharge], wasFree: [...this.wasFree],
       mods: this.mods, form: this.form, burden: this.burden,
-      numbers: { maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks },
+      numbers: { maxHp, hp, level, xp, pendingLevels, shattered, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks },
     };
   }
 
   /** What things have changed is already in the numbers, so nothing is taken for the second time here. */
   load(saved: ReturnType<Player['save']>): void {
     Object.assign(this, saved.numbers);
+    this.heartCap = saved.heartCap ?? Infinity;
     for (const [id, count] of saved.upgrades) this.upgrades.set(id, count);
     for (const kept of ['artifacts', 'forms', 'curses', 'spent'] as const) for (const id of saved[kept]) (this[kept] as Set<string>).add(id);
     for (const kept of ['spells', 'spellCharge', 'wasFree', 'mods', 'form', 'burden'] as const) Object.assign(this[kept], saved[kept]);
@@ -895,7 +909,6 @@ export class Player implements Prey {
       this.g.freeze(0.06);
       return true;
     }
-    if (this.has('glass')) damage += ART.glassHurt;
     if (this.turned('bloodSteel') && !this.forgiven) damage *= FORM.bloodHurt;
     this.invulnerable = PLAYER.hurtInvulnerable + (this.has('cloak') ? CLERIC.cloakTime : 0);
     const a = Math.atan2(this.y - fromY, this.x - fromX);
@@ -934,16 +947,17 @@ export class Player implements Prey {
     if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
   }
 
-  /** A piece of the glass breaks off. With the last one the whole transformation is gone. */
+  /** A piece of the Glass Blade breaks off. With the last one it is gone. */
   private crack(): void {
-    if (this.forgiven || !this.turned('glassScythe')) return;
-    this.cracks++;
-    const gone = this.glass < 0.01;
+    if (!this.has('glass')) return;
+    this.mods.damage -= ART.glassCrack;
+    const gone = ++this.cracks * ART.glassCrack > ART.glassDamage - 0.01;
     sfx.lampbreak('hero');
     this.g.fx.burst('crystal', this.x + Math.cos(this.aim) * 9, this.cy + Math.sin(this.aim) * 9, gone ? 48 : 18);
     if (!gone) return;
-    this.forms.delete('glassScythe');
-    this.g.events.emit('hint', T.hints.glassScythe);
+    this.artifacts.delete('glass');
+    this.spent.add('glass');
+    this.g.events.emit('hint', T.hints.glass);
   }
 
   /** Soul Ward takes the hit and pushes enemies away. */

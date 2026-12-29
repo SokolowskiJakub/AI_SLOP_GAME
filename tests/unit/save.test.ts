@@ -26,11 +26,10 @@ describe('saved run', () => {
       expect(readRun(text)).toBe('spoiled');
   });
 
-  it('gives back what the Glass Scythe took before it was changed', () => {
-    const run = read(page((r) => { Object.assign(r.hero, { forms: ['glassScythe'], heartCap: 6, form: { damage: 2.4 } }); Object.assign(r.hero.numbers, { maxHp: 6, shattered: 4 }); }));
-    expect(run.hero.form.damage).toBeCloseTo(1.2);
-    expect(run.hero.numbers).toEqual({ hp: 3, maxHp: 10 });
-    expect(run.hero).not.toHaveProperty('heartCap');
+  it('knows that the Glass Blade added less before it could break', () => {
+    const glass = (cracks?: number) => read(page((r) => { r.hero.artifacts.push('glass'); r.hero.numbers.cracks = cracks; })).hero.numbers.cracks;
+    expect([glass(), glass(0), glass(3)]).toEqual([1, 0, 3]);
+    expect(read(page()).hero.numbers.cracks).toBeUndefined();
   });
 
   it('leaves out what is no longer in the game', () => {

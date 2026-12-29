@@ -211,8 +211,8 @@ const results = await page.evaluate(() => {
   p = setup(); s.room.mood = 'dark'; const dim = [p.visionRadius, s.mist]; p.takeArtifact('whitecandle');
   check('Candle of the Last One: no fog, and light in every room', dim[1] > 0 && s.mist === 0 && p.visionRadius > dim[0] * 1.2, [dim, p.visionRadius]);
 
-  p = setup(); p.transform('glassScythe'); p.transform('giantEdge'); const bound = p.pace; p.takeArtifact('indulgence'); const unchipped = p.might; p.hurt(1, 0, 0, 'skeleton');
-  check('Indulgence takes the drawbacks away', bound < 1 && p.pace === 1 && p.forgiven && p.might === unchipped, [bound, p.pace, unchipped, p.might]);
+  p = setup(); p.transform('glassScythe'); p.transform('giantEdge'); const bound = [p.maxHp, p.speedOfAttack ?? 0, p.might]; p.takeArtifact('indulgence');
+  check('Indulgence takes the drawbacks away', bound[0] < 10 && p.maxHp === 10 && p.forgiven && s.heartCap === undefined, [bound, p.maxHp, p.might]);
   p.transform('fan'); p.transform('rampage'); step(0.1);
   check('also from later transformations', p.maxHp === 10, p.maxHp);
 

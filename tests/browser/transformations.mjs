@@ -82,11 +82,10 @@ const results = await page.evaluate(() => {
   p = setup(['afterimage'], [], 'tome'); input.aimX = 200; attack(0.05); step(0.6);
   check('Echo: a ghost lays a smaller rune', p.arm.runes.length === 2 && p.arm.runes[1].extra, p.arm.runes.length);
 
-  p = setup(['glassScythe'], [[120, 134]]); attack(0.1);
-  check('Glass Scythe: twice the damage, and no heart is lost', near(lost(s.enemies[0]), 20) && p.maxHp === 10, [losses(), p.maxHp]);
-  p.armor = 6; const chips = [], worn = []; for (let i = 0; i < 6; i++) { p.roomCleared(); p.invulnerable = 0; p.hurt(1, 0, 0, i ? 'skeleton' : 'bomb'); chips.push(Math.round(p.might * 100)); worn.push(p.turned('glassScythe')); }
-  check('Glass Scythe: every hit chips off 20% for good, also an own one and one taken by armor', chips.join() === '180,160,140,120,100,100', chips);
-  check('Glass Scythe: with the last piece the transformation is gone', worn.join() === 'true,true,true,true,false,false' && p.cracks === 5, [worn, p.cracks]);
+  p = setup(['glassScythe'], [[120, 134]]); attack(0.1); const cut = [lost(s.enemies[0]), p.maxHp, p.hp]; p.takeUpgrade('vigor');
+  check('Glass Scythe: double damage, three hearts and never more', cut.join() === '20,6,6' && p.maxHp === 6, [cut, p.maxHp]);
+  const seen = new Set(); for (let i = 0; i < 60; i++) { p.pendingLevels = 1; s.offerUpgrades('level'); s.choice.forEach((id) => seen.add(id)); s.choice = null; }
+  check('Glass Scythe: hearts are no longer offered', !seen.has('vigor') && seen.size > 5, [...seen]);
 
   p = setup(['chainLightning'], [[200, 134]], 'crossbow', ['gauntlet']); attack(0.05); step(1.2); const [still] = losses();
   check('Chain Lightning: not even a bolt with Titan Gauntlet drags anyone', near(still, 50) && s.enemies[0].x === 200, [still, s.enemies[0].x]);
@@ -115,7 +114,7 @@ const results = await page.evaluate(() => {
 
   // --- Together
   p = setup(['glassScythe', 'bloodSteel'], [[120, 134]]); attack(0.1); p.hurt(1, 0, 0);
-  check('two transformations work together, with both drawbacks', near(lost(s.enemies[0]), 36) && p.hp === 8 && near(p.might * 100, 324), [losses(), p.hp, p.might]);
+  check('two transformations work together, with both drawbacks', near(lost(s.enemies[0]), 36) && p.maxHp === 6 && p.hp === 4, [losses(), p.hp]);
   p = setup(['ricochet', 'blastTips'], [[200, 134], [212, 145], [260, 100]], 'bow'); attack(1.1); step(1.5);
   check('an exploding shot explodes again after a bounce', losses()[0] > 25.5 || losses()[2] > 0, losses());
   p = setup(['voidStep', 'fireTrail'], [[118, 134]]); dodge(0.05);

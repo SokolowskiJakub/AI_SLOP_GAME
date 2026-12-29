@@ -63,7 +63,8 @@ export const ART = {
   beltBombs: 3, beltBlast: 1.5,
   keyringLuck: 2,
   contractDamage: 0.45, contractHp: 2,
-  glassDamage: 0.8, glassHurt: 1,
+  /** What the glass adds to the damage, and what every hit on the hero breaks off for good. */
+  glassDamage: 1, glassCrack: 0.2,
   crownStep: 0.03, crownMax: 0.6,
   candleDamage: 3, candleEvery: 0.5, candleRange: 44,
   impEvery: 1.5, impDamage: 8, impRange: 150, impWrong: 0.15,
@@ -84,6 +85,7 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   chalice: (p) => { p.addHearts(ART.chaliceHp); p.heal(ART.chaliceHp); },
   apple: (p) => { p.addHearts(WITCH.appleHearts); p.heal(p.maxHp); },
   bread: (p) => { p.heal(p.maxHp); },
+  indulgence: (p) => { p.forgive(); },
 };
 
 /** Whether the hero can still get this artifact and make use of it. */

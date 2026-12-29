@@ -31,8 +31,7 @@ export const FORM = {
   fanTurn: 0.35,
   leechHeal: 1,
   echoDamage: 0.5, echoDelay: 0.28, echoPace: 0.9,
-  /** What the glass adds to the damage, and what every hit on the hero breaks off for good. */
-  glassDamage: 1, glassCrack: 0.2,
+  scytheDamage: 2, scytheHp: 6,
   chainDamage: 0.4, chainRange: 80, chainTargets: 2,
   cutWait: 1.4,
   voidShare: 0.65, voidSafe: 0.25, voidWait: 0.7,
@@ -68,7 +67,7 @@ export const FORMS: Record<FormId, Form> = {
   vampirism: {},
   // Orbs hurt by circling, so there would be hardly anything to repeat
   afterimage: { weapons: [...MELEE, ...SHOTS, 'chakram', 'tome'], apply: (p) => { p.burden.pace *= FORM.echoPace; } },
-  glassScythe: {},
+  glassScythe: { apply: (p) => { p.form.damage *= FORM.scytheDamage; p.capHearts(FORM.scytheHp); } },
   chainLightning: {},
   cuttingDodge: { apply: (p) => { p.burden.dodgeWait *= FORM.cutWait; } },
   voidStep: { apply: (p) => { p.mods.dodgeWait *= FORM.voidWait; } },
@@ -81,8 +80,7 @@ export const FORMS: Record<FormId, Form> = {
 export function canTurn(id: FormId, p: Player): boolean {
   const { weapons } = FORMS[id];
   if (p.turned(id) || (weapons && !weapons.includes(p.weapon))) return false;
-  // Broken glass does not grow back
-  if (id === 'glassScythe') return !p.cracks;
   if (id === 'hungryMagic') return p.spells.some((s) => s !== null);
+  if (id === 'glassScythe') return p.maxHp > FORM.scytheHp;
   return true;
 }

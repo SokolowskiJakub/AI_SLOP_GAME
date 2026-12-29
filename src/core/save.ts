@@ -69,11 +69,8 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
     hero.artifacts = known(ARTIFACT_IDS, hero.artifacts);
     hero.forms = known(FORM_IDS, hero.forms);
     hero.curses = known(CURSE_IDS, hero.curses);
-    // Up to v0.6.2 the Glass Scythe doubled the damage for good and took hearts away
-    const old = hero as typeof hero & { heartCap?: number | null }, numbers = hero.numbers as typeof hero.numbers & { shattered?: number };
-    if (old.heartCap) { hero.form.damage /= 2; numbers.maxHp += numbers.shattered ?? 0; }
-    delete old.heartCap;
-    delete numbers.shattered;
+    // Up to v0.6.2 the Glass Blade added 80% and never broke: as much as it adds now with one piece missing
+    if (hero.artifacts.includes('glass')) hero.numbers.cracks ??= 1;
     hero.upgrades = hero.upgrades.filter(([id]) => upgrades.includes(id));
     hero.spells = hero.spells.map((id) => (id && spells.includes(id) ? id : null));
     const items: readonly ItemId[] = [...ARTIFACT_IDS, ...spells];

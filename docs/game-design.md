@@ -346,7 +346,7 @@ The first 34 come from three places, and each place has its own pool (`POOLS` in
 | Sapper's Belt | A, C | 3 bombs; bombs hurt enemies 50% more and never the hero, and open iron chests without losing anything |
 | Warden's Keyring | A | iron chests and locked doors need no key, and the chests hide artifacts twice as often |
 | Terms of Service | A | 45% more weapon damage, one heart fewer |
-| Glass Blade | A, B | 80% more weapon damage, but every hit taken costs half a heart more |
+| Glass Blade | A, B | 100% more weapon damage, but every hit taken chips off 20 points of it for good, also a hit from the hero's own bomb; with the fifth the blade is gone |
 | Broken Crown | B | every kill adds 3% damage, up to 60%; one hit taken resets it |
 | Spare Soul | B | brings the hero back once, with half of the hearts |
 | Grave Candle | A | burns enemies standing close |
@@ -426,7 +426,7 @@ One of the three cards after a boss is a transformation; the others are an artif
 | Fan | bow, crossbow, staff | 5 shots at once, 40% of the damage each | short range only |
 | Vampirism | any | every 20 hits heal half a heart | no hearts are left after fights |
 | Echo | any but the orbs | a ghost repeats every attack for half the damage | attacks 10% slower |
-| Glass Scythe | any | 100% more damage | every hit taken chips off 20 points of it for good, also a hit from the hero's own bomb; with the fifth the transformation is gone and its place is free |
+| Glass Scythe | any | double damage | 3 hearts at most |
 | Chain Lightning | any | hits jump to 2 enemies nearby for 40% of the damage | the weapon does not push enemies back |
 | Cutting Dodge | any | a dodge cuts everyone on the way as hard as the strongest hit | dodge cooldown 40% longer |
 | Void Step | any | the dodge is an instant jump, also over obstacles, with a 30% shorter cooldown | 35% shorter than a dodge |

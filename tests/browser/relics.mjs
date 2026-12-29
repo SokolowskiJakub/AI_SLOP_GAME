@@ -138,8 +138,11 @@ const results = await page.evaluate(() => {
   p = setup(['contract'], [[120, 134]]); attack(0.2);
   check('Terms of Service: more damage, one heart fewer', near(lost(s.enemies[0]), 14.5) && p.maxHp === 8 && p.hp === 8, [lost(s.enemies[0]), p.maxHp]);
 
-  p = setup(['glass'], [[120, 134]]); attack(0.2); const cut = lost(s.enemies[0]); p.hurt(1, 0, 0);
-  check('Glass Blade cuts both ways', near(cut, 18) && p.hp === p.maxHp - 2, [cut, p.hp]);
+  p = setup(['glass'], [[120, 134]]); attack(0.2); const cut = lost(s.enemies[0]); p.armor = 6; const chips = [], whole = [];
+  for (let i = 0; i < 6; i++) { p.roomCleared(); p.invulnerable = 0; p.hurt(1, 0, 0, i ? 'skeleton' : 'bomb'); chips.push(Math.round(p.might * 100)); whole.push(p.has('glass')); }
+  check('Glass Blade: twice the damage, and a hit is no worse than without it', near(cut, 20) && p.hp === p.maxHp && p.armor === 0, [cut, p.hp, p.armor]);
+  check('Glass Blade: every hit chips off 20% for good, also an own one and one taken by armor', chips.join() === '180,160,140,120,100,100', chips);
+  check('Glass Blade: with the last piece it is gone and does not come back', whole.join() === 'true,true,true,true,false,false' && p.spent.has('glass') && p.cracks === 5, [whole, p.cracks]);
 
   p = setup(['crown'], [[120, 134, 1], [120, 150, 1], [124, 134]]);
   p.strike(s.enemies[0], 5, 0, 0, false); p.strike(s.enemies[1], 5, 0, 0, false); p.strike(s.enemies[2], 100, 0, 0, false);

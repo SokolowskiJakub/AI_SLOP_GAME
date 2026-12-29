@@ -11,7 +11,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
   - Jellyfish come in pairs and let a current run between them, preferably through you. The Anchorman throws an anchor and pulls you in, unless you tear yourself away
 - The Grimoire is no longer guarded by whoever happened to pass by: only books and librarians live there
 - There are fewer skeletons and skitters in a crowd, because now there is somebody to take their place
-- The Glass Scythe works in another way. It doubles the damage, and every hit you take chips off 20% for good, your own bombs included. With the fifth the glass is gone, and so is the transformation. It no longer takes any hearts
+- The Glass Blade breaks for real. It doubles the damage, and every hit you take chips off 20% for good, your own bombs included. With the fifth it is gone. It no longer makes the hits themselves any worse
 - Blood Steel asks a higher price: every hit you take hurts twice as much, so half a heart becomes a whole one and a whole one becomes two
 - Servants of a boss fall with it wherever they are, also under the floor
 - Armor left behind is marked on the map with a breastplate and no longer with a grey heart
