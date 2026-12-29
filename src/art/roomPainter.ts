@@ -4,6 +4,7 @@ import { FLOORS, type FloorLook } from '../data/floors';
 import { doorLook, type Decal, type DoorLook, type Room } from '../world/dungeon';
 import { paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
+import { fissure, paintRuin, pebbles, rect } from './ruin';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 type Ctx = CanvasRenderingContext2D;
@@ -11,11 +12,6 @@ type Ctx = CanvasRenderingContext2D;
 const VOID = '#100c17';
 /** Colours of the current floor, set at the start of painting a room. */
 let look: FloorLook = FLOORS[0].look, floorNo = 1;
-
-function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: number): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-}
 
 /** One floor slab picked from the nine in the texture of this floor. */
 function slab(ctx: Ctx, rng: Rng, x: number, y: number): void {
@@ -38,41 +34,16 @@ function stamp(ctx: Ctx, key: string, x: number, bottom: number): void {
   ctx.drawImage(img, x - w / 2, bottom - h, w, h);
 }
 
-/** A thin jagged line, thinner towards its end. Returns the way it went. */
-function fissure(ctx: Ctx, rng: Rng, x: number, y: number, angle: number, length: number, wide: number): [number, number][] {
-  const points: [number, number][] = [];
-  let a = angle;
-  for (let i = 0; i < length; i += 0.5) {
-    if (rng.chance(0.3)) a = angle + rng.range(-0.95, 0.95);
-    x += Math.cos(a) * 0.5;
-    y += Math.sin(a) * 0.5;
-    const w = Math.max(0.5, wide * (1 - i / length)), half = Math.round(w) / 2, px = Math.round(x * 2) / 2, py = Math.round(y * 2) / 2;
-    // Light catches the broken edge on one side
-    rect(ctx, 'rgba(214,202,224,0.28)', px + half, py + 0.5, 0.5, 0.5);
-    rect(ctx, '#060409', px - half, py, Math.max(0.5, half * 2), 0.5);
-    points.push([x, y]);
-  }
-  return points;
-}
-
 /** A cracked wall: the only sign that something is behind it. In the side walls, seen from above, the cracks run over the floor. */
 function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
   const rng = new Rng(room.seed + 55), side = dir === 'n' ? 0 : dir === 'w' ? 1 : -1, cx = dir === 'n' ? ROOM_W / 2 : dir === 'w' ? TILE : ROOM_W - TILE, cy = 8 * TILE, top = 2 * TILE - 18;
-  const pebbles = (count: number, x: () => number, y: () => number) => {
-    for (let i = 0; i < count; i++) {
-      const px = Math.round(x()), py = Math.round(y()), w = rng.pick([1, 1.5, 2, 3]), h = w > 2 ? 2 : 1;
-      rect(ctx, 'rgba(6,4,9,0.6)', px, py + h, w + 0.5, 0.5);
-      rect(ctx, rng.pick(['#6b6078', '#574d63', '#81748c']), px, py, w, h);
-      rect(ctx, '#a497ae', px, py, w - 0.5, 0.5);
-    }
-  };
   if (!side) {
     const main = fissure(ctx, rng, cx + rng.range(-2, 2), top, 1.57, 18, 2.5);
     for (const [at, a] of [[8, 0.35], [13, 2.8], [20, 0.1], [25, 2.5], [30, 0.6]]) fissure(ctx, rng, ...main[Math.min(at, main.length - 1)], a, rng.range(8, 14), 1.4);
     // A brick has already fallen out
     const [hx, hy] = main[17];
     for (let y = -3; y < 3; y += 0.5) for (let x = -4; x < 4; x += 0.5) if (Math.hypot(x / 4, y / 3) + rng.range(-0.18, 0.18) < 0.8) rect(ctx, '#060409', Math.round(hx * 2) / 2 + x, Math.round(hy * 2) / 2 + y, 0.5, 0.5);
-    pebbles(11, () => cx + rng.range(-15, 14), () => 2 * TILE + Math.pow(rng.next(), 1.6) * 8);
+    pebbles(ctx, rng, 11, () => cx + rng.range(-15, 14), () => 2 * TILE + Math.pow(rng.next(), 1.6) * 8);
     return;
   }
   // Gaps in the edge of the wall and stones that have moved out of it
@@ -84,7 +55,7 @@ function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
     const [bx, by] = fissure(ctx, rng, cx, cy + y, side > 0 ? a : Math.PI - a, length, 2.2)[12];
     fissure(ctx, rng, bx, by, side > 0 ? a - 0.9 : Math.PI - a + 0.9, 6, 1);
   }
-  pebbles(13, () => cx + side * Math.pow(rng.next(), 1.6) * 13 - (side < 0 ? 3 : 0), () => cy + rng.range(-15, 14));
+  pebbles(ctx, rng, 13, () => cx + side * Math.pow(rng.next(), 1.6) * 13 - (side < 0 ? 3 : 0), () => cy + rng.range(-15, 14));
 }
 
 /** What shines out of a passage. */
@@ -152,6 +123,23 @@ export function doorSpot(dir: Dir, key: string, frames = 1): { x: number; y: num
     case 'w': return { x: TILE + 1 - w, y: 8 * TILE - h / 2 };
     case 'e': return { x: ROOM_W - TILE - 1, y: 8 * TILE - h / 2 };
   }
+}
+
+/** The sand of the arena with bald patches, and the sign of two swords under the bell. */
+function paintCourt(ctx: Ctx, rng: Rng): void {
+  const cx = ROOM_W / 2, cy = (ROOM_H + TILE) / 2, sand = ['#a8834f', '#96733f', '#b8935c'];
+  ctx.save();
+  for (let y = 2 * TILE + 6; y < ROOM_H - TILE - 6; y++)
+    for (let x = TILE + 6; x < ROOM_W - TILE - 6; x++) {
+      const far = Math.hypot((x - cx) / 196, (y - cy) / 84), wave = Math.sin(x * 0.09 + Math.sin(y * 0.13) * 2) * Math.sin(y * 0.11 + x * 0.03) * 0.13;
+      if (!rng.chance(Math.min(0.94, (1.02 - far - wave) * 3))) continue;
+      ctx.globalAlpha = rng.chance(0.06) ? 0.42 : 0.27;
+      rect(ctx, rng.pick(sand), x, y, 1, 1);
+    }
+  ctx.globalAlpha = 0.8;
+  const sign = imageOf('emblem-arena'), size = sign.width / DENSITY;
+  ctx.drawImage(sign, cx - size / 2, cy - size / 2 - 4, size, size);
+  ctx.restore();
 }
 
 /** Arena floor: dark border, carpet from the gate, ring with the boss emblem and banners on the wall. */
@@ -256,6 +244,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
 
   for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
     for (let c = FLOOR.c0; c <= FLOOR.c1; c++) slab(ctx, rng, c * TILE, r * TILE);
+  if (room.kind === 'secret') paintRuin(ctx, room);
   paintGround(ctx, room, floorNo);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
@@ -289,6 +278,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     stamp(ctx, 'carpet', 240, 192);
   }
 
+  if (room.kind === 'arena') paintCourt(ctx, rng);
   if (room.kind === 'witch') paintCircle(ctx, room);
   if (room.kind === 'cleric') paintWindows(ctx);
 

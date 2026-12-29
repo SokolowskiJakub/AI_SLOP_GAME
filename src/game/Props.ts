@@ -32,7 +32,7 @@ const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
 const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor' };
 /** Things with more than one drawing in a strip. */
-const ANIMATED: readonly PropKind[] = ['keeper', 'gambler', 'obelisk', 'prisoner', 'witch', 'cleric'];
+const ANIMATED: readonly PropKind[] = ['keeper', 'warbell', 'gambler', 'obelisk', 'prisoner', 'witch', 'cleric'];
 /** Used things: most have a drawing of their own, some only stop glowing. */
 const openedName = ({ kind, blown }: PropSpot): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-${blown ? 'blown' : 'open'}`);
 /** Among the odd chests there is a mimic, and until it blinks nobody can tell it from a plain one. */

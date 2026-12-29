@@ -163,6 +163,14 @@ export const pl: Texts = {
   chooseOne: 'Możesz wziąć tylko jedno',
   grimoireHint: 'Grimuarium. Prosimy o ciszę. Czytelnicy wolą walczyć',
   armoryHint: 'Zbrojownia. Ktoś opuszczał ją w pośpiechu. Możesz wziąć tylko jedną rzecz',
+  arena: {
+    hint: 'Arena. Uderz w dzwon, a przyjdzie pięć fal. Nagroda nigdzie nie ucieknie',
+    ring: 'F: uderz w dzwon',
+    wave: (n: number, of: number) => `Fala ${n} z ${of}`,
+    rest: ['Chwila oddechu. Publiczność poszła po przekąski', 'Chwila oddechu. Publiczność jest zmyślona. Pazury nie', 'Chwila oddechu. Nikt jeszcze nie prosił o zwrot za bilet', 'Chwila oddechu. Ostatnia fala jest najlepsza. Dla nich'],
+    won: 'Zwycięstwo',
+    prize: 'Kraty opadły. Nagroda jest twoja',
+  },
   take: 'F: weź',
   chest: {
     open: 'F: otwórz',
@@ -276,7 +284,7 @@ export const pl: Texts = {
   forgeHint: 'Metalu starczy na jedno uderzenie. Wybierz klawiszem z cyfrą albo myszą',
   swapSpell: 'Q lub E: zamień to zaklęcie',
   mapTitle: 'Mapa',
-  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', witch: 'Wiedźma', cleric: 'Kleryk', lock: 'zamknięte', secret: 'ukryta', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
+  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', arena: 'arena', witch: 'Wiedźma', cleric: 'Kleryk', lock: 'zamknięte', secret: 'ukryta', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
   controlsTitle: 'Sterowanie',
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',

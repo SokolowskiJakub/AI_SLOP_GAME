@@ -15,7 +15,7 @@ const results = await page.evaluate(() => {
   const enter = (room, cleared = true) => { room.cleared = cleared; room.mood = 'lit'; s.enterRoom(room, null); };
 
   const OWN = [['bat', 'moth', 'rat'], ['bat', 'beetle', 'moth'], ['crab', 'fish', 'rat']];
-  const looks = [new Set(), new Set(), new Set()], met = [new Set(), new Set(), new Set()], empty = [], tidy = [], same = [];
+  const looks = [new Set(), new Set(), new Set()], met = [new Set(), new Set(), new Set()], secret = [], tidy = [], same = [];
   for (const floor of [0, 1, 2]) for (const seed of [3, 4]) {
     go(floor, seed);
     for (const room of s.dungeon.rooms) {
@@ -26,13 +26,13 @@ const results = await page.evaluate(() => {
       for (const key of first) looks[floor].add(key);
       enter(room);
       same.push(first.join() === drawn().join());
-      if (room.kind === 'secret') empty.push(animals().length);
+      if (room.kind === 'secret') secret.push(animals().length);
       else if (room.kind === 'armory' || room.kind === 'shop' || room.theme === 'grimoire') tidy.push(...kinds());
       else for (const kind of kinds()) met[floor].add(kind);
     }
   }
   check('every floor has animals of its own', met.every((set, floor) => [...set].sort().join() === OWN[floor].join()), met.map((set) => [...set]));
-  check('hidden rooms have none, rooms somebody looks after only moths', empty.every((n) => n === 0) && [...new Set(tidy)].join() === 'moth', [empty, tidy]);
+  check('they live in hidden rooms too; in those somebody looks after there are only moths', secret.every((n) => n > 0) && [...new Set(tidy)].join() === 'moth', [secret, tidy]);
   const only = (floor, names) => names.every((name) => looks[floor].has(name) && looks.every((set, other) => other === floor || !set.has(name)));
   check('statues and rocks differ from floor to floor', only(0, ['rock-ivy', 'statue-angel']) && only(1, ['rock-roots', 'statue-webbed']) && only(2, ['rock-chained', 'statue-ringer']), looks.map((set) => [...set]));
   check('nothing misses its drawing', looks.every((set) => [...set].every((key) => s.textures.exists(key) && key !== '__MISSING')), looks.map((set) => [...set]));

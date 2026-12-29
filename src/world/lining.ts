@@ -1,0 +1,43 @@
+import type { Rng } from '../core/rng';
+import { PROPS, type PropKind } from '../data/props';
+import type { PropSpot } from './dungeon';
+import { COLS, FLOOR, ROWS } from './grid';
+
+/** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
+const HIGH: readonly PropKind[] = ['statue', 'broken', 'sunkangel', 'stonehand', 'shelf'];
+/** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
+const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
+
+/** Every tile next to a wall. */
+const EDGE: readonly (readonly [number, number])[] = [
+  ...Array.from({ length: FLOOR.c1 - FLOOR.c0 + 1 }, (_, i) => [[FLOOR.c0 + i, FLOOR.r0], [FLOOR.c0 + i, FLOOR.r1]] as const).flat(),
+  ...Array.from({ length: FLOOR.r1 - FLOOR.r0 - 1 }, (_, i) => [[FLOOR.c0, FLOOR.r0 + 1 + i], [FLOOR.c1, FLOOR.r0 + 1 + i]] as const).flat(),
+];
+const between = (v: number, [a, b]: readonly [number, number]): boolean => v >= a && v <= b;
+
+/** What stands on every tile of a room: 1 something to walk over, 2 something in the way. closed: tiles taken by something that is not furniture. */
+export function occupied(props: readonly PropSpot[], closed: readonly (readonly [number, number])[] = []): Uint8Array {
+  const tiles = new Uint8Array(COLS * ROWS);
+  for (const [c, r] of closed) tiles[r * COLS + c] = 2;
+  for (const { kind, c, r } of props) tiles.fill(PROPS[kind].solid ? 2 : 1, r * COLS + c, r * COLS + c + PROPS[kind].w);
+  return tiles;
+}
+
+/** Stands things by the walls, away from the doors. The floor around each of them is free, so none of them can close a way. */
+export function lineWalls(rng: Rng, props: PropSpot[], tiles: Uint8Array, kinds: readonly PropKind[], count: number): void {
+  const fits = (kind: PropKind, c: number, r: number): boolean => {
+    const { w } = PROPS[kind], high = HIGH.includes(kind), north = r === FLOOR.r0, across = north || r === FLOOR.r1;
+    if (c + w - 1 > FLOOR.c1 || (high && !north) || (kind === 'fence' && !across)) return false;
+    for (let x = c; x < c + w; x++) if (tiles[r * COLS + x] || (across ? between(x, DOORWAY.c) : between(r, DOORWAY.r)) || (high && TORCHES.includes(x))) return false;
+    for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + w; x++) if (tiles[y * COLS + x] === 2) return false;
+    return true;
+  };
+  const edge = rng.shuffle([...EDGE]);
+  for (const kind of rng.shuffle([...kinds]).slice(0, count)) {
+    const spot = edge.find(([c, r]) => fits(kind, c, r));
+    if (!spot) continue;
+    const [c, r] = spot;
+    props.push({ kind, c, r });
+    tiles.fill(PROPS[kind].solid ? 2 : 1, r * COLS + c, r * COLS + c + PROPS[kind].w);
+  }
+}

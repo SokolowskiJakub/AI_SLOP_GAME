@@ -313,11 +313,11 @@ export class Critters {
 
   constructor(private g: GameScene) {}
 
-  /** Lets the animals of this floor into the room. In rooms somebody looks after there are only moths, in the arena and in hidden rooms nothing. */
+  /** Lets the animals of this floor into the room. In rooms somebody looks after there are only moths, in the arena of a boss nothing. */
   fill(): void {
     this.clear();
     const { room } = this.g, tidy = room.kind === 'armory' || room.kind === 'shop' || room.theme === 'grimoire';
-    if (room.kind === 'final' || room.kind === 'secret') return;
+    if (room.kind === 'final') return;
     const animals: Animals = GUESTS[room.kind] ?? FLOORS[this.g.floor].animals;
     for (const [kind, [fewest, most]] of Object.entries(animals) as [CritterKind, [number, number]][]) {
       if (tidy && kind !== 'moth') continue;

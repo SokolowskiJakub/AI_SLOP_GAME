@@ -18,6 +18,7 @@ import { FLOORS } from '../data/floors';
 import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_CHANCE, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, SURPLUS, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
+import { ARENA } from '../data/arena';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
 import { BREACH_REACH, JAR_FOE, type SecretId } from '../data/secrets';
 import { SPELL_CHOICES, SPELL_IDS, SPELLS, type SpellId } from '../data/spells';
@@ -40,6 +41,7 @@ import { Critters } from '../game/Critters';
 import { Pacts } from '../game/Pacts';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
+import { Arena } from '../game/Arena';
 import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
 import { FONT, HUD_H, ZOOM } from '../view';
@@ -187,6 +189,9 @@ export class GameScene extends Phaser.Scene {
   private secret: Secret | null = null;
   /** The Witch or the Cleric, while the hero is in their room. */
   private host: Bargainer | null = null;
+  arena: Arena | null = null;
+  /** How many floors in a row had no arena. */
+  private withoutArena = 0;
   /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
   leaning = 0;
   private growth: Growth | null = null;
@@ -270,6 +275,7 @@ export class GameScene extends Phaser.Scene {
     this.chosen = data.chosen ?? false;
     this.streams = new Map();
     this.deck.shuffle();
+    this.withoutArena = 0;
     this.flow = new FlowField();
 
     const cam = this.cameras.main;
@@ -326,7 +332,9 @@ export class GameScene extends Phaser.Scene {
   private startFloor(): void {
     this.lighting.setFog(FLOORS[this.floor].look.fog);
     this.flawless = false;
-    this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans);
+    const arena = this.luck('arena', this.seed).chance(ARENA.chance + ARENA.more * this.withoutArena);
+    this.withoutArena = arena ? 0 : this.withoutArena + 1;
+    this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans, arena);
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.dungeon.rooms.forEach((r) => this.stock(r));
     this.enterRoom(this.dungeon.rooms[0], null);
@@ -423,6 +431,7 @@ export class GameScene extends Phaser.Scene {
     this.shop = null;
     this.host?.destroy();
     this.host = null;
+    this.arena = null;
     this.growth = null;
     this.hazards.clear();
 
@@ -432,6 +441,7 @@ export class GameScene extends Phaser.Scene {
       this.stats.rooms++;
       if (room.kind === 'armory') this.openArmory(room);
       if (room.kind === 'shop') this.openShop(room);
+      if (room.kind === 'arena') this.openArena(room);
       if (room.kind === 'secret') this.openSecret(room);
       if (isGuest(room.kind)) this.openGuest(room, room.kind);
       if (room.theme === 'grimoire') {
@@ -447,6 +457,7 @@ export class GameScene extends Phaser.Scene {
     const keeper = this.props.imageOf('keeper');
     if (keeper) this.shop = new Shop(this, keeper.spot, keeper.image);
     if (room.kind === 'secret') this.secret = new Secret(this, room);
+    if (room.kind === 'arena') this.arena = new Arena(this, room);
     if (isGuest(room.kind)) this.host = new Bargainer(this, room, room.kind, this.props.imageOf(room.kind)!.image);
     for (const { x, y } of room.sleepers) this.enemies.push(new Enemy(this, 'ghoul', x, y, true));
     // In a dark room the torches are out, in a misty one every other torch burns.
@@ -468,8 +479,7 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'final') this.showStairs(false);
     } else {
       this.closeDoors();
-      this.waves = room.waves.map((w) => [...w]);
-      if (this.player.cursed('guest')) this.waves[0]?.push(this.luck('guest').pick(FLOORS[this.floor].late));
+      this.gatherWaves();
       if (room.kind === 'final') this.wakeBoss(entry);
       else this.spawnWave();
     }
@@ -526,6 +536,7 @@ export class GameScene extends Phaser.Scene {
     const spells = (count: number) => fill(SPELL_IDS, count, (id) => !p.spells.includes(id));
     if (room.kind === 'armory') artifacts(POOLS.armory, CHOICES.armory + this.more);
     else if (room.kind === 'shop') artifacts(ORDINARY, SHOP_ARTIFACTS);
+    else if (room.kind === 'arena') artifacts(POOLS.armory, 1);
     else if (room.reward === 'spell') spells(SPELL_CHOICES + this.more);
     else if (room.plan === 'book') spells(1);
     else if (room.plan === 'remains' || room.plan === 'lair') artifacts(ORDINARY, 1);
@@ -535,6 +546,37 @@ export class GameScene extends Phaser.Scene {
       artifacts(ORDINARY, 1);
     }
     return room.goods;
+  }
+
+  /** The prize can be seen from the first moment, but the bars open only for whoever wins. */
+  private openArena(room: Room): void {
+    const [id] = this.stock(room) as ArtifactId[], cage = room.props.find((q) => q.kind === 'prizecage')!;
+    if (id) room.pickups.push({ kind: 'artifact', id, offer: false, caged: true, ...onStand(cage) });
+    this.events.emit('hint', T.arena.hint);
+  }
+
+  private gatherWaves(): void {
+    this.waves = this.room.waves.map((w) => [...w]);
+    if (this.player.cursed('guest')) this.waves[0]?.push(this.luck('guest').pick(FLOORS[this.floor].late));
+  }
+
+  /** The bell of the arena has been struck. */
+  callWaves(): void {
+    this.gatherWaves();
+    this.shutIn();
+    this.spawnWave();
+  }
+
+  /** Between two waves of the arena something may drop, as after a small fight. */
+  breather(): void {
+    const luck = this.luck('breather');
+    if (luck.chance(ARENA.loot)) this.dropLoot(240, 152, luck, (kind) => this.wanted(kind));
+  }
+
+  /** Vampirism does not let the hero find hearts. */
+  private wanted(kind: Loose): boolean {
+    const p = this.player;
+    return !p.turned('vampirism') || p.forgiven || !GAINS[kind].heal;
   }
 
   /** The rats have run away with everything that was for sale. */
@@ -551,7 +593,7 @@ export class GameScene extends Phaser.Scene {
     this.events.emit('hint', T.bosses[id][1]);
   }
 
-  private own<O extends Phaser.GameObjects.GameObject>(o: O): O {
+  own<O extends Phaser.GameObjects.GameObject>(o: O): O {
     this.roomObjects.push(o);
     return o;
   }
@@ -648,8 +690,13 @@ export class GameScene extends Phaser.Scene {
   startFight(enemies: Foe[]): void {
     this.enemies.push(...enemies);
     if (!this.room.cleared) return;
-    this.room.cleared = false;
     this.waves = [];
+    this.shutIn();
+  }
+
+  /** Closes the ways out of a peaceful room. */
+  private shutIn(): void {
+    this.room.cleared = false;
     this.closeDoors();
     // Nobody may stand in the passage when it closes
     const p = this.player;
@@ -714,8 +761,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.pending = this.pending.filter((p) => p.t > 0);
     if (this.room.cleared || this.enemies.length || this.pending.length || this.finished || this.pacts.wakeCharmed()) return;
-    if (this.waves.length) this.spawnWave();
-    else this.clearRoom();
+    if (!this.waves.length) this.clearRoom();
+    else if (!this.arena || this.arena.rested(dt)) this.spawnWave();
   }
 
   private clearRoom(): void {
@@ -726,8 +773,7 @@ export class GameScene extends Phaser.Scene {
     for (const p of this.projectiles) if (!p.fromPlayer) { p.dead = true; this.fx.burst('violet', p.x, p.y, 6); }
     this.openDoors(true);
     this.levelDelay = 0.7;
-    const p = this.player, { reward } = this.room, thirsty = p.turned('vampirism') && !p.forgiven;
-    const fits = (kind: Loose) => !thirsty || !GAINS[kind].heal;
+    const p = this.player, { reward } = this.room, fits = (kind: Loose) => this.wanted(kind);
     if (this.room.kind === 'final') {
       this.expectGuest();
       this.showStairs(true);
@@ -738,11 +784,20 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.room.kind === 'secret') { this.secret?.won(); return; }
+    if (this.arena) return this.finishArena();
     // One thing per room: an offer or a draw. A second one is a rare treat.
     if (reward) this.offer(reward);
     const luck = this.luck('spoils'), chance = CLEAR_CHANCE + p.mods.dropChance + (this.room.waves.length === LONGEST.waves ? LONGEST.luck : 0), lucky = !reward && luck.chance(chance);
     if (lucky) this.dropLoot(240, 134, luck, fits, chance > 1 && luck.chance((chance - 1) * SURPLUS) ? RICH_POOL : POOL);
     if ((lucky || reward) && luck.chance(CLEAR_SECOND)) this.dropLoot(264, 138, luck, fits);
+  }
+
+  /** The prize is free. When there was no artifact left to put into the cage, good things from the common pool. */
+  private finishArena(): void {
+    this.arena!.won();
+    const prize = this.pickups.find((p) => p.spot.caged);
+    if (!prize) return this.spill(IRON_DRAWS, 240, 150, this.luck('spoils'), IRON_DRAWS);
+    delete prize.spot.caged;
   }
 
   /** One random thing from the common pool, or from the given part of it. */
@@ -1082,7 +1137,7 @@ export class GameScene extends Phaser.Scene {
   /** The Bloody Note: one special room of this floor that the hero has not seen yet appears on the map. */
   readNote(): void {
     const { rooms } = this.dungeon, seen = new Set(rooms.filter((r) => r.visited).flatMap((r) => [r.id, ...Object.values(r.doors)]));
-    const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || r.kind === 'armory' || r.kind === 'shop' || r.kind === 'secret'));
+    const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || r.kind === 'armory' || r.kind === 'shop' || r.kind === 'arena' || r.kind === 'secret'));
     if (hidden.length && !rooms.some((r) => r.noted)) this.luck('note', this.dungeon.seed).pick(hidden).noted = true;
   }
 
@@ -1485,6 +1540,7 @@ export class GameScene extends Phaser.Scene {
     this.shop?.update(dt);
     this.secret?.update(dt);
     this.host?.update(dt);
+    this.arena?.update(dt);
     this.crumble(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
@@ -1667,7 +1723,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Something to take with a key at hand: an artifact, a spell or anything for sale. */
   private nearestItem(): Pickup | undefined {
-    return this.pickups.filter((p) => (isItem(p.spot) || p.spot.price) && this.distanceTo(p) < REACH)
+    return this.pickups.filter((p) => (isItem(p.spot) || p.spot.price) && !p.spot.caged && this.distanceTo(p) < REACH)
       .sort((a, b) => this.distanceTo(a) - this.distanceTo(b))[0];
   }
 
@@ -1740,7 +1796,7 @@ export class GameScene extends Phaser.Scene {
       this.gain(p.spot.kind);
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt;
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt;
     this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     if (near) {
@@ -1760,6 +1816,7 @@ export class GameScene extends Phaser.Scene {
       if (chest) this.openChest(chest);
       else if (lock) this.unlock(lock);
       else if (this.secret?.prompt) this.secret.use();
+      else if (this.arena?.prompt) this.arena.ring();
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
     }

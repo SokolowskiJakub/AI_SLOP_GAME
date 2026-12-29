@@ -17,7 +17,7 @@ const X0 = FLOOR.c0 * TILE, Y0 = FLOOR.r0 * TILE, W = (FLOOR.c1 - FLOOR.c0 + 1) 
 const PW = W * DENSITY, PH = H * DENSITY;
 
 /** Smooth noise from 0 to 1; cell: size of its blobs in drawing pixels. */
-function noise(rng: Rng, cell: number, stretch = 1): (x: number, y: number) => number {
+export function noise(rng: Rng, cell: number, stretch = 1): (x: number, y: number) => number {
   const N = 32, v = Array.from({ length: N * N }, () => rng.next()), smooth = (t: number) => t * t * (3 - 2 * t);
   return (px, py) => {
     const x = px / (cell * stretch), y = py / cell, x0 = Math.floor(x), y0 = Math.floor(y), tx = smooth(x - x0), ty = smooth(y - y0);
@@ -107,7 +107,9 @@ export const torchSpots = (room: Room): number[] =>
 
 /** Vines and webs, or holes and algae on the north wall, away from torches and the door. */
 export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
-  if (floorNo === 1 || room.kind === 'final' || isTidy(room)) return;
+  // On the first floor only the walls of hidden rooms are in such a state
+  const secret = room.kind === 'secret';
+  if ((floorNo === 1 && !secret) || room.kind === 'final' || isTidy(room)) return;
   const rng = new Rng(room.seed + 99), top = Y0 - 18, taken: [number, number][] = torchSpots(room).map((x) => [x, 8]);
   if (northWay(room)) taken.push([ROOM_W / 2, 27]);
   const hang = (key: string, count: number, y: number, trim = 0) => {
@@ -126,12 +128,10 @@ export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
       ctx.restore();
     }
   };
-  if (floorNo === 3) {
-    hang('breach', rng.int(1, 3), top - 1);
-    hang('algae', rng.int(3, 5), top, 9);
-    return;
-  }
-  hang('vines', rng.int(3, 5), top, 6);
+  if (floorNo === 3 || secret) hang(floorNo === 3 ? 'breach' : `breach-${floorNo}`, rng.int(1, 3), top - 1);
+  if (floorNo === 3) hang('algae', rng.int(3, 5), top, 9);
+  if (floorNo === 2) hang('vines', rng.int(3, 5), top, 6);
+  if (floorNo === 3 && !secret) return;
   const web = imageOf('cobweb'), w = web.width / DENSITY, h = web.height / DENSITY;
   ctx.drawImage(web, X0, top, w, h);
   ctx.save();

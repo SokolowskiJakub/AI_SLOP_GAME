@@ -6,6 +6,7 @@ import { FLOOR, TILE } from '../world/grid';
 
 /** Seconds between two rings on the water under someone who walks. */
 const STEP = 0.24;
+const CRUMBLE = [2.5, 6] as const, GRAINS = 26;
 const DROPS = 0.5, SPORES = 0.22, DUST = 0.3, FLIES = 0.35, FIREFLIES = 1.6, BUBBLES = 1.1;
 /** What flies are after. */
 const ROTTEN: readonly PropKind[] = ['eggs', 'cocoon', 'pod', 'boneheap'];
@@ -16,6 +17,7 @@ export class Ambience {
   private wait = 0;
   private second = 0;
   private third = 0;
+  private vault = 1.5;
 
   constructor(private g: GameScene) {}
 
@@ -24,6 +26,7 @@ export class Ambience {
     this.second -= dt;
     this.third -= dt;
     const x = (FLOOR.c0 + Math.random() * (FLOOR.c1 - FLOOR.c0 + 1)) * TILE, y = (FLOOR.r0 + Math.random() * (FLOOR.r1 - FLOOR.r0 + 1)) * TILE;
+    if (this.g.room.kind === 'secret' && (this.vault -= dt) < 0) { this.vault = CRUMBLE[0] + Math.random() * (CRUMBLE[1] - CRUMBLE[0]); this.trickle(x, y); }
     if (this.g.floor === 0) {
       if (this.wait < 0) { this.wait = DUST; this.speck(x, y); }
       return;
@@ -68,6 +71,16 @@ export class Ambience {
     const dot = this.g.add.image(x, y - 12, 'px').setDepth(8985).setTint(0xc9bda4).setScale(0.5).setAlpha(0);
     this.g.tweens.add({ targets: dot, alpha: 0.5, duration: 1200, yoyo: true, hold: 800 });
     this.fade(dot, { x: x + Math.random() * 16 - 8, y: y + 8 + Math.random() * 10, duration: 3200 });
+  }
+
+  /** A thin stream of sand from a crack in the vault of a hidden room. */
+  private trickle(x: number, y: number): void {
+    for (let i = 0; i < GRAINS; i++) {
+      const at = x + Math.random() * 3 - 1.5, dot = this.g.add.image(at, y - 86, 'px').setDepth(8985).setTint(i % 3 ? 0xb8a888 : 0x8a7c66).setScale(i % 4 ? 0.5 : 0.8).setAlpha(0);
+      this.g.tweens.add({ targets: dot, alpha: 0.75, delay: i * 55, duration: 120 });
+      this.fade(dot, { x: at + (i % 5) - 2, y: y + Math.random() * 4, delay: i * 55, duration: 620, ease: 'Quad.easeIn' });
+    }
+    this.g.time.delayedCall(600, () => { if (this.g.room.kind === 'secret') this.g.fx.burst('dust', x, y, 8); });
   }
 
   private fly({ x, y }: { x: number; y: number }): void {

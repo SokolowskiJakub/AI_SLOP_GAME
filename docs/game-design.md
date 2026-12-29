@@ -128,12 +128,15 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
-- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The boss gate never needs one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
-- **Special rooms:** the armory, the shop, the Grimoire and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
+- **Arena:** a room that is not on every floor. The chance is 20% on the first one, grows by 20 points with every floor without an arena, and goes back to 20% once one has appeared, visited or not. The fight starts only when the hero strikes the bell in the middle; before that they can look around, see the prize behind bars, leave and come back. There are five waves with 2, 3, 4, 5 and 6 enemies of the floor, weaker ones first and the most dangerous at the end. Everybody counts as one, also those who usually come in packs. After each wave there are 3 seconds to breathe and a 25% chance of something from the common pool. The prize is one artifact from the pool of the armory. All numbers are in `src/data/arena.ts`.
+- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The arena and the boss gate never need one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
+- **Special rooms:** the armory, the shop, the Grimoire, the arena and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. The iron chest takes a dead end too whenever one is left.
 
 ### Hidden rooms
 
 Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it; spells are too weak. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
+
+They are the only rooms that nobody has kept in order: slabs are missing or sunken, the walls have holes, sand trickles from the vault through a thin mist, and old furniture, bones and cobwebs lie by the walls. None of it blocks the way or hurts, and small animals of the floor live there as well.
 
 There are eighteen, and none repeats within a run:
 
@@ -204,7 +207,7 @@ A wooden chest draws twice, an iron chest and a mimic four times, a crystal once
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
+A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop, the arena and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
 
 ## Death and the chronicle
 

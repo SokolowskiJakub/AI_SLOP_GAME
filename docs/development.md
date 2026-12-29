@@ -17,6 +17,8 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:gear` | every hero, weapon and spell |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
+| `npm run test:arena` | the arena: how often it comes, the bell, the five waves, the time to breathe and the prize behind bars |
+| `npm run test:bargains` | the Witch and the Cleric: their gates, prices, gifts and curses |
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
 | `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
@@ -129,13 +131,16 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **Special room:** the armory is the example. It is a `RoomKind` with its own plan (`ARMORY` in `dungeon.ts`), placed in a dead end, already cleared, and `stockArmory` puts items on the pedestals. Its light is the mood `calm` in `MOODS` (`props.ts`), where `fog` is the thickness of the fog and `gloom` the darkness between the torches.
 
+**The arena:** the chance, the size of the waves and the time to breathe are in `src/data/arena.ts`, furniture and the choice of enemies in `src/world/arena.ts`, the bell and the cage in `src/game/Arena.ts`. `GameScene.startFloor` decides whether a floor has one. The room is already cleared when the hero comes in, and `room.uses` remembers that the bell has been struck. A thing on the floor with `caged` can be seen but not taken. `tools/cut_arena.py` cuts the bell, the cage and the rest. In tests `arena.court()` walks the hero straight into one.
+
 **Hidden rooms:** the list and all the numbers are in `src/data/secrets.ts`, the furniture in `src/world/secrets.ts`, and what F does in `src/game/Secret.ts`. To add one:
 
 1. an identifier in `SECRET_IDS`, furniture in `LAYOUTS`, and, if there is something to use, its main thing in `HEART_OF`
 2. for that thing: what the prompt says in `Secret.offer` and what happens in `Secret.use`; what depends on the hero is laid out by `GameScene.openSecret`
-3. a line in `secret.hints` in both languages, and a check in `tests/browser/hidden.mjs`, where `arena.hidden(id)` walks the hero straight into the room
+3. what has been left there over the years in `LEFT_IN`: bigger things for the walls and small ones for the floor
+4. a line in `secret.hints` in both languages, and a check in `tests/browser/hidden.mjs`, where `arena.hidden(id)` walks the hero straight into the room
 
-`tools/cut_hidden.py` cuts the holes in the walls and the furniture, `tools/cut_beings.py` the sleepers and the prisoner. Both chests and the mimic share a sheet, drawn over `guides/chests.png` (made by `tools/draw_chest_guide.py`) and cut by `tools/cut_chests.py`: a chest has a closed, an ajar and an open picture, and the disguised mimic uses the closed wooden one.
+The broken floor is painted by `src/art/ruin.ts`, holes in the walls and cobwebs by `src/art/decay.ts`, and sand from the vault falls in `src/game/Ambience.ts`. `tools/cut_hidden.py` cuts the holes in the walls and the furniture, `tools/cut_beings.py` the sleepers and the prisoner. Both chests and the mimic share a sheet, drawn over `guides/chests.png` (made by `tools/draw_chest_guide.py`) and cut by `tools/cut_chests.py`: a chest has a closed, an ajar and an open picture, and the disguised mimic uses the closed wooden one.
 
 **The Witch and the Cleric:** who comes, prices and all the numbers are in `src/data/bargains.ts`, curses in `src/data/curses.ts`, the furniture in `src/world/bargains.ts`, the people in `src/game/Bargainer.ts`. Whatever has to remember something during a fight is in `src/game/Pacts.ts`, helpers and the straw man in `src/game/Allies.ts`. Enemies go after `pacts.prey`, which is not always the hero. `tools/cut_bargain.py` cuts the people, the furniture, the gates, the things and the seals. Tests: `tests/browser/bargains.mjs`.
 
@@ -197,6 +202,8 @@ npm run test:foes
 npm run test:life
 npm run test:rooms
 npm run test:hidden
+npm run test:arena
+npm run test:bargains
 npm run test:death
 npm run test:gear
 npm run test:bosses

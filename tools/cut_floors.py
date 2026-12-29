@@ -64,6 +64,16 @@ def repainted(img, hue, saturation, light):
     return per_pixel(img, change)
 
 
+def in_bricks_of(floor, img):
+    """The hole again, but in a wall of another floor: every colour shifted by the difference between the bricks."""
+    def mean(number):
+        wall = Image.open(GFX / f'dungeon/wall-{number}.png').convert('RGB')
+        bright = [p for x in range(wall.width) for y in range(wall.height) if sum(p := wall.getpixel((x, y))) > 90]
+        return [sum(p[i] for p in bright) / len(bright) for i in range(3)]
+    shift = [new / old for new, old in zip(mean(floor), mean(3))]
+    return per_pixel(img.copy(), lambda *p: (*(min(255, round(v * k)) for v, k in zip(p, shift)), 255))
+
+
 def main():
     sheet = Image.open(GFX / 'sources/floors.png').convert('RGB')
     for i, (name, folder, fit) in enumerate(SHEET):
@@ -82,6 +92,9 @@ def main():
         out = small if name in PLAIN else outlined(small)
         out.save(GFX / folder / f'{name}.png')
         print(f'{folder}/{name}: {out.width}x{out.height}')
+        if name == 'breach':
+            for floor in (1, 2):
+                in_bricks_of(floor, out).save(GFX / folder / f'breach-{floor}.png')
 
 
 if __name__ == '__main__':

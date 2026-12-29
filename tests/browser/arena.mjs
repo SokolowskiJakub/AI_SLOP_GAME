@@ -85,7 +85,22 @@ export const installArena = (page) => page.evaluate(() => {
   };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };
-  window.arena = { game, s, input, step, setup, hidden, guest, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
+  /** A floor that certainly has an arena with a bell; the hero has just walked into it. */
+  const court = ({ weapon = 'sword', floor = 0, seed = 5, relics = [] } = {}) => {
+    Object.assign(input, idle);
+    game.scene.stop('game');
+    game.scene.start('game', { seed, hero: weapon });
+    step(0.1);
+    Object.assign(s, { floor, seenPlans: [], withoutArena: 9 });
+    s.deck.shuffle();
+    s.startFloor();
+    relics.forEach((r) => s.player.takeArtifact(r));
+    const room = s.dungeon.rooms.find((r) => r.kind === 'arena');
+    s.enterRoom(room, Object.keys(room.doors)[0]);
+    step(0.2);
+    return { p: s.player, room };
+  };
+  window.arena = { game, s, input, step, setup, hidden, guest, court, attack, cast, lost: (e) => 1000 - e.hp, FORMS, isArtifact: (id) => s.textures.exists(id) && !BOONS.includes(id) && !FORMS.includes(id), near: (a, b) => Math.abs(a - b) < 0.6 };
 });
 
 /** Gives control back to the real keyboard and clock. */

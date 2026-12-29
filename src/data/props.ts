@@ -17,6 +17,8 @@ export type PropKind =
   // The Witch and the Cleric, who stand in their rooms like the keeper in his
   | 'witch' | 'elixirs' | 'alembic' | 'rootstand' | 'ratcage' | 'frogjar' | 'cat' | 'herbs' | 'skullcandle' | 'spiltpot'
   | 'cleric' | 'holyaltar' | 'marblestand' | 'kneeler' | 'votives' | 'font'
+  // The arena
+  | 'warbell' | 'prizecage' | 'stakes' | 'warbanner' | 'helmpole' | 'armsheap' | 'splitshield'
   // The Grimoire
   | 'bookcase' | 'curios' | 'ladder' | 'scrolls' | 'lectern' | 'desk' | 'candelabra' | 'globe' | 'books' | 'bookpile' | 'openbook' | 'pages'
   // The Crypts
@@ -110,6 +112,13 @@ export const PROPS: Record<PropKind, PropDef> = {
   kneeler: { w: 1, solid: true },
   votives: { w: 2, solid: true, light: 'torch', flame: 22 },
   font: { w: 1, solid: true, light: 'small', glow: 0x9fd8ff, flame: 18 },
+  warbell: { w: 2, solid: true },
+  prizecage: { w: 2, solid: true, light: 'small', glow: 0xe8c26a, flame: 22 },
+  stakes: { w: 3, solid: true },
+  warbanner: { w: 1, solid: true, tall: true },
+  helmpole: { w: 1, solid: true },
+  armsheap: { w: 2, solid: true },
+  splitshield: { w: 2, solid: false },
   bookcase: { w: 3, solid: true, tall: true },
   curios: { w: 3, solid: true, tall: true, light: 'small', flame: 22 },
   ladder: { w: 2, solid: true, tall: true },
@@ -235,9 +244,13 @@ const LIGHTS = {
   misty: { torches: 0.5, vision: 0.94, fog: 2.4, gloom: 1 },
   /** Boss arenas only: more visibility keeps the fight fair. */
   arena: { torches: 1, vision: 1.6, fog: 0.5, gloom: 1 },
+  /** The arena with the bell: everything can be seen, although it is not a friendly place. */
+  court: { torches: 1, vision: 1.6, fog: 0, gloom: 0.5 },
   /** Peaceful rooms such as the armory: nothing hides here. */
   calm: { torches: 1, vision: 1.6, fog: 0, gloom: 0.28 },
-  /** Hidden rooms: no fog and no torches, only what glows by itself. */
+  /** Hidden rooms: no torches, only what glows by itself in a thin mist. */
+  forgotten: { torches: 0, vision: 1.6, fog: 0.5, gloom: 0.42 },
+  /** The rooms of the Witch and the Cleric: no fog and no torches, they have lights of their own. */
   still: { torches: 0, vision: 1.6, fog: 0, gloom: 0.42 },
   /** The Grimoire: there is a fight, but by the light of a hundred candles. */
   bright: { torches: 1, vision: 1.6, fog: 0, gloom: 0.06, glow: 2 },

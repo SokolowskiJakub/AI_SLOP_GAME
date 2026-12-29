@@ -1,8 +1,10 @@
 import type { Rng } from '../core/rng';
 import type { PropKind } from '../data/props';
 import { SLEEPERS, type SecretId } from '../data/secrets';
-import { FLOOR } from './grid';
+import { FLOORS } from '../data/floors';
+import { COLS, FLOOR, TILE } from './grid';
 import type { PickupSpot, PropSpot, Room } from './dungeon';
+import { lineWalls, occupied } from './lining';
 
 type Spots = [PropKind, readonly [number, number][]][];
 const PILLARS: Spots[number] = ['pillar', [[8, 4], [21, 4], [8, 10], [21, 10]]];
@@ -28,6 +30,42 @@ const LAYOUTS: Record<SecretId, Spots> = {
   prisoner: [['prisoner', [[14, 2]]], ['chains', [[10, 3], [19, 3]]], ['skulls', [[8, 5]]], ['bones', [[20, 7], [12, 10]]], ['candles', [[12, 3], [17, 3]]]],
   generator: [['obelisk', [[13, 6]]], ['candles', [[9, 5], [20, 5], [9, 10], [20, 10]]], ['openbook', [[12, 9], [18, 9]]]],
 };
+
+/** What years without visitors have left in the hidden rooms: bigger things by the walls and small ones on the floor. Repeating a name raises its chance. */
+interface Leftovers { along: PropKind[]; litter: PropKind[] }
+const TOMB: Leftovers = { along: ['sarcophagus', 'urns', 'urns', 'tombstone', 'broken', 'broken'], litter: ['web', 'web', 'web', 'skulls', 'bones', 'ribs', 'stubs', 'stubs'] };
+const STUDY: Leftovers = { along: ['shelf', 'shelf', 'urns', 'broken', 'books'], litter: ['web', 'web', 'web', 'pages', 'pages', 'openbook', 'stubs'] };
+const STORE: Leftovers = { along: ['shelf', 'shelf', 'barrel', 'crate', 'crate', 'urns'], litter: ['web', 'web', 'web', 'bones', 'oldboot', 'stubs', 'debris'] };
+const CELL: Leftovers = { along: ['broken', 'broken', 'urns', 'barrel'], litter: ['web', 'web', 'chains', 'chains', 'bones', 'gnawed', 'oldboot', 'skulls'] };
+const LEFT_IN: Record<SecretId, Leftovers> = {
+  treasury: TOMB, remains: TOMB, altar: TOMB, shrine: TOMB, mimic: TOMB,
+  maproom: STUDY, book: STUDY, generator: STUDY, mirror: STUDY,
+  empty: STORE, chests: STORE, gambler: STORE, sapper: STORE, smithy: STORE, jars: STORE,
+  prisoner: CELL, lair: CELL, grotto: { along: ['broken', 'broken'], litter: ['web', 'shards', 'shards', 'bones', 'mushrooms', 'mushrooms'] },
+};
+/** How many of them there are, and how many more come from the floor itself. */
+const ALONG: [number, number] = [4, 6], LITTER: [number, number] = [9, 13], OF_FLOOR = { along: 2, litter: 3 };
+/** Small things lie at most this many tiles from a wall, so what matters in the room stays easy to see. */
+const NEAR_WALL = 3;
+
+/** Fills the edges of a hidden room with what nobody has cleaned up for a hundred years. */
+function leaveBehind(rng: Rng, room: Room, id: SecretId, floor: number): void {
+  const { props } = room, { along, litter } = LEFT_IN[id], own = FLOORS[floor];
+  const tiles = occupied(props, room.pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const));
+  lineWalls(rng, props, tiles, [...rng.shuffle([...along]).slice(0, rng.int(...ALONG)), ...rng.shuffle([...own.along]).slice(0, OF_FLOOR.along)], ALONG[1] + OF_FLOOR.along);
+  const spots: [number, number][] = [];
+  for (let r = FLOOR.r0; r <= FLOOR.r1; r++) for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
+    if (!tiles[r * COLS + c] && Math.min(c - FLOOR.c0, FLOOR.c1 - c, r - FLOOR.r0, FLOOR.r1 - r) <= NEAR_WALL) spots.push([c, r]);
+  }
+  const things = [...Array.from({ length: rng.int(...LITTER) }, () => rng.pick(litter)), ...Array.from({ length: OF_FLOOR.litter }, () => rng.pick(own.litter))], taken: [number, number][] = [];
+  for (const [c, r] of rng.shuffle(spots)) {
+    if (!things.length) break;
+    if (taken.some(([c1, r1]) => Math.abs(c1 - c) < 3 && Math.abs(r1 - r) < 2)) continue;
+    taken.push([c, r]);
+    props.push({ kind: things.pop()!, c, r });
+  }
+}
+
 /** The thing that the hero uses with F in some of the rooms. */
 export const HEART_OF: Partial<Record<SecretId, PropKind>> = {
   remains: 'predecessor', altar: 'bloodaltar', shrine: 'wayshrine', gambler: 'gambler', mirror: 'lookingglass', smithy: 'anvil', prisoner: 'prisoner', generator: 'obelisk',
@@ -70,4 +108,5 @@ export function furnishSecret(rng: Rng, room: Room, id: SecretId, floor: number)
   room.props = props;
   // A few cracks of time in the corners
   for (const [c, r] of [[FLOOR.c0, FLOOR.r0], [FLOOR.c1, FLOOR.r0], [FLOOR.c0, FLOOR.r1], [FLOOR.c1, FLOOR.r1]]) if (rng.chance(0.6)) props.push({ kind: 'rubble', c, r });
+  leaveBehind(rng, room, id, floor);
 }

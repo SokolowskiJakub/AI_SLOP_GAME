@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, LONGEST, waveChances } from '../../src/data/balance';
+import { ARENA } from '../../src/data/arena';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
 import { SECRET_IDS, type SecretId } from '../../src/data/secrets';
@@ -12,6 +13,7 @@ import { SCHOOLS, WEAPON_IDS, WEAPONS } from '../../src/data/weapons';
 import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { CURSE_IDS } from '../../src/data/curses';
+import { arenaWaves } from '../../src/world/arena';
 import { addGuest, stockGuest } from '../../src/world/bargains';
 import { Deck } from '../../src/world/deck';
 import { generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
@@ -132,6 +134,47 @@ describe('dungeon generator', () => {
     }
   });
 
+  it('an arena comes only when asked for: a dead end without a key, off the way to the boss', () => {
+    const sides = new Set<string>();
+    for (let seed = 1; seed <= 600; seed++) {
+      const floor = seed % FLOORS.length, { rooms } = generateDungeon(seed, floor, [], true), courts = rooms.filter((r) => r.kind === 'arena');
+      expect(generateDungeon(seed, floor).rooms.some((r) => r.kind === 'arena')).toBe(false);
+      expect(courts).toHaveLength(1);
+      const [room] = courts, [door, ...more] = Object.keys(room.doors) as Dir[];
+      expect(more).toEqual([]);
+      sides.add(door);
+      expect(room).toMatchObject({ cleared: true, locked: false, reward: null, pickups: [], theme: 'hall' });
+      // It takes the place of no fight
+      const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
+      expect(rooms).toHaveLength(fights + 6);
+      expect(fights >= fewest && fights <= most).toBe(true);
+      expect(room.crack).toBeFalsy();
+      // Two enemies at first, one more in every wave, and nobody from another floor
+      expect(room.waves.map((w) => w.length)).toEqual([2, 3, 4, 5, 6]);
+      for (const kind of room.waves.flat()) expect(FLOORS[floor].late).toContain(kind);
+      // One can walk up to the bell and to the cage, and the way in is free
+      const grid = new Grid();
+      for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
+      const flow = new FlowField(), cage = onStand(room.props.find((p) => p.kind === 'prizecage')!), at = (x: number, y: number) => flow.at(Math.floor(x / TILE), Math.floor((y - 3) / TILE));
+      expect(grid.boxHits(ENTRY[door].x, ENTRY[door].y - 3, 4, 3)).toBe(false);
+      flow.build(grid, ENTRY[door].x, ENTRY[door].y - 3);
+      expect(at(cage.x, cage.y)).toBeGreaterThan(0);
+      expect(at(240, 140)).toBeGreaterThan(0);
+      expect(pockets(grid)).toEqual([]);
+    }
+    expect(sides.size).toBe(4);
+  });
+
+  it('the arena gets harder with every wave', () => {
+    const rng = new Rng(11);
+    FLOORS.forEach((_, floor) => {
+      const mean = ARENA.waves.map(() => 0);
+      for (let i = 0; i < 400; i++) arenaWaves(rng, floor).forEach((wave, n) => { mean[n] += wave.reduce((sum, kind) => sum + ENEMIES[kind].cost, 0) / wave.length / 400; });
+      for (let n = 1; n < mean.length; n++) expect(mean[n]).toBeGreaterThanOrEqual(mean[n - 1] - 0.05);
+      expect(mean[4]).toBeGreaterThan(mean[0] + 0.3);
+    });
+  });
+
   it('every hidden room can be walked through, whatever hides in it', () => {
     const met = new Map<string, number>();
     for (let seed = 1; seed <= 900; seed++) {
@@ -188,9 +231,10 @@ describe('dungeon generator', () => {
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);
-    // The rooms of the Witch and the Cleric come later, and stands are set up when the hero walks into the armory, the Grimoire or the shop
+    // An arena is not on every floor, the rooms of the Witch and the Cleric come later, and stands are set up when the hero walks into the armory, the Grimoire or the shop
     const guests = (['witch', 'cleric'] as const).flatMap((kind) => { const { arena, rooms } = court(); addGuest(rooms, arena, kind); return rooms.at(-1)!.props.map((p) => p.kind); });
-    expect([...new Set([...kinds, ...guests, 'pedestal', 'lectern', 'cushion', 'rootstand', 'marblestand'])].sort()).toEqual(Object.keys(PROPS).sort());
+    const bell = generateDungeon(1, 0, [], true).rooms.find((r) => r.kind === 'arena')!.props.map((p) => p.kind);
+    expect([...new Set([...kinds, ...guests, ...bell, 'pedestal', 'lectern', 'cushion', 'rootstand', 'marblestand'])].sort()).toEqual(Object.keys(PROPS).sort());
   });
 
   it('the room of the Witch or the Cleric fits on any free side of the arena, and nothing blocks the way in', () => {
@@ -328,7 +372,7 @@ describe('dungeon generator', () => {
       for (const room of rooms) for (const { kind, c, r } of room.props) {
         // In rooms of their own themes they are a part of the plan
         if (!wall.includes(kind) || ['grove', 'burrow', 'overgrown', 'flood', 'cavern', 'chapel', 'hold'].includes(room.theme)) continue;
-        expect(['fight', 'start']).toContain(room.kind);
+        expect(['fight', 'start', 'secret']).toContain(room.kind);
         expect(room.theme).not.toBe('grimoire');
         const end = c + PROPS[kind].w - 1;
         expect(r === FLOOR.r0 || r === FLOOR.r1 || c === FLOOR.c0 || end === FLOOR.c1, kind).toBe(true);
@@ -563,6 +607,15 @@ describe('map', () => {
     expect(find(armory.id, false)).toBeDefined();
     secret.noted = true;
     expect(find(secret.id, false)).toMatchObject({ mark: 'secret' });
+  });
+
+  it('the arena has a sign of its own, and its prize counts as left behind only when the bars are down', () => {
+    const { rooms: all } = generateDungeon(3, 0, [], true), room = all.find((r) => r.kind === 'arena')!, find = () => mapCells(all, room).find((c) => c.here)!;
+    room.visited = true;
+    room.pickups = [{ kind: 'artifact', id: 'crown', offer: false, caged: true, x: 0, y: 0 }];
+    expect(find()).toMatchObject({ mark: 'arena', locked: false, left: [] });
+    delete room.pickups[0].caged;
+    expect(find().left).toMatchObject([{ mark: 'artifact' }]);
   });
 
   it('the boss room turns into stairs', () => {

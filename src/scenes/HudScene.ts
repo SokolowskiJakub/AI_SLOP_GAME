@@ -341,6 +341,7 @@ export class HudScene extends Phaser.Scene {
     this.drawRelics();
     this.drawSeals();
     this.drawBoss();
+    this.drawArena();
     this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'));
     this.bigMap.show(this.mapKey.isDown && !this.panel && !this.choicePanel, this.g);
   }
@@ -364,6 +365,21 @@ export class HudScene extends Phaser.Scene {
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(boss.hp), h).fillStyle(0xe8655a, 1).fillRect(x, y, len(boss.hp), 4).fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 6, len(boss.hp), 6);
     // A mark where the rage begins
     gfx.fillStyle(0x07050b, 0.8).fillRect(x + w * BOSS_RAGE - 2, y, 4, h);
+  }
+
+  /** The waves of the arena in the place of the health of a boss: beaten ones, the present one and, between them, the time left to breathe. */
+  private drawArena(): void {
+    const { arena } = this.g;
+    if (!arena?.open) return;
+    const { y, h } = BOSS_BAR, gfx = this.bossGfx, w = 96, gap = 14, x0 = (VIEW_W - arena.waves * (w + gap) + gap) / 2;
+    this.bossName.setVisible(true).setText(T.arena.wave(arena.wave, arena.waves));
+    for (let i = 0; i < arena.waves; i++) {
+      const x = x0 + i * (w + gap), full = i < arena.wave - (arena.rest === null ? 1 : 0), next = i === arena.wave;
+      gfx.fillStyle(0x07050b, 1).fillRect(x - 6, y - 6, w + 12, h + 12).fillStyle(0xa8702c, 1).fillRect(x - 4, y - 4, w + 8, h + 8).fillStyle(0x1d1220, 1).fillRect(x, y, w, h);
+      if (full) gfx.fillStyle(0xe8a93c, 1).fillRect(x, y, w, h).fillStyle(0xffe9a3, 1).fillRect(x, y, w, 4);
+      else if (next && arena.rest !== null) gfx.fillStyle(0x5fe0c4, 1).fillRect(x, y, Math.round((w * arena.rest) / 2) * 2, h);
+      else if (i === arena.wave - 1) gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, w, h).fillStyle(0xe8655a, 1).fillRect(x, y, w, 4);
+    }
   }
 
   private drawForms(): void {
