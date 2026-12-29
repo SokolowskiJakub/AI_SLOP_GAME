@@ -32,7 +32,7 @@ export class Imp {
     if (target) {
       this.wait = ART.impEvery;
       const wrong = Math.random() < ART.impWrong, a = Math.atan2(target.cy - this.y, target.x - this.x) + (wrong ? Math.PI * (0.6 + Math.random() * 0.8) : 0);
-      g.shoot({ x: this.x, y: this.y, vx: Math.cos(a) * SPEED, vy: Math.sin(a) * SPEED, fromPlayer: true, damage: ART.impDamage * p.mods.damage, pierce: false, knockback: 20, look: 'shot-bolt', life: 1.2 });
+      g.shoot({ x: this.x, y: this.y, vx: Math.cos(a) * SPEED, vy: Math.sin(a) * SPEED, fromPlayer: true, damage: ART.impDamage * p.skill, pierce: false, knockback: 20, look: 'shot-bolt', life: 1.2 });
       this.image.setFlipX(target.x < this.x);
     }
     this.image.setPosition(this.x, this.y + Math.sin(this.clock * 4) * 2).setDepth(p.y + 0.6);

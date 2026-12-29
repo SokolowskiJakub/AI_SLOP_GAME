@@ -226,6 +226,11 @@ const results = await page.evaluate(() => {
   p = setup({ spells: ['storm'], dummies: [[130, 134]], weapon: 'staff' }); cast(0, 0.05);
   check('staff +40%', near(lost(s.enemies[0]), weak * 1.4), [weak, lost(s.enemies[0])]);
 
+  // What strengthens spells also strengthens the weapons of magic heroes, but nobody else's
+  const learned = (weapon, id) => { const q = setup({ weapon, spells: ['storm'] }); q.takeUpgrade(id); return +q.might.toFixed(2); };
+  const lessons = ['staff', 'tome', 'orbs', 'sword', 'bow'].map((w) => [learned(w, 'power'), learned(w, 'archmage')]);
+  check('Might and Archmage also strengthen the weapon of a magic hero', lessons.every(([might, mage], i) => (i < 3 ? might === 1.1 && mage === 1.28 : might === 1 && mage === 1)), lessons);
+
   // Picking up and swapping
   setup({ spells: ['frost', 'storm'] });
   s.waves = []; s.room.cleared = true;

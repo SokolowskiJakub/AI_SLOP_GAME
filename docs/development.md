@@ -228,7 +228,7 @@ After a change to the balance also run the bot, a few different seeds at a time.
 ## Good to know
 
 - GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 14 MB (9 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
-- `balance.mjs` opens 6 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
+- `balance.mjs` opens 4 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
 - Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
 - The keys of the game itself are read in `src/core/keys.ts`, not by Phaser: it forgets held keys whenever a scene pauses, and quick taps during the stop of time after a hit. Menus still use Phaser.
 - The keys are explained only in the first room, by drawings on its floor (`src/art/floorHints.ts`). They are made from the pictures of the hero, the weapon and the spell, so new ones need nothing extra. Messages during a run do not name keys; only the prompt next to an item, a chest or the stairs does.

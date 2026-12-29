@@ -279,6 +279,8 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, better loot chance, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
 
+For the heroes of magic, spells and the weapon are one craft: 40% of everything that strengthens spells (`magicShare` in `src/data/upgrades.ts`) also goes into the weapon, so Might gives them 25% stronger spells and a 10% stronger weapon, and Archmage 70% and 28%. The spell bonus of the staff itself does not count. Measured on the second floor with a bot, in seconds of fighting saved: Archmage 85, 80 and 61 with the staff, the Rune Book and the Star Orbs, Wrath of the Fallen 80, 68 and 59.
+
 ## Artifacts
 
 There are 74, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.

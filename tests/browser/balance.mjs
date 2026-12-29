@@ -10,7 +10,7 @@ const all = cards ? ['wrath', 'vampirism', 'glassScythe', 'chainLightning', 'cut
 /** The first entry is the baseline: a sword without spells, or the weapon without any card. */
 const names = ['', ...(only?.split(',') ?? all)];
 /** Browsers working at the same time. More of them finish sooner, but take the whole processor away from its owner. */
-const AT_ONCE = 6;
+const AT_ONCE = 4;
 /** Runs are played in portions, so that all browsers stay busy until the end. */
 const PORTION = 6;
 const table = names.map((name) => [name, []]), browsers = [], errors = [];

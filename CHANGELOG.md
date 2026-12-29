@@ -5,6 +5,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 ## Unreleased
 
 - The arena has a name now: the Blood Arena, in the room itself and in the legend of the map
+- Whatever strengthens spells now also strengthens the weapon of a magic hero: Might adds 10% to the staff, the Rune Book and the Star Orbs, Archmage 28%. Archmage used to be worth less than half of Wrath of the Fallen to them, now the two are equal. The cards say so, but only to those it concerns
 
 ## v0.6.1: Ring for More Slop (29 December 2026)
 

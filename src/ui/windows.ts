@@ -8,7 +8,7 @@ import { VERSION } from '../core/version';
 import { artifactText, T } from '../i18n';
 import { isForm, isUpgrade, UPGRADES, type Card, type UpgradeId } from '../data/upgrades';
 import type { FormId } from '../data/transformations';
-import type { WeaponId } from '../data/weapons';
+import { schoolOf, type WeaponId } from '../data/weapons';
 import type { GameScene } from '../scenes/GameScene';
 import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
@@ -63,10 +63,10 @@ function formText(id: FormId, weapon: WeaponId): { name: string; gain: string; p
   return { name, gain: typeof gain === 'string' ? gain : gain(weapon), price };
 }
 
-/** Name and description of a regular upgrade. Some of them give a different amount each time. */
-function upgradeText(id: UpgradeId, have: number): [string, string] {
+/** Name and description of a regular upgrade. Some of them give a different amount each time, and those for spells also help the weapons of magic heroes. */
+function upgradeText(id: UpgradeId, have: number, weapon: WeaponId): [string, string] {
   const [name, about] = T.upgrades[id];
-  return [name, typeof about === 'string' ? about : about(have)];
+  return [name, typeof about === 'string' ? about : about(have, schoolOf(weapon) === 'magic')];
 }
 
 /** Pause window: statistics, upgrades, weapons, map and artifacts, with the controls at the bottom. */
@@ -195,7 +195,7 @@ export function choiceWindow(scene: Phaser.Scene, g: GameScene, choose: (i: numb
     hit.on('pointerout', () => { lit.setVisible(false); setTrim(box, 160, 'stone'); });
     hit.on('pointerdown', () => choose(i));
     const { icon, max } = isUpgrade(id) ? UPGRADES[id] : { icon: id, max: 1 }, have = isUpgrade(id) ? hero.upgrades.get(id) ?? 0 : 0;
-    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have) : artifactText(id as ArtifactId, hero.weapon);
+    const [name, about] = form ? [form.name, form.gain] : isUpgrade(id) ? upgradeText(id, have, hero.weapon) : artifactText(id as ArtifactId, hero.weapon);
     root.add([card, lit, box, fitIcon(scene.add.image(x, top + 140, 'px'), icon, 136), hit]);
     write(scene, root, left + 34, top + 22, String(i + 1), 36, GOLD);
     if (form) root.add(fitIcon(scene.add.image(left + w - 54, top + 50, 'px'), 'forged', 40));

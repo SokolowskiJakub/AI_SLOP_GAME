@@ -43,6 +43,8 @@ export const UP = {
   clover: 0.2,
   focus: 0.2,
   power: 0.25,
+  /** How much of everything that strengthens spells also goes into a weapon of the school of magic. */
+  magicShare: 0.4,
   /** Added by the first, the second and the third one. */
   insight: [0.1, 0.15, 0.2],
   // Boss boons

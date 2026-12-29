@@ -8,10 +8,10 @@ import { CURSE, ON_CURSE, type CurseId } from '../data/curses';
 import { MOODS, START_BOMBS } from '../data/props';
 import { SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { FEAST, FORM, FORMS, LEECH, type FormId } from '../data/transformations';
-import { UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
+import { UP, UPGRADES, xpToNext, type UpgradeId } from '../data/upgrades';
 import { T } from '../i18n';
 import { HEROES } from '../data/heroes';
-import { hitRange, WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
+import { hitRange, schoolOf, WEAPONS, type BowWeapon, type ChakramWeapon, type CrossbowWeapon, type MeleeWeapon, type OrbsWeapon, type StaffWeapon, type Swing, type TomeWeapon, type Weapon, type WeaponId } from '../data/weapons';
 import { Afterimages, type Stand } from './Afterimages';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe, Prey } from './Foe';
@@ -200,8 +200,10 @@ export class Player implements Prey {
     const rage = this.turned('rampage') ? (this.forgiven ? 1 : FORM.rampageStart) + FORM.rampageStep * Math.min(this.rampage, FORM.rampageKills) : 1;
     return this.mods.attackSpeed * (this.forgiven ? 1 : this.burden.pace) * rage * (this.has('breath') && this.hp <= ART.breathHp ? 1 + ART.breathSpeed : 1);
   }
+  /** What the hero has learned about their weapon. Magic heroes also learn from whatever strengthens spells; the staff's own gift to spells does not count. */
+  get skill(): number { return this.mods.damage + (schoolOf(this.weapon) === 'magic' ? (this.mods.spellPower - 1) * UP.magicShare : 0); }
   /** Damage of the weapon with everything that changes it; 1 = base value. */
-  get might(): number { return this.mods.damage * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
+  get might(): number { return this.skill * this.form.damage * (this.forgiven ? 1 : this.burden.damage); }
   /** Damage added for as long as something lasts: the Broken Crown, missing hearts, coins or full health. */
   get fury(): number {
     return this.pride + (this.has('moon') ? ((this.maxHp - this.hp) / 2) * WITCH.moonStep : 0) + (this.has('stone') ? Math.min(WITCH.stoneMost, this.coins * WITCH.stoneStep) : 0)
