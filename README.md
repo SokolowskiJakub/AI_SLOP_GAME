@@ -26,6 +26,7 @@
   <a href="#heroes"><b>Heroes</b></a> ·
   <a href="#bosses"><b>Bosses</b></a> ·
   <a href="#luck"><b>Luck</b></a> ·
+  <a href="docs/gallery.md"><b>Gallery</b></a> ·
   <a href="#roadmap"><b>Roadmap</b></a> ·
   <a href="docs/development.md"><b>Development</b></a>
 </p>

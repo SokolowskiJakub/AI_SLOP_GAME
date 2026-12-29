@@ -6,7 +6,6 @@ Pictures from the game, in the order in which you are likely to meet these place
 - [The three floors](#the-three-floors)
 - [Fights](#fights)
 - [Special rooms](#special-rooms)
-- [Those who trade](#those-who-trade)
 - [Hidden rooms](#hidden-rooms)
 - [Bosses](#bosses)
 - [The end](#the-end)
@@ -43,17 +42,10 @@ Every transformation, alone and with others, is in [weapon combinations](weapon-
 |:---:|:---:|
 | ![Two artifacts on pedestals in an overgrown armory](images/armory.jpg) | ![A library full of candles with two spells to choose from](images/grimoire.jpg) |
 | **The armory.** Somebody left in a hurry | **The Grimoire.** You can take only one |
-| ![A bell in the middle, a prize in a cage, and those who rang before](images/arena.jpg) | |
-| **The Blood Arena.** Five waves, one bell, no refunds | |
-
-## Those who trade
-
-| | |
-|:---:|:---:|
-| ![A keeper in a long coat behind his counter](images/shop.jpg) | ![The Witch at her cauldron, and a poisoned apple](images/witch.jpg) |
-| **The shop.** One perfectly normal man in a long coat | **The Witch.** Everything has a price, and none of it is gold |
-| ![The Cleric in front of his altar, with three gifts](images/cleric.jpg) | |
-| **The Cleric.** One gift, no questions, a few remarks | |
+| ![A bell in the middle, a prize in a cage, and those who rang before](images/arena.jpg) | ![A keeper in a long coat behind his counter](images/shop.jpg) |
+| **The Blood Arena.** Five waves, one bell, no refunds | **The shop.** One perfectly normal man in a long coat |
+| ![The Witch at her cauldron, and a poisoned apple](images/witch.jpg) | ![The Cleric in front of his altar, with three gifts](images/cleric.jpg) |
+| **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
 
 ## Hidden rooms
 
