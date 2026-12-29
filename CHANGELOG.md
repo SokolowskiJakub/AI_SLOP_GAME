@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.7.2: Early Stopping (29 December 2026)
 
 - Armor on the floor shows what it is worth: a helmet is half a piece, a breastplate a whole one, and a breastplate with a helmet one and a half. There is no double armor any more, and the set with a helmet drops as rarely as it did
 - The Executioner's Hood finishes off the weak no matter what has hurt them. Fire, poison, the Grave Candle, lightning, bombs and helpers used to be ignored

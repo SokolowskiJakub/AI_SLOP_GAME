@@ -21,7 +21,7 @@ const stage = (x, y, weapon = 'staff', eyes = 1) => inGame((s, p, _h, a) => {
   room.props = []; room.pits = []; s.props.clear(); s.grid = new s.grid.constructor([]); s.pending = []; s.waves = []; s.projectiles.forEach((q) => { q.dead = true; });
   if (!s.enemies.length) throw new Error('nobody came');
   s.enemies.splice(1).forEach((e) => { e.dead = true; e.destroy?.(); });
-  const e = s.enemies[0]; e.update = () => {}; e.hp = e.maxHp = 1e6; e.x = a.x; e.y = a.y; e.barT = 0; e.showEyes(a.eyes);
+  const e = s.enemies[0]; e.update = e.drawOverlay = () => {}; e.asleep = false; e.hp = e.maxHp = 1e6; e.x = a.x; e.y = a.y; e.barT = 0; e.showEyes(a.eyes);
   p.weapon = a.weapon; p.placeAt(240, 150); p.hp = 10; p.attackCooldown = p.dodgeCooldown = p.dodgeT = p.vx = p.vy = 0; p.charging = false;
   window.fired = [];
   // The direction of the enemy, in degrees as well
