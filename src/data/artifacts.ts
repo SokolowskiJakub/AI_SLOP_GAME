@@ -81,6 +81,16 @@ export const ART = {
   candleDamage: 3, candleEvery: 0.5, candleRange: 44,
   impEvery: 1.5, impDamage: 8, impRange: 150, impWrong: 0.15,
   hoodShare: 0.15,
+  /**
+   * What the same thing gives one hero more. The axe: whom the Hood finishes off, and what is left of the wait for the next swing after that.
+   * Daggers: how long somebody dodged through is open to them. The spear: how much further it reaches from a firm stand.
+   * The staff: when the ghost repeats the first spell of a fight, and how strong it is. The chakram: how much faster it flies while time is slow.
+   */
+  axeHood: 0.25, axeSooner: 0.4,
+  daggerThorns: 1.5,
+  spearBoots: 0.2,
+  staffEchoWait: 0.8, staffEcho: 0.5,
+  chakramHourglass: 2,
   icicleEvery: 8, icicleTime: 1.2,
   /** Half hearts found at full health that make up half an armor. */
   chaliceHp: 2, chaliceCup: 2,

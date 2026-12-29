@@ -1447,9 +1447,10 @@ export class GameScene extends Phaser.Scene {
     this.fx.burst('dust', b.x, b.y, 6);
   }
 
-  freezeRoom(time: number): void {
-    this.frostLeft = time;
-    for (const e of this.enemies) e.freeze(time);
+  /** longer: on top of the frost that is still there. */
+  freezeRoom(time: number, longer = false): void {
+    this.frostLeft = longer ? Math.max(0, this.frostLeft) + time : time;
+    for (const e of this.enemies) e.freeze(this.frostLeft);
   }
 
   /** The Bell: it swings over the hero for a moment, and its sound fills the room. */
@@ -1469,8 +1470,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  startStorm(damage: number): void {
-    this.storm = { left: SPELLS.storm.time, next: 0, damage };
+  /** damage: nothing to make the storm that is already there last longer. */
+  startStorm(damage: number, time: number = SPELLS.storm.time): void {
+    if (damage) this.storm = { left: time, next: 0, damage }; else this.storm.left = Math.max(0, this.storm.left) + time;
     this.shake('thud');
   }
 

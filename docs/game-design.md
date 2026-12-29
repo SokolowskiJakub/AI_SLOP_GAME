@@ -482,6 +482,21 @@ The Witch and the Cleric have twenty things each that cannot be found anywhere e
 | Pilgrim's Staff | every fight won adds 2% damage |
 | Cloak of Care | after a hit nothing hurts for 1.5 s longer |
 
+Every hero gets something more out of one artifact, and its description says so (`ownArtifacts` in `src/i18n/`):
+
+| Hero | Artifact | On top of what it does for others |
+|---|---|---|
+| Wanderer | Raven Feather | the attack after a dodge is at once the last cut of the series |
+| Executioner | Executioner's Hood | finishes off enemies below 25% health, and after that the axe is ready much sooner |
+| Shade | Thorn Cloak | whoever has been dodged through is open for 1.5 s, and the daggers deal double damage to them |
+| Warden | Iron Boots | standing still, the hero cannot be pushed or pulled, and the spear reaches 20% further |
+| Hunter | Triple String | let go right at the flash, all three arrows have full strength |
+| Sapper | Titan Gauntlet | a bolt drags everyone along, and a wall on the way hurts and stuns |
+| Dancer | Cracked Hourglass | while time is slow, the chakram flies twice as fast |
+| Medium | Ring of Echoes | a ghost repeats the first spell of every fight at half the strength. What cannot be done twice lasts longer, and Ctrl+Z is left for the next spell |
+| Scribe | Map | shows what the special rooms are; the hidden one stays hidden |
+| Stargazer | Helpful Imp | circles with the orbs and stops shots like one of them |
+
 Combinations are the strongest, for example Bile Vial with Corpse Urn, or Thorn Cloak with Raven Feather.
 
 ## Weapon transformations

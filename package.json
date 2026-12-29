@@ -21,6 +21,7 @@
     "test:outfit": "node tests/browser/outfit.mjs",
     "test:gear": "node tests/browser/gear.mjs",
     "test:trinkets": "node tests/browser/trinkets.mjs",
+    "test:owners": "node tests/browser/owners.mjs",
     "test:spells": "node tests/browser/spells.mjs",
     "test:rooms": "node tests/browser/rooms.mjs",
     "test:hidden": "node tests/browser/hidden.mjs",

@@ -25,9 +25,9 @@ export class MapView {
     this.root = scene.add.container(x, y);
   }
 
-  /** all: with the outlines of rooms that nobody has seen yet; short: only what the hero still remembers. */
-  update(rooms: Room[], here: Room, all = false, short = false): void {
-    const cells = mapCells(rooms, here, all, short);
+  /** all: with the outlines of rooms that nobody has seen yet; short: only what the hero still remembers; told: with what is in the special ones. */
+  update(rooms: Room[], here: Room, all = false, short = false, told = false): void {
+    const cells = mapCells(rooms, here, all, short, told);
     const state = cells.map((c) => `${c.room.seed}${c.here}${c.room.visited}${c.outline}${Object.keys(c.room.doors)}${c.locked}${c.mark}${c.left.map((l) => l.icon)}`).join();
     if (state === this.drawn) return;
     this.drawn = state;

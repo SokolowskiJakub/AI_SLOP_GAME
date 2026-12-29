@@ -16,7 +16,7 @@ import { Afterimages, type Stand } from './Afterimages';
 import { Chakram, Orbs, Runes, type Arm } from './arms';
 import type { Foe, Prey } from './Foe';
 import { Imp } from './Imp';
-import { castSpell, hasTarget } from './spells';
+import { castSpell, echoSpell, hasTarget } from './spells';
 import { dressHero, ROLL_ORIGIN } from '../art/outfit';
 import { visible } from '../art/wardrobe';
 import { POSE, runFrame, STEPS } from '../art/poses';
@@ -49,7 +49,7 @@ interface Cut {
 /** How far the hero leans up or down in a fight, in radians. */
 const LEAN = 0.3;
 /** A shot without its place, direction and damage. */
-type Volley = Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot>;
+type Volley = Pick<Shot, 'pierce' | 'knockback'> & Partial<Shot> & { /** Triple String: the share of the damage in each of the two arrows on the sides. */ sides?: number };
 
 /** World pixels covered in one run cycle, that is two steps. */
 const STRIDE = 32;
@@ -334,6 +334,14 @@ export class Player implements Prey {
   /** In the middle of a swing: this is what the shadow from the mirror waits for. */
   get striking(): boolean { return this.swingT > 0 || this.delayT > 0; }
 
+  /** Executioner's Hood has just finished somebody off: the axe is ready for the next one sooner. */
+  executed(): void { if (this.weapon === 'axe') this.attackCooldown *= ART.axeSooner; }
+
+  /** Iron Boots: a Warden who stands still reaches further, and nobody moves them. */
+  get planted(): boolean { return this.weapon === 'spear' && this.idle && this.has('ironBoots'); }
+  /** How far the weapon reaches at this moment. */
+  private get span(): number { return this.mods.reach * (this.planted ? 1 + ART.spearBoots : 1); }
+
   /** Raven Feather boosts one attack: the whole swing or the whole shot. */
   private spendFeather(): number {
     if (this.featherT <= 0) return 1;
@@ -472,6 +480,7 @@ export class Player implements Prey {
   smother(share: number): void { this.smotherT = 0.12; this.left = share; }
   /** Pulled over the floor by somebody stronger. */
   tow(dx: number, dy: number): void {
+    if (this.planted) return;
     this.kx = this.ky = 0;
     this.step(dx, dy);
   }
@@ -661,7 +670,11 @@ export class Player implements Prey {
   private endDodge(): void {
     this.vx = this.dodgeX * PLAYER.speed;
     this.vy = this.dodgeY * PLAYER.speed;
-    if (this.has('feather')) this.featherT = ART.featherTime;
+    if (!this.has('feather')) return;
+    this.featherT = ART.featherTime;
+    const w = WEAPONS[this.weapon];
+    // The Wanderer comes out of a dodge with the cut that stuns
+    if (this.weapon === 'sword' && 'combo' in w) { this.combo = w.combo.length - 1; this.comboTimer = ART.featherTime; }
   }
 
   /** What a dodge does on its way from the given point: flames of Fire Trail, thorns and the blades of Cutting Dodge. */
@@ -680,6 +693,7 @@ export class Player implements Prey {
       this.grazed.add(e);
       const angle = Math.atan2(this.dodgeY, this.dodgeX);
       if (thorns) this.strike(e, ART.thornsDamage, angle, 90, false);
+      if (thorns && this.weapon === 'daggers') e.expose(ART.daggerThorns);
       if (!blades || !e.vulnerable) continue;
       sfx.dagger();
       this.g.fx.slash(e.x, e.cy, angle, Math.random() < 0.5, 0.75, 'slash-small');
@@ -718,7 +732,9 @@ export class Player implements Prey {
       }
       this.g.pacts.spell();
       this.g.trinkets.spell();
+      const { x, cy, aim } = this;
       castSpell(this.g, id, this.leap);
+      if (this.g.trinkets.echoes(id)) this.echoes.add(this.sprite, { x, cy, aim }, ART.staffEchoWait, (from) => { if (!this.g.room.cleared) echoSpell(this.g, id, from, ART.staffEcho); });
     } else if ((this.spellBuffer.t -= dt) <= 0) this.spellBuffer = null;
   }
 
@@ -768,7 +784,7 @@ export class Player implements Prey {
 
   /** The streak of a swing, and the wave that Shockwave sends with the last hit of a combo. */
   private showCut({ x, cy, aim }: Stand, cut: Cut): void {
-    const { w, swing: { heavy, damage }, flip } = cut, cos = Math.cos(aim), sin = Math.sin(aim), range = w.range * this.mods.reach, { fx } = this.g;
+    const { w, swing: { heavy, damage }, flip } = cut, cos = Math.cos(aim), sin = Math.sin(aim), range = w.range * this.span, { fx } = this.g;
     if (this.around(cut)) for (const turn of [0, Math.PI]) fx.slash(x, cy, aim + turn, flip, (range + 5) / 32.5, 'slash-wide');
     else if (w.thrust) fx.thrust(x + cos * 6, cy + sin * 6, aim, (range + 4) / 56, (heavy ? 1.5 : 1) * this.breadth);
     else {
@@ -787,7 +803,7 @@ export class Player implements Prey {
 
   private inSwing(from: Stand, cut: Cut, x: number, y: number, radius: number): boolean {
     const { w } = cut, dx = x - from.x, dy = y - from.cy, around = this.around(cut);
-    const d = Math.hypot(dx, dy), range = w.range * this.mods.reach;
+    const d = Math.hypot(dx, dy), range = w.range * this.span;
     if (w.thrust && !around) {
       const along = dx * Math.cos(from.aim) + dy * Math.sin(from.aim), across = Math.abs(dy * Math.cos(from.aim) - dx * Math.sin(from.aim));
       return along > -4 && along < range + radius && across < w.thrust * this.breadth + radius;
@@ -832,12 +848,12 @@ export class Player implements Prey {
   }
 
   /** One shot or a fan of five; Triple String adds two weaker ones on the sides. */
-  private fire({ x, cy, aim }: Stand, speed: number, damage: number, shot: Volley): void {
+  private fire({ x, cy, aim }: Stand, speed: number, damage: number, { sides: aside = ART.splitDamage, ...shot }: Volley): void {
     const fan = this.turned('fan'), wing = fan ? (FORM.fanShots - 1) / 2 : 0, step = fan ? FORM.fanAngle : ART.splitAngle;
     const sides = Array.from({ length: wing * 2 + 1 }, (_, i) => ({ side: i - wing, share: fan ? FORM.fanDamage : 1 }));
     // A shot leaves from the end of the weapon, unless someone stands closer than that
     const muzzle = this.g.enemies.some((e) => e.vulnerable && Math.hypot(e.x - x, e.cy - cy) < e.radius + 4) ? 0 : 7;
-    if (this.has('split')) sides.push(...[-1, 1].map((s) => ({ side: s * (wing + 1), share: ART.splitDamage })));
+    if (this.has('split')) sides.push(...[-1, 1].map((s) => ({ side: s * (wing + 1), share: aside })));
     for (const { side, share } of sides) {
       const a = aim + side * step;
       this.g.shoot({ ...shot, fromPlayer: true, x: x + Math.cos(aim) * muzzle, y: cy + Math.sin(aim) * muzzle, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, damage: damage * share });
@@ -912,7 +928,7 @@ export class Player implements Prey {
     }
     const q = this.charge, full = q >= 1;
     // Arrows are light: they pierce, but only the crossbow breaks shields
-    this.volley((w.minSpeed + (w.maxSpeed - w.minSpeed) * q) * this.mods.reach, w.minDamage + (w.maxDamage - w.minDamage) * q, { pierce: full, heavy: false, ignites: full, knockback: 60 + q * 90 });
+    this.volley((w.minSpeed + (w.maxSpeed - w.minSpeed) * q) * this.mods.reach, w.minDamage + (w.maxDamage - w.minDamage) * q, { pierce: full, heavy: false, ignites: full, knockback: 60 + q * 90, sides: this.onBeat ? 1 : undefined });
     this.recoil(40 * q);
     this.inRhythm = this.onBeat;
     if (this.inRhythm) this.g.fx.nova(this.x + Math.cos(this.aim) * 12, this.cy + Math.sin(this.aim) * 12, 11, 0xffe9a3);
@@ -943,8 +959,7 @@ export class Player implements Prey {
     if (this.turned('bloodSteel') && !this.forgiven) damage *= FORM.bloodHurt;
     this.invulnerable = PLAYER.hurtInvulnerable + (this.has('cloak') ? CLERIC.cloakTime : 0);
     const a = Math.atan2(this.y - fromY, this.x - fromX);
-    this.kx = Math.cos(a) * 210;
-    this.ky = Math.sin(a) * 210;
+    if (!this.planted) { this.kx = Math.cos(a) * 210; this.ky = Math.sin(a) * 210; }
     this.charging = false;
     this.charge = 0;
     this.delayT = 0;

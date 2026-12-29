@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { SPELLS, type SpellId } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
+import type { Stand } from './Afterimages';
 import type { Foe } from './Foe';
 
 /** Whom the Swap would exchange with the hero: whoever they look at comes before whoever is close. */
@@ -16,13 +17,45 @@ export const hasTarget = (g: GameScene, id: SpellId): boolean => g.enemies.lengt
 
 /** Casts a spell where the hero aims; leap: where the Shadow Step goes. Damage goes through Player.strike, so it combines with artifacts. */
 export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: number }): void {
-  const p = g.player, power = p.spellPower;
-  const cos = Math.cos(p.aim), sin = Math.sin(p.aim);
+  cast(g, id, g.player, g.player.spellPower, leap);
+}
+
+/** Ring of Echoes: a ghost of the hero does the same once more, with a share of the power. What cannot be done twice lasts longer instead. */
+export function echoSpell(g: GameScene, id: SpellId, from: Stand, share: number): void {
+  const p = g.player, power = p.spellPower * share, { x, cy, aim } = from;
+  const hit = (radius: number, damage: number, knockback: number) => { for (const e of g.enemiesNear(x, cy, radius)) p.strike(e, damage * power, Math.atan2(e.cy - cy, e.x - x), knockback, true); };
+  g.fx.burst('soul', x, cy, 16);
+  switch (id) {
+    case 'fireball': case 'spirits': return cast(g, id, from, power);
+    // A little further than the first one
+    case 'firewall': return cast(g, id, { ...from, x: x + Math.cos(aim) * 26, cy: cy + Math.sin(aim) * 22 }, power);
+    // On the other side
+    case 'stoneEye': return cast(g, id, { ...from, aim: aim + Math.PI }, power);
+    case 'frost': g.freezeRoom(SPELLS.frost.freeze * share, true); g.fx.nova(x, cy, 420, 0x9fd8ff); sfx.frost(); return;
+    case 'storm': g.startStorm(0, SPELLS.storm.time * share); return;
+    case 'ward': p.raiseWard(Math.max(0, p.wardT) + SPELLS.ward.time * share); sfx.ward(); g.fx.ring(p.x, p.cy); return;
+    case 'blink': sfx.blink(); g.fx.nova(x, cy, SPELLS.blink.radius, 0x7a49ad); hit(SPELLS.blink.radius, SPELLS.blink.damage, 160); return;
+    case 'bell': case 'swap': {
+      const s = SPELLS[id], all = id === 'bell';
+      if (all) { sfx.bigbell(); g.tollBell(x, cy); g.silenceShots(); } else g.fx.flare('swap-ring', x, cy, 0.45, { scale: 1.2 });
+      hit(all ? 999 : 26, s.damage, all ? SPELLS.bell.knockback : 0);
+      for (const e of all ? g.enemies : g.enemiesNear(x, cy, 26)) if (!e.dead) e.daze(s.stun, s.boss);
+      return;
+    }
+    case 'soulChain': case 'double': g.conjured.prolong(id, share); return;
+    case 'hallucination': g.conjured.hallucinate(share); return;
+  }
+}
+
+/** from: whoever casts it, the hero or a ghost. */
+function cast(g: GameScene, id: SpellId, from: Stand, power: number, leap = { x: from.x, y: from.cy }): void {
+  const p = g.player, feet = from.cy + p.y - p.cy;
+  const cos = Math.cos(from.aim), sin = Math.sin(from.aim);
   switch (id) {
     case 'fireball': {
       const s = SPELLS.fireball;
       g.shoot({
-        x: p.x + cos * 8, y: p.cy + sin * 8, vx: cos * s.speed, vy: sin * s.speed, fromPlayer: true, look: 'shot-fireball',
+        x: from.x + cos * 8, y: from.cy + sin * 8, vx: cos * s.speed, vy: sin * s.speed, fromPlayer: true, look: 'shot-fireball',
         damage: 0, pierce: false, knockback: 0, explode: { damage: s.damage * power, radius: s.radius, knockback: s.knockback },
       });
       sfx.fireball();
@@ -66,9 +99,9 @@ export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: numbe
       const s = SPELLS.spirits;
       sfx.spirits();
       for (let i = 0; i < s.count; i++) {
-        const a = p.aim + (i - (s.count - 1) / 2) * 0.9;
+        const a = from.aim + (i - (s.count - 1) / 2) * 0.9;
         g.shoot({
-          x: p.x, y: p.cy, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, fromPlayer: true, look: 'shot-spirit',
+          x: from.x, y: from.cy, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, fromPlayer: true, look: 'shot-spirit',
           damage: s.damage * power, pierce: false, knockback: 70, homing: s.homing, ghost: true, ignites: true,
         });
       }
@@ -76,7 +109,7 @@ export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: numbe
     }
     case 'firewall': {
       const s = SPELLS.firewall;
-      g.conjured.wall(p.x + cos * s.ahead, p.y - 3 + sin * s.ahead * 0.85, p.aim + Math.PI / 2, s.damage * power);
+      g.conjured.wall(from.x + cos * s.ahead, feet - 3 + sin * s.ahead * 0.85, from.aim + Math.PI / 2, s.damage * power);
       break;
     }
     case 'bell': {
@@ -93,8 +126,8 @@ export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: numbe
       break;
     }
     case 'stoneEye': {
-      const x = p.x + cos * 16, y = p.y + sin * 14, free = g.canStand(x, y);
-      g.conjured.eye(free ? x : p.x, free ? y : p.y, SPELLS.stoneEye.damage * power);
+      const x = from.x + cos * 16, y = feet + sin * 14, free = g.canStand(x, y);
+      g.conjured.eye(free ? x : from.x, free ? y : feet, SPELLS.stoneEye.damage * power);
       break;
     }
     case 'soulChain': g.conjured.chainUp(); break;

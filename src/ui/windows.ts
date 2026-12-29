@@ -124,7 +124,7 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
   const map = new MapView(scene, 960, top + 650, MEDIUM);
-  map.update(g.dungeon.rooms, g.room, p.has('map'), p.cursed('context'));
+  map.update(g.dungeon.rooms, g.room, p.has('map'), p.cursed('context'), p.weapon === 'tome');
   root.add(map.root);
 
   section(scene, root, 1280, top, 600, 760, T.artifactsTitle);
@@ -175,7 +175,7 @@ export class MapWindow {
 
   show(on: boolean, g: GameScene): void {
     this.root.setVisible(on);
-    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'), g.player.cursed('context'));
+    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'), g.player.cursed('context'), g.player.weapon === 'tome');
   }
 }
 

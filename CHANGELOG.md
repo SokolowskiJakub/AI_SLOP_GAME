@@ -13,6 +13,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
   - CAPTCHA makes every third enemy prove that they are human
   - five are sold only in the shop, among them the Loyalty Card with a third artifact on the shelf and the Pawn Ticket, with which the keeper buys artifacts back
   - eight are small and cheap: socks, a carrot, cold coffee
+- Every hero gets something more out of one artifact: the Map tells the Scribe what the special rooms are, the Helpful Imp circles with the orbs of the Stargazer, a ghost repeats the first spell of the Medium, and nobody can push a Warden in Iron Boots. The description in the game changes with the hero, and the [full list](docs/game-design.md#artifacts) is in game design
 - Eight new spells, fourteen in all:
   - Wall of Fire burns whoever crosses it and stops the shots of enemies
   - Great Bell stuns the whole room and wipes every enemy shot out of the air

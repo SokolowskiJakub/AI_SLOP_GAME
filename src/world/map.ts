@@ -37,14 +37,15 @@ function markOf(room: Room): MapMark | null {
 /**
  * Rooms the player has already seen: visited ones and those behind their doors, the one from the Bloody Note and the one with the treasure.
  * all: whether the hero has the Map, which adds the outlines of the rest, apart from the hidden room.
+ * told: the Scribe reads the Map to the end and knows what the special rooms are.
  * short: the curse of the Short Context Window: only this room and its neighbours are remembered.
  */
-export function mapCells(rooms: Room[], here: Room, all = false, short = false): MapCell[] {
+export function mapCells(rooms: Room[], here: Room, all = false, short = false, told = false): MapCell[] {
   const known = new Set<number>();
   for (const r of rooms) if (r.visited && (!short || r === here)) { known.add(r.id); Object.values(r.doors).forEach((id) => known.add(id)); }
   return rooms.filter((r) => known.has(r.id) || r.noted || r.treasure || (all && r.kind !== 'secret')).map((room) => {
     // Goods for sale and the prize of the arena are not lying around: the sign of the room is enough
-    const outline = !known.has(room.id) && !room.noted && !room.treasure, left = room.visited && !outline ? room.pickups.filter((p) => !p.price && !p.cost && !p.caged).map(leftover) : [];
+    const outline = !known.has(room.id) && !room.noted && !room.treasure && !(told && all && (room.kind !== 'fight' || room.reward === 'spell')), left = room.visited && !outline ? room.pickups.filter((p) => !p.price && !p.cost && !p.caged).map(leftover) : [];
     if (room.visited && !outline) for (const p of room.props) if (isChest(p.kind) && !p.open && !p.gone) { const kind = p.kind === 'strongbox' ? p.kind : 'chest'; left.unshift({ mark: kind, icon: kind }); }
     return { room, outline, here: room === here, mark: outline ? null : markOf(room), locked: room.locked && !outline, left };
   });

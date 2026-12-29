@@ -502,6 +502,15 @@ export const pl: Texts = {
   } as Record<ArtifactId, [string, string]>,
   ownArtifacts: {
     gauntlet: { crossbow: 'Ciosy odrzucają wrogów dużo dalej. Bełt porywa wszystkich po drodze, a ściana za nimi rani i ogłusza' },
+    feather: { sword: `Pierwszy atak do ${dec(ART.featherTime)} s po uniku zadaje podwójne obrażenia i jest od razu ostatnim cięciem serii, tym, które ogłusza` },
+    hood: { axe: `Wrogowie, którym zostało mniej niż ${pct(ART.axeHood)} zdrowia, giną od razu, a topór jest wtedy znacznie szybciej gotowy. Bossowie nie` },
+    thorns: { daggers: `Unik rani wrogów, przez których przelatujesz, i odsłania ich na ${dec(ART.daggerThorns)} s: sztylety zadają im podwójne obrażenia` },
+    ironBoots: { spear: `Kolce, sieci i kałuże nic ci nie robią. Gdy stoisz w miejscu, nikt cię nie odepchnie, a włócznia sięga o ${pct(ART.spearBoots)} dalej` },
+    split: { bow: 'Dwie dodatkowe, słabsze strzały. Puść cięciwę równo z błyskiem, a wszystkie trzy mają pełną siłę' },
+    hourglass: { chakram: `Po uniku wrogowie i ich pociski są powolni przez ${dec(ART.hourglassTime)} s, a czakram lata dwa razy szybciej` },
+    echo: { staff: 'Każda walka ładuje zaklęcia podwójnie, a duch powtarza pierwsze zaklęcie w każdej walce z połową siły' },
+    map: { tome: 'Znasz zarys każdego piętra i umiesz go odczytać: widać, które komnaty są wyjątkowe. Ukryta zostaje ukryta' },
+    imp: { orbs: 'Krąży wokół ciebie razem z kulami, zatrzymuje pociski i strzela do wrogów. Zawsze pewny siebie, czasem w błędzie' },
   },
   forms: {
     whirl: ['Młynek', `Ostatni cios każdej serii tnie dookoła ciebie, o ${pct(FORM.whirlDamage - 1)} mocniej`, `Atakujesz o ${pct(1 - FORM.whirlPace)} wolniej`],

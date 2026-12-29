@@ -199,6 +199,13 @@ export class Conjured {
     }
   }
 
+  /** The ghost of the Ring of Echoes: there is only one chain and one double, so they stay longer. */
+  prolong(id: 'soulChain' | 'double', share: number): void {
+    if (id === 'double') this.double?.stay(SPELLS.double.time * share);
+    else if (this.chain) this.chain.left += SPELLS.soulChain.time * share;
+    else { this.chainUp(); this.chain!.left = SPELLS.soulChain.time * share; }
+  }
+
   // --- Undo --------------------------------------------------------------------------
 
   private remember(): void {
@@ -227,8 +234,8 @@ export class Conjured {
   // --- Hallucination -------------------------------------------------------------------
 
   /** The most dangerous enemy becomes a rat. A boss is too sure of itself for that and only gets dizzy. */
-  hallucinate(): void {
-    const { g } = this, { time, dizzy } = SPELLS.hallucination;
+  hallucinate(share = 1): void {
+    const { g } = this, time = SPELLS.hallucination.time * share, dizzy = SPELLS.hallucination.dizzy * share;
     sfx.hallucination();
     const cost = (e: Enemy) => ENEMIES[e.kind].cost * 1000 + e.hp;
     const [worst] = g.enemies.filter((e): e is Enemy => e instanceof Enemy && e.kind !== 'mimic' && !e.dead && e.vulnerable).sort((a, b) => cost(b) - cost(a));
@@ -298,6 +305,8 @@ class Double implements Prey {
     this.g.fx.burst('soul', this.x, this.cy, 10);
     return true;
   }
+
+  stay(time: number): void { this.left += time; }
 
   /** False when its time is up. */
   update(dt: number): boolean {

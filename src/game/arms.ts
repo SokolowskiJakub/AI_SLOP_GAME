@@ -61,6 +61,8 @@ export class Chakram implements Arm {
   }
 
   update(dt: number): void {
+    // Cracked Hourglass: the time it slows down is not the time of the chakram
+    if (this.p.slowT > 0 && this.p.has('hourglass')) dt *= ART.chakramHourglass;
     const { g, p, w } = this, time = w.time / p.pace, top = (2 * w.range * p.mods.reach) / time;
     for (const d of [...this.discs]) {
       d.t += dt;
@@ -226,6 +228,9 @@ export class Orbs implements Arm {
     }
     this.orbs.forEach((o, i) => { if (o.state === 'home') Object.assign(o, this.slotOf(i)); });
   }
+
+  /** The place halfway between two orbs, where the Helpful Imp flies. */
+  get gap(): { x: number; y: number } { this.fill(); return this.slotOf(0.5); }
 
   private slotOf(i: number): { x: number; y: number } {
     const a = this.angle + (i / this.orbs.length) * Math.PI * 2, r = this.w.radius * this.p.mods.reach;

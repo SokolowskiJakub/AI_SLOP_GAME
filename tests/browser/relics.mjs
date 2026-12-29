@@ -70,7 +70,7 @@ const results = await page.evaluate(() => {
   check('Vengeance Stone works and wears off', near(angry, 16) && near(lost(s.enemies[0]), 26), [angry, lost(s.enemies[0])]);
 
   p = setup(['feather'], [[190, 134]]);
-  input.mx = 1; input.dodgePressed = true; step(0.24); input.mx = 0; p.placeAt(170, 134); p.featherT = 1; attack(0.2);
+  input.mx = 1; input.dodgePressed = true; step(0.24); input.mx = 0; p.placeAt(170, 134); p.featherT = 1; p.combo = 0; attack(0.2);
   const one = lost(s.enemies[0]); s.enemies[0].x = p.x + 20; step(0.3); s.enemies[0].x = p.x + 20; s.enemies[0].y = 134; attack(0.2);
   check('the feather doubles one attack', near(one, 20) && near(lost(s.enemies[0]), 30), [one, lost(s.enemies[0])]);
   p = setup(['feather'], []);
@@ -155,7 +155,8 @@ const results = await page.evaluate(() => {
   p = setup(['candle'], [[130, 134], [200, 134]]); step(2.05);
   check('Grave Candle burns only what is close', lost(s.enemies[0]) >= 12 && lost(s.enemies[0]) <= 15 && lost(s.enemies[1]) === 0, s.enemies.map(lost));
 
-  p = setup(['imp'], [[180, 134]]); step(8);
+  // It is sometimes wrong on purpose; here it always aims well.
+  p = setup(['imp'], [[180, 134]]); const chance = Math.random; Math.random = () => 0.5; step(8); Math.random = chance;
   check('Helpful Imp shoots on its own', lost(s.enemies[0]) >= 16 && lost(s.enemies[0]) % 8 < 0.01, lost(s.enemies[0]));
 
   const spiked = (relics) => { p = setup(relics, []); s.room.props = [{ kind: 'spikes', c: 6, r: 8 }]; s.props.build(s.room.props); p.placeAt(104, 140); step(1.2); return p.maxHp - p.hp; };

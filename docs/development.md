@@ -15,6 +15,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:steering` | playing without a mouse: the arrow keys, and a gamepad the page is made to believe in, through every menu and window; `node tests/browser/steering.mjs pad` runs one part, the others are `arrows` and `keys`, which gives the keys new places |
 | `npm run test:relics` | every artifact and upgrade |
 | `npm run test:trinkets` | artifacts that follow the hero, lie on the floor, work in the shop or remember something, from the Bottle to the Pawn Ticket |
+| `npm run test:owners` | artifacts that do something more for one hero |
 | `npm run test:outfit` | artifacts and transformed weapons as they look on every hero |
 | `npm run test:gear` | every hero, every weapon and the spells that heroes start with |
 | `npm run test:spells` | the spells that leave something in the room or play tricks: fire, bell, eye, chain, rat, swap, double |
@@ -129,7 +130,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **New artifact:**
 1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`, and what has to be taken back when the hero pawns the thing to `ON_SALE`; heroes who cannot use it are left out in `canUse`
-2. a name and description in `src/i18n/`, using the numbers from `ART`
+2. a name and description in `src/i18n/`, using the numbers from `ART`; a second one in `ownArtifacts` when it does something more for one hero
 3. a drawing `assets/gfx/items/<id>.png`; the sheets are cut by `tools/cut_armory.py` and, for the things of the Witch and the Cleric, `tools/cut_bargain.py`, and for the newest ones, with their helpers and spells, `tools/cut_relics.py`. How it looks on the hero is described under "Dressed heroes"
 4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`. What follows the hero, lies on the floor or has to remember something belongs in `src/game/Trinkets.ts`
 5. a check in `tests/browser/relics.mjs` or `trinkets.mjs` and a row in the table in [game-design.md](game-design.md)
@@ -222,6 +223,7 @@ npm run test:spells
 npm run test:bosses
 npm run test:relics
 npm run test:trinkets
+npm run test:owners
 npm run test:outfit
 npm run test:transformations
 npm run test:controls

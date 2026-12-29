@@ -432,7 +432,7 @@ export class HudScene extends Phaser.Scene {
     this.drawSeals();
     this.drawBoss();
     this.drawArena();
-    this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'));
+    this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'), p.weapon === 'tome');
     this.bigMap.show(isHeld(...codesOf('map')) && !this.panel && !this.choicePanel, this.g);
     this.showCursor();
   }

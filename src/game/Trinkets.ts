@@ -3,6 +3,7 @@ import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ART, canSell, type ArtifactId } from '../data/artifacts';
 import type { Culprit } from '../data/culprits';
+import type { SpellId } from '../data/spells';
 import { T } from '../i18n';
 import type { GameScene } from '../scenes/GameScene';
 import type { Dungeon } from '../world/dungeon';
@@ -34,6 +35,8 @@ export class Trinkets {
   bottled = 0;
   /** The floors on which the hero has used the Loyalty Card and the Regenerate Button. */
   private bargainOn = -1; private regeneratedOn = -1;
+  /** The ghost has already repeated a spell in this fight. */
+  private echoed = false;
   /** This fight has been paid for. */
   private premium = false;
   /** Hits taken from every kind of enemy. */
@@ -113,7 +116,7 @@ export class Trinkets {
   /** The hero has walked into a room. */
   enter(x: number, y: number): void {
     this.sweep();
-    this.fighting = false;
+    this.fighting = this.echoed = false;
     this.waves = this.arrivals = 0;
     this.runT = 0;
     this.mimic?.join(x, y);
@@ -185,6 +188,13 @@ export class Trinkets {
     this.peelT = ART.peelEvery;
     if (this.peels.length >= ART.peelsMost) this.peels.shift()!.image.destroy();
     this.peels.push({ x: p.x, y: p.y, image: g.add.image(p.x, p.y + 1, 'banana').setOrigin(0.5, 1).setScale(scaleOf('banana') * 0.75).setDepth(5.5) });
+  }
+
+  /** Ring of Echoes: with the staff a ghost repeats the first spell of every fight. There is no way to go back twice, so it waits for something else than Ctrl+Z. */
+  echoes(id: SpellId): boolean {
+    const p = this.g.player;
+    if (this.echoed || id === 'undo' || p.weapon !== 'staff' || !p.has('echo')) return false;
+    return this.echoed = true;
   }
 
   /** A spell has been cast. */

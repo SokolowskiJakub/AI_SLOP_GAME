@@ -506,6 +506,15 @@ export const en = {
   /** Artifacts that do something else in the hands of one hero. */
   ownArtifacts: {
     gauntlet: { crossbow: 'Hits throw enemies much further. A bolt drags everyone along, and a wall on the way hurts and stuns' },
+    feather: { sword: `The first attack within ${ART.featherTime} s of a dodge deals double damage, and it is at once the last cut of the series, the one that stuns` },
+    hood: { axe: `Enemies below ${pct(ART.axeHood)} health die at once, and after that your axe is ready much sooner. Bosses excluded` },
+    thorns: { daggers: `Dodging through enemies hurts them and leaves them open for ${ART.daggerThorns} s: your daggers deal double damage` },
+    ironBoots: { spear: `Spikes, webs and puddles do nothing to you. When you stand still, nobody can push you and your spear reaches ${pct(ART.spearBoots)} further` },
+    split: { bow: 'Two extra, weaker arrows. Let go right at the flash, and all three have full strength' },
+    hourglass: { chakram: `After a dodge enemies and their shots are slow for ${ART.hourglassTime} s, and your chakram flies twice as fast` },
+    echo: { staff: 'Every fight charges your spells twice, and a ghost repeats the first spell of every fight at half the strength' },
+    map: { tome: 'You know the outline of every floor, and you can read it: it shows which rooms are special. The hidden one stays hidden' },
+    imp: { orbs: 'Circles you together with the orbs, stops shots and shoots at enemies. Always confident, sometimes wrong' },
   } as Partial<Record<ArtifactId, Partial<Record<WeaponId, string>>>>,
   /** Weapon transformations: name, what they give and what they cost. */
   forms: {

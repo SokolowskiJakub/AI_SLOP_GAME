@@ -67,7 +67,7 @@ export abstract class Foe {
   fresh = true;
   /** Stood up again after death, so it will not do that twice. */
   risen = false;
-  protected burnT = 0; protected poisonT = 0; protected bleedT = 0;
+  protected burnT = 0; protected poisonT = 0; protected bleedT = 0; protected openT = 0;
   private statusT: number = ART.statusTick;
   /** Seconds left in which nothing throws it off balance: while it staggers and for a while after. */
   protected firm = 0;
@@ -97,8 +97,8 @@ export abstract class Foe {
   protected get pallor(): number { return this.burnT > 0 ? 0xffb27a : this.poisonT > 0 ? 0xb4ff8c : 0xff9a92; }
   /** How many different things are wrong with it: fire, poison, blood and ice. */
   get states(): number { return [this.burnT, this.poisonT, this.bleedT, this.frozenT].filter((t) => t > 0).length; }
-  /** Open to a dagger strike: asleep, winding up, stunned or frozen. */
-  get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0; }
+  /** Open to a dagger strike: asleep, winding up, stunned, frozen or caught off guard. */
+  get exposed(): boolean { return this.asleep || this.state === 'windup' || this.state === 'stun' || this.frozenT > 0 || this.openT > 0; }
   get frozen(): boolean { return this.frozenT > 0; }
   /** Off balance after a heavy blow. */
   protected get reeling(): boolean { return this.firm > STAGGER.grace; }
@@ -128,6 +128,8 @@ export abstract class Foe {
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
   bleed(): void { this.bleedT = ART.bleedTime; }
+  /** Off guard for a moment, open to a dagger. */
+  expose(time: number): void { this.openT = Math.max(this.openT, time); }
 
   /** Fire, poison and bleeding: every half second, without interrupting movement. */
   private updateStatus(dt: number): void {
@@ -157,14 +159,15 @@ export abstract class Foe {
   }
 
   /** Executioner's Hood: whoever has little health left dies at once, no matter what has hurt it. */
-  private get doomed(): boolean { return this.g.player.has('hood') && this.vulnerable && (this as Foe) !== this.g.boss && this.hp < this.maxHp * ART.hoodShare; }
+  private get doomed(): boolean { return this.g.player.has('hood') && this.vulnerable && (this as Foe) !== this.g.boss && this.hp < this.maxHp * (this.g.player.weapon === 'axe' ? ART.axeHood : ART.hoodShare); }
 
   update(dt: number): void {
     this.updateStatus(dt);
-    if (this.doomed) { sfx.crit(); this.drain(this.hp, '#ff6a5a', 'blood'); }
+    if (this.doomed) { sfx.crit(); this.drain(this.hp, '#ff6a5a', 'blood'); this.g.player.executed(); }
     if (this.dead) return;
     const frozen = this.frozenT > 0;
     this.barT -= dt;
+    this.openT -= dt;
     this.moving = false;
     if (frozen) this.frozenT -= dt;
     else {
@@ -324,8 +327,8 @@ export abstract class Foe {
     gfx.fillStyle(0xc23a3a, 1).fillRect(x, y, len(this.hp), h);
     gfx.fillStyle(0xe8655a, 1).fillRect(x, y, len(this.hp), 0.5);
     gfx.fillStyle(0x7a1f2b, 1).fillRect(x, y + h - 0.5, len(this.hp), 0.5);
-    // Coloured dots under the bar: fire, poison, blood, ice
-    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.bleedT > 0 && 0xe0344a, this.frozenT > 0 && 0x7fc4ff].filter((c) => c !== false);
+    // Coloured dots under the bar: fire, poison, blood, ice, off guard
+    const marks = [this.burnT > 0 && 0xff9a4a, this.poisonT > 0 && 0xa6c062, this.bleedT > 0 && 0xe0344a, this.frozenT > 0 && 0x7fc4ff, this.openT > 0 && 0xdcb8ff].filter((c) => c !== false);
     marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }
 
