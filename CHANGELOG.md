@@ -2,6 +2,13 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## v0.7.1: Regression to the Mean (29 December 2026)
+
+- Luck is a statistic of its own. It starts at 100%, and Stroke of Luck, Plunderer, the Lodestone and the Wanderer add to it as before, but it no longer promises loot after every fight. Something drops after 40% of them, with enough luck after 50%, and the rest of the luck makes it better: whole armor, two hearts, piles of coins and gold bars instead of trinkets
+- Wooden chests stand in one fight room out of seven. Together with the new luck there is 35 to 40% less lying around than in v0.6.2, however lucky the hero is
+- Bad Luck takes away half of the luck
+- An artifact from an iron chest jumps out onto the chest. It used to appear in the middle of the room
+
 ## v0.7.0: Mixture of Experts (29 December 2026)
 
 - Eight new enemies, two on every floor and two in the Grimoire, and each of them asks for something new:
