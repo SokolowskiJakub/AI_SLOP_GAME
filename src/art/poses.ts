@@ -11,8 +11,14 @@ export const STEPS = 8;
 const HERO_STEP = 4, FOE_STEP = 6;
 /** Frames of a hero's death. */
 export const DEATH_FRAMES = 8;
-const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller'];
+const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman'];
 export const walksUpright = (kind: EnemyKind): boolean => WALKERS.includes(kind);
+
+/** Those who beat their wings: up, level, down, level. */
+const WINGED: readonly EnemyKind[] = ['flyingbook', 'tombmoth'];
+const STEP_BY_STEP = [FOE_POSE.stepA, FOE_POSE.stand, FOE_POSE.stepB, FOE_POSE.stand], FLAP = [FOE_POSE.stand, FOE_POSE.stepA, FOE_POSE.stepB, FOE_POSE.stepA];
+/** Frames that follow one another while an enemy without a drawn walk moves. */
+export const beatOf = (kind: EnemyKind): readonly number[] => (WINGED.includes(kind) ? FLAP : STEP_BY_STEP);
 
 /** Number of frames in the drawing of a character. */
 export const framesOf = (name: string): number => {

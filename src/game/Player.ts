@@ -103,6 +103,12 @@ export class Player implements Prey {
   wardT = 0;
   /** Caught in a web: slower until it ends or until a dodge. */
   private snareT = 0;
+  /** Inside the silence of a Librarian: no spell can be heard. */
+  private hushT = 0;
+  /** Something sits on the lantern, how much light it leaves, and how much there is now. */
+  private smotherT = 0; private left = 1; private dusk = 1;
+  /** Dodges and jumps made so far: any of them shakes off whatever holds the hero. */
+  shakes = 0;
   private threads: Phaser.GameObjects.Image;
   aim = 0;
   charge = 0;
@@ -230,7 +236,7 @@ export class Player implements Prey {
   get dodgeReady(): number { return this.wing ? 1 : Phaser.Math.Clamp(1 - this.dodgeCooldown / this.dodgeFull, 0, 1); }
   get visionRadius(): number {
     const light = MOODS[this.g.room.mood].vision;
-    return VISION.radius * this.mods.vision * (this.has('whitecandle') ? Math.max(1, light) * CLERIC.candleVision : light);
+    return VISION.radius * this.mods.vision * this.dusk * (this.has('whitecandle') ? Math.max(1, light) * CLERIC.candleVision : light);
   }
   /** Drink Me: a smaller hero is harder to hit. */
   private get size(): number { return this.has('drinkme') ? WITCH.drinkSize : 1; }
@@ -437,9 +443,19 @@ export class Player implements Prey {
     this.snare(time);
   }
 
+  silence(time: number): void { this.hushT = time; }
+  /** Something covers the lantern in this frame; share: how much of the light is left. */
+  smother(share: number): void { this.smotherT = 0.12; this.left = share; }
+  /** Pulled over the floor by somebody stronger. */
+  tow(dx: number, dy: number): void {
+    this.kx = this.ky = 0;
+    this.step(dx, dy);
+  }
+
   raiseWard(time: number): void { this.wardT = time; }
 
   blinkTo(x: number, y: number, invulnerable: number): void {
+    this.shakes++;
     this.g.fx.ghost(this.sprite);
     this.x = x;
     this.y = y;
@@ -461,6 +477,9 @@ export class Player implements Prey {
     this.featherT -= dt;
     this.wardT -= dt;
     this.snareT -= dt;
+    this.hushT -= dt;
+    this.smotherT -= dt;
+    this.dim(dt);
     this.slowT -= dt;
     this.attackCooldown -= dt;
     this.updateCharms(dt);
@@ -505,6 +524,12 @@ export class Player implements Prey {
     this.echoes.update(dt);
     this.arm?.update(dt);
     this.draw(dt);
+  }
+
+  /** The light comes and goes in steps small enough not to be seen. */
+  private dim(dt: number): void {
+    const to = this.smotherT > 0 ? this.left : 1, way = to - this.dusk, step = dt * 2.5;
+    this.dusk = Math.abs(way) < step ? to : this.dusk + Math.sign(way) * step;
   }
 
   /** Artifacts that act on their own. */
@@ -565,6 +590,7 @@ export class Player implements Prey {
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
     this.snareT = 0;
+    this.shakes++;
     // The first of two dodges leaves the second one; that one leaves nothing
     this.wing = this.has('wings') && this.dodgeCooldown <= 0;
     this.dodgeCooldown = this.dodgeFull = PLAYER.dodgeTime + PLAYER.dodgeCooldown * this.dodgeWait;
@@ -636,6 +662,11 @@ export class Player implements Prey {
   /** A spell called for during a dodge waits for its end. */
   private hearSpell({ spellPressed: slot }: PlayerInput): void {
     if (slot === null) return;
+    if (this.hushT > 0 && this.spells[slot]) {
+      sfx.locked('spells');
+      this.g.teach(T.hints.hush);
+      return;
+    }
     this.spellBuffer = { slot, t: 0.2 };
     if (this.g.room.cleared && this.spells[slot]) this.g.events.emit('hint', T.hints.spellInFight);
   }
@@ -753,6 +784,7 @@ export class Player implements Prey {
     this.g.props.strike((x, y, radius) => this.inSwing(this, cut, x, y, radius));
     this.land(this, cut);
     this.g.parry((x, y) => this.inSwing(this, cut, x, y, 5));
+    this.g.hazards.bat((x, y, radius) => this.inSwing(this, cut, x, y, radius), this.aim);
   }
 
   /** Fires a shot, changed by every transformation of the weapon. */

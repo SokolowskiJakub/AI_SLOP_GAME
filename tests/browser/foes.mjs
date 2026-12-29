@@ -38,7 +38,7 @@ const results = await page.evaluate(() => {
   check('a frozen knight does not block', near(lost(k), 20), lost(k));
   // Walking around: the shield turns slower than the hero runs past
   setup({ dummies: [[200, 134, 1000, 'knight']] });
-  k = s.enemies[0]; delete k.knight; k.dir = Math.PI; k.cooldown = 9;
+  k = s.enemies[0]; delete k.act; k.dir = Math.PI; k.cooldown = 9;
   s.player.placeAt(225, 134); step(0.15);
   const late = Math.cos(k.dir);
   step(1.6);
@@ -46,10 +46,10 @@ const results = await page.evaluate(() => {
 
   // Spitter
   let p = setup({ dummies: [[200, 134, 1000, 'spitter']] });
-  let e = s.enemies[0]; delete e.spitter; e.cooldown = 0;
+  let e = s.enemies[0]; delete e.act; e.cooldown = 0;
   for (let i = 0; i < 240 && !s.hazards.active.length; i++) step(1 / 60);
   check('the spitter lobs bile at the hero', s.hazards.active.length === 1 && Math.hypot(s.hazards.active[0].x - p.x, s.hazards.active[0].y - p.y) < 20, s.hazards.active.length);
-  e.spitter = () => {};
+  e.act = () => {};
   check('the bile gives time to step away', p.hp === 10, p.hp);
   step(1);
   check('bile hurts a hero standing still', p.hp === 9, p.hp);
@@ -70,9 +70,9 @@ const results = await page.evaluate(() => {
 
   // The way the bile flies: from the mouth, in an arc, and nothing is left of it after landing
   setup({ dummies: [[200, 134, 1000, 'spitter']] });
-  e = s.enemies[0]; delete e.spitter; e.cooldown = 0;
+  e = s.enemies[0]; delete e.act; e.cooldown = 0;
   for (let i = 0; i < 240 && !s.hazards.active.length; i++) step(1 / 60);
-  e.spitter = () => {};
+  e.act = () => {};
   const zone = s.hazards.active[0], start = zone.glob?.image.x;
   step(0.4);
   const top = zone.glob?.image.y, moved = Math.abs(zone.glob?.image.x - start);
@@ -82,14 +82,14 @@ const results = await page.evaluate(() => {
   /** One live enemy next to the hero, ready to attack; waits until it does. */
   const live = (kind, x, wait = 'strike', y = 134) => {
     p = setup({ dummies: [[x, y, 1000, kind], [400, 200]] });
-    e = s.enemies[0]; delete e[kind]; e.cooldown = 0;
+    e = s.enemies[0]; delete e.act; e.cooldown = 0;
     for (let i = 0; i < 300 && e.state !== wait; i++) step(1 / 60);
     return e;
   };
   // Two of them at the mouth of a gap one tile wide, between two statues and a pit
   p = setup({ dummies: [[357, 210, 1000, 'host'], [358, 196, 1000, 'spitter']] });
   s.grid.set(21, 11, true); s.grid.set(21, 13, true); for (const r of [9, 10]) for (const c of [22, 23, 24]) s.grid.dig(c, r);
-  s.enemies.forEach((q) => { delete q[q.kind]; q.cooldown = 99; }); p.placeAt(329, 155); s.flowT = 0; step(2.5);
+  s.enemies.forEach((q) => { delete q.act; q.cooldown = 99; }); p.placeAt(329, 155); s.flowT = 0; step(2.5);
   check('two enemies do not hold each other in a narrow gap', s.enemies.some((q) => q.x < 345), s.enemies.map((q) => [Math.round(q.x), Math.round(q.y)]));
 
   live('skitter', 145);
@@ -110,7 +110,7 @@ const results = await page.evaluate(() => {
   check('two spiders crawl out of a dead host', eggs === 2 && s.enemies.filter((q) => q.kind === 'skitter').length === 2, [eggs, s.enemies.length]);
 
   live('weaver', 190, 'recover');
-  e.weaver = () => {};
+  e.act = () => {};
   step(0.9);
   const from = p.x;
   input.mx = -1; input.my = 0.2; step(0.25);
@@ -127,7 +127,7 @@ const results = await page.evaluate(() => {
   e = s.enemies[0];
   e.hurt(50, 0, 0, true);
   const under = lost(e);
-  delete e.drowner; e.cooldown = 0;
+  delete e.act; e.cooldown = 0;
   for (let i = 0; i < 300 && e.state !== 'windup'; i++) step(1 / 60);
   e.hurt(50, 0, 0, false);
   check('a drowner cannot be hit under the floor, only after it comes up', under === 0 && near(lost(e), 50) && Math.abs(e.x - p.x) < 30, [under, lost(e), e.x]);
@@ -141,11 +141,11 @@ const results = await page.evaluate(() => {
   delete p.hurt;
 
   live('toller', 160, 'recover');
-  e.toller = () => {};
+  e.act = () => {};
   step(0.7);
   check('the ring of a hand bell hurts', p.hp === 9, p.hp);
   live('toller', 160, 'recover');
-  e.toller = () => {};
+  e.act = () => {};
   for (let i = 0; i < 60 && s.hazards.active[0].r < 48; i++) step(1 / 60);
   Object.assign(input, { mx: 1, dodgePressed: true });
   step(0.6);
@@ -165,7 +165,7 @@ const results = await page.evaluate(() => {
   for (const kind of ['skeleton', 'cultist', 'spitter', 'skitter', 'host', 'weaver', 'toller', 'prism', 'mimic']) {
     p = setup({ dummies: [[kind === 'skeleton' || kind === 'host' ? 118 : 150, 134, 1e6, kind]] });
     p.hurt = () => false;
-    e = s.enemies[0]; delete e[kind]; e.cooldown = 0;
+    e = s.enemies[0]; delete e.act; e.cooldown = 0;
     let struck = 0, reeled = 0, was = e.state, off = false, longest = 0, held = 0;
     for (let i = 0; i < 900; i++) {
       if (i % 12 === 0) e.hurt(1, 0, 0, true);
@@ -204,20 +204,132 @@ const results = await page.evaluate(() => {
   const weaker = jumps(0.3, () => s.shake('thud')), stronger = jumps(0.3, () => s.shake('blast'));
   check('a weaker shake waits its turn, a stronger one does not', peak(weaker) === 0 && peak(stronger) > 3, [peak(weaker), peak(stronger)]);
 
+  // --- Enemies with ways of their own: src/game/foes ---
+  const until = (test, limit = 600) => { let i = 0; while (!test() && i++ < limit) step(1 / 60); return i < limit; };
+  /** One of them alone in an empty room with a hero who has health to spare. */
+  const meet = (kind, x = 190, y = 134, more = [], opts = {}) => {
+    p = setup({ dummies: [[x, y, 1000, kind], ...more], ...opts });
+    p.hp = p.maxHp = 20;
+    e = s.enemies[0]; delete e.act; e.cooldown = 0;
+    return e;
+  };
+
+  meet('flyingbook'); until(() => s.projectiles.length);
+  check('a flying book throws a fan of five pages', s.projectiles.length === 5 && s.projectiles.every((q) => q.look === 'page'), s.projectiles.length);
+  step(1.2);
+  check('the page in the middle hits a hero who stands still', p.hp === 19, p.hp);
+  meet('flyingbook'); until(() => s.projectiles.length); p.placeAt(100, 121); step(1.2);
+  check('there is room between the pages', p.hp === 20, p.hp);
+  meet('flyingbook', 300); s.grid.set(12, 7, true); s.grid.set(12, 8, true); s.grid.set(12, 6, true); s.grid.set(12, 9, true); e.cooldown = 9;
+  let above = false; for (let i = 0; i < 400; i++) { step(1 / 60); above ||= s.grid.solidAt(e.x, e.y - 3) && e.sprite.depth > e.y; }
+  check('it flies over the furniture', above && e.x < 230, [above, e.x]);
+  e.x = 20; e.y = 40; e.step(-99, -99); const corner = [e.x, e.y]; e.step(999, 999);
+  check('but never out of the room', corner[0] >= 16 && corner[1] >= 32 && e.x <= 464 && e.y <= 224, [corner, e.x, e.y]);
+
+  meet('librarian', 190, 134, [], { spells: ['frost'] }); until(() => s.hazards.hushes.length); e.act = () => {};
+  const mute = s.hazards.hushes[0];
+  check('the librarian lays a circle under the hero, and it does not hurt at once', mute && Math.hypot(mute.x - p.x, mute.y - p.y) < 8 && p.hp === 20, p.hp);
+  step(1.1); check('it hurts whoever is inside when it closes', p.hp === 19, p.hp);
+  p.placeAt(mute.x, mute.y); step(0.1);
+  const charges = p.spellCharge[0]; window.arena.cast(0, 0.3);
+  check('no spell can be cast in the silence', p.spellCharge[0] === charges && !s.enemies[0].frozen && s.hazards.deaf, [p.spellCharge[0], charges]);
+  p.placeAt(mute.x - 60, mute.y); step(0.2); window.arena.cast(0, 0.3);
+  check('outside it works again', p.spellCharge[0] < charges && s.enemies[0].frozen && !s.hazards.deaf, p.spellCharge[0]);
+  step(5); check('the silence ends', s.hazards.hushes.length === 0 && p.hp === 19, [s.hazards.hushes.length, p.hp]);
+
+  meet('mourner', 160); step(1.5);
+  check('a stone mourner does not move while the hero looks at her', e.x === 160 && p.hp === 20, [e.x, p.hp]);
+  input.aimX = 0; step(0.3); const crept = e.x;
+  check('she comes when the hero looks away', crept < 145, crept);
+  until(() => e.state === 'windup'); input.aimX = 400; step(0.2);
+  check('a look stops her blow', e.state === 'move' && p.hp === 20, [e.state, p.hp]);
+  input.aimX = 0; step(1.6); check('and behind the back she strikes', p.hp === 18, p.hp);
+  meet('mourner', 160); e.hurt(5, 0, 0, false); step(0.4);
+  check('a blow wakes her for a moment', e.x < 145, e.x);
+  const woke = e.x; step(1.5); const then = e.x; step(0.5);
+  check('and then she is stone again', e.x === then || p.hp < 20, [woke, then, e.x]);
+
+  meet('lamplighter', 170, 134, [[150, 134]]); s.enemies.forEach((q) => { q.cooldown = 99; }); step(1.2);
+  const mate = s.enemies[1];
+  mate.hurt(20, 0, 0, false); e.hurt(20, 0, 0, false);
+  check('whoever stands in the light of a lamplighter takes half of a blow, but not he himself', near(lost(mate), 10) && near(lost(e), 20), [lost(mate), lost(e)]);
+  step(1 / 60); mate.hurt(20, 0, 0, false);
+  check('a blow puts his light out for a moment', near(lost(mate), 30), lost(mate));
+  p.hurt = () => false;
+  check('he plants the lantern and the light grows', until(() => e.busy === 'plant' && e.reach > 80, 900), [e.busy, e.reach]);
+  check('it does not count as an attack', !e.attacking);
+  delete p.hurt; mate.hp = 1; mate.hurt(9, 0, 0, false); until(() => e.busy === 'fear', 400);
+  check('alone he is afraid', e.busy === 'fear' && !e.covers(e), e.busy);
+  check('and then he fights', until(() => e.state === 'windup'), e.state);
+  e.hp = 1; e.hurt(9, 0, 0, false); const oil = [...s.hazards.flames];
+  p.placeAt(oil[0].x, oil[0].y); const whole = p.hp; step(0.9);
+  check('his broken lantern sets the floor on fire', oil.length >= 4 && p.hp === whole - 1 && s.toll.has('lamplighter'), [oil.length, p.hp]);
+
+  meet('boneroller'); until(() => s.hazards.balls.length); e.act = () => {};
+  step(0.8); check('a ball of bones runs the hero over and breaks', p.hp === 18 && !s.hazards.balls.length, [p.hp, s.hazards.balls.length]);
+  meet('boneroller', 190, 134, [[300, 134], [420, 134]]); until(() => s.hazards.balls.length); e.act = () => {};
+  let ball = s.hazards.balls[0]; p.placeAt(100, 200); s.enemies[1].x = 130; step(0.6);
+  check('it hurts other enemies too', near(lost(s.enemies[1]), 24), lost(s.enemies[1]));
+  until(() => Math.cos(ball.dir) > 0, 200); const back = Math.cos(ball.dir) > 0; until(() => e.state === 'stun', 200);
+  check('it comes back from the wall and stuns the beetle', back && e.state === 'stun' && near(lost(e), 24), [back, e.state, lost(e)]);
+  meet('boneroller', 190, 134, [[260, 134]]); until(() => s.hazards.balls.length); e.act = () => {};
+  [ball] = s.hazards.balls; ball.x = 118; ball.y = 134; ball.owner = null; e.x = 160;
+  attack(0.15); step(0.5);
+  check('a swing bats the ball away, and it does no more harm to the hero', ball.batted && p.hp === 20 && near(lost(e), 30), [ball.batted, p.hp, lost(e)]);
+  meet('boneroller'); p.hurt = () => false; let most = 0, seconds = 0;
+  until(() => s.hazards.balls.length); [ball] = s.hazards.balls;
+  until(() => { most = Math.max(most, s.hazards.balls.length); return !s.hazards.balls.length; }, 1200);
+  until(() => { seconds += 1 / 60; return s.hazards.balls.length; }, 900); delete p.hurt;
+  check('the beetle gathers a new ball only after the last one has broken', most === 1 && seconds > 2.4 && s.hazards.balls[0] !== ball, [most, seconds]);
+
+  meet('tombmoth', 150); until(() => e.sits); step(0.4);
+  const dim = p.visionRadius; e.hurt(50, 0, 0, true);
+  check('a tomb moth sits down on the lantern, darkens it and cannot be hit there', e.sits && dim < 40 && lost(e) === 0 && p.hp === 20, [e.sits, dim, lost(e), p.hp]);
+  step(4.6); check('after a while it bites', p.hp === 19 && e.sits, [p.hp, e.sits]);
+  step(1); Object.assign(input, { mx: 1, dodgePressed: true }); step(0.1); input.mx = 0;
+  check('a dodge throws it to the ground', !e.sits && e.state === 'stun', e.state);
+  step(0.5); check('and the light comes back', p.visionRadius > dim * 1.9, p.visionRadius);
+  e.hurt(50, 0, 0, false); check('there it can be hit', near(lost(e), 50), lost(e));
+
+  meet('jellyfish', 150, 100, [[150, 170, 1000, 'jellyfish']]); delete s.enemies[1].act; s.enemies[1].cooldown = 0;
+  p.hurt = () => false; const wired = until(() => s.enemies.every((q) => q.state === 'strike'), 1200); delete p.hurt;
+  const [one, two] = s.enemies, gap = one.offLine(two);
+  step(0.2); check('two jellyfish take the hero between them and let a current run', wired && gap < 20 && p.hp === 19, [wired, gap, p.hp]);
+  one.hurt(5, 0, 0, true); step(0.1);
+  check('a heavy blow to one of them breaks it', two.state === 'recover', two.state);
+  two.hp = 1; two.hurt(9, 0, 0, false); p.hurt = () => false;
+  check('a single one only stings', until(() => one.state === 'strike', 1200) && !one.wired && Math.hypot(one.x - p.x, one.y - p.y) < 34, [one.state, one.wired]);
+  delete p.hurt;
+
+  meet('anchorman', 200); until(() => e.anchor); step(0.5);
+  check('an anchor hits the hero and pulls them in', p.hp === 19 && p.x > 103 && e.anchor?.now === 'held', [p.hp, p.x, e.anchor?.now]);
+  until(() => e.smashing); step(0.75);
+  check('whoever does not get away takes the blow', p.hp === 17, p.hp);
+  meet('anchorman', 200); until(() => e.anchor?.now === 'held'); step(0.1);
+  Object.assign(input, { mx: -1, dodgePressed: true }); step(0.3); input.mx = 0;
+  check('a dodge tears the hero away', e.state === 'recover' && p.x < 100 && !e.smashing, [e.state, p.x]);
+  meet('anchorman', 200); until(() => e.anchor); p.placeAt(100, 200); step(0.5);
+  check('an anchor that misses holds him for a while', e.anchor?.now === 'stuck' && p.hp === 20, e.anchor?.now);
+  const spot = e.x; step(0.6); check('he cannot walk before it is back', e.x === spot, [spot, e.x]);
+
+  // Everybody falls with the boss, also those whom nothing can reach at that moment
+  meet('drowner', 200); s.enemies[0].crumble();
+  check('whoever hides under the floor falls with the boss too', s.enemies[0].dead);
+
   // Drawings: six poses each and a walk for those on two legs, eyes over the darkness that follow the figure
-  const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism'];
+  const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'flyingbook', 'librarian', 'mourner', 'lamplighter', 'boneroller', 'tombmoth', 'jellyfish', 'anchorman'];
   // Cultist Eye keeps the eyes visible at any distance
-  setup({ relics: ['eye'], dummies: kinds.map((kind, i) => [150 + (i % 6) * 40, 100 + Math.floor(i / 6) * 60, 1000, kind]) });
+  setup({ relics: ['eye'], dummies: kinds.map((kind, i) => [150 + (i % 7) * 40, 80 + Math.floor(i / 7) * 60, 1000, kind]) });
   step(0.1);
   const bad = [];
   for (const f of s.enemies) {
     const names = f.sprite.texture.getFrameNames();
-    const legs = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller'].includes(f.kind);
+    const legs = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman'].includes(f.kind);
     if (names.length !== (legs ? 14 : 6)) bad.push(`${f.kind} ${names.length} frames`);
     for (const [state, pose] of [['windup', 'f3'], ['strike', 'f4'], ['stun', 'f5'], ['move', 'f0']]) {
       f.anim = 0; f.enter(state, 9); f.moving = false; f.draw(0); f.drawOverlay(s.overlay);
-      // A drowner moves with only its head above the water
-      if (f.sprite.frame.name !== (f.kind === 'drowner' && state === 'move' ? 'f1' : pose)) bad.push(`${f.kind} ${state} ${f.sprite.frame.name}`);
+      // A drowner moves with only its head above the water, and a moth has wings folded in a leap
+      if (f.sprite.frame.name !== (f.kind === 'drowner' && state === 'move' ? 'f1' : f.kind === 'tombmoth' && state === 'strike' ? 'f3' : pose)) bad.push(`${f.kind} ${state} ${f.sprite.frame.name}`);
       const seen = f.eyes.alpha > 0.9 && f.eyes.frame.name === f.sprite.frame.name && f.eyes.x === f.sprite.x && f.eyes.depth > 9000;
       if (seen !== (state !== 'stun')) bad.push(`${f.kind} ${state} eyes`);
     }

@@ -49,6 +49,8 @@ Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 Every attack is announced with an exclamation mark.
 
+Some kinds never come in crowds: there is one lamplighter in a fight at most, two mourners, librarians, bone rollers or anchormen, and three moths. The books and the librarians live only in the Grimoire.
+
 A heavy hit throws an enemy off balance for half a second and breaks its attack. After that it stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood. The same goes for a guard that was just broken. However fast the hero is, nobody can be kept stunned for ever.
 
 | Enemy | How it fights | How to beat it |
@@ -56,13 +58,21 @@ A heavy hit throws an enemy off balance for half a second and breaks its attack.
 | Skeleton | walks up and slashes | step back when the red wedge fills up |
 | Cultist | keeps its distance and throws orbs | any hit interrupts its spell |
 | Ghoul | charges in a straight line | lure it into a wall: while stunned it takes half as much damage again |
+| Flying book (Grimoire) | flies over the shelves and throws a fan of five pages | stand between the pages or close to it; any hit shuts it |
+| Librarian (Grimoire) | draws a circle under the hero: it hurts when it closes, and for a few seconds no spell works inside | leave the circle, then deal with her first |
+| Stone mourner (floor 1) | a statue that comes closer only while the hero looks somewhere else | face her: a look also stops her blow. A hit wakes her for a moment, so do not strike and turn away |
+| Lamplighter (floor 1) | walks behind the others; whoever stands in his light takes only half of every hit. Now and then he plants the lantern and the light grows | any hit puts the light out for a moment. Alone he panics, then fights; his broken lantern sets the floor on fire |
 | Bloated spitter (from floor 2) | keeps its distance and lobs bile that leaves puddles | get close; after death it swells, so step away before it bursts |
 | Skitter (floor 2) | a small spider in packs of three: runs in zigzags and leaps | any hit stops the leap, one or two kill it |
 | Host (floor 2) | walks slowly and slams with both arms | easy to walk around; two skitters hatch from its body, so be ready |
 | Weaver (floor 2) | keeps its distance and throws webs that slow down whoever stands in them | a dodge tears the web; a swing destroys the ball in flight |
+| Tomb moth (floor 2) | leaps on the hero's lantern, takes half of the light away and bites after a while | any dodge or jump throws it to the ground, stunned |
+| Bone roller (floor 2) | rolls a ball of bones that bounces off walls and hurts everybody on its way | let it run over the others or its owner, or bat it away with a swing. A new ball takes a while |
 | Drowner (floor 3) | swims under the floor, out of reach, and grabs from below | step back when it comes up: it stays in the open for a while. Without a victim it has to come up for air |
 | Bell acolyte (floor 3) | rings a hand bell; the ring of sound goes through walls | dodge through the ring; any hit stops the bell |
 | Prism (floor 3) | aims with a red line and fires a beam | step aside once the line gets thick, because then it no longer follows |
+| Jellyfish (floor 3) | two of them drift to both sides of the hero and let a current run between them | leave the line before it lights up. A heavy hit to either of them breaks it, and a single one only stings up close |
+| Anchorman (floor 3) | throws an anchor, pulls the hero in and smashes the floor | step aside, or tear away with a dodge. After a miss he has to pull the anchor out |
 | Hollow knight (floor 3) | walks behind a shield and slashes hard | the shield turns slowly: hit from behind, or break the guard with a heavy hit |
 
 ### Bosses

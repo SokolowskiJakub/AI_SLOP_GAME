@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { ART } from '../data/artifacts';
-import { STAGGER, type EnemyKind } from '../data/balance';
+import { ENEMIES, STAGGER, type EnemyKind } from '../data/balance';
 import { CLERIC } from '../data/bargains';
 import type { BossId } from '../data/bosses';
 import type { Culprit } from '../data/culprits';
@@ -12,6 +12,7 @@ import type { GameScene } from '../scenes/GameScene';
 import type { Decal } from '../world/dungeon';
 import { heading } from '../world/grid';
 import type { Burst } from './Fx';
+import type { Lighting } from './Lighting';
 
 export type FoeState = 'intro' | 'move' | 'windup' | 'strike' | 'recover' | 'stun';
 
@@ -99,6 +100,13 @@ export abstract class Foe {
   protected get reeling(): boolean { return this.firm > STAGGER.grace; }
   /** Damage multiplier while the enemy is exposed; above 1 it counts as a critical hit. */
   protected get weakness(): number { return 1; }
+
+  /** Others cannot walk into it. */
+  get solid(): boolean { return true; }
+  /** Whether it protects this one from blows. */
+  covers(_other: Foe): boolean { return false; }
+  /** Stands in the light of a Lamplighter. */
+  get covered(): boolean { return this.g.enemies.some((e) => e !== this && !e.dead && e.covers(this)); }
 
   protected enter(state: FoeState, t: number): void {
     this.state = state;
@@ -215,14 +223,15 @@ export abstract class Foe {
   hurt(damage: number, angle: number, knockback: number, heavy: boolean, _sly = false): void {
     if (this.dead || !this.vulnerable) return;
     if (this.asleep) this.g.wakeSleepers();
-    const crit = this.weakness > 1;
-    const dealt = damage * this.weakness * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1);
+    const crit = this.weakness > 1, covered = this.covered;
+    const dealt = damage * this.weakness * (this.frozenT > 0 ? 1 + SPELLS.frost.brittle : 1) * (covered ? ENEMIES.lamplighter.light.share : 1);
     this.hp -= dealt;
     this.flashT = 0.09;
     this.barT = 2.5;
     this.kx = Math.cos(angle) * knockback * this.body.weight;
     this.ky = Math.sin(angle) * knockback * this.body.weight;
-    this.g.fx.number(this.x, this.y - this.body.top - 2, dealt, crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', crit || heavy);
+    this.g.fx.number(this.x, this.y - this.body.top - 2, dealt, covered ? '#c9a36a' : crit ? '#ffcf5a' : heavy ? '#ffe9a3' : '#ffffff', (crit || heavy) && !covered);
+    if (covered) this.g.fx.burst('ember', this.x, this.cy, 8);
     this.g.fx.burst(this.body.gore, this.x, this.cy, heavy ? 10 : 6);
     this.g.fx.burst('spark', this.x, this.cy, 3);
     this.g.freeze(heavy ? 0.065 : 0.035);
@@ -241,6 +250,9 @@ export abstract class Foe {
     this.firm = stun + STAGGER.grace;
     this.enter('stun', stun);
   }
+
+  /** Falls dead at once, wherever it hides. */
+  crumble(): void { if (!this.dead) this.die(Math.random() * 6.28); }
 
   protected die(angle: number): void {
     this.dead = true;
@@ -264,6 +276,9 @@ export abstract class Foe {
     const { player } = this.g;
     return this.barT > 0 || this.eyes.alpha > 0.1 || Math.hypot(this.x - player.x, this.cy - player.cy) < player.visionRadius;
   }
+
+  /** An enemy in the dark gives itself away only when it winds up or is trapped in ice. */
+  light(L: Lighting): void { if (this.state === 'windup' || this.frozen) L.add(this.x, this.cy, 'small', 0.6); }
 
   /** Puts the eyes exactly over the drawing. */
   showEyes(alpha: number): void {
@@ -305,9 +320,9 @@ export abstract class Foe {
   }
 
   /** Warning before orbs: a ray along the path of each of them, from and to these distances. */
-  protected rays(gfx: Phaser.GameObjects.Graphics, angles: number[], from: number, to: number, q: number): void {
+  protected rays(gfx: Phaser.GameObjects.Graphics, angles: number[], from: number, to: number, q: number, y = this.cy): void {
     gfx.lineStyle(1.5, 0xff4a3a, 0.3 + q * 0.4);
-    for (const a of angles) gfx.lineBetween(this.x + Math.cos(a) * from, this.cy + Math.sin(a) * from, this.x + Math.cos(a) * (from + (to - from) * q), this.cy + Math.sin(a) * (from + (to - from) * q));
+    for (const a of angles) gfx.lineBetween(this.x + Math.cos(a) * from, y + Math.sin(a) * from, this.x + Math.cos(a) * (from + (to - from) * q), y + Math.sin(a) * (from + (to - from) * q));
   }
 
   /** Charge warning: a strip on the floor that grows longer. */

@@ -23,7 +23,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
 | `npm run test:save` | the saved run: leaving and coming back in every room of three floors, in fights, with cards on the table, through the menu, and with a broken save |
-| `npm run test:foes` | what is special about every enemy: shield, bile, leaps, eggs, webs, diving, bells, beams, plus poses and glowing eyes |
+| `npm run test:foes` | what is special about every enemy, from the shield of the knight to the anchor of the Anchorman, plus poses and glowing eyes |
 | `npm run test:life` | statues, rocks and small animals of every floor: they flee, come back and never get in the way |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
@@ -38,7 +38,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
-| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
+| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
 | `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
@@ -87,7 +87,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Things and looks from a new sheet** (every combination is shown in [weapon-combinations.md](weapon-combinations.md)): add the names to `WORN` in `cut_gear.py` and in `outfit.ts` in the same order, and a place in `ORDER`, or in `ON_BACK` if it is worn on the back. A thing that sits on the head also belongs to `HATS` in `wardrobe.ts`. Sheets with five things in a row over a green mannequin (`wear-3.png`, `wear-4.png`) are listed in `WIDE`; `wide_cell` takes the mannequin away and `mended` corrects what is left. A thing worn on the head also goes to `ON_HEAD`, so that it follows the hood and not the body. For a weapon add `weapon` and `bare` to its entry in `HEROES`, an entry in `LOOKS` and one in `SHAPES` in `outfit.ts`. `npm run test:outfit` checks that everything can be seen, that all combinations differ and that nothing is cut off by the edge of a frame.
 
-**Walking enemies:** the six enemies on two legs have eight drawn frames of a walk, made the same way (`sources/walk-1.png` to `walk-3.png`) and cut by `tools/walks.py`. It repairs the mistakes of the sheets: `PARTS` puts a frame together from two others, and `LEGS` swaps light and shade when the wrong leg is in front. The size comes from the head of the standing pose, and the colours are moved to those of that pose, because the sheets differ a little. A new enemy needs an entry in `SHEETS` with the places of its eyes, one in `FOES` in `tools/draw_walk_guide.py` for the guide, and a place in `WALKERS` in `poses.ts`. The pace is `rate` in `Enemy.ts`: four units are one cycle.
+**Walking enemies:** enemies on two legs have eight drawn frames of a walk, made the same way (`sources/walk-1.png` to `walk-4.png`). The first six are cut by `tools/walks.py`, the Lamplighter and the Anchorman together with their poses by `tools/cut_foes.py`. It repairs the mistakes of the sheets: `PARTS` puts a frame together from two others, and `LEGS` swaps light and shade when the wrong leg is in front. The size comes from the head of the standing pose, and the colours are moved to those of that pose, because the sheets differ a little. A new enemy needs an entry in `SHEETS` with the places of its eyes, one in `FOES` in `tools/draw_walk_guide.py` for the guide, and a place in `WALKERS` in `poses.ts`. The pace is `rate` in `Enemy.ts`: four units are one cycle.
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 
@@ -120,8 +120,8 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
 2. a strip of poses, best made by adding a row to the sheet and to `tools/cut_characters.py`
-3. behaviour and entries in `LOOK` and `NERVE` (`Enemy.ts`); `duel` and `shoot` cover walking up and keeping a distance
-4. a place in the enemy pools of a floor (`floors.ts`), a check in `tests/browser/foes.mjs` and its attack in `botPlayer.mjs`
+3. entries in `LOOK` and `NERVE` (`Enemy.ts`) and behaviour: a class of its own in `src/game/foes/`, listed in `foes/index.ts`. It overrides `act`, and usually `warn`, `pose` or `draw`; `duel`, `shoot` and `lash` cover walking up, keeping a distance and a slash. `Flyer` is for those who fly over furniture. Whatever a class adds to the scene has to disappear in `destroy` and hide in `vanish`, because the Kiss of the Witch borrows bodies
+4. a place in the enemy pools of a floor (`floors.ts`), a line in `culprits.ts` and in the chronicle of both languages, a check in `tests/browser/foes.mjs` and its attack in `botPlayer.mjs`
 
 **New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`. No attack is shared between bosses. An attack that lives longer than a moment gets its own class like `Gaze.ts`, kept by `Hazards.ts`. Helpers are drawn from `helpers.from` in `floors.ts` within a budget; the look of the arena is in `ARENAS` and `REMAINS` in `dungeon.ts`.
 

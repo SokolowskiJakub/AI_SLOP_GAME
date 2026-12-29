@@ -16,7 +16,7 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   chest: ['', '', '  NNNNN', ' NyNNNyN', ' NyNNNyN', ' yyyYyyy', ' NyNYNyN', ' NyNNNyN', ''],
   strongbox: ['', '', '  IIIII', ' IyIIIyI', ' IyIIIyI', ' yyyYyyy', ' IyIkIyI', ' IyIIIyI', ''],
   heart: ['', '', '  RR RR', ' RoRRRRR', ' RRRRRRr', '  RRRRr', '   RRr', '    r', ''],
-  armor: ['', '', '  JJ JJ', ' JwJIIII', ' JJIIIIi', '  IIIIi', '   IIi', '    i', ''],
+  armor: ['', ' JJ   JJ', ' JfJJJfe', ' JfJwJfe', '  fJJfe', '  fJffe', '  yyYyy', '  fe fe', ''],
   key: ['', '   yYy', '   y y', '   yyy', '    y', '    yy', '    y', '    yy', ''],
   bomb: ['', '     oY', '    g', '   iii', '  iJiii', '  iiiii', '  iiiii', '   iii', ''],
   coin: ['', '', '   yyy', '  yYYyo', ' yYyyyyo', ' yYyyyyo', '  yyyyo', '   ooo', ''],

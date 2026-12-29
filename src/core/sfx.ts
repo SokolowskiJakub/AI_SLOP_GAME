@@ -84,6 +84,18 @@ const SOUNDS = {
   gaze: { group: 'foes', volume: 0.6 },
   gazeBeam: { group: 'foes', volume: 0.38 },
   rift: { group: 'foes', volume: 0.5, vary: 0.08 },
+  bookflap: { group: 'foes', volume: 0.65, vary: 0.12 },
+  pagefan: { group: 'foes', volume: 0.3, vary: 0.08 },
+  hush: { group: 'foes', volume: 0.17, vary: 0.04 },
+  stonestep: { group: 'foes', volume: 0.4, vary: 0.1 },
+  stonecry: { group: 'foes', volume: 0.6, vary: 0.05 },
+  lampraise: { group: 'foes', volume: 0.6, vary: 0.05 },
+  lampbreak: { group: 'foes', volume: 0.45, vary: 0.05 },
+  boneroll: { group: 'foes', volume: 0.9 },
+  boneburst: { group: 'foes', volume: 0.9, vary: 0.08 },
+  mothwings: { group: 'foes', volume: 0.7, vary: 0.1 },
+  current: { group: 'foes', volume: 0.4, vary: 0.05 },
+  anchor: { group: 'foes', volume: 0.85, vary: 0.05 },
   shopbell: { group: 'world', volume: 0.55 },
   buy: { group: 'world', volume: 0.65 },
   nomoney: { group: 'world', volume: 0.5 },
@@ -126,6 +138,9 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 /** One gain for every volume setting; "all" is the master. */
 const mix = {} as Record<Group, GainNode>;
+/** Everything that is heard goes through it; the silence of the Librarian closes it. */
+let veil: BiquadFilterNode | null = null;
+const OPEN = 20000, HUSHED = 380;
 let muted = false;
 const buffers: Partial<Record<SoundName, AudioBuffer>> = {};
 const lastPlayed: Partial<Record<SoundName, number>> = {};
@@ -174,7 +189,9 @@ export function unlockAudio(): void {
       mix[group].gain.value = gainOf(group);
       if (group !== 'all') mix[group].connect(mix.all);
     }
-    mix.all.connect(master).connect(limiter);
+    veil = ctx.createBiquadFilter();
+    veil.frequency.value = OPEN;
+    mix.all.connect(veil).connect(master).connect(limiter);
     for (const name of Object.keys(SOUNDS) as SoundName[]) decode(ctx, name);
     for (const run of waiting.splice(0)) run();
   }
@@ -186,6 +203,11 @@ export const isMute = (): boolean => ctx?.state !== 'running';
 
 // A run started with a gamepad is silent until the first of them
 for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, (e) => { if (e.isTrusted && ctx?.state === 'suspended') void ctx.resume(); }, true);
+
+/** All sounds seem to come from behind a wall. */
+export function muffle(on: boolean): void {
+  if (ctx) veil?.frequency.setTargetAtTime(on ? HUSHED : OPEN, ctx.currentTime, 0.07);
+}
 
 export function mute(value: boolean): void {
   muted = value;

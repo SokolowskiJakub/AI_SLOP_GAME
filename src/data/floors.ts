@@ -48,20 +48,23 @@ export interface FloorDef {
 export const FLOORS: FloorDef[] = [
   {
     boss: 'ringer', grimoire: 1, rooms: [5, 8], decay: 0, ruins: ['broken'], litter: ['stubs', 'stubs', 'bones'], scattered: [1, 3], along: ['statue', 'statue', 'broken', 'broken', 'tombstone', 'tombstone', 'tombstone', 'urns', 'urns', 'fence'], animals: { rat: [1, 3], moth: [1, 3], bat: [0, 2] }, budget: 0, moods: ['lit', 'lit', 'dark', 'misty'],
-    early: ['skeleton', 'skeleton', 'cultist'], late: ['skeleton', 'skeleton', 'cultist', 'ghoul'], helpers: { from: ['skeleton'], budgets: [4, 4] },
+    early: ['skeleton', 'skeleton', 'cultist', 'mourner'], late: ['skeleton', 'skeleton', 'cultist', 'cultist', 'ghoul', 'ghoul', 'mourner', 'mourner', 'lamplighter', 'lamplighter'], helpers: { from: ['skeleton'], budgets: [4, 4] },
     look: { rim: '#4b4158', accent: ['#e8a93c', '#a8702c', '#5f3c1e'], fog: '#28324a' },
   },
   {
     boss: 'matron', grimoire: 0.6, rooms: [7, 10], own: 'nest', decay: 0.5, ruins: ['broken', 'roots'], litter: ['web', 'web', 'mushrooms', 'bones', 'fern', 'fern', 'fern'], scattered: [6, 10], along: ['statue', 'statue', 'broken', 'stoneface', 'stoneface', 'stump', 'stump', 'pod', 'pod', 'pod'], animals: { beetle: [2, 4], moth: [1, 3], bat: [0, 1] }, budget: 4, moods: ['lit', 'dark', 'dark', 'misty', 'misty'],
-    early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'skitter', 'weaver'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'skitter', 'host', 'host', 'weaver', 'weaver'], helpers: { from: ['ghoul'], budgets: [3, 6] },
+    early: ['skeleton', 'cultist', 'ghoul', 'skitter', 'weaver', 'tombmoth'], late: ['skeleton', 'cultist', 'ghoul', 'spitter', 'skitter', 'host', 'host', 'weaver', 'weaver', 'tombmoth', 'tombmoth', 'boneroller', 'boneroller'], helpers: { from: ['ghoul'], budgets: [3, 6] },
     look: { rim: '#474a38', accent: ['#a6c062', '#5f8449', '#35513a'], fog: '#2c3d28' },
   },
   {
     boss: 'sleeper', grimoire: 0.6, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'kelp', 'kelp', 'debris', 'debris', 'chains', 'shards', 'drowned', 'shells', 'corals', 'handbell'], scattered: [6, 10], along: ['statue', 'statue', 'broken', 'broken', 'sunkangel', 'sunkangel', 'stonehand', 'stonehand', 'rubble'], animals: { fish: [2, 5], crab: [1, 2], rat: [0, 2] }, budget: 7, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
-    early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism'], helpers: { from: ['skeleton', 'cultist', 'knight', 'drowner', 'toller'], budgets: [5, 7] },
+    early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller', 'jellyfish'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism', 'jellyfish', 'jellyfish', 'anchorman', 'anchorman'], helpers: { from: ['skeleton', 'cultist', 'knight', 'drowner', 'toller'], budgets: [5, 7] },
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
   },
 ];
+
+/** Whoever looks after the Grimoire. They live in no other room. */
+export const READERS: EnemyKind[] = ['flyingbook', 'flyingbook', 'flyingbook', 'librarian'];
 
 /** How much more health regular enemies have on every next floor. */
 export const HP_PER_FLOOR = 0.65;

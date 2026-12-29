@@ -247,7 +247,7 @@ const FLOOR_1: RoomPlan[] = [
   ] },
 
   // --- Shrine
-  { name: 'altar', theme: 'shrine', map: [
+  { name: 'high altar', theme: 'shrine', map: [
     'C...........................',
     '....F..................F....',
     '............................',

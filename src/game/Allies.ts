@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
-import { FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
+import { beatOf, FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
 import { sfx } from '../core/sfx';
 import type { EnemyKind } from '../data/balance';
 import { THRALL, WITCH } from '../data/bargains';
@@ -68,7 +68,7 @@ export class Thrall {
   private draw(dt: number): void {
     this.anim += dt * 8;
     const { kind, image } = this, steps = walksUpright(kind);
-    const frame = this.windup > 0 ? POSE.windup : this.lash > 0 ? POSE.strike : !this.moving ? POSE.stand : steps ? walkFrame(this.anim * (STEPS / 4)) : [POSE.stepA, POSE.stand, POSE.stepB, POSE.stand][Math.floor(this.anim) % 4];
+    const frame = this.windup > 0 ? POSE.windup : this.lash > 0 ? POSE.strike : !this.moving ? POSE.stand : steps ? walkFrame(this.anim * (STEPS / 4)) : beatOf(kind)[Math.floor(this.anim) % 4];
     image.setFrame(`f${frame}`).setPosition(this.x, this.y + 1).setDepth(this.y).setFlipX(this.left);
     // The charm wears off: it comes to its senses little by little
     if (this.owner && this.time < 1) image.setAlpha(Math.sin(this.time * 30) > 0 ? 1 : 0.6);

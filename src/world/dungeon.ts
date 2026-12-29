@@ -1,10 +1,10 @@
 import { Rng } from '../core/rng';
-import { ENEMIES, LONGEST, WAVE_BUDGET, waveBudget, waveChances, type EnemyKind } from '../data/balance';
+import { ENEMIES, isFull, LONGEST, WAVE_BUDGET, waveBudget, waveChances, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
 import type { GuestId } from '../data/bargains';
 import type { CurseId } from '../data/curses';
 import type { BossId } from '../data/bosses';
-import { FLOORS } from '../data/floors';
+import { FLOORS, READERS } from '../data/floors';
 import { RICH_POOL, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import { SECRET_IDS } from '../data/secrets';
@@ -270,13 +270,13 @@ function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly strin
 }
 
 /** Enemies of one fight, wave by wave. most: how many waves there may be at most. */
-function makeWaves(rng: Rng, depth: number, floor: number, most: number): EnemyKind[][] {
-  const def = FLOORS[floor], pool = depth <= 1 ? def.early : def.late;
+function makeWaves(rng: Rng, depth: number, floor: number, most: number, grimoire: boolean): EnemyKind[][] {
+  const def = FLOORS[floor], pool = grimoire ? READERS : depth <= 1 ? def.early : def.late;
   const wanted = Math.min(most, Number(rng.weighted(Object.fromEntries(waveChances(floor).map((chance, i) => [i + 1, chance])))));
   let budget = Math.round((waveBudget(depth) + def.budget) * WAVE_BUDGET[wanted - 1]);
   const all: EnemyKind[] = [];
   while (budget >= 2) {
-    const kind = rng.pick(pool.filter((k) => ENEMIES[k].cost <= budget));
+    const kind = rng.pick(pool.filter((k) => ENEMIES[k].cost <= budget && !isFull(k, all)));
     const def = ENEMIES[kind], count = 'pack' in def ? def.pack : 1;
     for (let i = 0; i < count; i++) all.push(kind);
     budget -= def.cost * count;
@@ -371,7 +371,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     room.mood = grimoire ? 'bright' : rng.pick(def.moods);
     // The Grimoire is not ruined on any floor.
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
-    room.waves = makeWaves(rng, room.depth, floor, longest < LONGEST.most ? LONGEST.waves : LONGEST.waves - 1);
+    room.waves = makeWaves(rng, room.depth, floor, longest < LONGEST.most ? LONGEST.waves : LONGEST.waves - 1, grimoire);
     if (room.waves.length === LONGEST.waves) longest++;
   }
 

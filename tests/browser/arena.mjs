@@ -7,7 +7,6 @@ export const installArena = (page) => page.evaluate(() => {
   const input = { ...idle };
   s.readInput = () => { const i = { ...input }; input.dodgePressed = false; input.spellPressed = null; return i; };
   const step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; game.headlessStep(now, 1000 / 60); } };
-  let Enemy;
   const BOONS = ['wrath', 'frenzy', 'gale', 'archmage', 'wellspring', 'plunder', 'bulwark', 'bellHeart'];
   const FORMS = ['whirl', 'giantEdge', 'shockwave', 'bloodSteel', 'soulHunters', 'ricochet', 'blastTips', 'fan', 'vampirism', 'afterimage', 'glassScythe', 'chainLightning', 'cuttingDodge', 'voidStep', 'fireTrail', 'hungryMagic', 'rampage'];
 
@@ -21,16 +20,15 @@ export const installArena = (page) => page.evaluate(() => {
     room.props = []; room.pits = []; room.pickups = []; room.mood = 'lit'; room.waves = [['skeleton']]; room.reward = null;
     s.enterRoom(room, null);
     step(1.3);
-    Enemy = s.enemies[0].constructor;
     s.enemies.forEach((e) => e.destroy());
     s.enemies = [];
     p.placeAt(100, 134);
     spells.forEach((id, i) => p.learn(id, i));
     relics.forEach((r) => p.takeArtifact(r));
     for (const [x, y, hp = 1000, kind = 'skeleton'] of dummies) {
-      const e = new Enemy(s, kind, x, y);
+      const e = s.newEnemy(kind, x, y);
       e.hp = hp;
-      e[kind] = () => {};
+      e.act = () => {};
       s.enemies.push(e);
     }
     return p;

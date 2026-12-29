@@ -9,7 +9,7 @@ import { ATTACK, padSticks } from '../core/pad';
 import { Rng } from '../core/rng';
 import { forgetRun, writeRun, type SavedRun } from '../core/save';
 import { luckOf, randomSeed } from '../core/seed';
-import { sfx } from '../core/sfx';
+import { muffle, sfx } from '../core/sfx';
 import { VERSION } from '../core/version';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, LONGEST, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, type EnemyKind } from '../data/balance';
@@ -33,6 +33,7 @@ import { Aiming, type Point } from '../game/aiming';
 import { Bargainer } from '../game/Bargainer';
 import { Boss } from '../game/Boss';
 import { Enemy } from '../game/Enemy';
+import { OWN_WAYS } from '../game/foes';
 import { Companion } from '../game/Companion';
 import type { Foe } from '../game/Foe';
 import type { Run } from '../core/chronicle';
@@ -72,7 +73,7 @@ export interface Shot {
   /** Who shot it, if not the hero. */
   by?: Culprit;
   /** Texture; by default the player's arrow or a cultist's orb. */
-  look?: 'bolt' | 'slash' | 'web-ball' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
+  look?: 'bolt' | 'slash' | 'web-ball' | 'page' | 'shot-bolt' | 'shot-surge' | 'shot-fireball' | 'shot-spirit';
   /** Staggers and breaks a guard; by default only piercing shots do. */
   heavy?: boolean;
   /** How fast it turns towards its target, in radians per second. */
@@ -225,6 +226,7 @@ export class GameScene extends Phaser.Scene {
   /** The first bomb and the first piece of armor of a run come with an explanation. */
   private bombSeen = false;
   private armorSeen = false;
+  private taught = new Set<string>();
   private stairs: Phaser.GameObjects.Image | null = null;
   private stairsDelay = 0;
   private frozen = 0;
@@ -336,7 +338,7 @@ export class GameScene extends Phaser.Scene {
     window.addEventListener('pagehide', onLeave);
     // The drawings on the floor of the first room show what the player holds
     const forget = onSteering(() => { if (this.room && this.atEntrance) this.paint(); });
-    this.events.once('shutdown', () => { forget(); this.events.off('resume', onResume); window.removeEventListener('pagehide', onLeave); });
+    this.events.once('shutdown', () => { forget(); muffle(false); this.events.off('resume', onResume); window.removeEventListener('pagehide', onLeave); });
 
     this.broken = false;
     if (data.saved) {
@@ -499,7 +501,7 @@ export class GameScene extends Phaser.Scene {
     this.hazards.clear();
     this.pending.forEach((p) => p.rune.destroy());
     this.pending = [];
-    for (const e of this.enemies) if (!e.dead) { e.hp = 0; e.hurt(1, Math.random() * 6.28, 0, false); }
+    for (const e of this.enemies) e.crumble();
   }
 
   // --- Rooms ---------------------------------------------------------------
@@ -848,6 +850,9 @@ export class GameScene extends Phaser.Scene {
     this.pending.push({ kind, x, y, t: CURSE.restlessTime, rune, risen: true });
   }
 
+  /** An enemy of any kind; it is not in the room yet. */
+  newEnemy(kind: EnemyKind, x: number, y: number): Enemy { return new (OWN_WAYS[kind] ?? Enemy)(this, kind, x, y); }
+
   /** Whether only one enemy is left in this fight. */
   get lastOne(): boolean { return this.enemies.length === 1 && !this.pending.length && !this.waves.length; }
 
@@ -856,7 +861,7 @@ export class GameScene extends Phaser.Scene {
       p.t -= dt;
       if (p.t > 0) continue;
       p.rune.destroy();
-      const enemy = new Enemy(this, p.kind, p.x, p.y);
+      const enemy = this.newEnemy(p.kind, p.x, p.y);
       if (p.risen) { enemy.risen = true; enemy.hp = enemy.barHp = enemy.maxHp * CURSE.restlessHp; }
       if (this.frostLeft > 0) enemy.freeze(this.frostLeft);
       this.enemies.push(enemy);
@@ -1221,6 +1226,12 @@ export class GameScene extends Phaser.Scene {
     this.spill(MIMIC_DRAWS, x, y - 14, this.luck('mimic'));
   }
 
+  /** Something left on the floor; stay: after how many seconds it fades away. */
+  litter(key: string, x: number, y: number, stay = 0): void {
+    const image = this.own(this.add.image(x, y, key).setOrigin(0.5, 1).setScale(scaleOf(key)).setDepth(5));
+    if (stay) this.tweens.add({ targets: image, alpha: 0, delay: stay * 1000, duration: 800, onComplete: () => image.destroy() });
+  }
+
   freePrisoner(spot: PropSpot): void {
     this.props.take(spot);
     this.companion = new Companion(this, (spot.c + 0.5) * TILE, (spot.r + 1) * TILE + 2);
@@ -1488,6 +1499,13 @@ export class GameScene extends Phaser.Scene {
     return this.enemies.filter((e) => e.attacking).length < MAX_ATTACKERS;
   }
 
+  /** A hint shown only once in a run. */
+  teach(text: string): void {
+    if (this.taught.has(text)) return;
+    this.taught.add(text);
+    this.events.emit('hint', text);
+  }
+
   /** A brief freeze of the world that gives hits their weight. */
   freeze(t: number): void {
     this.frozen = Math.max(this.frozen, t);
@@ -1690,6 +1708,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.enemies.length; i++)
       for (let j = i + 1; j < this.enemies.length; j++) {
         const a = this.enemies[i], b = this.enemies[j];
+        if (!a.solid || !b.solid) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
         const push = (a.radius + b.radius - d) * 0.35;
         if (push <= 0) continue;
@@ -1715,7 +1734,7 @@ export class GameScene extends Phaser.Scene {
           if (p.bursts) this.burst(p);
           if (back) { this.bounce(p, back); p.hits.clear(); continue; }
           p.dead = true;
-          this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : 'violet', p.x, p.y, 6);
+          this.fx.burst(p.fromPlayer ? 'dust' : p.look === 'web-ball' ? 'bone' : p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 6);
           if (isSolid(p)) sfx.thud();
         } else if (p.fromPlayer) {
           this.dragAlong(p, (p.vx * dt) / steps, (p.vy * dt) / steps);
@@ -1726,7 +1745,7 @@ export class GameScene extends Phaser.Scene {
           p.dead = true;
           // A web holds the hero instead of pushing them away, and opens under their feet
           if (p.look === 'web-ball') { this.player.tangle(ENEMIES.weaver.web.stuck); p.x = this.player.x; p.y = this.player.y - 8; }
-          this.fx.burst('violet', p.x, p.y, 10);
+          this.fx.burst(p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 10);
         }
       }
       if (p.dead && p.explode) this.explode(p.x, p.y, p.explode);
@@ -1735,7 +1754,8 @@ export class GameScene extends Phaser.Scene {
       if (p.look === 'web-ball') {
         p.image.setFrame(`f${Math.floor(Math.max(0, p.life) * 14) % WEB_FRAMES}`);
         if (p.dead) this.hazards.web(p.x, p.y + 6);
-      } else if (p.look === 'slash') p.image.setFrame(`f${Math.floor(this.clock * 16) % 2}`).setAlpha(Math.min(0.9, p.life * 4));
+      } else if (p.look === 'page') p.image.setRotation(this.clock * 9 + p.vx).setScale(scaleOf('page') * (0.75 + 0.25 * Math.abs(Math.sin(this.clock * 7 + p.vy))), scaleOf('page'));
+      else if (p.look === 'slash') p.image.setFrame(`f${Math.floor(this.clock * 16) % 2}`).setAlpha(Math.min(0.9, p.life * 4));
       else if (!isSolid(p)) {
         p.image.setScale(scaleOf(p.image.texture.key) * (1 + Math.sin(this.clock * 18) * 0.12));
         if (Math.random() < dt * 20) this.fx.burst(p.look === 'shot-fireball' ? 'ember' : p.look ? 'soul' : 'violet', p.x, p.y, 1);
@@ -1822,7 +1842,7 @@ export class GameScene extends Phaser.Scene {
       if (p.fromPlayer || p.dead || !inside(p.x, p.y)) continue;
       p.dead = true;
       sfx.parry();
-      this.fx.burst('violet', p.x, p.y, 8);
+      this.fx.burst(p.look === 'page' ? 'paper' : 'violet', p.x, p.y, 8);
       this.fx.burst('spark', p.x, p.y, 5);
       this.freeze(0.03);
     }
@@ -2022,8 +2042,7 @@ export class GameScene extends Phaser.Scene {
     for (const b of this.bombs) L.add(b.x, b.y - 6, 'small', 0.8 + Math.random() * 0.2);
     for (const p of this.pending) L.add(p.x, p.y, 'small', 0.6);
     if (this.atEntrance) for (const [x, y] of CONTROLS_LIGHT) L.add(x, y, 'torch', 0.6);
-    // An enemy in the dark gives itself away only when it winds up or is trapped in ice.
-    for (const e of this.enemies) if (e.state === 'windup' || e.frozen) L.add(e.x, e.cy, 'small', 0.6);
+    for (const e of this.enemies) if (!e.dead) e.light(L);
     // Open passages glow faintly, so they can be found in the dark.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], doorLook(this.room, d) === 'plain' ? 'small' : 'torch', 0.8);
     if (this.growth?.dir) L.add(...GATE_AT[this.growth.dir], 'torch', Math.min(1, this.growth.t));

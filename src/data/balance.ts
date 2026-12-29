@@ -21,8 +21,10 @@ export const VISION = {
   eyes: 135,
 };
 
-export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism' | 'mimic';
+export type EnemyKind = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism' | 'mimic'
+  | 'flyingbook' | 'librarian' | 'mourner' | 'lamplighter' | 'boneroller' | 'tombmoth' | 'jellyfish' | 'anchorman';
 
+/** cost: its share of the budget of a fight; pack: how many of them come together; most: no more of them in one fight. */
 export const ENEMIES = {
   skeleton: {
     hp: 34, speed: 52, radius: 6, damage: 1,
@@ -96,7 +98,64 @@ export const ENEMIES = {
     nearDistance: 80, farDistance: 165, windup: 1.05, lock: 0.36, recover: 0.7, cooldown: 2.4, cost: 3, xp: 3,
     beam: { length: 330, half: 4 },
   },
+  /** Only in the Grimoire. Flies over the shelves and throws a fan of pages; there is room for the hero between them. */
+  flyingbook: {
+    hp: 26, speed: 56, radius: 7, damage: 1,
+    nearDistance: 60, farDistance: 115, windup: 0.65, lock: 0.25, recover: 0.5, cooldown: 2.2, cost: 2, xp: 2,
+    pages: { count: 5, spread: 0.32, speed: 112, life: 1.9 },
+  },
+  /** Only in the Grimoire. Lays a circle of silence under the hero: it hurts whoever is in it when it closes, and no spell works there afterwards. */
+  librarian: {
+    hp: 56, speed: 30, radius: 7, damage: 1, most: 2,
+    nearDistance: 70, farDistance: 135, windup: 0.7, recover: 0.7, cooldown: 3.2, cost: 4, xp: 4,
+    hush: { radius: 34, delay: 0.95, linger: 4.5 },
+  },
+  /** A statue that moves only while the hero looks somewhere else. gaze: half of the angle in which the hero sees her; roused: for how long a blow lets her move in plain sight. */
+  mourner: {
+    hp: 60, speed: 84, radius: 7, damage: 2, most: 2,
+    attackRange: 24, strikeRange: 31, halfArc: 0.9,
+    windup: 0.5, recover: 0.9, cooldown: 0.5, gaze: 0.55, roused: 0.75, cost: 3, xp: 3,
+  },
+  /** Whoever stands in his light takes only a part of every blow. He keeps behind the others and now and then plants his lantern, which makes the light bigger. */
+  lamplighter: {
+    hp: 38, speed: 46, radius: 6, damage: 1, most: 1,
+    attackRange: 26, strikeRange: 33, halfArc: 0.8,
+    windup: 0.55, recover: 0.8, cost: 3, xp: 3,
+    light: { radius: 56, planted: 84, share: 0.5 }, plant: { raise: 0.7, time: 3, every: 6 }, fear: 1.1, fires: 5,
+  },
+  /** Rolls a ball of bones that bounces off walls and hurts everybody on its way, then needs time to make a new one. */
+  boneroller: {
+    hp: 58, speed: 42, radius: 8, damage: 2, most: 2,
+    range: 150, windup: 0.75, recover: 0.6, making: 2.4, stun: 2.2, cost: 4, xp: 4,
+    ball: { speed: 165, radius: 8, bounces: 3, damage: 24, safe: 0.45, batted: 1.25 },
+  },
+  /** Sits down on the lantern of the hero and takes half of the light away until a dodge shakes it off. */
+  tombmoth: {
+    hp: 16, speed: 66, radius: 6, damage: 1, most: 3,
+    chargeDistance: 62, chargeSpeed: 190, chargeTime: 0.42,
+    windup: 0.5, recover: 0.6, cooldown: 1.3, cost: 2, xp: 2,
+    dusk: 0.5, bite: 4.5, dazed: 1.6,
+  },
+  /** Two of them share a current that runs along the line between them. A single one only stings those who come close. */
+  jellyfish: {
+    hp: 32, speed: 44, radius: 7, damage: 1, pack: 2,
+    windup: 0.9, recover: 1.1, cooldown: 1.3, cost: 2, xp: 2,
+    current: { time: 1.5, near: 34, far: 140, half: 4, around: 46 }, sting: 27,
+  },
+  /** Throws his anchor, pulls the hero in and strikes. A dodge tears the hero away. */
+  anchorman: {
+    hp: 78, speed: 30, radius: 7, damage: 1, most: 2,
+    attackRange: 26, strikeRange: 36, halfArc: 0.8,
+    windup: 0.8, lock: 0.25, recover: 1.1, cooldown: 1.6, cost: 5, xp: 5,
+    anchor: { reach: 135, speed: 310, half: 5, pull: 185, hold: 0.9 }, smash: { windup: 0.6, damage: 2 },
+  },
 } as const;
+
+/** Whether there are already as many of this kind in a fight as it can bear. */
+export const isFull = (kind: EnemyKind, all: readonly EnemyKind[]): boolean => {
+  const def = ENEMIES[kind];
+  return 'most' in def && all.filter((k) => k === kind).length >= def.most;
+};
 
 /**
  * How long a blow throws an enemy off balance: a heavy one and a light one. After a heavy one it stands firm for the grace time,

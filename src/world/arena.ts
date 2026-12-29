@@ -1,6 +1,6 @@
 import type { Rng } from '../core/rng';
 import { ARENA } from '../data/arena';
-import { ENEMIES, type EnemyKind } from '../data/balance';
+import { ENEMIES, isFull, type EnemyKind } from '../data/balance';
 import { FLOORS } from '../data/floors';
 import type { PropKind } from '../data/props';
 import type { PropSpot, Room } from './dungeon';
@@ -36,7 +36,9 @@ export function arenaWaves(rng: Rng, floor: number): EnemyKind[][] {
   const kinds = [...new Set(FLOORS[floor].late)].sort((a, b) => ENEMIES[a].cost - ENEMIES[b].cost), n = kinds.length, last = ARENA.waves.length - 1;
   return ARENA.waves.map((size, wave) => {
     const fit = kinds.slice(Math.floor((n * wave) / last / 2), Math.ceil((n * (1 + wave / last)) / 2));
-    return Array.from({ length: size }, () => rng.pick(fit));
+    const all: EnemyKind[] = [];
+    while (all.length < size) all.push(rng.pick(fit.filter((kind) => !isFull(kind, all))));
+    return all;
   });
 }
 

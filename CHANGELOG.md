@@ -2,6 +2,18 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Eight new enemies, two on every floor and two in the Grimoire, and each of them asks for something new:
+  - the Flying Book glides over the shelves and throws its pages in a fan, and the Librarian draws a circle of silence in which no spell can be heard, and hardly anything else either
+  - the Stone Mourner moves only while you look somewhere else. The Lamplighter walks behind the others, and whoever stands in his light takes half of every blow, until somebody puts it out
+  - the Tomb Moth sits down on your lantern and has to be shaken off with a dodge. The Bone Roller pushes a ball that bounces around the room and does not care whom it runs over, its owner included. A good swing sends it back
+  - Jellyfish come in pairs and let a current run between them, preferably through you. The Anchorman throws an anchor and pulls you in, unless you tear yourself away
+- The Grimoire is no longer guarded by whoever happened to pass by: only books and librarians live there
+- There are fewer skeletons and skitters in a crowd, because now there is somebody to take their place
+- Servants of a boss fall with it wherever they are, also under the floor
+- Armor left behind is marked on the map with a breastplate and no longer with a grey heart
+
 ## v0.6.2: Checkpoint (29 December 2026)
 
 - The game can be played without a mouse. A new window, Controls, in the main menu and in the pause (C), offers the arrow keys: WASD walks and the arrows attack in eight directions, two of them at once along the diagonal. The blow leans towards the nearest enemy in sight, but never gives away whoever hides in the dark. The mouse stays the default, and the choice is remembered

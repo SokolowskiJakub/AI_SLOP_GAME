@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
-import { FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
+import { beatOf, FOE_POSE as POSE, STEPS, walkFrame, walksUpright } from '../art/poses';
 import { sfx } from '../core/sfx';
 import { ENEMIES, HP_PER_DEPTH, STAGGER, VISION, type EnemyKind } from '../data/balance';
 import { HP_PER_FLOOR } from '../data/floors';
@@ -10,9 +10,13 @@ import { Foe, type FoeBody, type FoeState } from './Foe';
 import { BILE } from './Hazards';
 
 interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight' | 'top'> {
-  /** Steps per second and width of the shadow. */
+  /** Steps per second, 0 for a statue that neither hops nor breathes, and width of the shadow. */
   rate: number;
   shadow: number;
+  /** Height of the body centre above the feet, if it is not where a hero has it. */
+  tall?: number;
+  /** How high it floats above the floor. */
+  float?: number;
 }
 
 const LOOK: Record<EnemyKind, Look> = {
@@ -26,19 +30,32 @@ const LOOK: Record<EnemyKind, Look> = {
   weaver: { gore: 'ichor', decal: 'ichor', half: 7, weight: 0.45, top: 25, rate: 8, shadow: 2.1 },
   drowner: { gore: 'water', decal: 'blood', half: 5, weight: 0.6, top: 23, rate: 2.5, shadow: 1.2 },
   toller: { gore: 'blood', decal: 'blood', half: 4, weight: 1, top: 22, rate: 8.5, shadow: 1 },
-  prism: { gore: 'crystal', decal: 'scorch', half: 5, weight: 0.8, top: 25, rate: 3, shadow: 0.9 },
+  prism: { gore: 'crystal', decal: 'scorch', half: 5, weight: 0.8, top: 25, rate: 3, shadow: 0.9, float: 3 },
   mimic: { gore: 'wood', decal: 'blood', half: 7, weight: 0.4, top: 21, rate: 9, shadow: 1.5 },
+  flyingbook: { gore: 'paper', decal: 'scorch', half: 5, weight: 1.2, top: 27, rate: 11, shadow: 0.9, tall: 15, float: 9 },
+  librarian: { gore: 'paper', decal: 'scorch', half: 5, weight: 0.6, top: 28, rate: 4, shadow: 1, tall: 11, float: 2 },
+  mourner: { gore: 'stone', decal: 'bone', half: 5, weight: 0.25, top: 26, rate: 0, shadow: 1.2, tall: 10 },
+  lamplighter: { gore: 'blood', decal: 'blood', half: 4, weight: 0.9, top: 28, rate: 8.5, shadow: 1 },
+  boneroller: { gore: 'ichor', decal: 'ichor', half: 7, weight: 0.4, top: 18, rate: 9, shadow: 1.7 },
+  tombmoth: { gore: 'dust', decal: 'scorch', half: 4, weight: 1.4, top: 26, rate: 16, shadow: 0.8, tall: 14, float: 9 },
+  jellyfish: { gore: 'water', decal: 'scorch', half: 5, weight: 0.7, top: 27, rate: 3.5, shadow: 0.9, tall: 13, float: 5 },
+  anchorman: { gore: 'water', decal: 'blood', half: 6, weight: 0.3, top: 27, rate: 6.5, shadow: 1.4 },
 };
 
 /** What one hit does to the attack of an enemy: any hit breaks it, only a heavy one does, or none. A skeleton is safe only while it swings. */
 const NERVE: Record<EnemyKind, 'any' | 'heavy' | 'none'> = {
   skeleton: 'heavy', cultist: 'any', ghoul: 'none', spitter: 'heavy', knight: 'none',
   skitter: 'any', host: 'heavy', weaver: 'heavy', drowner: 'heavy', toller: 'any', prism: 'heavy', mimic: 'heavy',
+  flyingbook: 'any', librarian: 'heavy', mourner: 'heavy', lamplighter: 'any', boneroller: 'heavy', tombmoth: 'any', jellyfish: 'heavy', anchorman: 'heavy',
 };
-type Duelist = 'skeleton' | 'knight' | 'host' | 'drowner';
+/** Those whose ways are described here; everybody else has a class in foes/. */
+type Common = 'skeleton' | 'cultist' | 'ghoul' | 'spitter' | 'knight' | 'skitter' | 'host' | 'weaver' | 'drowner' | 'toller' | 'prism' | 'mimic';
+type Duelist = 'skeleton' | 'knight' | 'host' | 'drowner' | 'lamplighter' | 'mourner';
 /** Those who leap at the hero. */
 type Leaper = 'skitter' | 'mimic';
-type Shooter = 'cultist' | 'spitter' | 'weaver' | 'toller' | 'prism';
+/** Those who choose their side by themselves before they jump. */
+const LEAPERS: readonly EnemyKind[] = ['ghoul', 'skitter', 'mimic', 'tombmoth'];
+type Shooter = 'cultist' | 'spitter' | 'weaver' | 'toller' | 'prism' | 'flyingbook' | 'librarian';
 /** Height of a crystal's eye above its feet. */
 const EYE = 14;
 
@@ -47,16 +64,17 @@ const STIR = 6, GAPE = 7, REMAINS = 8;
 /** Ghouls that sleep and one that is getting up. */
 const SLEEP = { every: 1.3, wakes: 2, time: 0.5 };
 
-const WALK = [POSE.stepA, POSE.stand, POSE.stepB, POSE.stand];
+/** How high enemies of this kind float above the floor. */
+export const floatOf = (kind: EnemyKind): number => LOOK[kind].float ?? 0;
 
-/** Regular enemies. */
+/** Regular enemies. Those with ways of their own are in foes/. */
 export class Enemy extends Foe {
-  private strafe = Math.random() < 0.5 ? 1 : -1;
-  private strafeT = 0;
-  private anim = Math.random() * 4;
-  private struck = false;
+  protected strafe = Math.random() < 0.5 ? 1 : -1;
+  protected strafeT = 0;
+  protected anim = Math.random() * 4;
+  protected struck = false;
   /** Thrown off balance by a hit. */
-  private staggered = false;
+  protected staggered = false;
   private alert: Phaser.GameObjects.Image;
   /** How long a drowner has been under. */
   private dive = 0;
@@ -66,8 +84,8 @@ export class Enemy extends Foe {
   private star?: Phaser.GameObjects.Image;
 
   constructor(g: GameScene, readonly kind: EnemyKind, x: number, y: number, readonly sleeper = false) {
-    const { hp, radius, xp } = ENEMIES[kind], { shadow, rate: _, ...look } = LOOK[kind];
-    super(g, kind, x, y, { hp: hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1) + HP_PER_FLOOR * g.floor), radius, xp, tall: 7, ...look });
+    const { hp, radius, xp } = ENEMIES[kind], { shadow, tall = 7, gore, decal, half, weight, top } = LOOK[kind];
+    super(g, kind, x, y, { hp: hp * (1 + HP_PER_DEPTH * Math.max(0, g.room.depth - 1) + HP_PER_FLOOR * g.floor), radius, xp, tall, gore, decal, half, weight, top });
     this.asleep = sleeper;
     this.cooldown = 0.5 + Math.random() * 0.8;
     this.shadow.setScale(shadow, 1);
@@ -89,11 +107,14 @@ export class Enemy extends Foe {
 
   protected think(dt: number, dist: number): void {
     if (this.kind === 'knight') this.faceLeft = Math.cos(this.dir) < 0;
-    else if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && (this.kind === 'ghoul' || this.kind === 'skitter' || this.kind === 'mimic'))) this.faceLeft = this.prey.x < this.x;
-    this[this.kind](dt, dist);
+    else if (this.state !== 'strike' && this.state !== 'stun' && !(this.state === 'windup' && LEAPERS.includes(this.kind))) this.faceLeft = this.prey.x < this.x;
+    this.act(dt, dist);
   }
 
-  private beginWindup(t: number): boolean {
+  /** Its ways: what it does now, awake and on its own feet. */
+  protected act(dt: number, dist: number): void { this[this.kind as Common](dt, dist); }
+
+  protected beginWindup(t: number): boolean {
     if (!this.g.canAttack()) return false;
     this.dir = this.angleToPlayer();
     this.enter('windup', t);
@@ -104,7 +125,7 @@ export class Enemy extends Foe {
    * Whether a leap has a free way. The last steps do not count: a hero with their back to a wall leaves too little room
    * for a wide body, and an enemy that got that close would never attack.
    */
-  private clearLeap(dist: number, half: number): boolean {
+  protected clearLeap(dist: number, half: number): boolean {
     const p = this.prey, share = Math.max(0, 1 - 14 / Math.max(1, dist));
     return !share || this.g.grid.lineClear(this.x, this.y - 3, this.x + (p.x - this.x) * share, this.y - 3 + (p.y - this.y) * share, half);
   }
@@ -172,9 +193,17 @@ export class Enemy extends Foe {
     this.duel(dt, dist, c);
   }
 
+  /** One slash in front of it; lunge: how hard it throws itself forward. */
+  protected lash(dist: number, range: number, halfArc: number, damage: number, lunge: number): void {
+    const p = this.prey, turn = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
+    this.kx += Math.cos(this.dir) * lunge;
+    this.ky += Math.sin(this.dir) * lunge;
+    this.g.fx.slash(this.x, this.cy, this.dir, false, range / 34.6);
+    if (Math.hypot(p.x - this.x, p.cy - this.cy) < range - p.slack && (Math.abs(turn) < halfArc || dist < 8)) p.hurt(damage, this.x, this.y, this.kind);
+  }
+
   /** Close combat: walks up, winds up and slashes. */
-  private duel(dt: number, dist: number, c: (typeof ENEMIES)[Duelist]): void {
-    const p = this.prey;
+  protected duel(dt: number, dist: number, c: (typeof ENEMIES)[Duelist]): void {
     switch (this.state) {
       case 'move':
         if (dist > c.attackRange - 4) this.chase(dt, c.speed);
@@ -185,13 +214,8 @@ export class Enemy extends Foe {
         if (this.t > c.windup * 0.5) this.dir = this.angleToPlayer();
         if (this.t <= 0) {
           this.enter('strike', 0.12);
-          const lunge = this.kind === 'knight' || this.kind === 'drowner' ? 240 : 120;
-          this.kx += Math.cos(this.dir) * lunge;
-          this.ky += Math.sin(this.dir) * lunge;
-          this.g.fx.slash(this.x, this.cy, this.dir, false, c.strikeRange / 34.6);
           if (this.kind === 'skeleton') sfx.swing('foes'); else sfx.heavy('foes');
-          const a = Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir);
-          if (Math.hypot(p.x - this.x, p.cy - this.cy) < c.strikeRange - p.slack && (Math.abs(a) < c.halfArc || dist < 8)) p.hurt(c.damage, this.x, this.y, this.kind);
+          this.lash(dist, c.strikeRange, c.halfArc, c.damage, this.kind === 'knight' || this.kind === 'drowner' ? 240 : 120);
         }
         break;
       case 'strike':
@@ -265,7 +289,7 @@ export class Enemy extends Foe {
   }
 
   /** Fighting from a distance: circles around the hero and attacks when it can see them. */
-  private shoot(dt: number, dist: number, c: (typeof ENEMIES)[Shooter], fire: () => void): void {
+  protected shoot(dt: number, dist: number, c: (typeof ENEMIES)[Shooter], fire: () => void): void {
     const p = this.prey;
     switch (this.state) {
       case 'move': {
@@ -385,7 +409,7 @@ export class Enemy extends Foe {
     this.enter('recover', SLEEP.time + Math.random() * 0.25);
   }
 
-  private get pose(): number {
+  protected get pose(): number {
     if (this.kind === 'mimic' && this.rising > 0) return this.rising > SLEEP.time * 0.6 ? STIR : GAPE;
     if (this.submerged) return Math.floor(this.anim) % 2 ? POSE.stepB : POSE.stepA;
     // After an attack it stands in the open, breathing
@@ -395,9 +419,12 @@ export class Enemy extends Foe {
       case 'strike': return this.kind === 'ghoul' && Math.floor(this.anim) % 2 ? POSE.stepA : POSE.strike;
       case 'stun': return POSE.special;
       case 'recover': return this.staggered ? POSE.special : this.t > 0.2 ? POSE.strike : POSE.stand;
-      default: return !this.moving ? POSE.stand : walksUpright(this.kind) ? walkFrame(this.anim * (STEPS / WALK.length)) : WALK[Math.floor(this.anim) % WALK.length];
+      default: return !this.moving ? POSE.stand : walksUpright(this.kind) ? walkFrame(this.anim * (STEPS / 4)) : beatOf(this.kind)[Math.floor(this.anim) % 4];
     }
   }
+
+  /** How high it is above the floor now. */
+  protected get lift(): number { return floatOf(this.kind); }
 
   protected draw(dt: number): void {
     const charging = this.state === 'strike' && this.kind === 'ghoul';
@@ -408,8 +435,8 @@ export class Enemy extends Foe {
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
     // Steps are a small hop, unless they are drawn, and standing still is breathing
     const leap = this.state === 'strike' && (this.kind === 'skitter' || this.kind === 'mimic') ? Math.sin((1 - this.t / ENEMIES[this.kind].chargeTime) * Math.PI) * 9 : 0;
-    const float = this.kind === 'prism' ? 3 + Math.sin(this.g.clock * 2.6 + this.strafe) * 1.5 : 0;
-    const hop = this.submerged || float ? float : leap || (this.moving && !walksUpright(this.kind) ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0), breath = this.moving ? 0 : Math.sin(this.anim * 1.6) * 0.02;
+    const float = this.lift && this.lift + Math.sin(this.g.clock * 2.6 + this.strafe * this.maxHp) * 1.5;
+    const statue = !LOOK[this.kind].rate, hop = statue ? 0 : this.submerged || float ? float : leap || (this.moving && !walksUpright(this.kind) ? Math.abs(Math.sin(this.anim * 1.57)) * 1.2 : 0), breath = this.moving || statue ? 0 : Math.sin(this.anim * 1.6) * 0.02;
     // Curled up on the floor, breathing, or on the way up
     this.rising -= dt;
     const lies = this.sleeper && (this.asleep || this.rising > 0), frame = !lies ? this.pose : this.asleep ? Math.floor(this.anim / 2 / SLEEP.every) % 2 : SLEEP.wakes;
@@ -431,21 +458,24 @@ export class Enemy extends Foe {
     const away = Math.hypot(this.g.player.x - this.x, this.g.player.y - this.y);
     const glow = this.attacking || this.g.player.has('eye') ? 1 : Phaser.Math.Clamp((VISION.eyes * this.g.player.mods.vision - away) / 40, 0, 1);
     this.showEyes(this.state === 'stun' || this.flashT > 0 ? 0 : glow);
-    if (this.state === 'windup') {
-      const c = ENEMIES[this.kind], q = 1 - Math.max(0, this.t) / c.windup;
-      if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, this.kind === 'skitter' ? 5 : 8, q);
-      else if ('strikeRange' in c) this.cone(gfx, c.strikeRange, c.halfArc, q);
-      else if ('ring' in c) this.wave(gfx, c.ring.max, q);
-      else if ('beam' in c) {
-        const locked = this.t <= c.lock, [x, y] = this.aimEnd();
-        gfx.lineStyle(locked ? 2.5 : 1, 0xff4a3a, locked ? 0.85 : 0.3 + q * 0.3).lineBetween(this.x, this.y - EYE, x, y);
-      }
-    }
+    if (this.state === 'windup') this.warn(gfx, 1 - Math.max(0, this.t) / ENEMIES[this.kind].windup);
     // The covered side of a knight
     if (this.guarding && away < this.g.player.visionRadius) {
       const { guardArc } = ENEMIES.knight;
       gfx.lineStyle(1.5, 0x9fb6c8, 0.55).beginPath().arc(this.x, this.cy, 13, this.dir - guardArc * 0.8, this.dir + guardArc * 0.8).strokePath();
     }
     if (!this.submerged) this.healthBar(gfx);
+  }
+
+  /** What shows where its attack is going to land; q grows from 0 to 1. */
+  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void {
+    const c = ENEMIES[this.kind];
+    if ('chargeSpeed' in c) this.lane(gfx, c.chargeSpeed * c.chargeTime, this.kind === 'skitter' ? 5 : 8, q);
+    else if ('strikeRange' in c) this.cone(gfx, c.strikeRange, c.halfArc, q);
+    else if ('ring' in c) this.wave(gfx, c.ring.max, q);
+    else if ('beam' in c) {
+      const locked = this.t <= c.lock, [x, y] = this.aimEnd();
+      gfx.lineStyle(locked ? 2.5 : 1, 0xff4a3a, locked ? 0.85 : 0.3 + q * 0.3).lineBetween(this.x, this.y - EYE, x, y);
+    }
   }
 }

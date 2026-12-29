@@ -135,20 +135,30 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       }
       let target = null, best = 1e9;
       for (const e of s.enemies) {
-        const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : 0) + (e.vulnerable ? 0 : 300);
+        const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : e.kind === 'lamplighter' && s.enemies.length > 1 ? -25 : 0) + (e.vulnerable ? 0 : 300);
         if (d < best) { best = d; target = e; }
       }
       // Threats: each one is judged once and noticed with a probability equal to the skill.
       const notice = (o, key) => { if (seen.get(o)?.key !== key) seen.set(o, { key, ok: Math.random() < skill }); return seen.get(o).ok; };
-      let away = null;
+      let away = null, aside = null;
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy);
         const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48)
-          || ((e.kind === 'skitter' || e.kind === 'mimic') && e.state === 'strike' && d < 40) || (e.kind === 'shade' && e.state === 'windup' && e.t < 0.12 && d < 44) || ((e.kind === 'host' || e.kind === 'drowner') && e.state === 'windup' && e.t < 0.12 && d < 44);
+          || (['skitter', 'mimic', 'tombmoth'].includes(e.kind) && e.state === 'strike' && d < 40) || (e.kind === 'shade' && e.state === 'windup' && e.t < 0.12 && d < 44) || ((['host', 'drowner', 'mourner', 'lamplighter'].includes(e.kind) || e.smashing) && e.state === 'windup' && e.t < 0.12 && d < 44);
         if (e.state === 'move') seen.delete(e);
         if (danger && notice(e, 'a')) {
           const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);
           away = [Math.cos(a), Math.sin(a)];
+        }
+        // A moth on the lantern: any dodge will do, and every second is another chance to think of it
+        if (e.sits && p.dodgeCooldown <= 0 && notice(e, `sits${Math.floor(e.biteT)}`)) away = [Math.cos(e.x), Math.sin(e.x)];
+        // An anchor: to the side while it flies, away from him once it has caught the hero
+        if (e.anchor?.now === 'out' && Math.hypot(p.x - e.anchor.x, p.cy - e.anchor.y) < 30 && notice(e, 'out')) away = [-Math.sin(e.dir), Math.cos(e.dir)];
+        if (e.anchor?.now === 'held' && notice(e, 'held')) away = [Math.cos(e.dir), Math.sin(e.dir)];
+        // The line between two jellyfish: a step off it before the current starts
+        if (e.wired && e.leads && e.mate && e.attacking && e.offLine(e.mate) < 14 && notice(e, 'wire')) {
+          const nx = e.mate.y - e.y, ny = e.x - e.mate.x, l = Math.hypot(nx, ny) || 1, side = (p.x - e.x) * nx + (p.cy - e.y + 10) * ny < 0 ? -1 : 1;
+          aside = [(nx / l) * side, (ny / l) * side];
         }
         // A beam: a step to the side once it no longer follows
         if (e.kind === 'prism' && e.state === 'windup' && e.t < 0.14 && Math.abs(Math.sin(Math.atan2(p.cy - e.y + 14, p.x - e.x) - e.dir)) * d < 12 && notice(e, 'a')) away = [-Math.sin(e.dir), Math.cos(e.dir)];
@@ -159,6 +169,11 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const l = Math.hypot(o.vx, o.vy);
         away = [-o.vy / l, o.vx / l];
       }
+      for (const o of s.hazards.balls ?? []) {
+        const dx = p.x - o.x, dy = p.y - o.y, vx = Math.cos(o.dir), vy = Math.sin(o.dir);
+        if (o.batted || Math.hypot(dx, dy) > 36 || dx * vx + dy * vy < 0 || !notice(o, Math.round(o.dir * 9))) continue;
+        away = [-vy, vx];
+      }
       // Bosses: swing, charge, rings and circles on the floor.
       const boss = s.boss;
       if (boss) {
@@ -168,7 +183,11 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           away = [Math.cos(a), Math.sin(a)];
         }
       }
-      let flee = null;
+      let flee = aside;
+      for (const h of s.hazards.hushes ?? []) {
+        const dx = p.x - h.x, dy = p.y - 3 - h.y, d = Math.hypot(dx, dy) || 1;
+        if (h.age < h.delay && d < h.radius + 4 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d];
+      }
       for (const h of s.hazards.active) {
         const dx = p.x - h.x, dy = p.y - 3 - h.y, d = Math.hypot(dx, dy) || 1;
         if (h.radius) { if (d < h.radius + 5 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d]; }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, LONGEST, waveChances } from '../../src/data/balance';
+import { ENEMIES, LONGEST, waveChances, type EnemyKind } from '../../src/data/balance';
 import { ARENA } from '../../src/data/arena';
 import { ATTACKS } from '../../src/data/bosses';
-import { FLOORS } from '../../src/data/floors';
+import { FLOORS, READERS } from '../../src/data/floors';
 import { SECRET_IDS, type SecretId } from '../../src/data/secrets';
 import { ARTIFACT_PRICE, WARES, type Ware } from '../../src/data/shop';
 import { Rng } from '../../src/core/rng';
@@ -30,6 +30,7 @@ function court(): { arena: Room; rooms: Room[] } {
 }
 const tileAt = (x: number, y: number): [number, number] => [Math.floor(x / TILE), Math.floor(y / TILE)];
 const drawings = import.meta.glob('../../assets/gfx/props/*.png');
+const pictures = import.meta.glob('../../assets/gfx/{props,items,dungeon,characters,bosses,effects}/*.png');
 
 /** Free tiles that cannot be reached from the north door, grouped into sealed pockets. */
 function pockets(grid: Grid): number[][] {
@@ -160,6 +161,7 @@ describe('dungeon generator', () => {
       // Two enemies at first, one more in every wave, and nobody from another floor
       expect(room.waves.map((w) => w.length)).toEqual([2, 3, 4, 5, 6]);
       for (const kind of room.waves.flat()) expect(FLOORS[floor].late).toContain(kind);
+      for (const wave of room.waves) for (const kind of wave) { const def = ENEMIES[kind]; if ('most' in def) expect(wave.filter((k) => k === kind).length).toBeLessThanOrEqual(def.most); }
       // One can walk up to the bell and to the cage, and the way in is free
       const grid = new Grid();
       for (const p of room.props) for (let i = 0; i < PROPS[p.kind].w; i++) if (PROPS[p.kind].solid) grid.set(p.c + i, p.r, true);
@@ -421,6 +423,29 @@ describe('dungeon generator', () => {
     });
   });
 
+  it('the Grimoire has its own enemies, and nobody sees them anywhere else', () => {
+    for (let seed = 1; seed <= 60; seed++) FLOORS.forEach((_, floor) => {
+      for (const room of generateDungeon(seed, floor).rooms.filter((r) => r.kind === 'fight')) for (const kind of room.waves.flat()) expect(READERS.includes(kind)).toBe(room.theme === 'grimoire');
+    });
+  });
+
+  it('a fight never has more of a kind than it can bear, and jellyfish come in pairs', () => {
+    const met = new Set<EnemyKind>();
+    for (let seed = 1; seed <= 150; seed++) FLOORS.forEach((_, floor) => {
+      for (const { waves } of generateDungeon(seed, floor).rooms) {
+        const all = waves.flat();
+        for (const kind of new Set(all)) {
+          const def = ENEMIES[kind], count = all.filter((k) => k === kind).length;
+          met.add(kind);
+          if ('most' in def) expect(count, kind).toBeLessThanOrEqual(def.most);
+          if (kind === 'jellyfish') expect(count % 2).toBe(0);
+        }
+      }
+    });
+    // Everybody shows up somewhere but the mimic, which pretends to be a chest
+    expect([...met].sort()).toEqual((Object.keys(ENEMIES) as EnemyKind[]).filter((kind) => kind !== 'mimic').sort());
+  });
+
   it('deeper floors have more and more waves', () => {
     for (let floor = 0; floor < 15; floor++) {
       const chances = waveChances(floor);
@@ -454,7 +479,7 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
 
   it('has at least 30 different plans, 5 or more per theme', () => {
     expect(plans.length).toBeGreaterThanOrEqual(30);
-    expect(new Set(plans.map((p) => p.name)).size).toBe(plans.length);
+    expect(new Set([...plans.map((p) => p.name), ...SECRET_IDS]).size, 'names of plans and hidden rooms').toBe(plans.length + SECRET_IDS.length);
     for (const theme of new Set(plans.map((p) => p.theme))) expect(plans.filter((p) => p.theme === theme).length).toBeGreaterThanOrEqual(5);
     const full = plans.map((p) => expand(p.map).join(''));
     full.forEach((a, i) => full.slice(i + 1).forEach((b, k) => {
@@ -674,4 +699,9 @@ describe('bars on the hero selection screen', () => {
   it('no two heroes look the same', () => {
     expect(new Set(all.map((h) => TRAITS.map((t) => h[t]).join())).size).toBe(all.length);
   });
+});
+
+it('no two pictures have the same name, because the name is the key of a texture', () => {
+  const names = Object.keys(pictures).map((path) => path.split('/').pop());
+  expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
 });

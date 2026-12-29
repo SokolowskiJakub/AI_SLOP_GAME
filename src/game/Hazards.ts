@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
 import { scaleOf } from '../art/images';
-import { sfx } from '../core/sfx';
+import { muffle, sfx } from '../core/sfx';
 import { ENEMIES } from '../data/balance';
 import type { Culprit } from '../data/culprits';
 import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
+import type { Foe } from './Foe';
+import { BoneBall } from './foes/BoneBall';
 import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
 
@@ -24,11 +26,16 @@ interface Glob { x: number; y: number; arc: number; image: Phaser.GameObjects.Im
 /** A web on the floor. */
 interface Web { x: number; y: number; age: number; image: Phaser.GameObjects.Image }
 
-/** Fire left behind by a dodge; it does not care whom it burns. */
-interface Flame { x: number; y: number; age: number; image: Phaser.GameObjects.Image }
+/** A circle in which nobody hears a spell. It hurts once, when it closes. */
+interface Hush { by: Culprit; x: number; y: number; radius: number; age: number; delay: number; linger: number; damage: number; image: Phaser.GameObjects.Image }
+
+/** Fire on the floor; it does not care whom it burns. */
+interface Flame { by: Culprit; x: number; y: number; age: number; image: Phaser.GameObjects.Image }
 
 /** Colour of bile puddles. */
 export const BILE = 0xa6c062;
+/** Colour of silence. */
+const HUSH = 0x9fe8c4;
 /** Colour of rifts in the floor. */
 export const RIFT = 0xc79bf0;
 const EDGE = 6;
@@ -43,6 +50,10 @@ export class Hazards {
   private zones: Zone[] = [];
   webs: Web[] = [];
   flames: Flame[] = [];
+  hushes: Hush[] = [];
+  balls: BoneBall[] = [];
+  /** Sounds are muffled, because the hero stands in silence. */
+  private deaf = false;
   /** The eye of the last arena while it is open. */
   gaze: Gaze | null = null;
   /** Puddles lie under the characters, warnings glow above the darkness. */
@@ -60,8 +71,13 @@ export class Hazards {
     this.gaze = null;
     for (const w of this.webs) w.image.destroy();
     for (const f of this.flames) f.image.destroy();
+    for (const h of this.hushes) h.image.destroy();
+    for (const b of this.balls) b.destroy();
     this.webs = [];
     this.flames = [];
+    this.hushes = [];
+    this.balls = [];
+    this.listen(false);
     this.rings = [];
     this.zones = [];
     this.ground.clear();
@@ -96,9 +112,49 @@ export class Hazards {
     this.webs.push({ x, y, age: 0, image: this.g.add.image(x, y, 'web-net', 'f0').setDepth(5).setScale(scaleOf('web-net')) });
   }
 
-  /** Fire Trail: a flame on the floor. The hero has a moment to step away from it. */
-  flame(x: number, y: number): void {
-    this.flames.push({ x, y, age: Math.random() * -0.1, image: this.g.add.image(x, y + 2, 'flame', 'f0').setOrigin(0.5, 1).setDepth(y).setScale(0.5).setFlipX(Math.random() < 0.5) });
+  /** The Librarian draws a circle under the hero. */
+  hush(by: Culprit, x: number, y: number, { radius, delay, linger }: { radius: number; delay: number; linger: number }, damage: number): void {
+    this.hushes.push({ by, x, y, radius, delay, linger, damage, age: 0, image: this.g.add.image(x, y, 'silence').setDepth(5).setAlpha(0) });
+  }
+
+  private updateHushes(dt: number): void {
+    const p = this.g.player;
+    let deaf = false;
+    this.hushes = this.hushes.filter((h) => {
+      const before = h.age, end = h.delay + h.linger, inside = !p.dead && Math.hypot(p.x - h.x, p.y - 3 - h.y) < h.radius;
+      h.age += dt;
+      if (h.age >= end) { h.image.destroy(); return false; }
+      const q = Math.min(1, h.age / h.delay), size = (h.radius * 2.12 * (h.age < h.delay ? 1.25 - 0.25 * q : 1));
+      h.image.setDisplaySize(size, size).setRotation(h.age * 0.25).setAlpha(h.age < h.delay ? 0.25 + 0.35 * q : 0.8 * Math.min(1, (end - h.age) / 0.5));
+      if (h.age < h.delay) return true;
+      if (before < h.delay) {
+        this.g.fx.nova(h.x, h.y, h.radius, HUSH);
+        this.g.fx.burst('paper', h.x, h.y, 16);
+        if (inside) p.hurt(h.damage, h.x, h.y, h.by);
+      }
+      if (inside) { deaf = true; p.silence(0.12); }
+      return true;
+    });
+    this.listen(deaf);
+  }
+
+  private listen(deaf: boolean): void {
+    if (deaf === this.deaf) return;
+    this.deaf = deaf;
+    muffle(deaf);
+  }
+
+  /** A beetle sets its ball rolling. */
+  roll(x: number, y: number, angle: number, owner: Foe): void { this.balls.push(new BoneBall(this.g, x, y, angle, owner)); }
+
+  /** A swing of the hero sends the balls it reaches the way they aim. */
+  bat(inside: (x: number, y: number, radius: number) => boolean, aim: number): void {
+    for (const b of this.balls) if (inside(...b.middle, b.reach)) b.bat(aim);
+  }
+
+  /** A flame on the floor, from Fire Trail or from somebody's lamp. The hero has a moment to step away from it. */
+  flame(x: number, y: number, by: Culprit = 'trail'): void {
+    this.flames.push({ by, x, y, age: Math.random() * -0.1, image: this.g.add.image(x, y + 2, 'flame', 'f0').setOrigin(0.5, 1).setDepth(y).setScale(0.5).setFlipX(Math.random() < 0.5) });
   }
 
   private updateFlames(dt: number): void {
@@ -111,7 +167,7 @@ export class Hazards {
       if (left <= 0) { f.image.destroy(); return false; }
       f.image.setFrame(`f${Math.floor(f.age * 10 + f.x) & 3}`).setScale(0.5 * Math.min(1, 0.4 + left * 1.5, 0.4 + f.age * 5)).setAlpha(Math.min(1, left * 3));
       for (const e of this.g.enemies) if (e.vulnerable && inside(f, e.x, e.y, e.radius * 0.6)) e.ignite();
-      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && !p.forgiven && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y, 'trail');
+      if (f.age > trailArm && !p.dead && !p.has('ironBoots') && !(f.by === 'trail' && p.forgiven) && inside(f, p.x, p.y, 0)) p.hurt(trailHurt, f.x, f.y, f.by);
       if (Math.random() < dt * 2) this.g.fx.burst('ember', f.x, f.y - 6, 1);
       return true;
     });
@@ -160,6 +216,8 @@ export class Hazards {
     const p = this.g.player;
     this.updateWebs(dt);
     this.updateFlames(dt);
+    this.updateHushes(dt);
+    this.balls = this.balls.filter((b) => b.update(dt));
     if (this.gaze && !this.gaze.update(dt)) { this.gaze.destroy(); this.gaze = null; }
     for (const r of this.rings) {
       if (r.wait > 0) {
@@ -220,6 +278,12 @@ export class Hazards {
       over.fillStyle(z.color, 0.3).fillCircle(z.x, z.y, z.radius * q);
       over.lineStyle(1.5, z.color, 0.6 + 0.4 * q).strokeCircle(z.x, z.y, z.radius);
     }
+    for (const h of this.hushes) {
+      const q = Math.min(1, h.age / h.delay), closed = h.age >= h.delay, left = Math.min(1, (h.delay + h.linger - h.age) / 0.5);
+      over.fillStyle(HUSH, closed ? 0.07 * left : 0.1).fillCircle(h.x, h.y, h.radius);
+      if (!closed) over.fillStyle(HUSH, 0.2).fillCircle(h.x, h.y, h.radius * q);
+      over.lineStyle(1.5, HUSH, closed ? 0.6 * left : 0.45 + 0.5 * q).strokeCircle(h.x, h.y, h.radius);
+    }
     for (const r of this.rings) {
       if (r.wait > 0) continue;
       const fade = Math.min(1, (r.max - r.r) / 60);
@@ -233,5 +297,7 @@ export class Hazards {
     this.gaze?.light(L);
     for (const w of this.webs) L.add(w.x, w.y, 'small', 0.35);
     for (const f of this.flames) L.add(f.x, f.y - 4, 'small', 0.8);
+    for (const h of this.hushes) L.add(h.x, h.y, 'small', 0.7);
+    for (const b of this.balls) b.light(L);
   }
 }
