@@ -390,7 +390,7 @@ export const pl: Texts = {
     hood: ['Kaptur kata', `Wrogowie, którym zostało mniej niż ${pct(ART.hoodShare)} zdrowia, giną od razu. Bossowie nie`],
     icicle: ['Lodowy odłamek', `Co ${ART.icicleEvery}. trafienie zamraża wroga, a zamrożeni dostają podwójne obrażenia`],
     echo: ['Pierścień echa', 'Każda walka ładuje zaklęcia podwójnie'],
-    chalice: ['Kielich krwi', 'Jedno serce więcej. Serca znalezione przy pełnym zdrowiu zmieniają się w zbroję'],
+    chalice: ['Kielich krwi', 'Jedno serce więcej. Przy pełnym zdrowiu każde całe serce z ziemi zmienia się w pół zbroi, a połówek nie da się podnieść'],
     map: ['Mapa', 'Znasz zarys każdego piętra, ale nie to, co czeka w komnatach'],
     note: ['Krwawa notka', 'Na każdym piętrze pokazuje jedną wyjątkową komnatę. Lepiej nie pytać, czyja to krew'],
     frog: ['Żabi książę', `Skacze za tobą i co ${WITCH.frogEvery} s połyka najsłabszego wroga w pobliżu. Na pocałunek wciąż czeka`],

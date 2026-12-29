@@ -70,7 +70,8 @@ export const ART = {
   impEvery: 1.5, impDamage: 8, impRange: 150, impWrong: 0.15,
   hoodShare: 0.15,
   icicleEvery: 8, icicleTime: 1.2,
-  chaliceHp: 2,
+  /** Half hearts found at full health that make up half an armor. */
+  chaliceHp: 2, chaliceCup: 2,
 };
 
 /** What happens at the moment of taking; everything else works through Player.has. */

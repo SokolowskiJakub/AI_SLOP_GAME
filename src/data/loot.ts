@@ -34,7 +34,7 @@ export const POOL: Partial<Record<Loose, number>> = {
 export const RICH_POOL = Object.fromEntries(Object.entries(POOL).filter(([, weight]) => weight < POOL.bomb!)) as typeof POOL;
 
 /** Chance that anything drops after clearing a room, and that a second thing lies next to it. */
-export const CLEAR_CHANCE = 0.6;
+export const CLEAR_CHANCE = 0.45;
 export const CLEAR_SECOND = 0.06;
 /**
  * The chance of loot can be raised above 100%, and what exceeds it is not lost: this share of it is the chance that the thing comes
@@ -42,7 +42,7 @@ export const CLEAR_SECOND = 0.06;
  */
 export const SURPLUS = 0.5;
 /** The same for a broken barrel, crate or jar. Crystals always hold something. */
-export const BREAK_CHANCE = 0.15;
+export const BREAK_CHANCE = 0.1;
 
 /** How many things are drawn for a wooden chest, for an iron one, and for what a mimic has swallowed. */
 export const CHEST_DRAWS = 2;

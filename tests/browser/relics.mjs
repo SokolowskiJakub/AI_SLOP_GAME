@@ -178,7 +178,10 @@ const results = await page.evaluate(() => {
   check('Ring of Echoes charges twice', p.spellCharge[0] === 2, p.spellCharge[0]);
 
   p = setup(['chalice'], []); const cup = [p.maxHp, p.hp]; s.dropLoose('heart', 104, 136); step(0.1);
-  check('Blood Chalice: a heart more, and spare hearts become armor', cup.join() === '12,12' && p.armor === 2 && !s.pickups.length, [cup, p.armor]);
+  const sips = [p.armor]; s.dropLoose('twoHearts', 104, 136); step(0.1); sips.push(p.armor);
+  check('Blood Chalice: a heart more, a spare heart makes half an armor and two make a whole one', cup.join() === '12,12' && sips.join() === '1,3' && !s.pickups.length, [cup, sips]);
+  s.dropLoose('halfHeart', 104, 136); step(0.1); const left = s.pickups.length; p.hp = 11; step(0.1);
+  check('Blood Chalice: half a heart stays on the floor until it is needed', left === 1 && p.armor === 3 && p.hp === 12 && !s.pickups.length, [left, p.armor, p.hp]);
 
   // The boss gives a strong artifact among the boons
   p = setup([], []); let gifts = 0; for (let i = 0; i < 20; i++) { s.deck.shuffle(); s.offerUpgrades('boss'); gifts += s.choice.filter((id) => window.arena.isArtifact(id)).length; }

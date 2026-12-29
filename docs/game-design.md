@@ -47,9 +47,11 @@ Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 ### Enemies
 
+![The newest eight: the flying book, the librarian, the stone mourner, the lamplighter, the bone roller, the tomb moth, the jellyfish and the anchorman](images/experts.jpg)
+
 Every attack is announced with an exclamation mark.
 
-Some kinds never come in crowds: there is one lamplighter in a fight at most, two mourners, librarians, bone rollers or anchormen, and three moths. The books and the librarians live only in the Grimoire.
+Some kinds never come in crowds: there is one lamplighter in a fight at most, two mourners, librarians, bone rollers, anchormen or moths, and one pair of jellyfish. The books and the librarians live only in the Grimoire.
 
 A heavy hit throws an enemy off balance for half a second and breaks its attack. After that it stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood. The same goes for a guard that was just broken. However fast the hero is, nobody can be kept stunned for ever.
 
@@ -126,14 +128,14 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 | Dark | torches are out and the hero sees less far |
 | Foggy | every other torch burns, and thick fog hides even what is close |
 
-- **Breakable:** barrels, crates, jars, urns, cocoons and eggs break from one hit. About one in seven holds something from the common pool (see "Loot"). Stumps break too, but there is never anything inside.
+- **Breakable:** barrels, crates, jars, urns, cocoons and eggs break from one hit. One in ten holds something from the common pool (see "Loot"). Stumps break too, but there is never anything inside.
 - **Powder keg:** hisses after a hit, then explodes. It hurts everyone, the hero included, and sets off its neighbours.
 - **Rocks:** only a powder keg or a bomb breaks them. Rocks with teal crystals always hold something.
 - **Stashes:** in some rooms you can see loot sealed behind rocks. It cannot be reached without a blast, and it is always worth more than the bomb it costs.
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
-- **Wooden chest:** opens after the fight without a key. It holds two things from the common pool.
+- **Wooden chest:** opens after the fight without a key. It holds two things from the common pool. One fight room in four has one.
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
@@ -201,7 +203,7 @@ They talk, and so does the keeper of the shop: a greeting at the door, another o
 
 ### Loot
 
-Nothing is certain. First a roll decides whether anything drops at all: 60% after a fight, 15% from a broken barrel, crate or jar. Stroke of Luck, Plunderer and the Lodestone raise the first chance, and about 1 drop in 17 after a fight comes with a second one. The chance can exceed 100%: half of what is above it is the chance that the thing comes from the better part of the pool, from a whole armor up. That way a point above 100% is worth as much as a point below. Then everything is drawn from one common pool, in which the more valuable is the rarer:
+Nothing is certain. First a roll decides whether anything drops at all: 45% after a fight, 10% from a broken barrel, crate or jar. Stroke of Luck, Plunderer and the Lodestone raise the first chance, and about 1 drop in 17 after a fight comes with a second one. The chance can exceed 100%: half of what is above it is the chance that the thing comes from the better part of the pool, from a whole armor up. That way a point above 100% is worth as much as a point below. Then everything is drawn from one common pool, in which the more valuable is the rarer:
 
 | Loot | Chance of each | Effect |
 |---|---|---|
@@ -356,7 +358,7 @@ The first 34 come from three places, and each place has its own pool (`POOLS` in
 | Executioner's Hood | A, B | enemies below 15% health die at once, bosses excluded |
 | Frozen Shard | A | every 8th hit freezes, and the frozen take double damage |
 | Ring of Echoes | A | every fight charges spells twice |
-| Blood Chalice | A, C | one more heart; hearts found at full health turn into armor |
+| Blood Chalice | A, C | one more heart; at full health a whole heart turns into half an armor and two hearts into a whole one, half hearts cannot be picked up |
 | Map | C | the map shows the outlines of every floor, but not what the rooms are; the hidden one stays hidden |
 | Bloody Note | C | on every floor the map shows one special room that has not been seen yet, sometimes the hidden one |
 
@@ -442,7 +444,7 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **More to find.** New spells and artifacts, new enemies, and a fuller shop.
+1. **More to find.** New spells and artifacts, things that mean more in the right hands, and a fuller shop.
 2. **Something for every hero.** Upgrades made for a single weapon, which change how it fights and not only how hard it hits.
 3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
 4. **A deeper dungeon.** About ten floors, with alternative paths between them.

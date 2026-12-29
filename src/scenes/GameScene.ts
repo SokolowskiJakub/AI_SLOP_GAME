@@ -1891,17 +1891,17 @@ export class GameScene extends Phaser.Scene {
     p.shadow.setPosition(spot.x, spot.y + 1);
   }
 
-  /** Whether a thing would change anything; Blood Chalice turns hearts that would be left behind into armor. */
+  /** Whether a thing would change anything; Blood Chalice turns whole hearts that would be left behind into armor. */
   private useful(kind: Loose): boolean {
     const me = this.player, { heal, armor, charge } = GAINS[kind], bare = me.armor < me.maxHp;
-    if (heal) return me.hp < me.maxHp || (me.has('chalice') && bare);
+    if (heal) return me.hp < me.maxHp || (me.has('chalice') && bare && heal >= ART.chaliceCup);
     return armor ? bare : charge ? me.spells.some((id, i) => id && !me.spellFull(i)) : true;
   }
 
   /** Gives the hero what a thing on the floor or from the shop holds. */
   private gain(kind: Loose): void {
     const me = this.player, { heal, armor, keys, bombs, coins, charge } = GAINS[kind];
-    if (heal && me.hp >= me.maxHp) { me.addArmor(heal); sfx.armorUp(); }
+    if (heal && me.hp >= me.maxHp) { me.addArmor(Math.floor(heal / ART.chaliceCup)); sfx.armorUp(); }
     else if (heal) { me.warm(heal); sfx.pickup(); }
     else if (armor) { me.addArmor(armor); sfx.armorUp(); if (!this.armorSeen) this.events.emit('hint', T.hints.armor); this.armorSeen = true; }
     else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }

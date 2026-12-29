@@ -131,14 +131,14 @@ export const ENEMIES = {
   },
   /** Sits down on the lantern of the hero and takes half of the light away until a dodge shakes it off. */
   tombmoth: {
-    hp: 16, speed: 66, radius: 6, damage: 1, most: 3,
+    hp: 16, speed: 66, radius: 6, damage: 1, most: 2,
     chargeDistance: 62, chargeSpeed: 190, chargeTime: 0.42,
-    windup: 0.5, recover: 0.6, cooldown: 1.3, cost: 2, xp: 2,
+    windup: 0.5, recover: 0.6, cooldown: 1.3, cost: 1, xp: 2,
     dusk: 0.5, bite: 4.5, dazed: 1.6,
   },
   /** Two of them share a current that runs along the line between them. A single one only stings those who come close. */
   jellyfish: {
-    hp: 32, speed: 44, radius: 7, damage: 1, pack: 2,
+    hp: 32, speed: 44, radius: 7, damage: 1, pack: 2, most: 2,
     windup: 0.9, recover: 1.1, cooldown: 1.3, cost: 2, xp: 2,
     current: { time: 1.5, near: 34, far: 140, half: 4, around: 46 }, sting: 27,
   },

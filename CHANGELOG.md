@@ -13,6 +13,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - There are fewer skeletons and skitters in a crowd, because now there is somebody to take their place
 - The Glass Blade breaks for real. It doubles the damage, and every hit you take chips off 20% for good, your own bombs included. With the fifth it is gone. It no longer makes the hits themselves any worse
 - Blood Steel asks a higher price: every hit you take hurts twice as much, so half a heart becomes a whole one and a whole one becomes two
+- The Blood Chalice is less generous: at full health a whole heart turns into half an armor, two hearts into a whole one, and half hearts stay on the floor
+- There is less lying around, by about 30%: something drops after 45% of the fights instead of 60%, wooden chests stand in one room out of four, and barrels are empty more often. Iron chests, which cost a key, hold as much as before
 - Servants of a boss fall with it wherever they are, also under the floor
 - Armor left behind is marked on the map with a breastplate and no longer with a grey heart
 

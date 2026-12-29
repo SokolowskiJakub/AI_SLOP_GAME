@@ -134,7 +134,7 @@ export const newRoom = (id: number, gx: number, gy: number, depth: number, seed:
 });
 
 /** Chance of a wooden chest in a room without a main reward. */
-const CHEST_CHANCE = 0.45;
+const CHEST_CHANCE = 0.25;
 
 export function mirrorLayout(quarter: readonly [number, number][]): [number, number][] {
   return quarter.flatMap(([c, r]): [number, number][] => [

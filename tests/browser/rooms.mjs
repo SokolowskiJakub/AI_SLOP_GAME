@@ -209,7 +209,7 @@ const results = await page.evaluate(() => {
     if (!got.length) nothing++;
     for (const kind of got) seen[kind] = (seen[kind] ?? 0) + 1;
   }
-  check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.35 && nothing < RUNS * 0.45, nothing);
+  check('sometimes nothing drops, even for a hero close to death', nothing > RUNS * 0.5 && nothing < RUNS * 0.6, nothing);
   check('two things at once are rare', pairs > RUNS * 0.02 && pairs < RUNS * 0.055, pairs);
   const tiers = [['halfHeart'], ['heart', 'halfArmor', 'silver'], ['key', 'bomb', 'gold'], ['armor'], ['twoHearts', 'coinPile'], ['twoKeys', 'twoBombs'], ['twoArmors', 'goldBar']];
   const usual = tiers.map((tier) => tier.reduce((sum, kind) => sum + (seen[kind] ?? 0), 0) / tier.length);
@@ -222,7 +222,7 @@ const results = await page.evaluate(() => {
     p.mods.dropChance = 0;
     return [all / 1500, good / all];
   };
-  const [some, plainly] = share(0.4), [same, richly] = share(0.9);
+  const [some, plainly] = share(0.55), [same, richly] = share(1.05);
   check('loot chance above 100% makes the loot better, not more of it', some > 1.02 && same > 1.02 && same < 1.1 && plainly < 0.22 && richly > 0.32 && richly < 0.44, [some, plainly, same, richly]);
   s.room.reward = 'spell';
   let extra = 0;

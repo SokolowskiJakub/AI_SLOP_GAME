@@ -223,9 +223,10 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           input.attackHeld = d < 115;
         } else {
           // Shots of a fan die quickly, so it comes closer.
-          const short = hero.turned('fan');
-          if (d < (short ? 45 : 75)) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
-          else if ((short && d > 80) || (weapon === 'staff' && d > 115) || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          const short = hero.turned('fan'), clear = s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true);
+          // Nobody backs away from a statue: with something in between, both would stand there for ever
+          if (d < (short ? 45 : 75) && (clear || target.kind !== 'mourner')) { const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.6; input.mx = Math.cos(a); input.my = Math.sin(a); }
+          else if ((short && d > 80) || (weapon === 'staff' && d > 115) || !clear) [input.mx, input.my] = goTo(target.x, target.y - 3);
           // A bow is let go a moment after the full draw: about two arrows out of three keep the rhythm, as with a practised hand
           held = p.charge >= 1 ? held + DT / 1000 : 0;
           if (!held) hand = late ?? 0.03 + Math.random() * 0.35;
@@ -266,7 +267,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

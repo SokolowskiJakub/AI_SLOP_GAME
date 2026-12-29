@@ -391,7 +391,7 @@ export const en = {
     hood: ["Executioner's Hood", `Enemies with less than ${pct(ART.hoodShare)} health die at once. Bosses do not`],
     icicle: ['Frozen Shard', `Every ${ART.icicleEvery}th hit freezes the enemy, and the frozen take double damage`],
     echo: ['Ring of Echoes', 'Every fight charges your spells twice'],
-    chalice: ['Blood Chalice', 'One more heart. Hearts found at full health turn into armor'],
+    chalice: ['Blood Chalice', 'One more heart. At full health every whole heart you find turns into half an armor, and half hearts stay where they are'],
     map: ['Map', 'You know the outline of every floor, but not what waits in its rooms'],
     note: ['Bloody Note', 'On every floor it shows one special room. Best not to ask whose blood it is'],
     frog: ['Frog Prince', `Hops behind you and swallows the weakest enemy nearby every ${WITCH.frogEvery} s. He is still waiting for that kiss`],
