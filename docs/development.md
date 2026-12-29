@@ -236,7 +236,7 @@ After a change to the balance also run the bot, a few different seeds at a time.
 3. Commit, push, then `git tag v0.2.2` and `git push origin v0.2.2`.
 4. Record `docs/images/gameplay.webp` again if the look of the game changed.
 5. The workflow `.github/workflows/release.yml` tests and builds the game and attaches the finished file to the release.
-6. When it is done, `.github/workflows/pages.yml` puts the same file on <https://sokolowskijakub.github.io/slop-and-sorcery/>, where the game is played from a link. The link always holds the newest release, not the state of `main`. The workflow can also be started by hand on the Actions page.
+6. When it is done, `.github/workflows/pages.yml` puts the same file on <https://sokolowskijakub.github.io/slop-and-sorcery/>, where the game is played from a link. The link always holds the newest release, not the state of `main`. A failed deployment is tried once more. The workflow can also be started by hand on the Actions page, and a change to its own file starts it too.
 
 ## Good to know
 
