@@ -305,7 +305,7 @@ Before a run the player picks one of ten heroes, who rest around a campfire at t
 
 Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
-**Balance:** with the same bot in the same dungeons, melee weapons clear the first floor in about 135 s, ranged and magic ones need 150 to 200 s but lose fewer hearts. Heroes with safer weapons have fewer hearts to make up for it. The bow depends on the player most: whoever keeps the rhythm is as fast as with a sword, and without it a floor takes about 30% longer. Check with `npm run test:balance weapons`.
+**Balance:** with the same bot in the same dungeons, melee weapons clear the first floor in 120 to 135 s, ranged and magic ones need 140 to 180 s but lose fewer hearts. The Star Orbs are the exception: they hurt whoever comes close, so with a bot that never steps back they lose the most of all. Heroes with safer weapons have fewer hearts to make up for it. The bow depends on the player most: whoever keeps the rhythm is as fast as with a sword, and without it a floor takes about 30% longer. Check with `npm run test:balance weapons`.
 
 ## Spells
 

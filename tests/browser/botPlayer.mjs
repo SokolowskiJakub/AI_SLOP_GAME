@@ -221,14 +221,15 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           // Orbs hurt on their own up close, so they are sent only when nobody is near.
           if (weapon === 'orbs') input.attackHeld = d > 45 && d < 95;
         } else if (weapon === 'tome') {
-          // Lays runes in front of the target, on the way it is going to walk, and backs away.
-          const lead = Math.min(d - 12, (target.kind === 'cultist' || target.kind === 'spitter' ? 0 : 0.6) * 50), a = Math.atan2(p.cy - target.cy, p.x - target.x);
+          // Lays runes in front of the target, on the way it is going to walk, and backs away. A statue walks nowhere while it is looked at.
+          const lead = Math.min(d - 12, (['cultist', 'spitter', 'mourner'].includes(target.kind) ? 0 : 0.6) * 50), a = Math.atan2(p.cy - target.cy, p.x - target.x);
           input.aimX = target.x + Math.cos(a) * Math.max(0, lead); input.aimY = target.y - 3 + Math.sin(a) * Math.max(0, lead);
-          if (d < 80) { input.mx = Math.cos(a + 0.6); input.my = Math.sin(a + 0.6); } else if (d > 120) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          const hidden = target.kind === 'mourner' && !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true);
+          if (d < 80 && !hidden) { input.mx = Math.cos(a + 0.6); input.my = Math.sin(a + 0.6); } else if (d > 120 || hidden) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = d < 135;
         } else if (weapon === 'chakram') {
-          const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.7;
-          if (d < 50) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true)) [input.mx, input.my] = goTo(target.x, target.y - 3);
+          const a = Math.atan2(p.cy - target.cy, p.x - target.x) + 0.7, clear = s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true);
+          if (d < 50 && (clear || target.kind !== 'mourner')) { input.mx = Math.cos(a); input.my = Math.sin(a); } else if (d > 95 || !clear) [input.mx, input.my] = goTo(target.x, target.y - 3);
           input.attackHeld = d < 115;
         } else {
           // Shots of a fan die quickly, so it comes closer.
