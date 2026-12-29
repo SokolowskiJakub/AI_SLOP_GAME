@@ -38,6 +38,13 @@ const results = await page.evaluate(() => {
 
   let [p, b] = arena(0);
   check('a boss cannot be hurt during its entrance', b.hp === b.maxHp && b.state === 'move', [b.hp, b.state]);
+  // Frost: half as long as for others, and it does not matter whether the entrance is over
+  const held = () => { let t = 0; while (b.frozen && t < 10) { step(1 / 60); t += 1 / 60; } return t; };
+  [p, b] = arena(0); s.freezeRoom(8); const awake = held();
+  p = setup(); s.floor = 0; s.startFloor(); s.enterRoom(s.dungeon.rooms.find((r) => r.kind === 'final'), 'w'); b = s.boss; b.choose = () => {}; b.roam = () => {};
+  step(0.3); s.freezeRoom(8); const early = b.frozen; step(1.4); const caught = b.frozen, entering = held();
+  check('Winter Breath holds a boss for 4 s, also when cast during its entrance', Math.abs(awake - 4) < 0.1 && !early && caught && entering > 2.8 && entering < 3.6, [awake, early, caught, entering]);
+  [p, b] = arena(0);
   check('the arena is closed behind a boss gate', s.room.doors && !s.room.cleared && s.dungeon.rooms.filter((r) => r.bossDoor).length === 1);
   b.x = 240; b.y = 134; p.placeAt(270, 134); b.begin('swing', 0.6); step(0.8);
   check('a close swing takes a heart', p.hp === 8, p.hp);

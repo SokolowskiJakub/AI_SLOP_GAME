@@ -487,7 +487,7 @@ export const en = {
   } as Record<WeaponId, [string, string]>,
   spells: {
     fireball: ['Fireball', `A great blast that sets everyone around on fire.\n${cost('fireball')}`],
-    frost: ['Winter Breath', `Frost holds all enemies for ${SPELLS.frost.freeze} s. The frozen take double damage.\n${cost('frost')}`],
+    frost: ['Winter Breath', `Frost holds all enemies for ${SPELLS.frost.freeze} s, bosses for ${SPELLS.frost.freeze * SPELLS.frost.boss} s. The frozen take double damage.\n${cost('frost')}`],
     storm: ['Storm Wrath', `For ${SPELLS.storm.time} s lightning strikes enemies on its own, even in the fog.\n${cost('storm')}`],
     ward: ['Soul Shield', `For ${SPELLS.ward.time} s it stops every hit and throws enemies back.\n${cost('ward')}`],
     blink: ['Shadow Step', `One long jump through the shadows. The one you leave behind explodes.\n${cost('blink')}`],

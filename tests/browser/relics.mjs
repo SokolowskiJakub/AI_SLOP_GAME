@@ -191,6 +191,8 @@ const results = await page.evaluate(() => {
 
   p = setup(['icicle'], [[120, 134]]); for (let i = 0; i < 7; i++) p.strike(s.enemies[0], 0, 0, 0, false); const warm = s.enemies[0].frozenT > 0; p.strike(s.enemies[0], 0, 0, 0, false);
   check('Frozen Shard freezes with every 8th hit', !warm && s.enemies[0].frozenT > 1, s.enemies[0].frozenT);
+  s.enemies[0].freeze(6); for (let i = 0; i < 8; i++) p.strike(s.enemies[0], 0, 0, 0, false);
+  check('Frozen Shard does not cut a longer frost short', s.enemies[0].frozenT > 5, s.enemies[0].frozenT);
 
   p = setup(['echo'], []); p.learn('storm', 0, 0); p.roomCleared();
   check('Ring of Echoes charges twice', p.spellCharge[0] === 2, p.spellCharge[0]);

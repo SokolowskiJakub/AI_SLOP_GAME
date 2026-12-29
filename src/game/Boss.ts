@@ -3,6 +3,7 @@ import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { CLERIC } from '../data/bargains';
 import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
+import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe, type FoeBody } from './Foe';
@@ -44,7 +45,7 @@ export class Boss extends Foe {
   protected get weakness(): number { return this.state === 'stun' ? ATTACKS.charge.stunnedDamage : 1; }
 
   /** Frost holds a boss for less time than regular enemies. */
-  freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * 0.4); }
+  freeze(time: number): void { if (this.state !== 'intro') super.freeze(time * SPELLS.frost.boss); }
 
   /** Only between attacks, and for a shorter time. */
   daze(): void { if (this.state === 'move' || this.state === 'recover') super.daze(CLERIC.bellBoss); }
@@ -54,7 +55,12 @@ export class Boss extends Foe {
     if (this.state !== 'strike' && this.state !== 'stun' && this.state !== 'intro') this.faceLeft = p.x < this.x;
     switch (this.state) {
       case 'intro':
-        if (this.t <= 0) { this.enter('move', 0); sfx.roar(); this.g.shake('thud'); }
+        if (this.t > 0) break;
+        this.enter('move', 0);
+        sfx.roar();
+        this.g.shake('thud');
+        // Frost cast during the entrance waits for the boss, as it does for the next wave
+        if (this.g.frostLeft > 0) this.freeze(this.g.frostLeft);
         break;
       case 'move':
         this.roam(dt, dist);

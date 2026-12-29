@@ -116,7 +116,7 @@ export abstract class Foe {
   freeze(time: number): void {
     if (this.dead) return;
     if (this.asleep) this.g.wakeSleepers();
-    this.frozenT = time;
+    this.frozenT = Math.max(this.frozenT, time);
     if (this.attacking) this.enter('recover', 0.2);
   }
   /** Stunned by something that is not a blow, for example by the sound of a bell. */

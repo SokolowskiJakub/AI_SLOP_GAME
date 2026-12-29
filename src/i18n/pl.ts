@@ -482,7 +482,7 @@ export const pl: Texts = {
   } as Record<WeaponId, [string, string]>,
   spells: {
     fireball: ['Kula ognia', `Wielki wybuch, który podpala wszystkich wokół.\n${cost('fireball')}`],
-    frost: ['Oddech zimy', `Mróz trzyma wszystkich wrogów przez ${SPELLS.frost.freeze} s. Zamrożeni dostają podwójne obrażenia.\n${cost('frost')}`],
+    frost: ['Oddech zimy', `Mróz trzyma wszystkich wrogów przez ${SPELLS.frost.freeze} s, a bossów przez ${SPELLS.frost.freeze * SPELLS.frost.boss} s. Zamrożeni dostają podwójne obrażenia.\n${cost('frost')}`],
     storm: ['Gniew burzy', `Przez ${SPELLS.storm.time} s pioruny same rażą wrogów, także we mgle.\n${cost('storm')}`],
     ward: ['Tarcza dusz', `Przez ${SPELLS.ward.time} s zatrzymuje każdy cios i odrzuca wrogów.\n${cost('ward')}`],
     blink: ['Krok cienia', `Długi skok przez cienie. Ten, który zostaje w tyle, wybucha.\n${cost('blink')}`],

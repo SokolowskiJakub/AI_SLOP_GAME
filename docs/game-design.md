@@ -319,7 +319,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 | Call of the Dead | 1 | spirits seek enemies on their own, even through walls |
 | Fireball | 2 | a great blast that sets everyone around on fire |
 | Soul Shield | 2 | stops every hit for a few seconds and throws enemies back |
-| Winter Breath | 3 | frost holds all enemies, the next wave included; the frozen take double damage |
+| Winter Breath | 3 | frost holds all enemies, the next wave included, and bosses half as long; the frozen take double damage |
 | Storm Wrath | 3 | for a few seconds the storm strikes enemies across the room on its own |
 
 ## Level-ups

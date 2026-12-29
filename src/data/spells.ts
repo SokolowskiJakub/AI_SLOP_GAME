@@ -10,8 +10,8 @@ export const SPELLS = {
   spirits: { rooms: 1, damage: 11, count: 4, speed: 150, homing: 7 },
   fireball: { rooms: 2, damage: 55, radius: 78, speed: 240, knockback: 240 },
   ward: { rooms: 2, time: 6, damage: 14, radius: 50, knockback: 320 },
-  /** Frost holds the whole room, so it also freezes enemies that appear later. brittle: 1 means double damage to the frozen. */
-  frost: { rooms: 3, damage: 10, freeze: 8, brittle: 1 },
+  /** Frost holds the whole room, so it also freezes enemies that appear later. brittle: 1 means double damage to the frozen, boss is the share of the time for which a boss stays frozen. */
+  frost: { rooms: 3, damage: 10, freeze: 8, brittle: 1, boss: 0.5 },
   /** Every `every` seconds lightning strikes a random enemy in the room. */
   storm: { rooms: 3, damage: 24, time: 7, every: 0.55 },
 };

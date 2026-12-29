@@ -219,7 +219,7 @@ export class GameScene extends Phaser.Scene {
   private blasts: { x: number; y: number; t: number }[] = [];
   private bombs: { x: number; y: number; t: number; image: Phaser.GameObjects.Image }[] = [];
   /** Spells lasting in the room: seconds left for frost and storm. */
-  private frostLeft = 0;
+  frostLeft = 0;
   private storm = { left: 0, next: 0, damage: 0 };
   private levelDelay = 0;
   private vision = 0;
