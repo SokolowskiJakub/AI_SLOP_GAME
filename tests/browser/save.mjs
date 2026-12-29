@@ -60,7 +60,7 @@ const results = await page.evaluate((KEY) => {
   let p = run(21, 'axe');
   for (const id of ['whetstone', 'chainmail', 'dice', 'bread', 'cloak']) if (s.textures.exists(id)) p.takeArtifact(id);
   p.takeUpgrade('vigor'); p.takeUpgrade('blade'); p.transform('glassScythe'); p.takeCurse('purse'); p.learn('fireball', 0); p.learn('ward', 1); p.spellCharge[1] = 1;
-  Object.assign(p, { coins: 17, keys: 3, bombs: 4, armor: 2, pride: 0.12 }); p.gainXp(20); p.pendingLevels = 0;
+  Object.assign(p, { coins: 17, keys: 3, bombs: 4, armor: 2, pride: 0.12, cracks: 2 }); p.gainXp(20); p.pendingLevels = 0;
   const hero = () => ({ ...JSON.parse(JSON.stringify(p.save())), might: p.might, pace: p.pace, has: [...p.artifacts].join() });
   const was = hero();
   again(); p = s.player;

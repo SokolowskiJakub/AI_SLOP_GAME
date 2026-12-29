@@ -109,7 +109,7 @@ They combine with each other and with everything above.
 | **Hungry Magic** | Every few hits add a charge to your spells | Your weapon deals 10% less damage | All, once you have a spell |
 | **Rampage** | Every kill makes you attack 15% faster until the end of the room, up to 8 kills | You start every room 20% slower | All |
 | **Chain Lightning** | Every hit jumps to 2 enemies nearby for 40% of the damage | Your hits no longer push anyone back | All |
-| **Glass Scythe** | Your weapon deals 80% more damage | Every hit you take chips off 20% until the fight ends | All |
+| **Glass Scythe** | Your weapon deals 100% more damage | Every hit you take chips off 20% for good, until no glass is left | All |
 | **Echo** | A ghost repeats every attack for 50% of the damage | You attack 10% slower | All but the orbs |
 | **Blood Steel** | Your weapon deals 80% more damage | Every hit you take hurts twice as much | Sword, axe, daggers, spear |
 
@@ -122,7 +122,7 @@ How many hits Vampirism and Hungry Magic need depends on how often the weapon hi
 
 Pairs worth trying:
 
-- **Blood Steel + Glass Scythe:** more than three times the damage, for as long as nobody touches you. And when somebody does, it hurts twice as much.
+- **Blood Steel + Glass Scythe:** more than three and a half times the damage, for as long as nobody touches you. And when somebody does, it hurts twice as much and a piece of the blade is gone.
 - **Echo + Shockwave:** the ghost repeats the whole attack, not only the hit.
 - **Rampage + Whirl:** the more enemies around you, the faster you spin.
 - **Vampirism + Fan:** five shots are five hits, so half a heart comes back sooner.

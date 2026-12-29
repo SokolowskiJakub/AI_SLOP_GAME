@@ -73,7 +73,7 @@ export class Player implements Prey {
   readonly burden = { damage: 1, pace: 1, dodgeWait: 1 };
   /** Curses taken from the Witch. */
   readonly curses = new Set<CurseId>();
-  /** Glass Scythe: pieces broken off since the last fight. */
+  /** Glass Scythe: pieces broken off so far. */
   cracks = 0;
   /** The last place on firm ground; the Broom flies over pits, and nobody can follow it there. */
   readonly footing = { x: 240, y: 132 };
@@ -320,13 +320,13 @@ export class Player implements Prey {
 
   /** The hero as a saved run keeps them: all that lasts longer than a room. */
   save() {
-    const { weapon, maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts } = this;
+    const { weapon, maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks } = this;
     return {
       weapon,
       upgrades: [...this.upgrades], artifacts: [...this.artifacts], forms: [...this.forms], curses: [...this.curses], spent: [...this.spent],
       spells: [...this.spells], spellCharge: [...this.spellCharge], wasFree: [...this.wasFree],
       mods: this.mods, form: this.form, burden: this.burden,
-      numbers: { maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts },
+      numbers: { maxHp, hp, level, xp, pendingLevels, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks },
     };
   }
 
@@ -390,7 +390,6 @@ export class Player implements Prey {
 
   /** After every fight: charges for spells and what artifacts add to that. */
   roomCleared(): void {
-    this.cracks = 0;
     this.chargeSpells();
     if (this.has('echo')) this.chargeSpells();
     if (this.has('chainmail') && ++this.roomsCleared % ART.chainEvery === 0 && this.armor < this.maxHp) {
@@ -935,12 +934,16 @@ export class Player implements Prey {
     if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
   }
 
-  /** A piece of the glass breaks off. */
+  /** A piece of the glass breaks off. With the last one the whole transformation is gone. */
   private crack(): void {
-    if (this.forgiven || this.glass <= 0) return;
+    if (this.forgiven || !this.turned('glassScythe')) return;
     this.cracks++;
+    const gone = this.glass < 0.01;
     sfx.lampbreak('hero');
-    this.g.fx.burst('crystal', this.x + Math.cos(this.aim) * 9, this.cy + Math.sin(this.aim) * 9, 18);
+    this.g.fx.burst('crystal', this.x + Math.cos(this.aim) * 9, this.cy + Math.sin(this.aim) * 9, gone ? 48 : 18);
+    if (!gone) return;
+    this.forms.delete('glassScythe');
+    this.g.events.emit('hint', T.hints.glassScythe);
   }
 
   /** Soul Ward takes the hit and pushes enemies away. */
@@ -1011,12 +1014,12 @@ export class Player implements Prey {
     return this.swingT > 0 || (this.attackCooldown > 0 && this.attackReady < 0.3) ? POSE.attack : POSE.stand;
   }
 
-  /** Things worn by the hero and the look of the weapon, which is plain metal again when all the glass has broken off. The Guardian Skull is gone until it is ready again, and so is the broom while the hero sits on it. */
+  /** Things worn by the hero and the look of the weapon. The Guardian Skull is gone until it is ready again, and so is the broom while the hero sits on it. */
   private dress(): void {
-    const riding = this.flying && this.dodgeT <= 0, bare = this.turned('glassScythe') && !this.glass, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0) + (bare ? 50 : 0);
+    const riding = this.flying && this.dodgeT <= 0, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0);
     if (now === this.dressed) return;
     this.dressed = now;
-    dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), bare ? new Set([...this.forms].filter((id) => id !== 'glassScythe')) : this.forms);
+    dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), this.forms);
   }
 
   draw(dt: number): void {

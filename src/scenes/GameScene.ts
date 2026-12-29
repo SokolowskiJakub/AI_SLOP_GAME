@@ -576,7 +576,7 @@ export class GameScene extends Phaser.Scene {
     this.companion?.join(entry.x, entry.y);
     this.pacts.enter(entry.x, entry.y);
     this.player.shield = this.player.has('guard');
-    this.player.rampage = this.player.cracks = 0;
+    this.player.rampage = 0;
     this.findWays();
 
     this.hangGates();

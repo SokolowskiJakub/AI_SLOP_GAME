@@ -426,7 +426,7 @@ One of the three cards after a boss is a transformation; the others are an artif
 | Fan | bow, crossbow, staff | 5 shots at once, 40% of the damage each | short range only |
 | Vampirism | any | every 20 hits heal half a heart | no hearts are left after fights |
 | Echo | any but the orbs | a ghost repeats every attack for half the damage | attacks 10% slower |
-| Glass Scythe | any | 80% more damage | every hit taken chips off 20 points of it, also a hit from the hero's own bomb; the glass is whole again after the fight |
+| Glass Scythe | any | 100% more damage | every hit taken chips off 20 points of it for good, also a hit from the hero's own bomb; with the fifth the transformation is gone and its place is free |
 | Chain Lightning | any | hits jump to 2 enemies nearby for 40% of the damage | the weapon does not push enemies back |
 | Cutting Dodge | any | a dodge cuts everyone on the way as hard as the strongest hit | dodge cooldown 40% longer |
 | Void Step | any | the dodge is an instant jump, also over obstacles, with a 30% shorter cooldown | 35% shorter than a dodge |
