@@ -7,8 +7,8 @@ Needs Pillow and numpy (pip install pillow numpy).
 """
 from PIL import Image, ImageFilter
 
+from cover import cover
 from sheet import GFX, ROOT, outlined, shrink
-from slime import slimed
 
 SOURCES, OUT, DOCS = GFX / 'sources', GFX / 'menu', ROOT / 'docs/images'
 SIZE = (1920, 1080)
@@ -130,8 +130,7 @@ def main():
     square.alpha_composite(icon, ((side - icon.width) // 2, (side - icon.height) // 2))
     fit(square, 64).save(OUT / 'icon.png', optimize=True)
     fit(square, 256).save(DOCS / 'icon.png', optimize=True)
-    # Twice the size recommended by itch.io (630x500).
-    slimed(Image.open(SOURCES / 'cover.png').convert('RGB')).resize((1260, 1007), Image.LANCZOS).crop((0, 3, 1260, 1003)).save(DOCS / 'cover.jpg', quality=90)
+    cover(Image.open(SOURCES / 'cover.png').convert('RGB'), Image.open(OUT / 'logo-en.webp')).save(DOCS / 'cover.jpg', quality=90)
     for f in sorted([*OUT.iterdir(), DOCS / 'cover.jpg', DOCS / 'icon.png']):
         print(f.relative_to(ROOT), Image.open(f).size, f'{f.stat().st_size / 1024:.0f} kB')
 
