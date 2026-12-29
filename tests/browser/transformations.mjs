@@ -37,7 +37,8 @@ const results = await page.evaluate(() => {
   check('Shockwave works with daggers', near(lost(s.enemies[0]), 6), losses());
 
   p = setup(['bloodSteel'], [[120, 134]]); attack(0.1); p.hurt(1, 0, 0);
-  check('Blood Steel: stronger hits, and every wound is deeper', near(lost(s.enemies[0]), 18) && p.hp === 8, [losses(), p.hp]);
+  check('Blood Steel: stronger hits, and every wound is twice as deep', near(lost(s.enemies[0]), 18) && p.hp === 8, [losses(), p.hp]);
+  step(1.2); p.hurt(2, 0, 0); check('Blood Steel: a whole heart becomes two', p.hp === 4, p.hp);
 
   // --- Shots
   const arrow = (forms, dummies, weapon, sec = 1.2) => { setup(forms, dummies, weapon); attack(weapon === 'bow' ? 1.1 : 0.05); step(sec); return losses(); };
@@ -81,10 +82,11 @@ const results = await page.evaluate(() => {
   p = setup(['afterimage'], [], 'tome'); input.aimX = 200; attack(0.05); step(0.6);
   check('Echo: a ghost lays a smaller rune', p.arm.runes.length === 2 && p.arm.runes[1].extra, p.arm.runes.length);
 
-  p = setup(['glassScythe'], [[120, 134]]); attack(0.1); const cut = [lost(s.enemies[0]), p.maxHp, p.hp]; p.takeUpgrade('vigor');
-  check('Glass Scythe: double damage, three hearts and never more', cut.join() === '20,6,6' && p.maxHp === 6, [cut, p.maxHp]);
-  const seen = new Set(); for (let i = 0; i < 60; i++) { p.pendingLevels = 1; s.offerUpgrades('level'); s.choice.forEach((id) => seen.add(id)); s.choice = null; }
-  check('Glass Scythe: hearts are no longer offered', !seen.has('vigor') && seen.size > 5, [...seen]);
+  p = setup(['glassScythe'], [[120, 134]]); attack(0.1);
+  check('Glass Scythe: 80% more damage, and no heart is lost', near(lost(s.enemies[0]), 18) && p.maxHp === 10, [losses(), p.maxHp]);
+  const chips = []; for (let i = 0; i < 5; i++) { p.invulnerable = 0; p.hurt(1, 0, 0, i ? 'skeleton' : 'bomb'); chips.push(Math.round(p.might * 100)); }
+  check('Glass Scythe: every hit chips off 20%, also an own one, but never more than there was', chips.join() === '160,140,120,100,100', chips);
+  p.roomCleared(); check('Glass Scythe: it is whole again after the fight', near(p.might * 100, 180), p.might);
 
   p = setup(['chainLightning'], [[200, 134]], 'crossbow', ['gauntlet']); attack(0.05); step(1.2); const [still] = losses();
   check('Chain Lightning: not even a bolt with Titan Gauntlet drags anyone', near(still, 50) && s.enemies[0].x === 200, [still, s.enemies[0].x]);
@@ -113,7 +115,7 @@ const results = await page.evaluate(() => {
 
   // --- Together
   p = setup(['glassScythe', 'bloodSteel'], [[120, 134]]); attack(0.1); p.hurt(1, 0, 0);
-  check('two transformations work together, with both drawbacks', near(lost(s.enemies[0]), 36) && p.maxHp === 6 && p.hp === 4, [losses(), p.hp]);
+  check('two transformations work together, with both drawbacks', near(lost(s.enemies[0]), 32.4) && p.hp === 8 && near(p.might * 100, 288), [losses(), p.hp, p.might]);
   p = setup(['ricochet', 'blastTips'], [[200, 134], [212, 145], [260, 100]], 'bow'); attack(1.1); step(1.5);
   check('an exploding shot explodes again after a bounce', losses()[0] > 25.5 || losses()[2] > 0, losses());
   p = setup(['voidStep', 'fireTrail'], [[118, 134]]); dodge(0.05);

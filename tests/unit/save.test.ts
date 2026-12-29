@@ -26,6 +26,13 @@ describe('saved run', () => {
       expect(readRun(text)).toBe('spoiled');
   });
 
+  it('gives back what the Glass Scythe took before it was changed', () => {
+    const run = read(page((r) => { Object.assign(r.hero, { forms: ['glassScythe'], heartCap: 6, form: { damage: 2.4 } }); Object.assign(r.hero.numbers, { maxHp: 6, shattered: 4 }); }));
+    expect(run.hero.form.damage).toBeCloseTo(1.2);
+    expect(run.hero.numbers).toEqual({ hp: 3, maxHp: 10 });
+    expect(run.hero).not.toHaveProperty('heartCap');
+  });
+
   it('leaves out what is no longer in the game', () => {
     const run = read(page((r) => {
       r.hero.artifacts.push('spoon');

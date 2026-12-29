@@ -20,7 +20,8 @@ export const FORM = {
   giantReach: 0.5, giantDamage: 1.2, giantPace: 0.9,
   /** Damage of the hit that sends the wave, and of the wave itself, compared with a normal hit. */
   waveHit: 0.7, waveDamage: 0.6, waveSpeed: 235, waveLife: 1.5, waveRadius: 11,
-  bloodDamage: 1.8, bloodHurt: 1,
+  /** Every hit on the hero counts this many times. */
+  bloodDamage: 1.8, bloodHurt: 2,
   huntersPace: 0.9, huntersTurn: 7,
   bounces: 2, bounceDamage: 0.7, bounceRange: 130, bounceLife: 0.35,
   /** Share of the shot's damage for everyone around. */
@@ -30,7 +31,8 @@ export const FORM = {
   fanTurn: 0.35,
   leechHeal: 1,
   echoDamage: 0.5, echoDelay: 0.28, echoPace: 0.9,
-  scytheDamage: 2, scytheHp: 6,
+  /** What the glass adds to the damage, and what every hit on the hero breaks off until the end of the fight. */
+  glassDamage: 0.8, glassCrack: 0.2,
   chainDamage: 0.4, chainRange: 80, chainTargets: 2,
   cutWait: 1.4,
   voidShare: 0.65, voidSafe: 0.25, voidWait: 0.7,
@@ -66,7 +68,7 @@ export const FORMS: Record<FormId, Form> = {
   vampirism: {},
   // Orbs hurt by circling, so there would be hardly anything to repeat
   afterimage: { weapons: [...MELEE, ...SHOTS, 'chakram', 'tome'], apply: (p) => { p.burden.pace *= FORM.echoPace; } },
-  glassScythe: { apply: (p) => { p.form.damage *= FORM.scytheDamage; p.capHearts(FORM.scytheHp); } },
+  glassScythe: {},
   chainLightning: {},
   cuttingDodge: { apply: (p) => { p.burden.dodgeWait *= FORM.cutWait; } },
   voidStep: { apply: (p) => { p.mods.dodgeWait *= FORM.voidWait; } },
@@ -80,6 +82,5 @@ export function canTurn(id: FormId, p: Player): boolean {
   const { weapons } = FORMS[id];
   if (p.turned(id) || (weapons && !weapons.includes(p.weapon))) return false;
   if (id === 'hungryMagic') return p.spells.some((s) => s !== null);
-  if (id === 'glassScythe') return p.maxHp > FORM.scytheHp;
   return true;
 }

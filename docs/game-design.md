@@ -419,14 +419,14 @@ One of the three cards after a boss is a transformation; the others are an artif
 | Whirl | melee | the last hit of a combo cuts all around, 50% harder | attacks 10% slower |
 | Giant's Edge | melee | swings and thrusts 50% longer and wider, 20% harder | attacks 10% slower |
 | Shockwave | melee | the last hit of a combo sends a wave across the room, for 60% of its damage | the hit itself deals 30% less |
-| Blood Steel | melee | 80% more damage | every hit taken costs another half heart |
+| Blood Steel | melee | 80% more damage | every hit taken hurts twice as much |
 | Soul Hunters | bow, crossbow | shots turn towards enemies on their own | shooting 10% slower |
 | Ricochet | bow, crossbow, staff | shots bounce twice off walls and enemies | 30% less damage |
 | Blast Tips | bow, crossbow, staff | every shot explodes and hurts everyone around as hard as the target | a close blast hurts the hero too, and shots do not pierce |
 | Fan | bow, crossbow, staff | 5 shots at once, 40% of the damage each | short range only |
 | Vampirism | any | every 20 hits heal half a heart | no hearts are left after fights |
 | Echo | any but the orbs | a ghost repeats every attack for half the damage | attacks 10% slower |
-| Glass Scythe | any | double damage | 3 hearts at most |
+| Glass Scythe | any | 80% more damage | every hit taken chips off 20 points of it, also a hit from the hero's own bomb; the glass is whole again after the fight |
 | Chain Lightning | any | hits jump to 2 enemies nearby for 40% of the damage | the weapon does not push enemies back |
 | Cutting Dodge | any | a dodge cuts everyone on the way as hard as the strongest hit | dodge cooldown 40% longer |
 | Void Step | any | the dodge is an instant jump, also over obstacles, with a 30% shorter cooldown | 35% shorter than a dodge |

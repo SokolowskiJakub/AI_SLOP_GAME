@@ -96,7 +96,6 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
 export function isUseful(id: UpgradeId, p: Player): boolean {
   const { school } = UPGRADES[id];
   if (school) return school === schoolOf(p.weapon);
-  if (id === 'vigor' || id === 'bellHeart') return p.maxHp < p.heartCap;
   if (id === 'focus' || id === 'power' || id === 'archmage' || id === 'wellspring') return p.spells.some((s) => s !== null);
   return true;
 }

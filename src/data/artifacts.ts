@@ -84,7 +84,6 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   chalice: (p) => { p.addHearts(ART.chaliceHp); p.heal(ART.chaliceHp); },
   apple: (p) => { p.addHearts(WITCH.appleHearts); p.heal(p.maxHp); },
   bread: (p) => { p.heal(p.maxHp); },
-  indulgence: (p) => { p.forgive(); },
 };
 
 /** Whether the hero can still get this artifact and make use of it. */

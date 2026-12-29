@@ -61,7 +61,7 @@ const results = await page.evaluate((KEY) => {
   for (const id of ['whetstone', 'chainmail', 'dice', 'bread', 'cloak']) if (s.textures.exists(id)) p.takeArtifact(id);
   p.takeUpgrade('vigor'); p.takeUpgrade('blade'); p.transform('glassScythe'); p.takeCurse('purse'); p.learn('fireball', 0); p.learn('ward', 1); p.spellCharge[1] = 1;
   Object.assign(p, { coins: 17, keys: 3, bombs: 4, armor: 2, pride: 0.12 }); p.gainXp(20); p.pendingLevels = 0;
-  const hero = () => ({ ...JSON.parse(JSON.stringify(p.save())), might: p.might, pace: p.pace, cap: String(p.heartCap), has: [...p.artifacts].join() });
+  const hero = () => ({ ...JSON.parse(JSON.stringify(p.save())), might: p.might, pace: p.pace, has: [...p.artifacts].join() });
   const was = hero();
   again(); p = s.player;
   check('the hero comes back with everything, and nothing counts twice', !differ(was, hero()).length && p !== undefined, differ(was, hero()));
