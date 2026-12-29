@@ -28,6 +28,8 @@ const stage = (x, y, weapon = 'staff', eyes = 1) => inGame((s, p, _h, a) => {
   return (Math.atan2(e.cy - p.cy, a.x - 240) * 180) / Math.PI;
 }, { x, y, weapon, eyes });
 const fired = () => page.evaluate(() => window.fired);
+/** On a busy computer a frame may take longer than the press of a key. */
+const shot = () => page.waitForFunction(() => window.fired.length, null, { timeout: 3000 }).then(() => wait(60), () => {});
 const at = () => inGame((_s, p) => ({ x: p.x, y: p.y, dodging: p.dodging }));
 const settled = () => page.waitForFunction(() => window.__game.scene.getScene('game').enemies.length, null, { timeout: 15000 });
 const enter = async () => { await inGame((s) => { const room = s.dungeon.rooms.find((r) => r.kind === 'fight'); s.enterRoom(room, Object.keys(room.doors)[0]); }); await settled(); };
@@ -55,13 +57,13 @@ async function arrows() {
   await enter();
 
   const lean = await stage(330, 125);
-  await page.keyboard.press('ArrowRight', { delay: 120 }); await wait(60);
+  await page.keyboard.press('ArrowRight', { delay: 120 }); await shot();
   check('a shot to the right leans towards the enemy there', (await fired()).length === 1 && close((await fired())[0], lean), [await fired(), lean]);
   await stage(330, 150);
-  await page.keyboard.press('ArrowLeft', { delay: 120 }); await wait(60);
+  await page.keyboard.press('ArrowLeft', { delay: 120 }); await shot();
   check('a shot to the left goes straight, whoever is behind', (await fired()).length === 1 && close((await fired())[0], 180, 1), await fired());
   await stage(330, 125, 'staff', 0);
-  await page.keyboard.press('ArrowRight', { delay: 120 }); await wait(60);
+  await page.keyboard.press('ArrowRight', { delay: 120 }); await shot();
   check('nor does it give away whoever hides in the dark', (await fired()).length === 1 && close((await fired())[0], 0, 1), await fired());
   await stage(330, 150); await page.mouse.move(240, 300); await page.mouse.down(); await wait(250); await page.mouse.up();
   check('the mouse does not attack', (await fired()).length === 0, await fired());

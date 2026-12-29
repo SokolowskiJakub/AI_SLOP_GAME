@@ -514,7 +514,10 @@ def split(name):
             rows[h:h * 2, at[0]:at[1]][gone] = px[gone]
             if gone.any() and hero['bare'][stance][1]:
                 reach = [e + dx for e in hero['bare'][stance]]
-                rows[h * 2:h * 3, at[0]:at[1]] = filled(px, gone, reach)
+                body = filled(px, gone, reach)
+                # What only touched the weapon would hang in the air without it
+                body[loose((body[..., 3] > 0) | (on & ~gone), 24)] = 0
+                rows[h * 2:h * 3, at[0]:at[1]] = body
             for k, pictures in enumerate(feet):
                 rows[h * (3 + k):h * (4 + k), at[0]:at[1]] = booted(px, i, pictures)
             place = dict(head=[round(float(xs.mean()) + 0.5 - w / 2, 1), int(h - top)], hands=[[x + dx - w / 2, h - y - dy] for x, y in hero['hands'][stance]])

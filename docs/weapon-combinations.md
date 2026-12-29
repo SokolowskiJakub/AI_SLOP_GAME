@@ -141,11 +141,11 @@ Each weapon has one transformation that no other weapon can go through. They are
 | **Pistol** | Daggers | After every third cut your other hand fires a pistol, and its ball poisons | None | With Echo the ghost fires as well |
 | **Pole Vault** | Spear | The dodge becomes a leap, also over pits, and lands with a blow at everyone around | Dodge cooldown 40% longer | With Giant's Edge the blow reaches 50% further, with Void Step it comes at once |
 | **Quiver** | Bow | Arrows stay where they hit. A dodge calls them all back, and on their way they deal 50% of their damage | There are only 5 of them | A whole Fan takes one arrow. With Blast Tips it explodes and still comes back |
-| **Small Cannon** | Crossbow | Fires bombs, as strong as those from your belt | The blast hurts you too, and it opens neither iron chests nor walls | Blast Tips make the blast 40% bigger, Fan turns one bomb into five small ones, and with Ricochet they bounce off walls |
+| **Small Cannon** | Crossbow | Fires bombs, as strong as those from your belt, and reloads 25% faster | The blast hurts you too, and it opens neither iron chests nor walls | Blast Tips make the blast 40% bigger, Fan turns one bomb into five small ones, and with Ricochet they bounce off walls |
 | **Yin and Yang** | Chakram | Two chakrams. The one caught during a dodge hits 50% harder in its next flight | Each deals 70% of the damage | Vampirism and Hungry Magic need 60% more hits |
 | **Ray** | Staff | Hold the attack: a ray burns everyone on its way | It turns slowly, slows you down and stuns nobody | Fan makes it five rays, Ricochet bends it twice, and Blast Tips make its end explode |
 | **Three Inks** | Tome | Runes take turns: fire burns, ice freezes, and the third one drags everyone to its middle | Bosses are only slowed by the ice, and nothing drags them | With Echo the ghost writes in the same ink |
-| **Constellation** | Orbs | 5 stars instead of orbs. They hang where you send them, and the light between them burns everyone inside | Every star deals 35% less damage | Vampirism and Hungry Magic need 60% more hits |
+| **Constellation** | Orbs | 5 stars instead of orbs. They hang where you send them, and the light between them burns everyone inside | Every star deals 30% less damage | Vampirism and Hungry Magic need 60% more hits |
 
 The Small Cannon has all the looks of the crossbow:
 

@@ -543,7 +543,7 @@ export const en = {
     pistol: ['Pistol', 'After every third cut your other hand fires a pistol, and its ball poisons', ''],
     vault: ['Pole Vault', 'The dodge becomes a leap on the spear, also over pits, and lands with a blow at everyone around', `Dodge cooldown ${pct(FORM.vaultWait - 1)} longer`],
     quiver: ['Quiver', `Arrows stay where they hit. A dodge calls them all back, and on their way they deal ${pct(FORM.recallDamage)} of their damage`, `There are only ${FORM.quiverSize} of them`],
-    cannon: ['Small Cannon', 'Fires bombs. Whatever makes bombs stronger works on them too', 'The blast hurts you too, and it opens neither iron chests nor walls'],
+    cannon: ['Small Cannon', `Fires bombs and reloads ${pct(FORM.cannonPace - 1)} faster. Whatever makes bombs stronger works on them too`, 'The blast hurts you too, and it opens neither iron chests nor walls'],
     yinYang: ['Yin and Yang', `Two chakrams, each with ${pct(FORM.discDamage)} of the damage. The one caught during a dodge hits ${pct(FORM.discBoost - 1)} harder in its next flight`, ''],
     ray: ['Ray', 'Hold the attack: instead of bolts, a ray burns everyone on its way', 'It turns slowly, slows you down and stuns nobody'],
     inks: ['Three Inks', 'Runes take turns: fire burns, ice freezes, and the third one drags everyone to its middle', 'Bosses are only slowed by the ice, and nothing drags them'],

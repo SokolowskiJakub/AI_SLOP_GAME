@@ -57,16 +57,16 @@ export const FORM = {
   vaultDamage: 19, vaultRadius: 30, vaultThrow: 170, vaultWait: 1.4, vaultHeight: 20,
   /** Arrows, and the share of their damage on the way back. */
   quiverSize: 5, recallDamage: 0.5, recallSpeed: 430,
-  /** Balls of a fan or of the Triple String make smaller explosions, those with Blast Tips bigger ones. */
-  cannonSpeed: 270, cannonLife: 1.1, cannonSmall: 0.7, cannonTips: 1.4,
+  /** Balls of a fan or of the Triple String make smaller explosions, those with Blast Tips bigger ones. The pace is that of reloading. */
+  cannonPace: 1.25, cannonSpeed: 270, cannonLife: 1.1, cannonSmall: 0.7, cannonTips: 1.4,
   /** Share of the damage of each of the two discs, the bonus for a catch during a dodge, and the pause between the two throws. */
   discDamage: 0.7, discBoost: 1.5, discPause: 0.25,
   /** Damage per second, seconds between two burns (only every second one counts as a hit for whatever counts hits), length, turning in radians per second and the pace of the hero. */
-  rayDamage: 20, rayTick: 0.375, rayRange: 150, rayWidth: 4, rayTurn: 1.8, raySlow: 0.6,
+  rayDamage: 20, rayTick: 0.375, rayRange: 150, rayWidth: 4, rayTurn: 1.8, raySlow: 0.75,
   /** Ice holds this long, a boss is only slower for a while. Pull drags everyone from this far before the rune goes off. */
-  inkFreeze: 1, inkSlow: 0.6, inkSlowTime: 2, inkReach: 58, inkPull: 170, inkPullTime: 0.4,
-  /** Stars instead of orbs, their damage and speed; how thick the lines between them are, how long a star hangs and how far it may stay behind. */
-  stars: 5, starDamage: 0.65, starPace: 1.17, starLine: 4, starStay: 9, starFar: 260,
+  inkFreeze: 0.7, inkSlow: 0.6, inkSlowTime: 2, inkReach: 58, inkPull: 170, inkPullTime: 0.4,
+  /** Stars instead of orbs, their damage and speed; how much the light between them hurts every half second on top of the fire, how thick its lines are, how long a star hangs and how far it may stay behind. */
+  stars: 5, starDamage: 0.7, starPace: 1.17, starLight: 7, starLine: 4, starStay: 6, starFar: 260,
 };
 
 /** Many weaker hits: healing and charging need as many more of them. */
@@ -114,7 +114,7 @@ export const FORMS: Record<FormId, Form> = {
   pistol: { weapons: ['daggers'] },
   vault: { weapons: ['spear'], apply: (p) => { p.burden.dodgeWait *= FORM.vaultWait; } },
   quiver: { weapons: ['bow'] },
-  cannon: { weapons: ['crossbow'] },
+  cannon: { weapons: ['crossbow'], apply: (p) => { p.mods.attackSpeed *= FORM.cannonPace; } },
   yinYang: { weapons: ['chakram'], apply: (p) => { p.form.damage *= FORM.discDamage; } },
   ray: { weapons: ['staff'] },
   inks: { weapons: ['tome'] },

@@ -537,7 +537,7 @@ export const pl: Texts = {
     pistol: ['Pistolet', 'Po każdym trzecim cięciu druga ręka strzela z pistoletu, a kula zatruwa', ''],
     vault: ['Skok o tyczce', 'Unik staje się skokiem na włóczni, także nad dziurami, a lądowanie uderza wszystkich wokół', `Przerwa między unikami dłuższa o ${pct(FORM.vaultWait - 1)}`],
     quiver: ['Kołczan', `Strzały zostają tam, gdzie trafią. Unik przywołuje wszystkie, a po drodze zadają ${pct(FORM.recallDamage)} swoich obrażeń`, `Masz ich tylko ${FORM.quiverSize}`],
-    cannon: ['Mała armata', 'Strzela bombami. Działa na nie wszystko, co wzmacnia bomby', 'Wybuch rani też ciebie i nie otwiera żelaznych skrzyń ani ścian'],
+    cannon: ['Mała armata', `Strzela bombami i ładuje się o ${pct(FORM.cannonPace - 1)} szybciej. Działa na nie wszystko, co wzmacnia bomby`, 'Wybuch rani też ciebie i nie otwiera żelaznych skrzyń ani ścian'],
     yinYang: ['Yin i yang', `Dwa czakramy, każdy zadaje ${pct(FORM.discDamage)} obrażeń. Złapany w trakcie uniku bije w następnym locie o ${pct(FORM.discBoost - 1)} mocniej`, ''],
     ray: ['Promień', 'Przytrzymaj atak: zamiast pocisków promień pali wszystkich na swojej drodze', 'Skręca powoli, spowalnia bieg i nikogo nie ogłusza'],
     inks: ['Trzy atramenty', 'Runy działają na zmianę: ogień podpala, lód zamraża, a trzecia wciąga wszystkich do środka', 'Bossów lód tylko spowalnia i nic ich nie wciąga'],

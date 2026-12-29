@@ -28,7 +28,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     const seen = new WeakMap();
     // How many times it has used the thing in each hidden room
     const tried = {};
-    let held = 0, hand = 0, sent = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
+    let held = 0, hand = 0, tight = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
     const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
     // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
@@ -242,7 +242,13 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           input.attackHeld = held < hand;
           // The ray only burns what it can see, and the cannon does not tell friends from enemies
           if (hero.turned('ray')) input.attackHeld = clear && d < 155;
-          if (hero.turned('cannon') && !hero.has('belt')) input.attackHeld = clear && d > 54;
+          if (hero.turned('cannon') && !hero.has('belt')) {
+            input.attackHeld = clear && d > 54;
+            // Cornered: it rolls out towards the middle, and if that does not help, a blast at its own feet is better than standing there
+            tight = d < 54 ? tight + DT / 1000 : 0;
+            if (tight > 0.8 && p.dodgeCooldown <= 0) { [input.mx, input.my] = goTo(240, 131); input.dodgePressed = true; }
+            if (tight > 4) input.attackHeld = true;
+          }
         }
         const ready = p.dodgeCooldown <= 0, calm = !s.enemies.some((e) => e.attacking);
         if (hero.turned('thrownAxe')) {
@@ -257,16 +263,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (hero.turned('vault') && ready && calm && d > 40 && d < 80) { [input.mx, input.my] = [(target.x - p.x) / d, (target.cy - p.cy) / d]; input.dodgePressed = true; }
         if (hero.turned('quiver') && ready && p.arm.left < (calm ? 2 : 1) && !p.charging) input.dodgePressed = true;
         if (hero.turned('constellation')) {
-          // Stars around the target, and back again once it walks away or a while has passed
-          const stars = p.arm.hanging, a = stars.length * 2.5;
-          sent = stars.length ? sent + DT / 1000 : 0;
-          input.attackHeld = d > 34 && d < 110;
-          input.aimX = target.x + Math.cos(a) * 24; input.aimY = target.cy + Math.sin(a) * 24;
-          if (p.arm.spread && (sent > 5 || !stars.some((o) => Math.hypot(o.x - target.x, o.y - target.cy) < 60))) input.attackPressed = true;
+          // Up close they circle, as orbs do. Three go around whoever keeps away, and two always stay at home
+          const stars = p.arm.hanging, a = stars.length * 2.1;
+          input.attackHeld = d > 45 && d < 100 && stars.length < 3;
+          input.aimX = target.x + Math.cos(a) * 20; input.aimY = target.cy + Math.sin(a) * 20;
         }
       } else [input.mx, input.my] = goTo(240, 131);
       const cast = spellToCast(p);
-      if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; casts++; }
+      if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; if (!p.dodging) casts++; }
       if (flee) [input.mx, input.my] = flee;
       // Its own Fire Trail burns too, so it walks around.
       const hot = (dx, dy) => s.hazards.flames.some((f) => Math.hypot(p.x + dx * 9 - f.x, (p.y - 2 + dy * 9 - f.y) * 1.4) < 13);

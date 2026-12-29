@@ -37,7 +37,7 @@ const results = await page.evaluate(() => {
   attack(1); check('without the axe there is nothing to throw', losses().join() === '52,0', losses());
   s.enemies[0].moveTo(118, 134); step(0.1); const x0 = s.enemies[0].x, before = lost(s.enemies[0]); attack(0.05); step(0.3);
   check('Thrown Axe: empty-handed the hero kicks, weakly but far', near(lost(s.enemies[0]) - before, 8) && s.enemies[0].x - x0 > 25, [lost(s.enemies[0]) - before, s.enemies[0].x - x0]);
-  p.attackCooldown = 1; p.placeAt === 0; p.x = p.arm.lying.x; p.y = p.arm.lying.y; step(0.05);
+  p.attackCooldown = 1; p.x = p.arm.lying.x; p.y = p.arm.lying.y; step(0.05);
   check('Thrown Axe: walking over it takes it back, ready at once', !p.arm.away && p.attackReady === 1, [p.arm.away, p.attackReady]);
   p = setup('axe', ['thrownAxe'], [FAR]); input.attackHeld = true; step(0.4); dodge(0.02); const cancelled = p.raiseT < 0.05; input.attackHeld = false; step(0.3);
   check('Thrown Axe: a dodge lowers a raised axe', cancelled && !p.arm.away, [cancelled, p.arm.away]);
@@ -107,7 +107,7 @@ const results = await page.evaluate(() => {
   p = setup('staff', ['ray'], [[100, 60]]); input.attackHeld = true; step(0.2); input.aimX = 100; input.aimY = 40; step(0.4); const slowly = lost(s.enemies[0]); step(0.8); input.attackHeld = false;
   check('Ray: it turns slowly', slowly === 0 && lost(s.enemies[0]) > 0, [slowly, lost(s.enemies[0])]);
   p = setup('staff', ['ray'], []); input.mx = -1; step(0.5); const walk = p.vx; input.attackHeld = true; step(0.5); const slowed = p.vx; input.attackHeld = false; input.mx = 0; step(0.1);
-  check('Ray: the hero walks slower, and it goes out when let go', near((slowed / walk) * 100, 60) && !p.arm.burning, [walk, slowed]);
+  check('Ray: the hero walks slower, and it goes out when let go', near((slowed / walk) * 100, 75) && !p.arm.burning, [walk, slowed]);
   p = setup('staff', ['ray', 'ricochet'], []); input.aimX = 100; input.aimY = 0; p.placeAt(240, 60); input.aimX = 240; attack(0.2); step(0); p.arm.hold(); step(1 / 60); const bends = p.arm.lines[0].points.length;
   check('Ray with Ricochet: it bounces off the walls', bends >= 3, bends);
   p = setup('staff', ['ray', 'fan'], [[160, 134]]); attack(0.6); const fan = p.arm.pieces.length; check('Ray with Fan: five of them', near(lost(s.enemies[0]) % 3, 0) && fan >= 5, [lost(s.enemies[0]), fan]);
@@ -121,7 +121,7 @@ const results = await page.evaluate(() => {
   const kinds = p.arm.runes.map((r) => r.ink); check('Three Inks: fire, ice, pull, and fire again', kinds.join() === '0,1,2,0', kinds);
   const ink = (n, dummies, relics = []) => { p = setup('tome', ['inks'], dummies, relics); p.arm.written = n; input.aimX = 200; input.aimY = 127; attack(0.05); step(0.5); s.enemies[0].moveTo(203, 134); step(0.1); return s.enemies; };
   let foes = ink(0, [FAR]); check('Three Inks: the first one burns', foes[0].burnT > 0 && near(lost(foes[0]), 17), [foes[0].burnT, losses()]);
-  foes = ink(1, [FAR]); const iced = foes[0].frozenT; step(1); check('Three Inks: the second one freezes for a second', iced > 0.85 && iced <= 1 && !foes[0].frozen, iced);
+  foes = ink(1, [FAR]); const iced = foes[0].frozenT; step(1); check('Three Inks: the second one freezes for a moment', iced > 0.55 && iced <= 0.7 && !foes[0].frozen, iced);
   foes = ink(2, [FAR, [240, 134], [200, 170]]); step(0.6); check('Three Inks: the third one drags everyone to the middle and hits them all', losses().every((d) => near(d, 17)) && foes.every((e) => Math.hypot(e.x - 200, e.y - 134) < 14), [losses(), foes.map((e) => [Math.round(e.x), Math.round(e.y)])]);
   // The skeleton plays a boss, but has no bar to show
   const hud = game.scene.getScene('hud'); hud.drawBoss = () => {};
@@ -133,10 +133,11 @@ const results = await page.evaluate(() => {
   const send = (at) => { for (const [x, y] of at) { input.aimX = x; input.aimY = y; attack(0.05); step(0.55); } };
   p = setup('orbs', ['constellation'], [[160, 134], FAR]); send([[150, 90], [190, 130], [150, 170]]);
   check('Constellation: stars stay where they were sent, and the light between them burns', p.arm.hanging.length === 3 && s.enemies[0].burnT > 0 && s.enemies[1].burnT <= 0, [p.arm.hanging.length, s.enemies.map((e) => e.burnT)]);
+  const glow = lost(s.enemies[0]), touched = s.enemies[1].burnT; step(0.5); check('Constellation: the light itself hurts, more than the fire alone', lost(s.enemies[0]) - glow > 8 && touched <= 0, [glow, lost(s.enemies[0])]);
   send([[140, 100], [140, 160]]); const spread = p.arm.spread; step(0.5); const stayed = p.arm.hanging.length; input.attackPressed = true; step(0.02); input.attackPressed = false; step(1);
   check('Constellation: with all of them sent, one more attack calls them back', spread && stayed === 5 && p.arm.orbs.every((o) => o.state === 'home'), [spread, stayed, p.arm.orbs.map((o) => o.state)]);
-  p = setup('orbs', ['constellation'], [FAR]); send([[150, 90]]); step(8); const patient = p.arm.hanging.length; step(1.6); check('Constellation: they come back on their own in the end', patient === 1 && !p.arm.hanging.length, [patient, p.arm.hanging.length]);
-  p = setup('orbs', ['constellation'], [[p.x + 25, 134]]); step(0.3); const touch = lost(s.enemies[0]); check('Constellation: a star is weaker than an orb', touch > 0 && near((touch / 4.875) % 1, 0), touch);
+  p = setup('orbs', ['constellation'], [FAR]); send([[150, 90]]); step(5); const patient = p.arm.hanging.length; step(1.6); check('Constellation: they come back on their own in the end', patient === 1 && !p.arm.hanging.length, [patient, p.arm.hanging.length]);
+  p = setup('orbs', ['constellation'], [[p.x + 25, 134]]); step(0.3); const touch = lost(s.enemies[0]); check('Constellation: a star is weaker than an orb', touch > 0 && near((touch / 5.25) % 1, 0), touch);
   p = setup('orbs', ['constellation'], [FAR]); send([[150, 90], [190, 130]]); s.enterRoom(s.room, null); step(0.2); check('Constellation: nothing hangs behind in the last room', p.arm.orbs.every((o) => o.state === 'home'), p.arm.orbs.map((o) => o.state));
 
   // --- Offers

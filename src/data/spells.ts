@@ -25,7 +25,7 @@ export const SPELLS = {
   undo: { rooms: 3, back: 4, invulnerable: 0.8 },
   /** weak: how much harder a rat is hit, dizzy: how long a boss, who is nobody's rat, sees stars. */
   hallucination: { rooms: 2, time: 8, weak: 2, dizzy: 2.5 },
-  swap: { rooms: 1, damage: 30, stun: 2.2, boss: 0.8, range: 260, invulnerable: 0.6 },
+  swap: { rooms: 1, damage: 40, stun: 2.2, boss: 0.8, range: 260, invulnerable: 0.6 },
   double: { rooms: 2, damage: 60, time: 5, radius: 66, knockback: 200 },
 };
 export type SpellId = keyof typeof SPELLS;

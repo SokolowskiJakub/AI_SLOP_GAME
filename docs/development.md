@@ -32,7 +32,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:transformations` | weapon transformations, alone and in pairs |
 | `npm run test:ownforms` | the ten transformations that belong to one weapon each, alone, with the others, and in a saved run |
-| `npm run test:balance` | compares the strength of spells, weapons or cards after a boss |
+| `npm run test:balance` | compares the strength of spells, weapons, cards after a boss, or the transformation of every hero |
 | `npm run test:bot` | a bot plays full runs and measures difficulty |
 
 ## Where things are
@@ -199,6 +199,7 @@ The values are: dodge skill (0 to 1), the first dungeon seed, seconds of work an
 npm run test:balance -- spells 100
 npm run test:balance -- weapons 60
 npm run test:balance -- cards 12 whirl,shockwave,wrath axe
+npm run test:balance -- own 24 axe,staff
 ```
 
 The same bot goes through the same dungeons with each spell or weapon separately. The result is the half hearts and seconds of fighting saved on one floor compared with a plain sword. Spells should give a similar gain; if one stands out, change its numbers or `rooms` in `spells.ts`. With weapons remember that the bot aims perfectly and knows no tricks: for example, it does not wait with daggers for an exposed enemy. With the bow it keeps the rhythm for two arrows out of three.

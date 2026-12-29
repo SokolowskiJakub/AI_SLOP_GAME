@@ -532,11 +532,11 @@ The ten that belong to one weapon each:
 | Pistol | daggers | after every third cut a ball for 8 damage that poisons | none |
 | Pole Vault | spear | the dodge is a leap, also over pits, that ends with a blow at everyone around for 19 damage | dodge cooldown 40% longer |
 | Quiver | bow | a dodge calls all arrows back, and on the way they deal half of their damage | only 5 arrows |
-| Small Cannon | crossbow | fires bombs: 45 damage to everyone around | the blast hurts the hero too; it opens neither chests nor walls |
+| Small Cannon | crossbow | fires bombs, 45 damage to everyone around, and reloads 25% faster | the blast hurts the hero too; it opens neither chests nor walls |
 | Yin and Yang | chakram | a second disc; one caught during a dodge hits 50% harder in its next flight | each deals 70% of the damage |
 | Ray | staff | a ray instead of bolts: 20 damage per second to everyone on its way | turns slowly, slows the hero down, does not stun |
-| Three Inks | tome | runes take turns: fire burns, ice freezes for a second, pull drags everyone to the middle | a boss is only slowed by the ice and cannot be dragged |
-| Constellation | orbs | five stars that hang where they were sent for 9 s; the light between them burns everyone inside | each deals 35% less |
+| Three Inks | tome | runes take turns: fire burns, ice freezes for 0.7 s, pull drags everyone to the middle | a boss is only slowed by the ice and cannot be dragged |
+| Constellation | orbs | five stars that hang where they were sent for 6 s; the light between them burns everyone inside for 10 damage per second on top of the fire | each deals 30% less |
 
 Bombs from the Small Cannon are bombs: the Sapper's Belt makes them stronger and harmless to the hero. An arrow of the Quiver comes back on its own after a fight, and so does everything else that has left the hand when the hero enters another room.
 

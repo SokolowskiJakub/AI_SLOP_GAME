@@ -59,8 +59,10 @@ const results = await page.evaluate(() => {
     const x = animal.image.x;
     step(0.6);
     const off = Math.abs(animal.image.x - x) > 12 || !animal.here;
-    step(5);
-    check(`the ${kind} flees from the hero`, off && !animal.here && !animal.image.visible, [x, animal.image.x, animal.here]);
+    // It may be back a few seconds after it has gone, so the moment it leaves is what counts
+    let gone = !animal.here && !animal.image.visible;
+    for (let i = 0; i < 50 && !gone; i++) { step(0.1); gone = !animal.here && !animal.image.visible; }
+    check(`the ${kind} flees from the hero`, off && gone, [x, animal.image.x, animal.here]);
     s.player.placeAt(240, 134);
     let back = false;
     for (let i = 0; i < 30 && !back; i++) { step(1); back = animal.here; }

@@ -49,7 +49,7 @@ EVERY, LONG_STEP, SHORT_STEP = range(FRAMES), (0, 1, 4, 5), (2, 3, 6, 7)
 # The lower half for a raised weapon. hip, hem: the place where it meets the body. waist: for the wind-up and the attack pose the middle of the hips, the height
 # of the waist and a polygon with everything below it, in pixels of the old sheet. drop: (frames, box) with what does not belong to the legs.
 # fill: (frames, polygon) with what hangs in front of them; the hole gets the colour under it.
-HANGING = [(EVERY, (-260, 0, 18, 232)), (EVERY, (96, 0, 420, 232)), (EVERY, (112, 0, 420, 262)), ((2, 6), (-260, 0, 6, 246)), ((2, 6), (-260, 0, -20, 380)), ((3, 7), (-260, 0, -12, 262))]
+HANGING = [(EVERY, (-260, -10, 420, 150)), (EVERY, (-260, 0, 18, 232)), (EVERY, (96, 0, 420, 232)), (EVERY, (112, 0, 420, 262)), ((2, 6), (-260, 0, 6, 246)), ((2, 6), (-260, 0, -20, 380)), ((3, 7), (-260, 0, -12, 262))]
 HALVES = {
     'hero-sword': dict(
         hip=44, hem=232, drop=HANGING,

@@ -370,7 +370,7 @@ export class Orbs implements Arm {
       });
       if (!near && (ring.length < 3 || !Phaser.Geom.Polygon.Contains(area, e.x, e.cy))) continue;
       e.ignite();
-      g.fx.burst('spark', e.x, e.cy, 3);
+      e.drain(FORM.starLight * this.p.might, '#ffe9a3', 'spark');
     }
   }
 

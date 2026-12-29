@@ -109,9 +109,6 @@ export function flyingLooks(item: 'chakram' | 'chakram-white' | 'chakram-black' 
   return own.length ? own : [item];
 }
 
-/** Artifacts and transformations of the dodge that can be seen on the hero. */
-export const isWorn = (id: Worn): boolean => WORN.includes(id);
-
 function canvas(w: number, h: number, draw: (ctx: Ctx) => void): HTMLCanvasElement {
   const out = document.createElement('canvas');
   out.width = w;
