@@ -4,7 +4,7 @@ import { FLOORS, type FloorLook } from '../data/floors';
 import { doorLook, type Decal, type DoorLook, type Room } from '../world/dungeon';
 import { paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
-import { fissure, paintRuin, pebbles, rect } from './ruin';
+import { fissure, paintBlood, paintRuin, pebbles, rect } from './ruin';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
 type Ctx = CanvasRenderingContext2D;
@@ -136,6 +136,8 @@ function paintCourt(ctx: Ctx, rng: Rng): void {
       ctx.globalAlpha = rng.chance(0.06) ? 0.42 : 0.27;
       rect(ctx, rng.pick(sand), x, y, 1, 1);
     }
+  ctx.globalAlpha = 1;
+  paintBlood(ctx, rng);
   ctx.globalAlpha = 0.8;
   const sign = imageOf('emblem-arena'), size = sign.width / DENSITY;
   ctx.drawImage(sign, cx - size / 2, cy - size / 2 - 4, size, size);
@@ -244,7 +246,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
 
   for (let r = FLOOR.r0; r <= FLOOR.r1; r++)
     for (let c = FLOOR.c0; c <= FLOOR.c1; c++) slab(ctx, rng, c * TILE, r * TILE);
-  if (room.kind === 'secret') paintRuin(ctx, room);
+  if (room.kind === 'secret' || room.kind === 'arena') paintRuin(ctx, room, room.kind);
   paintGround(ctx, room, floorNo);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;

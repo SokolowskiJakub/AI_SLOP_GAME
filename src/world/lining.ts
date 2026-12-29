@@ -4,7 +4,7 @@ import type { PropSpot } from './dungeon';
 import { COLS, FLOOR, ROWS } from './grid';
 
 /** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
-const HIGH: readonly PropKind[] = ['statue', 'broken', 'sunkangel', 'stonehand', 'shelf'];
+const HIGH: readonly PropKind[] = ['statue', 'broken', 'sunkangel', 'stonehand', 'shelf', 'rack'];
 /** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
 const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
 
@@ -22,6 +22,22 @@ export function occupied(props: readonly PropSpot[], closed: readonly (readonly 
   for (const { kind, c, r } of props) tiles.fill(PROPS[kind].solid ? 2 : 1, r * COLS + c, r * COLS + c + PROPS[kind].w);
   return tiles;
 }
+
+/** Lays small things on free tiles for which fits is true, not too close to one another. */
+export function strew(rng: Rng, props: PropSpot[], tiles: Uint8Array, things: readonly PropKind[], fits: (c: number, r: number) => boolean): void {
+  const spots: [number, number][] = [], taken: [number, number][] = [], left = [...things];
+  for (let r = FLOOR.r0; r <= FLOOR.r1; r++) for (let c = FLOOR.c0; c <= FLOOR.c1; c++) if (!tiles[r * COLS + c] && fits(c, r)) spots.push([c, r]);
+  for (const [c, r] of rng.shuffle(spots)) {
+    if (!left.length) return;
+    if (taken.some(([c1, r1]) => Math.abs(c1 - c) < 3 && Math.abs(r1 - r) < 2)) continue;
+    taken.push([c, r]);
+    props.push({ kind: left.pop()!, c, r });
+  }
+}
+/** Whether nothing solid stands next to this tile, so a bigger thing lying there does not cover it. */
+export const roomy = (tiles: Uint8Array, c: number, r: number): boolean => [-1, 0, 1].every((dr) => [-1, 0, 1].every((dc) => tiles[(r + dr) * COLS + c + dc] !== 2));
+/** How many tiles away the nearest wall is. */
+export const toWall = (c: number, r: number): number => Math.min(c - FLOOR.c0, FLOOR.c1 - c, r - FLOOR.r0, FLOOR.r1 - r);
 
 /** Stands things by the walls, away from the doors. The floor around each of them is free, so none of them can close a way. */
 export function lineWalls(rng: Rng, props: PropSpot[], tiles: Uint8Array, kinds: readonly PropKind[], count: number): void {

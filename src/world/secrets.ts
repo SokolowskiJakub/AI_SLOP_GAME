@@ -2,9 +2,9 @@ import type { Rng } from '../core/rng';
 import type { PropKind } from '../data/props';
 import { SLEEPERS, type SecretId } from '../data/secrets';
 import { FLOORS } from '../data/floors';
-import { COLS, FLOOR, TILE } from './grid';
+import { FLOOR, TILE } from './grid';
 import type { PickupSpot, PropSpot, Room } from './dungeon';
-import { lineWalls, occupied } from './lining';
+import { lineWalls, occupied, strew, toWall } from './lining';
 
 type Spots = [PropKind, readonly [number, number][]][];
 const PILLARS: Spots[number] = ['pillar', [[8, 4], [21, 4], [8, 10], [21, 10]]];
@@ -53,17 +53,8 @@ function leaveBehind(rng: Rng, room: Room, id: SecretId, floor: number): void {
   const { props } = room, { along, litter } = LEFT_IN[id], own = FLOORS[floor];
   const tiles = occupied(props, room.pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const));
   lineWalls(rng, props, tiles, [...rng.shuffle([...along]).slice(0, rng.int(...ALONG)), ...rng.shuffle([...own.along]).slice(0, OF_FLOOR.along)], ALONG[1] + OF_FLOOR.along);
-  const spots: [number, number][] = [];
-  for (let r = FLOOR.r0; r <= FLOOR.r1; r++) for (let c = FLOOR.c0; c <= FLOOR.c1; c++) {
-    if (!tiles[r * COLS + c] && Math.min(c - FLOOR.c0, FLOOR.c1 - c, r - FLOOR.r0, FLOOR.r1 - r) <= NEAR_WALL) spots.push([c, r]);
-  }
-  const things = [...Array.from({ length: rng.int(...LITTER) }, () => rng.pick(litter)), ...Array.from({ length: OF_FLOOR.litter }, () => rng.pick(own.litter))], taken: [number, number][] = [];
-  for (const [c, r] of rng.shuffle(spots)) {
-    if (!things.length) break;
-    if (taken.some(([c1, r1]) => Math.abs(c1 - c) < 3 && Math.abs(r1 - r) < 2)) continue;
-    taken.push([c, r]);
-    props.push({ kind: things.pop()!, c, r });
-  }
+  const things = [...Array.from({ length: rng.int(...LITTER) }, () => rng.pick(litter)), ...Array.from({ length: OF_FLOOR.litter }, () => rng.pick(own.litter))];
+  strew(rng, props, tiles, things, (c, r) => toWall(c, r) <= NEAR_WALL);
 }
 
 /** The thing that the hero uses with F in some of the rooms. */

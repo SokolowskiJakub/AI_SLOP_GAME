@@ -39,21 +39,28 @@ export function pebbles(ctx: Ctx, rng: Rng, count: number, x: () => number, y: (
 
 /** Colours of the bare earth under the slabs: light enough that nobody takes it for a pit. */
 const EARTH = ['#4a3a2d', '#52412f', '#443428', '#594735'], CLOD = ['#6b573f', '#7a6549'], EDGE = '#1c1412';
-/** Places where the floor has given way, the slabs missing around each of them, slabs that have only sunk, and long cracks. */
-const HOLLOWS: [number, number] = [4, 6], MISSING: [number, number] = [2, 6], SUNKEN: [number, number] = [14, 22], CRACKS: [number, number] = [4, 7];
+type Range = [number, number];
+/** Places where the floor has given way, the slabs missing around each of them, slabs that have only sunk, long cracks and loose stones. */
+interface Wear { hollows: Range; missing: Range; sunken: Range; cracks: Range; gravel: Range }
+/** Nobody has mended a hidden room for a hundred years; the floor of the arena has been worn out by those who fought on it. */
+const WEAR = {
+  secret: { hollows: [4, 6], missing: [2, 6], sunken: [14, 22], cracks: [4, 7], gravel: [35, 55] },
+  arena: { hollows: [3, 5], missing: [1, 4], sunken: [16, 26], cracks: [6, 9], gravel: [30, 45] },
+} satisfies Record<string, Wear>;
 
-/** The floor of a hidden room, which nobody has mended for a hundred years: missing and sunken slabs, long cracks and gravel. It is only a look. */
-export function paintRuin(ctx: Ctx, room: Room): void {
+/** A broken floor: missing and sunken slabs, long cracks and gravel. It is only a look. */
+export function paintRuin(ctx: Ctx, room: Room, state: keyof typeof WEAR): void {
+  const { hollows, missing: around, sunken, cracks, gravel }: Wear = WEAR[state];
   const rng = new Rng(room.seed + 33), missing = new Set<string>(), name = (c: number, r: number) => `${c},${r}`;
   const inside = (c: number, r: number) => c >= FLOOR.c0 && c <= FLOOR.c1 && r >= FLOOR.r0 && r <= FLOOR.r1;
-  for (let i = rng.int(...HOLLOWS); i > 0; i--) {
+  for (let i = rng.int(...hollows); i > 0; i--) {
     let c = rng.int(FLOOR.c0, FLOOR.c1), r = rng.int(FLOOR.r0, FLOOR.r1);
-    for (let n = rng.int(...MISSING); n > 0; n--) {
+    for (let n = rng.int(...around); n > 0; n--) {
       if (inside(c, r)) missing.add(name(c, r));
       if (rng.chance(0.6)) c += rng.pick([-1, 1]); else r += rng.pick([-1, 1]);
     }
   }
-  for (let i = rng.int(...SUNKEN); i > 0; i--) {
+  for (let i = rng.int(...sunken); i > 0; i--) {
     const x = rng.int(FLOOR.c0, FLOOR.c1) * TILE, y = rng.int(FLOOR.r0, FLOOR.r1) * TILE;
     rect(ctx, `rgba(8,5,12,${rng.range(0.16, 0.36)})`, x, y, TILE, TILE);
     rect(ctx, 'rgba(6,4,9,0.55)', x, y, TILE, 1);
@@ -75,9 +82,37 @@ export function paintRuin(ctx: Ctx, room: Room): void {
     }
     pebbles(ctx, rng, rng.int(1, 4), () => x + rng.range(2, 12), () => y + rng.range(5, 13));
   }
-  for (let i = rng.int(...CRACKS); i > 0; i--) {
+  for (let i = rng.int(...cracks); i > 0; i--) {
     const angle = rng.range(0, Math.PI * 2), path = fissure(ctx, rng, rng.range(40, ROOM_W - 40), rng.range(50, ROOM_H - 40), angle, rng.range(26, 64), 1.6);
     for (let n = rng.int(1, 3); n > 0; n--) fissure(ctx, rng, ...rng.pick(path), angle + rng.pick([-1, 1]) * rng.range(0.6, 1.2), rng.range(8, 18), 1);
   }
-  pebbles(ctx, rng, rng.int(35, 55), () => rng.range(TILE + 3, ROOM_W - TILE - 6), () => rng.range(2 * TILE + 5, ROOM_H - TILE - 5));
+  pebbles(ctx, rng, rng.int(...gravel), () => rng.range(TILE + 3, ROOM_W - TILE - 6), () => rng.range(2 * TILE + 5, ROOM_H - TILE - 5));
+}
+
+/** Blood that dried long ago, much darker and browner than what is spilt now. */
+const DRIED = ['#3a1614', '#451b17', '#4f211b'], STAINS: Range = [6, 9];
+
+/** Old blood on the floor of the arena: pools with frayed edges, drops around them and smears after those who were dragged away. */
+export function paintBlood(ctx: Ctx, rng: Rng): void {
+  const frayed = noise(rng, 6), gaps = noise(rng, 4);
+  ctx.save();
+  for (let i = rng.int(...STAINS); i > 0; i--) {
+    const x = Math.round(rng.range(3 * TILE, ROOM_W - 3 * TILE)), y = Math.round(rng.range(4 * TILE, ROOM_H - 2 * TILE)), wide = rng.range(7, 19), high = wide * 0.6;
+    ctx.globalAlpha = rng.range(0.5, 0.75);
+    for (let dy = -Math.ceil(high * 1.4); dy < high * 1.4; dy++) for (let dx = -Math.ceil(wide * 1.4); dx < wide * 1.4; dx++) {
+      const far = Math.hypot(dx / wide, dy / high) + (frayed(x + dx, y + dy) - 0.5) * 1.1;
+      if (far < 0.85) rect(ctx, far < 0.45 ? DRIED[0] : far > 0.76 ? DRIED[2] : DRIED[1], x + dx, y + dy, 1, 1);
+    }
+    for (let n = rng.int(8, 16); n > 0; n--) {
+      const a = rng.range(0, Math.PI * 2), far = wide + Math.pow(rng.next(), 1.6) * 20, size = rng.pick([1, 1, 2]);
+      rect(ctx, rng.pick(DRIED), Math.round(x + Math.cos(a) * far), Math.round(y + Math.sin(a) * far * 0.6), size, size);
+    }
+    if (!rng.chance(0.5)) continue;
+    const a = rng.range(-0.5, 0.5) + rng.pick([0, Math.PI]), length = rng.range(30, 70);
+    for (let step = 0; step < length; step += 0.7) for (let side = -4; side <= 4; side++) {
+      const px = Math.round(x + Math.cos(a) * step - Math.sin(a) * side), py = Math.round(y + Math.sin(a) * step + Math.cos(a) * side);
+      if (gaps(px * 0.5, side * 5 + i * 60) > 0.42 + (step / length) * 0.35) rect(ctx, DRIED[1], px, py, 1, 1);
+    }
+  }
+  ctx.restore();
 }
