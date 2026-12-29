@@ -13,6 +13,8 @@ export const ARTIFACT_IDS = [
   // Gifts of the Cleric
   'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness',
   'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak',
+  // The second shelf of the armory
+  'thirdHand',
 ] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
@@ -23,7 +25,7 @@ export type ArtifactId = (typeof ARTIFACT_IDS)[number];
  */
 export const POOLS = {
   armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
-    'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather'],
+    'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather', 'thirdHand'],
   chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note'],
   boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
   witch: ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone',
@@ -87,6 +89,7 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   apple: (p) => { p.addHearts(WITCH.appleHearts); p.heal(p.maxHp); },
   bread: (p) => { p.heal(p.maxHp); },
   indulgence: (p) => { p.forgive(); },
+  thirdHand: (p) => { p.growHand(); },
 };
 
 /** Whether the hero can still get this artifact and make use of it. */

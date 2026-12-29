@@ -102,13 +102,14 @@ You need a computer with a keyboard and a mouse, or a gamepad, and a current Chr
 | Mouse, left button | right stick, right trigger | aim and attack; hold to draw the bow |
 | <kbd>Space</kbd> | left trigger or B | dodge; nothing hurts you during it |
 | <kbd>Q</kbd> <kbd>E</kbd> | LB, RB | spells; they recharge as you clear rooms |
+| <kbd>C</kbd> or right button | Y | third spell, for those who find another hand to hold it |
 | <kbd>F</kbd> | A | take or buy an item, open a chest or a locked door, use the stairs |
 | <kbd>R</kbd> | X | bomb; held for four seconds: a new run with the same hero |
-| <kbd>Tab</kbd> | Y | map (hold) |
+| <kbd>Tab</kbd> | View | map (hold) |
 | <kbd>Esc</kbd> or <kbd>P</kbd> | Menu | pause |
-| <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> <kbd>C</kbd> | | full screen, sound on and off, volume, controls |
+| <kbd>O</kbd> <kbd>M</kbd> <kbd>V</kbd> | | full screen, sound on and off, volume |
 
-Prefer both hands on the keyboard? Choose the arrow keys under **Controls** in the main menu: they aim and attack at once, in eight directions. A gamepad needs no choosing, it works as soon as you touch it. The buttons above are those of an Xbox gamepad; the game shows the names of yours.
+Every key can be changed under **Controls**, in the main menu and in the pause. Prefer both hands on the keyboard? Choose the arrow keys there: they aim and attack at once, in eight directions. A gamepad needs no choosing, it works as soon as you touch it. The buttons above are those of an Xbox gamepad; the game shows the names of yours.
 
 The language can be changed in the main menu.
 

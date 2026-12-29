@@ -1,3 +1,4 @@
+import { codeOf, type Action } from './bindings';
 import { holdPad, steering } from './controls';
 
 /**
@@ -13,8 +14,9 @@ type Side = keyof typeof SIDES;
 
 /** A key that no keyboard has: the attack, which the mouse and the arrow keys do in their own way. */
 export const ATTACK = 'Attack';
-const KEYS: Record<Place, Partial<Record<Button, string>>> = {
-  game: { a: 'KeyF', b: 'Space', x: 'KeyR', y: 'Tab', lb: 'KeyQ', rb: 'KeyE', lt: 'Space', rt: ATTACK, back: 'Tab', start: 'Escape' },
+/** What the buttons do in the game. They press whatever key the player gave to that action. */
+const ACTIONS: Partial<Record<Button, Action>> = { a: 'use', b: 'dodge', x: 'bomb', y: 'map', lb: 'spell1', rb: 'spell2', lt: 'dodge', back: 'map' };
+const KEYS: Record<Exclude<Place, 'game'>, Partial<Record<Button, string>>> = {
   menu: { a: 'Enter', b: 'Escape', start: 'Enter' },
   pause: { a: 'Enter', b: 'Escape', x: 'KeyV', y: 'KeyQ', back: 'KeyC', start: 'Escape' },
   cards: { a: 'Enter', y: 'KeyF' },
@@ -35,7 +37,7 @@ const DEAD = 0.3, LEAN = 0.6;
 /** Seconds after which a direction held in a menu repeats, and how often it does then. */
 const REPEAT = { after: 0.45, every: 0.13 };
 
-let place: () => Place = () => 'menu';
+let place: () => Place = () => 'menu', third: () => boolean = () => false;
 let names: Record<Button, string> = NAMES.xbox;
 /** The gamepad used last. */
 let mine = -1;
@@ -45,8 +47,18 @@ let repeatAt = 0;
 const REST = { walk: null, aim: null } as { walk: { x: number; y: number } | null; aim: { x: number; y: number } | null };
 let sticks = REST;
 
-/** The scene on the screen tells what the buttons do. */
-export function setPlace(where: () => Place): void { place = where; }
+/** The scene on the screen tells what the buttons do. A hero with three spells casts the third with the button that usually shows the map. */
+export function setPlace(where: () => Place, spells: () => boolean = () => false): void {
+  place = where;
+  third = spells;
+}
+const actionBy = (button: Button): Action | undefined => (button === 'y' && third() ? 'spell3' : ACTIONS[button]);
+/** The key a button presses; an empty one if it does nothing here. */
+function keyOf(button: Button, where: Place): string {
+  if (where !== 'game') return KEYS[where][button] ?? '';
+  const action = actionBy(button);
+  return action ? codeOf(action) : button === 'rt' ? ATTACK : button === 'start' ? 'Escape' : '';
+}
 /** Where the sticks lean; null when they rest. */
 export const padSticks = (): typeof REST => sticks;
 export const isButton = (id: string): id is Button => id in BUTTONS;
@@ -54,8 +66,13 @@ export const buttonName = (button: Button): string => names[button];
 
 /** The name of the button that stands for a key in the given place; null if none does. */
 export function buttonFor(code: string, where: Place): string | null {
-  const button = (Object.keys(KEYS[where]) as Button[]).find((b) => KEYS[where][b] === code);
+  const button = (Object.keys(BUTTONS) as Button[]).find((b) => keyOf(b, where) === code);
   return button ? names[button] : null;
+}
+/** The name of the button that does something in the game; an empty one if none does. */
+export function buttonThat(action: Action): string {
+  const button = (Object.keys(BUTTONS) as Button[]).find((b) => actionBy(b) === action);
+  return button ? names[button] : '';
 }
 
 /** Some gamepad is plugged in and was touched, because browsers do not show it earlier. */
@@ -111,7 +128,7 @@ export function readPad(): void {
   sticks = { walk, aim: lean(pad, 2) };
 
   const where = place();
-  for (const [button, index] of Object.entries(BUTTONS) as [Button, number][]) change(button, isDown(pad, index), KEYS[where][button] ?? '');
+  for (const [button, index] of Object.entries(BUTTONS) as [Button, number][]) change(button, isDown(pad, index), keyOf(button, where));
   // Only the longer lean counts, so a stick pushed to the side does not go up a little as well
   const steep = walk && Math.abs(walk.y) > Math.abs(walk.x), far = walk && Math.max(Math.abs(walk.x), Math.abs(walk.y)) > LEAN;
   const side: Side | null = !far ? null : steep ? (walk.y < 0 ? 'up' : 'down') : walk.x < 0 ? 'left' : 'right';

@@ -3,6 +3,7 @@ import { steering } from '../core/controls';
 import { damageRange, dec, heroStats, judge, showStat } from '../data/stats';
 import type { ArtifactId } from '../data/artifacts';
 import { sealOf } from '../data/curses';
+import { SPELL_SLOTS } from '../data/spells';
 import { HEROES } from '../data/heroes';
 import { seedText } from '../core/seed';
 import { VERSION } from '../core/version';
@@ -134,7 +135,8 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   if (owned.length) list(scene, root, 1310, top + 74, 540, owned, Math.min(92, 672 / owned.length));
   else write(scene, root, 1580, top + 390, T.noArtifacts, 28, FAINT).setOrigin(0.5);
 
-  T.controls[steering()].forEach(([key, what], i) => {
+  const thirdSpell: [string, string][] = p.spells.length > SPELL_SLOTS ? [['{spell3}', T.thirdSpell]] : [];
+  [...T.controls[steering()], ...thirdSpell].forEach(([key, what], i) => {
     const x = 60 + (i % 6) * 308, y = 908 + Math.floor(i / 6) * 48;
     const name = write(scene, root, x, y, keyed(key), 25, WHITE);
     write(scene, root, x + name.width + 12, y, what, 25, DIM);

@@ -98,6 +98,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
       if (this.window instanceof AskWindow) this.window.key(e);
       else if (!this.window) acts[e.code]?.();
+      else if (this.window instanceof ControlsWindow && this.window.listening) return;
       else if (e.code === 'Escape' || (e.code === 'KeyV' && this.window instanceof VolumeWindow) || (e.code === 'KeyC' && this.window instanceof ControlsWindow)) this.close();
     });
   }

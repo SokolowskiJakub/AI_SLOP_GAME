@@ -1,9 +1,10 @@
+import { codeOf, type Action } from '../core/bindings';
 import { steering } from '../core/controls';
 import { buttonName } from '../core/pad';
 import { Rng } from '../core/rng';
 import type { SpellId } from '../data/spells';
 import type { WeaponId } from '../data/weapons';
-import { T } from '../i18n';
+import { nameOf } from '../ui/keyText';
 import { FONT } from '../view';
 import { ROOM_H, ROOM_W } from '../world/grid';
 import type { Ctx } from './canvas';
@@ -60,16 +61,18 @@ function key(ctx: Ctx, x: number, y: number, label: string, w = KEY): void {
   ctx.fillRect(x, y + 1, 0.5, KEY - 2);
   ctx.fillRect(x + w - 0.5, y + 1, 0.5, KEY - 2);
   for (const cx of [x + 0.5, x + w - 1]) for (const cy of [y + 0.5, y + KEY - 1.5]) ctx.fillRect(cx, cy, 0.5, 0.5);
-  ctx.fillText(label, x + Math.round((w - ctx.measureText(label).width) * DENSITY / 2) / DENSITY, y + 8);
+  // A name too long for its key is written narrower
+  const room = Math.min(w - 2, ctx.measureText(label).width);
+  ctx.fillText(label, x + Math.round((w - room) * DENSITY / 2) / DENSITY, y + 8, room);
 }
 
-/** A mouse with the left button filled in. */
-function mouse(ctx: Ctx, x: number, y: number): void {
+/** A mouse with one of its buttons filled in: left, middle or right. */
+function mouse(ctx: Ctx, x: number, y: number, pressed = 0): void {
   ctx.lineWidth = 0.75;
   ctx.beginPath(); ctx.roundRect(x - 5, y, 10, 14, 4.5); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(x - 5, y, 4.5, 6, [4.5, 0, 0, 0]); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x + [-5, -1.5, 0.5][pressed], y, [4.5, 3, 4.5][pressed], 6, [pressed === 0 ? 4.5 : 0, pressed === 2 ? 4.5 : 0, 0, 0]); ctx.fill();
   ctx.fillRect(x - 5, y + 6, 10, 0.75);
-  ctx.fillRect(x - 0.25, y, 0.75, 6);
+  if (pressed !== 1) ctx.fillRect(x - 0.25, y, 0.75, 6);
 }
 
 /** An arrow key; dx and dy say where it points. */
@@ -80,6 +83,30 @@ function arrowKey(ctx: Ctx, x: number, y: number, dx: number, dy: number): void 
   ctx.rotate(Math.atan2(dy, dx));
   ctx.beginPath(); ctx.moveTo(2.5, 0); ctx.lineTo(-1.5, -2.5); ctx.lineTo(-1.5, 2.5); ctx.fill();
   ctx.restore();
+}
+
+/** Widths of the marks below: a long name makes a wide key. */
+const widthOf = (ctx: Ctx, code: string): number => (/^(Mouse[0-2]|Arrow)/.test(code) ? KEY : Math.max(KEY, Math.ceil(ctx.measureText(nameOf(code, true)).width) + 5));
+/** Whatever the player presses: a key with its name, an arrow key or a mouse. The left edge is given, and the most there is room for. */
+function mark(ctx: Ctx, x: number, y: number, code: string, w = widthOf(ctx, code)): void {
+  const arrow = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[code];
+  if (arrow) arrowKey(ctx, x, y, ...arrow);
+  else if (/^Mouse[0-2]$/.test(code)) mouse(ctx, x + w / 2, y - 1, Number(code[5]));
+  else key(ctx, x, y, nameOf(code, true), w);
+}
+/** Four keys in the shape of a T upside down: up, left, down, right. */
+function cross(ctx: Ctx, x: number, y: number, actions: readonly Action[]): void {
+  const [up, ...rest] = actions.map((action) => codeOf(action));
+  mark(ctx, x - KEY / 2, y, up, KEY);
+  rest.forEach((code, i) => mark(ctx, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, code, KEY));
+}
+/** One key or a few of them next to each other, with their middle at x. */
+function row(ctx: Ctx, x: number, y: number, codes: string[]): void {
+  let left = x - (codes.reduce((sum, code) => sum + widthOf(ctx, code), 0) + codes.length - 1) / 2;
+  for (const code of codes) {
+    mark(ctx, left, y, code);
+    left += widthOf(ctx, code) + 1;
+  }
 }
 
 /** A stick seen from above, leaning to one side, and next to it the trigger, if there is one. */
@@ -96,7 +123,7 @@ function button(ctx: Ctx, x: number, y: number, label: string): void {
   ctx.fillText(label, x - Math.round(ctx.measureText(label).width * DENSITY / 2) / DENSITY, y + 8.5);
 }
 
-/** What the keys do, drawn on the floor where the run begins. Pictures say it, so there is nothing to translate but the name of the space bar. */
+/** What the keys do, drawn on the floor where the run begins. Pictures say it, so there is nothing to translate but the names of some keys. */
 export function paintControls(ctx: Ctx, weapon: WeaponId, spell: SpellId): void {
   const canvas = document.createElement('canvas');
   canvas.width = ROOM_W * DENSITY;
@@ -109,18 +136,13 @@ export function paintControls(ctx: Ctx, weapon: WeaponId, spell: SpellId): void 
   let [x, y]: readonly [number, number] = AT.move;
   put(c, chalk(hero, runFrame(0, 1), frames), x, y - 13, 19);
   if (by === 'pad') stick(c, x, y + 10, 0.7, 0.4);
-  else {
-    key(c, x - KEY / 2, y, 'W');
-    ['A', 'S', 'D'].forEach((name, i) => key(c, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, name));
-  }
+  else cross(c, x, y, ['up', 'left', 'down', 'right']);
 
   [x, y] = AT.attack;
   put(c, chalk(weapon), x, y - 9 - (by === 'arrows' ? 4 : 0), 19, ['tome', 'orbs', 'chakram'].includes(weapon) ? 0 : -Math.PI / 4);
-  if (by === 'mouse') mouse(c, x, y + 5);
-  else if (by === 'arrows') {
-    arrowKey(c, x - KEY / 2, y, 0, -1);
-    [[-1, 0], [0, 1], [1, 0]].forEach(([dx, dy], i) => arrowKey(c, x + (i - 1.5) * (KEY + 0.5), y + KEY + 0.5, dx, dy));
-  } else {
+  if (by === 'mouse') row(c, x, y + 6, [codeOf('attack')]);
+  else if (by === 'arrows') cross(c, x, y, ['aimUp', 'aimLeft', 'aimDown', 'aimRight']);
+  else {
     stick(c, x - 10, y + 10, 0.7, -0.4);
     key(c, x + 2, y + 5, buttonName('rt'), 15);
   }
@@ -129,17 +151,17 @@ export function paintControls(ctx: Ctx, weapon: WeaponId, spell: SpellId): void 
   put(c, chalk(hero, POSE.roll, frames), x + 4, y, 17);
   for (const [dx, dy, w] of [[-13, -4, 6], [-15, 0, 8], [-12, 4, 5]]) c.fillRect(x + dx, y + dy, w, 0.75);
   if (by === 'pad') key(c, x - 7.5, y + UNDER, buttonName('lt'), 15);
-  else key(c, x - 15, y + UNDER, T.keys.names.Space, 30);
+  else row(c, x, y + UNDER, [codeOf('dodge')]);
 
   [x, y] = AT.spell;
   put(c, chalk(spell), x, y, 17);
   if (by === 'pad') [buttonName('lb'), buttonName('rb')].forEach((name, i) => key(c, x + (i ? 0.5 : -15.5), y + UNDER, name, 15));
-  else ['Q', 'E'].forEach((name, i) => key(c, x + (i ? 0.5 : -KEY - 0.5), y + UNDER, name));
+  else row(c, x, y + UNDER, [codeOf('spell1'), codeOf('spell2')]);
 
   [x, y] = AT.bomb;
   put(c, chalk('bomb'), x, y, 15);
   if (by === 'pad') button(c, x, y + UNDER, buttonName('x'));
-  else key(c, x - KEY / 2, y + UNDER, 'R');
+  else row(c, x, y + UNDER, [codeOf('bomb')]);
 
   // Worn by many feet
   const rng = new Rng(7);

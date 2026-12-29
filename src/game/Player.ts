@@ -93,6 +93,7 @@ export class Player implements Prey {
   private echoes: Afterimages;
   /** Guardian's Skull: protection from one hit. */
   shield = false;
+  /** One place for every spell the hero can hold: two, or three with the Third Hand. */
   readonly spells: (SpellId | null)[] = new Array(SPELL_SLOTS).fill(null);
   /** Collected charges; a full set is SPELLS[id].rooms. */
   readonly spellCharge: number[] = new Array(SPELL_SLOTS).fill(0);
@@ -399,6 +400,13 @@ export class Player implements Prey {
       this.chargeSpells();
       this.g.fx.burst('soul', this.x, this.cy, 16);
     }
+  }
+
+  /** Third Hand: one more place for a spell, empty until the hero finds something to hold in it. */
+  growHand(): void {
+    this.spells.push(null);
+    this.spellCharge.push(0);
+    this.wasFree.push(false);
   }
 
   /** Learns a spell in the given slot and returns the one that was there. A new spell comes fully charged. */

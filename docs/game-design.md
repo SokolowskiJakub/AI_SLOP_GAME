@@ -276,7 +276,7 @@ A won run gets a golden page. The browser keeps the last 20 runs, and A and D tu
 | Arrow keys | WASD | arrows, eight directions | the same arrows |
 | Gamepad | left stick or cross | right stick | right trigger |
 
-The player chooses between the mouse and the arrows. A gamepad is never chosen: whatever was touched last leads, and all names of keys on the screen follow it.
+The player chooses between the mouse and the arrows, and every key of either set can be changed (`src/core/bindings.ts`); two actions that want the same key change places. A gamepad is never chosen: whatever was touched last leads, and all names of keys on the screen follow it.
 
 Without a mouse nobody can point exactly, so the hero helps (`src/game/aiming.ts`):
 
@@ -309,7 +309,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 ## Spells
 
-Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. Heroes who start with a spell get to that choice a floor earlier.
+Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. With the Third Hand a third one fits, under C or the right mouse button. Heroes who start with a spell get to that choice a floor earlier.
 
 Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to both spells. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
 

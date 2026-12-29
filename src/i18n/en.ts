@@ -1,3 +1,4 @@
+import type { Action } from '../core/bindings';
 import type { Steering } from '../core/controls';
 import type { Group } from '../core/volume';
 import { ART, type ArtifactId } from '../data/artifacts';
@@ -44,33 +45,52 @@ export const en = {
   away: { menu: '{Q}: save and leave', again: 'This fight will begin again from the door' },
   /** Names of keys and buttons put into the texts below, where they stand in braces. */
   keys: {
-    names: { Space: 'Space', WS: 'W S', AD: 'A D' } as Record<string, string>,
+    names: {
+      Space: 'Space', WS: 'W S', AD: 'A D', ArrowUp: 'Up arrow', ArrowDown: 'Down arrow', ArrowLeft: 'Left arrow', ArrowRight: 'Right arrow',
+      Mouse0: 'Left button', Mouse1: 'Middle button', Mouse2: 'Right button', Mouse3: 'Fourth button', Mouse4: 'Fifth button',
+      ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', PageUp: 'Page Up', PageDown: 'Page Down',
+    } as Record<string, string>,
+    /** For the frames of the spells and the drawings on the floor. */
+    short: { Mouse0: 'LMB', Mouse1: 'MMB', Mouse2: 'RMB', Mouse3: 'M4', Mouse4: 'M5' } as Record<string, string>,
+    arrows: 'Arrow keys',
     stick: 'Left stick',
     pick: { mouse: 'a number key or the mouse', arrows: 'a number key, or {AD} and {Enter}', pad: 'the left stick and {Enter}' } as Record<Steering, string>,
   },
   controls: {
     mouse: [
-      ['WASD', 'move'], ['Mouse', 'aim'], ['Left button', 'attack'], ['Space', 'dodge'], ['Q / E', 'spells'], ['F', 'take, open'],
-      ['R', 'bomb; hold: new run'], ['Tab', 'hold: map'], ['Esc or P', 'pause'], ['O', 'full screen'], ['M / V', 'sound, volume'], ['C', 'controls'],
+      ['{move}', 'move'], ['Mouse', 'aim'], ['{attack}', 'attack'], ['{dodge}', 'dodge'], ['{spell1} / {spell2}', 'spells'], ['{use}', 'take, open'],
+      ['{bomb}', 'bomb; hold: new run'], ['{map}', 'hold: map'], ['Esc / {pause}', 'pause'], ['{screen}', 'full screen'], ['{sound} / {volume}', 'sound, volume'],
     ],
     arrows: [
-      ['WASD', 'move'], ['Arrow keys', 'aim and attack'], ['Space', 'dodge'], ['Q / E', 'spells'], ['F', 'take, open'], ['R', 'bomb; hold: new run'],
-      ['Tab', 'hold: map'], ['Esc or P', 'pause'], ['O', 'full screen'], ['M / V', 'sound, volume'], ['C', 'controls'],
+      ['{move}', 'move'], ['{aim}', 'aim and attack'], ['{dodge}', 'dodge'], ['{spell1} / {spell2}', 'spells'], ['{use}', 'take, open'], ['{bomb}', 'bomb; hold: new run'],
+      ['{map}', 'hold: map'], ['Esc / {pause}', 'pause'], ['{screen}', 'full screen'], ['{sound} / {volume}', 'sound, volume'],
     ],
     pad: [
       ['Left stick', 'move'], ['Right stick', 'aim'], ['{rt}', 'attack'], ['{lt} / {b}', 'dodge'], ['{lb} / {rb}', 'spells'],
-      ['{a}', 'take, open'], ['{x}', 'bomb; hold: new run'], ['{y}', 'hold: map'], ['{start}', 'pause'],
+      ['{a}', 'take, open'], ['{x}', 'bomb; hold: new run'], ['{map}', 'hold: map'], ['{start}', 'pause'],
     ],
   } as Record<Steering, [string, string][]>,
+  thirdSpell: 'third spell',
   steer: {
     open: '{C}: controls',
     hint: '{AD}: look     {Enter}: choose     {Esc}: back',
+    click: 'Click a key to change it',
     names: { mouse: 'Mouse', arrows: 'Arrow keys', pad: 'Gamepad' } as Record<Steering, string>,
     about: {
       mouse: 'The left hand walks, the right hand aims. The cursor shows where.',
-      arrows: 'WASD walks, the arrows attack at once, in eight directions. Two of them make a diagonal,\nand the blow leans towards the nearest enemy in sight.',
+      arrows: 'One hand walks, the other attacks at once, in eight directions. Two keys make a diagonal,\nand the blow leans towards the nearest enemy in sight.',
       pad: 'There is nothing to choose: touch it and it works. Without the right stick\nthe hero aims where they walk, at the nearest enemy in sight.',
     } as Record<Steering, string>,
+    actions: {
+      up: 'up', down: 'down', left: 'left', right: 'right', attack: 'attack', aimUp: 'attack up', aimDown: 'attack down', aimLeft: 'attack left', aimRight: 'attack right',
+      dodge: 'dodge', spell1: 'first spell', spell2: 'second spell', spell3: 'third spell', use: 'take, open', bomb: 'bomb, new run', map: 'map', pause: 'pause',
+      sound: 'sound on and off', volume: 'volume', screen: 'full screen',
+    } as Record<Action, string>,
+    press: 'press a key',
+    listening: 'Press a new key or a button of the mouse. {Esc}: leave it as it is',
+    refused: 'The browser or the system needs that key. Choose another one',
+    keys: '{WS} {AD}: look     {Enter} or a click: change a key     {Esc}: back',
+    restore: 'Restore the usual keys',
     chosen: 'chosen', here: 'connected', away: 'not connected',
     quiet: 'No sound? A browser turns it on only after a key or a click, and a gamepad does not count',
   },
@@ -94,8 +114,8 @@ export const en = {
     matron: ['The Ghoul Mother', 'A rock will stop her charge, but only once'],
     sleeper: ['The Sleeper', 'The bell was ringing for him'],
   } as Record<BossId, [string, string]>,
-  descend: '{F}: go deeper',
-  leave: '{F}: return to the surface',
+  descend: '{use}: go deeper',
+  leave: '{use}: return to the surface',
   paused: 'Paused',
   pausedHint: '{Esc}: back to the game',
   dead: 'The darkness won',
@@ -111,7 +131,7 @@ export const en = {
   won: 'The bell fell silent',
   again: '{Enter}: another run',
   changeHero: '{H}: choose another hero',
-  newRun: 'Keep holding {R}: new run',
+  newRun: 'Keep holding {bomb}: new run',
   /** The page of the old chronicle at the end of a run. */
   chronicle: {
     carried: 'Carried',
@@ -196,16 +216,16 @@ export const en = {
   armoryHint: 'The armory. Somebody left in a hurry. You can take only one thing',
   arena: {
     hint: 'The Blood Arena. Ring the bell and five waves will come. The prize is not going anywhere',
-    ring: '{F}: ring the bell',
+    ring: '{use}: ring the bell',
     wave: (n: number, of: number) => `Wave ${n} of ${of}`,
     rest: ['Breathe. The crowd has gone for snacks', 'Breathe. The crowd is made up. The claws are not', 'Breathe. Nobody has ever asked for a refund', 'Breathe. The last one is the best one. For them'],
     won: 'Victory',
     prize: 'The bars are down. The prize is yours',
   },
-  take: '{F}: take',
+  take: '{use}: take',
   chest: {
-    open: '{F}: open',
-    unlock: '{F}: open with a key',
+    open: '{use}: open',
+    unlock: '{use}: open with a key',
     locked: 'Locked, needs a key',
     orBomb: 'Locked. A key opens it, a bomb saves half of it',
     needKey: 'An iron chest wants a key, or a bomb if you can live with half of it',
@@ -220,7 +240,7 @@ export const en = {
   shop: {
     hint: 'The shop. Run by one perfectly normal man',
     /** what: name of a small thing, nothing for an artifact, which has its own label. */
-    buy: (what: string, price: number) => `{F}: buy ${what && `${what} `}for ${price}`,
+    buy: (what: string, price: number) => `{use}: buy ${what && `${what} `}for ${price}`,
     wares: { heart: 'a heart', armor: 'a piece of armor', key: 'a key', bomb: 'a bomb', charge: 'full charge for spells' } as Record<Ware, string>,
   },
   /** A new gate in the wall of an arena. */
@@ -230,8 +250,8 @@ export const en = {
   } as Record<GuestId, string>,
   witch: {
     hint: 'The Witch. Everything here has a price, and none of it is gold',
-    pay: (hearts: number) => `{F}: pay with ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,
-    sign: '{F}: take it, curse and all',
+    pay: (hearts: number) => `{use}: pay with ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,
+    sign: '{use}: take it, curse and all',
     forever: (hearts: number) => `Costs ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,
     regret: (name: string, about: string) => `You are cursed. ${name}: ${about}`,
   },
@@ -277,7 +297,7 @@ export const en = {
       prisoner: 'Somebody is chained to the wall and still alive',
       generator: 'It grants wishes. Results may vary',
     } as Record<SecretId, string>,
-    read: '{F}: read the note',
+    read: '{use}: read the note',
     notes: [
       'I marked every wall with chalk. In the morning somebody had moved the marks.',
       'If you are reading this, take what I carried. It came without instructions.',
@@ -286,24 +306,24 @@ export const en = {
       'I asked an oracle for the way out. It gave me three, very confidently. None of them exist.',
       'Tell my sister that I found the treasure. Do not tell her the rest.',
     ],
-    sacrifice: '{F}: give a heart',
+    sacrifice: '{use}: give a heart',
     weak: 'You have nothing left to give',
-    pray: '{F}: pray',
+    pray: '{use}: pray',
     needless: 'Nothing hurts you. Come back when it does.',
-    bet: (coins: number) => `{F}: bet ${coins} coins`,
-    double: (coins: number) => `{F}: double or nothing, ${coins} coins`,
+    bet: (coins: number) => `{use}: bet ${coins} coins`,
+    double: (coins: number) => `{use}: double or nothing, ${coins} coins`,
     noCoins: 'No coins, no dice.',
     rolling: 'Rattle, rattle...',
     won: ['You win. I had a bad hand. It fell off.', 'Lucky. I used to be lucky too.', 'Yours. Again?'],
     lost: ['Mine! Do not make that face. I would if I had one.', 'The house wins. The house is me.', 'So close. Not really.'],
     enough: 'And that is enough for today.',
-    look: '{F}: look into the mirror',
-    strike: '{F}: strike the iron',
-    free: '{F}: open the chains with a key',
+    look: '{use}: look into the mirror',
+    strike: '{use}: strike the iron',
+    free: '{use}: open the chains with a key',
     chained: 'Chained. A key would help',
     freed: ['Free! Now show me who did this.', 'I owe you. Until the stairs, then we are even.', 'Do you have any food? No? Then let us hit something.'],
     farewell: 'The prisoner has gone another way. You are even',
-    wish: '{F}: make a wish',
+    wish: '{use}: make a wish',
     wishes: ['a treasure', 'a dragon', 'eternal glory', 'a hero with five fingers', 'the way out'],
     generating: (wish: string) => `Generating ${wish}...`,
     generated: (what: string) => `Great question! Here is ${what}.`,
@@ -316,7 +336,8 @@ export const en = {
   },
   forge: 'The forgotten forge',
   forgeHint: 'There is metal for one strike. Choose: {pick}',
-  swapSpell: '{Q} or {E}: replace that spell',
+  swapSpell: '{spell1} or {spell2}: replace that spell',
+  swapThree: '{spell1}, {spell2} or {spell3}: replace that spell',
   mapTitle: 'Map',
   legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', arena: 'Blood Arena', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   gearTitle: 'Weapon and spells',
@@ -436,6 +457,7 @@ export const en = {
     secondchance: ['Second Chance', 'You can draw your cards anew, once per choice'],
     pilgrim: ["Pilgrim's Staff", `Every fight you win adds ${pct(CLERIC.pilgrimStep)} damage until the end of the run`],
     cloak: ['Cloak of Care', `After a hit nothing can hurt you for ${CLERIC.cloakTime} s longer`],
+    thirdHand: ['Third Hand', 'Holds a third spell. It comes empty, so the spell is yours to find'],
   } as Record<ArtifactId, [string, string]>,
   /** Artifacts that do something else in the hands of one hero. */
   ownArtifacts: {

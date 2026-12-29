@@ -19,8 +19,8 @@ try {
 } catch { /* the mouse stays */ }
 
 const watchers = new Set<() => void>();
-/** A window written anew takes its old labels away in the middle of this, so everybody is checked again. */
-const tell = (): void => { for (const watcher of [...watchers]) if (watchers.has(watcher)) watcher(); };
+/** Tells everybody that shows keys. A window written anew takes its old labels away in the middle of this, so everybody is checked again. */
+export const tell = (): void => { for (const watcher of [...watchers]) if (watchers.has(watcher)) watcher(); };
 
 /** What the player chose for the keyboard. */
 export const scheme = (): Scheme => chosen;
@@ -42,7 +42,7 @@ export function holdPad(held: boolean): void {
   tell();
 }
 
-/** Calls back whenever the way of playing changes. Returns a function that ends it. */
+/** Calls back whenever the way of playing or one of its keys changes. Returns a function that ends it. */
 export function onSteering(watcher: () => void): () => void {
   watchers.add(watcher);
   return () => { watchers.delete(watcher); };

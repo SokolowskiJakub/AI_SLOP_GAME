@@ -27,7 +27,7 @@ const PLACES = places as unknown as Record<WeaponId, (Place | null)[]>;
 /** Cells of worn.png: things on a hero that stands like the Star Mage. */
 const CELL = 72, COLUMNS = 8;
 /** Drawn already, but not to be found in the dungeon yet. */
-type Drawn = 'bottle' | 'slingshot' | 'loyalty' | 'rabbitfoot' | 'thirdHand' | 'monocle' | 'bracelet' | 'spurs' | 'potLid' | 'piggy' | 'crucible' | 'runeGlove' | 'crystalBall' | 'fireflies' | 'pickaxe' | 'banana'
+type Drawn = 'bottle' | 'slingshot' | 'loyalty' | 'rabbitfoot' | 'monocle' | 'bracelet' | 'spurs' | 'potLid' | 'piggy' | 'crucible' | 'runeGlove' | 'crystalBall' | 'fireflies' | 'pickaxe' | 'banana'
   | 'regenerate' | 'ironBall' | 'retort' | 'chefhat' | 'fingerless' | 'signet' | 'breakfast' | 'socks' | 'glasses' | 'carrot' | 'coffee' | 'trousers' | 'treasureMap' | 'premium' | 'tameMimic' | 'pawnTicket'
   | 'captcha' | 'trainingData' | 'hamster' | 'throwingHat';
 type Worn = ArtifactId | FormId | Drawn;

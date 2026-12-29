@@ -4,6 +4,9 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- Every key can be changed. Controls, in the main menu and in the pause, now lists what each key does: click a line and press a new key or a button of the mouse. The mouse and the arrow keys have a set of their own, two actions that want the same key change places, and one click brings the usual keys back. The labels, the prompts and the drawings on the first floor follow
+- A new artifact, the Third Hand, holds a third spell. It lies in the armory and in the shop, and it comes empty. The third spell is cast with C or with the right mouse button, on a gamepad with Y, which leaves the map to View
+- C opens the controls only in the pause, no longer in the middle of a fight
 - Critical hits. Every blow and every spell has a chance to deal 150% of its damage, shown by a flash, a big yellow number and a sound of its own. Most heroes start at 5%, the Hunter at 10% and the Shade at 15%. The Executioner does not believe in luck and starts at zero. A new upgrade, Weak Spots, adds 10%, up to three times
 - Might no longer feeds the weapons of magic heroes as much: 5% for every step instead of 10%. Archmage stays as it was
 

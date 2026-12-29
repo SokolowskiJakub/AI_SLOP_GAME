@@ -1,5 +1,5 @@
 /**
- * Spells on the Q and E keys. Names and descriptions are in i18n, drawings use the same key.
+ * Spells. Names and descriptions are in i18n, drawings use the same key.
  *
  * Spells do not recharge over time: a cast uses up all charges and every cleared room gives one back.
  * `rooms` says how many rooms must be cleared before the next cast. The more, the stronger the spell should be:
@@ -18,4 +18,6 @@ export const SPELLS = {
 export type SpellId = keyof typeof SPELLS;
 export const SPELL_IDS = Object.keys(SPELLS) as SpellId[];
 export const SPELL_SLOTS = 2;
+/** With the Third Hand. */
+export const MOST_SPELLS = 3;
 export const SPELL_CHOICES = 2;

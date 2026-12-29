@@ -1,5 +1,5 @@
-// Playing without a mouse: the arrow keys on a real keyboard, and a gamepad that the page believes in.
-// Usage: node tests/browser/steering.mjs [arrows|pad]; without a name both parts run, one after another.
+// Playing without a mouse, on a real keyboard with the arrow keys or with a gamepad that the page believes in, and giving the keys new places.
+// Usage: node tests/browser/steering.mjs [arrows|pad|keys]; without a name all parts run, one after another.
 import { finish, openGame, startRun } from './open.mjs';
 import { report } from './arena.mjs';
 import { padDown, padUp, plugIn, stick, tap } from './padStub.mjs';
@@ -97,6 +97,80 @@ async function arrows() {
 
 }
 
+async function keys() {
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('slop-and-sorcery.keys') ?? '{}'));
+  const line = (name, scene = 'title') => page.evaluate(([n, id]) => { const root = window.__game.scene.getScene(id).children.getByName('controls'), b = root.list.find((o) => o.name === `key-${n}`).getBounds(); return [b.centerX, b.centerY]; }, [name, scene]);
+  const said = (scene = 'title') => page.evaluate((id) => window.__game.scene.getScene(id).children.getByName('controls')?.list.map((o) => o.text).filter(Boolean) ?? null, scene);
+  await page.keyboard.press('c'); await wait(100);
+  await page.keyboard.press('s'); await page.keyboard.press('Enter'); await wait(60);
+  check('Enter on a line waits for a key', (await said()).includes('press a key'), await said());
+  await page.keyboard.press('Escape'); await wait(60);
+  check('Esc leaves the key as it was, and the window open', (await said())?.includes('press a key') === false && !(await saved()).mouse, await said());
+  await page.keyboard.press('Enter'); await page.keyboard.press('F2'); await wait(60);
+  check('a key of the browser is refused', (await said()).some((t) => t.startsWith('The browser')) && (await said()).includes('press a key'), await said());
+  await page.keyboard.press('t'); await wait(60);
+  check('another one is taken', (await saved()).mouse?.up === 'KeyT' && (await said()).includes('T'), await saved());
+  await page.mouse.click(...await line('dodge')); await wait(60); await page.keyboard.press('ShiftLeft'); await wait(60);
+  check('a click changes a key as well', (await saved()).mouse?.dodge === 'ShiftLeft', await saved());
+  await page.mouse.click(...await line('spell1')); await wait(60); await page.keyboard.press('e'); await wait(60);
+  check('two actions that want one key change places', (await saved()).mouse?.spell1 === 'KeyE' && (await saved()).mouse?.spell2 === 'KeyQ', await saved());
+  check('the third spell has a button of the mouse to spare', (await said()).includes('C / Right button'), await said());
+  await page.mouse.click(...await line('use')); await wait(60); await page.mouse.click(960, 300, { button: 'right' }); await wait(60);
+  check('a button of the mouse can be a key, and then it is not to spare', (await saved()).mouse?.use === 'Mouse2' && (await said()).includes('C'), await said());
+  await page.mouse.click(...await line('sound')); await wait(60); await page.keyboard.press('c'); await wait(60);
+  check('a key of the window only counts as a new key', (await saved()).mouse?.sound === 'KeyC' && (await said()) !== null, await saved());
+  await page.keyboard.press('Escape'); await wait(60);
+  await page.reload(); await active('title'); await wait(500);
+  await startRun(page, 'staff'); await wait(300);
+
+  const labels = () => inGame((_s, _p, h) => h.slots.map((o) => (o.label.visible ? o.label.text : null)));
+  check('the frames of the spells show the new keys', JSON.stringify(await labels()) === '["","E","Q",null]', await labels());
+  await inGame((s, p) => { p.placeAt(100, 200); p.dodgeT = 0; const spot = { kind: 'artifact', id: 'thirdHand', offer: true, x: 100, y: 196 }; s.room.pickups.push(spot); s.showPickup(spot); });
+  await wait(150);
+  check('the prompt names the new key', await inGame((s) => s.prompt.text) === 'Right button: take', await inGame((s) => s.prompt.text));
+  await page.mouse.click(960, 700, { button: 'right', delay: 40 }); await wait(100);
+  check('and the right button takes the Third Hand', await inGame((_s, p) => p.has('thirdHand') && p.spells.length === 3), await inGame((_s, p) => p.spells));
+  await enter(); await stage(330, 150);
+  let a = await at(); await page.keyboard.down('t'); await wait(250); await page.keyboard.up('t');
+  check('the new key moves the hero', (await at()).y < a.y - 10, [a, await at()]);
+  await wait(200); a = await at(); await page.keyboard.down('w'); await wait(200); await page.keyboard.up('w');
+  check('and the old one does not', Math.abs((await at()).y - a.y) < 2, [a, await at()]);
+  await page.keyboard.press('Space', { delay: 40 }); await wait(60);
+  check('nor does the old key dodge', !(await at()).dodging);
+  await page.keyboard.press('ShiftLeft', { delay: 40 });
+  check('the new one does', await page.waitForFunction(() => { const p = window.__game.scene.getScene('game').player; return p.dodging || p.dodgeCooldown > 0; }, null, { timeout: 1500 }).then(() => true, () => false));
+  // The third spell
+  await page.evaluate(() => localStorage.removeItem('slop-and-sorcery.keys'));
+  await page.keyboard.press('Escape'); await wait(150); await page.keyboard.press('q'); await active('title');
+  await page.reload(); await active('title'); await wait(400);
+  await page.keyboard.press('Enter'); await active('game'); await running();
+  check('the hand is still there after a break, and so are the usual keys', JSON.stringify(await labels()) === '["","Q","E","C"]', await labels());
+  await settled().catch(() => {}); await stage(330, 150);
+  const drop = (id) => inGame((s, p, _h, what) => { p.placeAt(100, 200); const spot = { kind: 'spell', id: what, offer: false, x: 100, y: 196 }; s.room.pickups.push(spot); s.showPickup(spot); }, id);
+  await inGame((_s, p) => { p.learn('frost', 0); p.learn('fireball', 1); });
+  await drop('storm'); await wait(120); await page.keyboard.press('f', { delay: 40 }); await wait(120);
+  check('the empty hand takes a third spell', await inGame((_s, p) => p.spells.join()) === 'frost,fireball,storm', await inGame((_s, p) => p.spells));
+  await page.keyboard.press('c', { delay: 40 }); await wait(120);
+  check('C casts it and opens nothing', await inGame((_s, p, h) => p.spellCharge[2] === 0 && !h.panel), await inGame((_s, p) => p.spellCharge));
+  await inGame((_s, p) => { p.spellCharge[2] = 9; });
+  await page.mouse.click(960, 700, { button: 'right', delay: 40 }); await wait(120);
+  check('so does the right button', await inGame((_s, p) => p.spellCharge[2] < 9), await inGame((_s, p) => p.spellCharge));
+  await drop('spirits'); await wait(120);
+  check('with three full hands the prompt names three keys', await inGame((s) => s.prompt.text) === 'Q, E or C: replace that spell', await inGame((s) => s.prompt.text));
+  await page.keyboard.press('c', { delay: 40 }); await wait(120);
+  check('and the third one swaps the third spell', await inGame((s, p) => p.spells.join() === 'frost,fireball,spirits' && s.room.pickups.some((o) => o.id === 'storm')), await inGame((_s, p) => p.spells));
+
+  await page.keyboard.press('Escape'); await wait(150); await page.keyboard.press('c'); await wait(100);
+  await page.mouse.click(...await line('pause', 'hud')); await wait(60); await page.keyboard.press('b'); await wait(60);
+  await page.mouse.click(...await line('restore', 'hud')); await wait(60);
+  check('the usual keys come back with one click', Object.keys((await saved()).mouse).length === 0, await saved());
+  await page.mouse.click(...await line('pause', 'hud')); await wait(60); await page.keyboard.press('b'); await wait(60);
+  await page.keyboard.press('Escape'); await page.keyboard.press('b'); await wait(150);
+  check('a new key of the pause ends it', !(await page.evaluate(() => window.__game.scene.isPaused('game'))));
+  await page.keyboard.press('b'); await wait(150);
+  check('and begins it', await page.evaluate(() => window.__game.scene.isPaused('game')));
+}
+
 async function pad() {
   // A run from before waits in the menu
   await startRun(page); await wait(300);
@@ -145,6 +219,11 @@ async function pad() {
   check('X leaves a bomb', await inGame((s, p) => p.bombs === 1 && s.bombs.length === 1));
   await padDown(page, 'y'); await wait(100);
   check('Y shows the map', await inGame((_s, _p, h) => h.bigMap.root.visible)); await padUp(page, 'y');
+  await inGame((_s, p) => { p.takeArtifact('thirdHand'); p.learn('ward', 2, 9); }); await wait(60);
+  await tap(page, 'y');
+  check('with the Third Hand Y casts the third spell', await inGame((_s, p) => p.spellCharge[2] < 9));
+  await padDown(page, 'back'); await wait(100);
+  check('and View still shows the map', await inGame((_s, _p, h) => h.bigMap.root.visible)); await padUp(page, 'back');
   await inGame((s, p) => { p.placeAt(100, 200); p.dodgeT = 0; const spot = { kind: 'spell', id: 'storm', offer: true, x: 100, y: 196 }; s.room.pickups.push(spot); s.showPickup(spot); });
   await wait(150);
   check('the prompt names the button', await inGame((s) => s.prompt.text) === 'A: take', await inGame((s) => s.prompt.text));
@@ -189,11 +268,11 @@ async function pad() {
   check('Y in the chronicle goes to the heroes', await active('heroes'));
 }
 
-const parts = { arrows, pad }, name = process.argv[2];
+const parts = { arrows, pad, keys }, name = process.argv[2];
 try {
   for (const part of name ? [name] : Object.keys(parts)) {
     await parts[part]();
-    if (!name && part === 'arrows') { await page.evaluate(() => localStorage.clear()); await page.reload(); await active('title'); await wait(500); }
+    if (!name && part !== 'keys') { await page.evaluate(() => localStorage.clear()); await page.reload(); await active('title'); await wait(500); }
   }
 } catch (e) {
   check('the test runs to its end', false, e.message);
