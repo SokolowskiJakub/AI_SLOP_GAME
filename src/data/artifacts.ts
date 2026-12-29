@@ -32,6 +32,8 @@ export const POOLS = {
     'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'],
 } as const satisfies Record<string, readonly ArtifactId[]>;
 export type PoolId = keyof typeof POOLS;
+/** Everything that may turn up in a shop, in a hidden room or as a gift. */
+export const ORDINARY: readonly ArtifactId[] = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])];
 
 /** How many artifacts each place offers; the hero takes one. After a boss it is one card among the boons. */
 export const CHOICES: Record<PoolId, number> = { armory: 2, chest: 1, boss: 1, witch: GUEST.goods, cleric: GUEST.goods };

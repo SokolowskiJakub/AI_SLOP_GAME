@@ -62,7 +62,7 @@ const results = await page.evaluate(() => {
   check('there are no enemies, no torches and no fog around her', q.room.cleared && !s.torches.length && s.mist === 0, [s.torches.length, s.mist]);
   let [a, b, c] = goods();
   Object.assign(a.spot, { id: 'giantbone', cost: { hearts: 1 } }); stand(a);
-  const shown = [a, b, c].map((k) => k.label.alpha), sign = s.prompt.text; p.hp = p.maxHp; s.interact(); step(0.1);
+  const shown = [a, b, c].map((k) => Number(k.label.visible)), sign = s.prompt.text; p.hp = p.maxHp; s.interact(); step(0.1);
   check('a heart pays for a thing, for ever, and the rest can still be bought', p.has('giantbone') && p.maxHp === 8 && p.hp === 8 && goods().length === 2 && sign.includes('heart'), [sign, p.maxHp, goods().length]);
   check('only the nearest thing is described', shown.join() === '1,0,0', shown);
   Object.assign(b.spot, { id: 'broom', cost: { curse: 'rust' } }); stand(b); s.interact(); step(0.1);

@@ -27,7 +27,17 @@ Three floors, each with a boss at the end. The deeper, the longer: the number of
 
 The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them.
 
-Doors close for the time of a fight, and sometimes something drops after it (see "Loot"). Killing a boss opens the stairs; F takes you down. Going down does not heal.
+Doors close for the time of a fight, and sometimes something drops after it (see "Loot"). Enemies come in waves, and how many is a matter of chance (`waveChances` in `src/data/balance.ts`):
+
+| Floor | 1 wave | 2 waves | 3 waves | 4 waves |
+|---|---|---|---|---|
+| I | 20% | 65% | 15% | never |
+| II | 15% | 55% | 24% | 6% |
+| III | 15% | 55% | 22% | 8% |
+
+A single wave is a smaller but denser fight: everybody comes at once, with three quarters of the usual budget. Three waves get 130% of it and four waves 160%. There is at most one fight of four waves on a floor, nothing announces it, and loot is likelier after it.
+
+Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
@@ -268,7 +278,11 @@ Killed enemies release souls, which give experience. After a level-up, once the 
 
 ## Artifacts
 
-There are 74, and each appears at most once per run. The first 34 come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
+There are 74, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.
+
+The hero shows the five newest things they carry, and only the newest one on the head. The Guardian Skull and the Glass Blade always show, because they tell the player something. Names and descriptions appear when the hero comes close to a thing.
+
+The first 34 come from three places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
 - **A, armory:** one out of two, on every floor
 - **C, iron chest:** a quarter of the chests hide one, the more modest kind

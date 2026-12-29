@@ -678,6 +678,16 @@ def flying():
             outlined(quantized(small, 24)).save(GFX / f'items/{name}-{form}.png', optimize=True)
 
 
+def ridden(cell, scale):
+    """The broom under a hero who flies: the one from the back, turned flat in full size."""
+    ys, xs = np.nonzero(np.array(cell)[..., 3])
+    angle = np.degrees(np.arctan2(*np.linalg.eigh(np.cov(xs, ys))[1][::-1, 1]))
+    flat = cell.convert('RGBa').rotate((angle + 90) % 180 - 90, Image.BICUBIC, expand=True).convert('RGBA')
+    flat = flat.crop(flat.getbbox())
+    small = flat.convert('RGBa').resize((round(flat.width * scale), round(flat.height * scale)), Image.BOX).convert('RGBA')
+    outlined(quantized(small, 24)).save(GFX / 'items/broom-flat.png', optimize=True)
+
+
 def worn():
     sheets = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB') for n in (1, 2)]
     wide = [Image.open(GFX / f'sources/wear-{n}.png').convert('RGB').resize((WIDE_W * 5, CELL_H * 4), Image.BICUBIC) for n in (3, 4)]
@@ -689,6 +699,8 @@ def worn():
     for i, name in enumerate(names):
         n = i - len(WORN)
         cell = mended(name, keyed(cell_of(sheets[i // 16], i % 16), True) if n < 0 else wide_cell(wide[n // 20], n % 20), scale)
+        if name == 'broom':
+            ridden(cell, scale)
         # The feet of the mannequin go to the bottom centre of the cell
         w, h = WORN_W / scale, WORN_H / scale
         box = (CELL_W / 2 - w / 2, CELL_H - FEET + 1 / scale - h, CELL_W / 2 + w / 2, CELL_H - FEET + 1 / scale)

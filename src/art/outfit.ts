@@ -34,10 +34,12 @@ const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fan
   'holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness', 'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil',
   'secondchance', 'pilgrim', 'cloak'];
 /** From the bottom one to the top one. */
-const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'chainmail', 'cloak', 'cuttingDodge', 'needle', 'pilgrim', 'broom', 'giantbone', 'wings', 'borrowed', 'stone', 'abyss',
+const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'chainmail', 'cloak', 'cuttingDodge', 'borrowed', 'stone', 'abyss',
   'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
   'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'firstword', 'rosary', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'guard', 'fang', 'vengeance',
   'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'crown', 'candle', 'eye', 'halo', 'serenity'];
+/** These hang on the back, from the one closest to the body: the hero and the weapon cover them. */
+const ON_BACK: readonly Worn[] = ['wings', 'needle', 'pilgrim', 'broom', 'giantbone'];
 /** These lie on the ground. */
 const ON_GROUND: readonly Worn[] = ['voidStep', 'fireTrail'];
 /** These are wound around the back hand, which on the hero of the sheet is here: offset from the middle and height. */
@@ -51,7 +53,6 @@ const STRAP = 34;
 const HOOD_SHIFT = 2;
 /** Last Breath: a cloud of cold air in front of the mouth, drawn with these pixels. */
 const PUFF = ['   ooo ', ' ooOOOo', 'oOOOOo ', ' oOOo  ', '  oo o '];
-const CANDLE_ON_CROWN = 5;
 
 /** Transformations that change the shape of a weapon. Their sum is the row of look-<weapon>.png, in the order in which the sheets are drawn. */
 interface Shape { forms: readonly FormId[]; rows: readonly number[] }
@@ -159,8 +160,8 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
     else {
       const headX = Math.round(place.head[0] - still.head[0]), bodyX = headX - LAG[place.stance], up = Math.round(place.head[1] - still.head[1]);
       const wear = (id: Worn, x: number, from = 0, rise = up): void => {
-        const n = WORN.indexOf(id), lift = rise + (id === 'candle' && artifacts.has('crown') ? CANDLE_ON_CROWN : 0);
-        ctx.drawImage(worn, (n % COLUMNS) * CELL + from, Math.floor(n / COLUMNS) * CELL, CELL - from, CELL, mid - CELL / 2 + x + from, H - CELL - lift, CELL - from, CELL);
+        const n = WORN.indexOf(id);
+        ctx.drawImage(worn, (n % COLUMNS) * CELL + from, Math.floor(n / COLUMNS) * CELL, CELL - from, CELL, mid - CELL / 2 + x + from, H - CELL - rise, CELL - from, CELL);
       };
       ctx.drawImage(hero, i * w, 0, w, h, left, H - h, w, h);
       if (row !== null || steel !== parts) {
@@ -169,13 +170,12 @@ export function dressHero(scene: Phaser.Scene, weapon: WeaponId, artifacts: Read
         ctx.globalCompositeOperation = 'source-over';
         part(2);
       }
-      if (artifacts.has('mirror')) {
-        ctx.globalCompositeOperation = 'destination-over';
-        wear('mirror', bodyX - 3);
-        ctx.globalCompositeOperation = 'source-over';
-      }
-      if (artifacts.has('ironBoots')) part(3);
       const on = (id: Worn): boolean => artifacts.has(id as ArtifactId) || forms.has(id as FormId);
+      ctx.globalCompositeOperation = 'destination-over';
+      if (on('mirror')) wear('mirror', bodyX - 3);
+      for (const id of ON_BACK) if (on(id)) wear(id, bodyX);
+      ctx.globalCompositeOperation = 'source-over';
+      if (artifacts.has('ironBoots')) part(3);
       for (const id of ORDER) if (on(id)) wear(id, (ON_HEAD.includes(id) ? headX : bodyX) + (id === 'hood' ? HOOD_SHIFT : 0), id === 'mirror' ? STRAP : 0, ON_GROUND.includes(id) ? 0 : up);
       if (artifacts.has('breath')) breathe(ctx, Math.round(mid + place.head[0]) + 5 + (i % 2), Math.round(H - place.head[1]) + 15 - (i % 3 ? 0 : 1));
       const hold = (img: CanvasImageSource, dx: number, dy: number): void => {

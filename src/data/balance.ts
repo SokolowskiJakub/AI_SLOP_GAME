@@ -127,3 +127,20 @@ export const HP_PER_DEPTH = 0.12;
 
 /** Enemy budget of a regular room, depending on the distance from the start. */
 export const waveBudget = (depth: number): number => 8 + depth * 2;
+
+/** Chances in percent that a fight comes in one, two, three or four waves, on the first four floors. */
+const WAVES: readonly (readonly number[])[] = [[20, 65, 15, 0], [15, 55, 24, 6], [15, 55, 22, 8], [10, 40, 34, 16]];
+/** Below them every floor takes this much from the fewest waves that still happen and gives it to three and to four. */
+const FEWER = 5, MORE = [0, 0, 3, 2];
+export function waveChances(floor: number): number[] {
+  const chances = [...WAVES[Math.min(floor, WAVES.length - 1)]];
+  for (let f = WAVES.length; f <= floor; f++) {
+    chances[chances.findIndex((c) => c > 0)] -= FEWER;
+    MORE.forEach((more, i) => { chances[i] += more; });
+  }
+  return chances;
+}
+/** How much of the budget a fight with this many waves gets. A single wave is smaller, because everybody comes at once. */
+export const WAVE_BUDGET = [0.75, 1, 1.3, 1.6];
+/** The longest fight is a rare surprise: at most so many of them on a floor, and loot is likelier after it. */
+export const LONGEST = { waves: 4, most: 1, luck: 0.35 };

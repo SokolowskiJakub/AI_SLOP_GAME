@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES } from '../../src/data/balance';
+import { ENEMIES, LONGEST, waveChances } from '../../src/data/balance';
 import { ATTACKS } from '../../src/data/bosses';
 import { FLOORS } from '../../src/data/floors';
 import { SECRET_IDS, type SecretId } from '../../src/data/secrets';
@@ -13,6 +13,7 @@ import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { CURSE_IDS } from '../../src/data/curses';
 import { addGuest, stockGuest } from '../../src/world/bargains';
+import { Deck } from '../../src/world/deck';
 import { generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
 import { mapCells } from '../../src/world/map';
@@ -348,6 +349,36 @@ describe('dungeon generator', () => {
     }
   });
 
+  it('fights come in one to four waves, about as often as the table says', () => {
+    FLOORS.forEach((_, floor) => {
+      const seen = [0, 0, 0, 0];
+      for (let seed = 1; seed <= 600; seed++) {
+        const fights = generateDungeon(seed, floor).rooms.filter((r) => r.kind === 'fight');
+        for (const { waves } of fights) {
+          expect(waves.length).toBeGreaterThan(0);
+          expect(waves.length).toBeLessThanOrEqual(4);
+          expect(Math.min(...waves.map((w) => w.length))).toBeGreaterThan(0);
+          seen[waves.length - 1]++;
+        }
+        expect(fights.filter((r) => r.waves.length === LONGEST.waves).length).toBeLessThanOrEqual(LONGEST.most);
+      }
+      const all = seen.reduce((a, b) => a + b);
+      // The first two only: one long fight per floor at most makes the last ones differ from the table
+      waveChances(floor).forEach((chance, i) => { if (i < 2) expect(Math.abs(seen[i] / all * 100 - chance)).toBeLessThan(3); });
+      expect(seen[3] > 0).toBe(waveChances(floor)[3] > 0);
+    });
+  });
+
+  it('deeper floors have more and more waves', () => {
+    for (let floor = 0; floor < 15; floor++) {
+      const chances = waveChances(floor);
+      expect(chances.reduce((a, b) => a + b)).toBe(100);
+      expect(Math.min(...chances)).toBeGreaterThanOrEqual(0);
+    }
+    expect(waveChances(4)).toEqual([5, 40, 37, 18]);
+    expect(waveChances(9)).toEqual([0, 20, 52, 28]);
+  });
+
   it('the same seed gives the same dungeon', () => {
     expect(generateDungeon(77)).toEqual(generateDungeon(77));
   });
@@ -431,6 +462,25 @@ describe.each(FLOOR_PLANS.map((plans, i) => [i + 1, plans] as const))('ready-mad
         }
       }
     }
+  });
+});
+
+describe('the deck of a run', () => {
+  const pool = ['a', 'b', 'c', 'd', 'e'] as const;
+  it('deals everything once, and nothing when it runs dry', () => {
+    const deck = new Deck<string>(), rng = new Rng(5);
+    const dealt = [...deck.deal(rng, pool, 2), ...deck.deal(rng, pool, 2), ...deck.deal(rng, pool, 2)];
+    expect([...dealt].sort()).toEqual([...pool]);
+    expect(deck.deal(rng, pool, 1)).toEqual([]);
+    deck.shuffle();
+    expect(deck.deal(rng, pool, 9)).toHaveLength(5);
+  });
+
+  it('leaves in the deck what does not fit, and never deals less than nothing', () => {
+    const deck = new Deck<string>(), rng = new Rng(5);
+    expect(deck.deal(rng, pool, 9, (id) => id < 'c').sort()).toEqual(['a', 'b']);
+    expect(deck.deal(rng, pool, -1)).toEqual([]);
+    expect(deck.deal(rng, pool, 9).sort()).toEqual(['c', 'd', 'e']);
   });
 });
 

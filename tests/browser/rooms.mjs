@@ -146,6 +146,7 @@ const results = await page.evaluate(() => {
   const RICH = ['armor', 'twoHearts', 'coinPile', 'twoKeys', 'twoBombs', 'twoArmors', 'goldBar'];
   let gems = 0, plain = 0, poor = 0;
   for (let i = 0; i < 40; i++) {
+    s.deck.shuffle();
     props[0].open = false; s.enterRoom(s.room, null); s.room.cleared = true; p.placeAt(104, 140);
     s.interact();
     if (s.pickups.some((k) => k.spot.kind === 'artifact')) gems++;
@@ -156,7 +157,7 @@ const results = await page.evaluate(() => {
 
   // A bomb opens the iron chest as well, for half of the loot
   let burned = 0, half = 0, kept = 0;
-  const blast = () => { p.placeAt(104, 146); p.bombs = 1; p.hp = p.maxHp; p.invulnerable = 9; s.placeBomb(); p.placeAt(240, 200); step(1.5); };
+  const blast = () => { s.deck.shuffle(); p.placeAt(104, 146); p.bombs = 1; p.hp = p.maxHp; p.invulnerable = 9; s.placeBomb(); p.placeAt(240, 200); step(1.5); };
   p.keys = 0;
   for (let i = 0; i < 24; i++) {
     props[0] = { kind: 'strongbox', c: 6, r: 7 }; s.room.props = props; s.enterRoom(s.room, null); s.room.cleared = true;
@@ -299,7 +300,7 @@ const results = await page.evaluate(() => {
   check('Shadow Step does not jump into a stash', !(p.x > 224 && p.x < 256 && p.y > 128 && p.y < 146), [p.x, p.y]);
   s.pickups = []; s.room.pickups = []; s.dropLoose('key', 240, 139);
   check('loot does not drop behind rocks', s.reachable(s.pickups[0].spot.x, s.pickups[0].spot.y), s.pickups[0].spot);
-  s.offer('spell');
+  s.room.reward = 'spell'; s.offer('spell');
   const offers = s.pickups.filter((k) => k.spot.offer);
   check('rewards are within reach too', offers.length === 2 && offers.every((k) => s.reachable(k.spot.x, k.spot.y)), offers.map((k) => k.spot));
   s.mineBlast(240, 132, { radius: 46, damage: 0, playerDamage: 0 }); step(0.3);

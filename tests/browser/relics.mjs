@@ -159,9 +159,10 @@ const results = await page.evaluate(() => {
   const pierced = spiked([]), safe = spiked(['ironBoots']); p.snare(1);
   check('Iron Boots: no spikes, no webs', pierced === 1 && safe === 0 && p.snareT <= 0, [pierced, safe, p.snareT]);
 
-  p = setup(['dice'], []); s.offer('spell');
+  p = setup(['dice'], []); s.room.reward = 'spell'; s.offer('spell');
   const pages = s.pickups.length; s.offerUpgrades('boss'); const cards = s.choice.length; s.choice = null;
-  check('Bone Dice: one more spell and one more card after a boss', pages === 3 && cards === 4 && s.artifacts('armory').length === 3, [pages, cards]);
+  const armory = s.dungeon.rooms.find((r) => r.kind === 'armory'); s.stock(armory);
+  check('Bone Dice: one more spell and one more card after a boss', pages === 3 && cards === 4 && armory.goods.length === 3, [pages, cards, armory.goods]);
 
   p = setup(['hood'], [[120, 134], [130, 134]]); p.strike(s.enemies[0], s.enemies[0].hp - s.enemies[0].maxHp * 0.2, 0, 0, false); const weak = s.enemies[0].dead;
   p.strike(s.enemies[1], s.enemies[1].hp - s.enemies[1].maxHp * 0.1, 0, 0, false);
@@ -177,7 +178,7 @@ const results = await page.evaluate(() => {
   check('Blood Chalice: a heart more, and spare hearts become armor', cup.join() === '12,12' && p.armor === 2 && !s.pickups.length, [cup, p.armor]);
 
   // The boss gives a strong artifact among the boons
-  p = setup([], []); let gifts = 0; for (let i = 0; i < 20; i++) { s.offerUpgrades('boss'); gifts += s.choice.filter((id) => window.arena.isArtifact(id)).length; }
+  p = setup([], []); let gifts = 0; for (let i = 0; i < 20; i++) { s.deck.shuffle(); s.offerUpgrades('boss'); gifts += s.choice.filter((id) => window.arena.isArtifact(id)).length; }
   s.choice = ['crown', 'wrath']; s.pick(0);
   check('one of three rewards after a boss is an artifact', gifts === 20 && p.has('crown') && !s.choice, gifts);
 

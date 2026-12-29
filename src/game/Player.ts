@@ -18,6 +18,7 @@ import type { Foe, Prey } from './Foe';
 import { Imp } from './Imp';
 import { castSpell } from './spells';
 import { dressHero, ROLL_ORIGIN } from '../art/outfit';
+import { visible } from '../art/wardrobe';
 import { POSE, runFrame, STEPS } from '../art/poses';
 import { scaleOf } from '../art/images';
 import { flash } from './Fx';
@@ -183,7 +184,7 @@ export class Player implements Prey {
     else if (w.kind === 'orbs') this.arm = new Orbs(g, this, w);
 
     this.shadow = g.add.image(0, 0, 'shadow').setDepth(6);
-    this.broom = g.add.image(0, 0, 'broom').setVisible(false);
+    this.broom = g.add.image(0, 0, 'broom-flat').setVisible(false);
     this.sprite = g.add.image(0, 0, dressHero(g, weapon, this.artifacts, this.forms), 'f0');
     this.threads = g.add.image(0, 0, 'web-net', 'f1').setScale(scaleOf('web-net') * 0.5).setAngle(-90).setVisible(false);
     if (w.kind === 'bow') this.sight = [0, 1, 2].map(() => g.add.image(0, 0, 'px').setVisible(false));
@@ -959,7 +960,7 @@ export class Player implements Prey {
     const riding = this.flying && this.dodgeT <= 0, now = this.artifacts.size * 100 + this.forms.size * 4 + (this.shield ? 2 : 0) + (riding ? 1 : 0);
     if (now === this.dressed) return;
     this.dressed = now;
-    dressHero(this.g, this.weapon, new Set([...this.artifacts].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), this.forms);
+    dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding))), this.forms);
   }
 
   draw(dt: number): void {
@@ -988,7 +989,7 @@ export class Player implements Prey {
     if (flying) {
       const lift = 4 + Math.sin(this.anim * 3) * 1.2;
       this.sprite.y -= lift;
-      this.broom.setPosition(this.x, this.y - lift + 1).setDepth(this.y + 0.1).setAngle(left ? -45 : 45).setFlipX(left).setScale(1.25 * this.size);
+      this.broom.setPosition(this.x, this.y - lift + 1).setDepth(this.y + 0.1).setFlipX(left).setScale(scaleOf('broom-flat') * this.size);
     }
     this.threads.setPosition(this.x, this.y - 1).setDepth(this.y + 0.2).setVisible(this.snareT > 0);
     // A bit of dust from under every foot that lands

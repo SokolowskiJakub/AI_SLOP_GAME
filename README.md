@@ -44,7 +44,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **Three floors**, each with its own look, music, enemies and boss
 - **Ten heroes**, each with a weapon that plays differently
 - **Six spells** that recharge as you clear rooms
-- **74 artifacts** that combine, and nearly all of them show on your hero
+- **74 artifacts** that combine and never come twice in a run, and the newest five show on your hero
 - **17 weapon transformations** after bosses, each with a price: a ghost that repeats your attacks, arrows that bounce, a trail of fire. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **An armory on every floor**, where you may take only one thing
 - **A shop**, run by one perfectly normal man in a long coat
@@ -120,7 +120,7 @@ The language can be changed in the main menu.
 | <img src="docs/images/heroes/tome.png" alt="" width="60"> | The Scribe | Rune Book | runes on the floor that explode under enemies |
 | <img src="docs/images/heroes/orbs.png" alt="" width="60"> | The Stargazer | Star Orbs | three orbs circle around you and stop shots |
 
-Nearly everything you pick up shows on your hero, and every weapon looks like its transformations:
+The newest five things you pick up show on your hero, and every weapon looks like its transformations:
 
 ![The ten heroes with artifacts and transformed weapons](docs/images/outfits.png)
 

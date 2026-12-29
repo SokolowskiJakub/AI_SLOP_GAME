@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import { ENEMIES, waveBudget, type EnemyKind } from '../data/balance';
+import { ENEMIES, LONGEST, WAVE_BUDGET, waveBudget, waveChances, type EnemyKind } from '../data/balance';
 import type { ArtifactId } from '../data/artifacts';
 import type { GuestId } from '../data/bargains';
 import type { CurseId } from '../data/curses';
@@ -85,6 +85,8 @@ export interface Room {
   decals: Decal[];
   pickups: PickupSpot[];
   reward: Reward | null;
+  /** Artifacts or spells dealt to this room when the floor was made. */
+  goods: ItemId[];
   /** The way in needs a key. */
   locked: boolean;
   /** A cracked wall on this side hides the room with this number. */
@@ -117,7 +119,7 @@ export function doorLook({ kind, guest, bossDoor }: Room, dir: Dir): DoorLook {
 /** An empty room. */
 export const newRoom = (id: number, gx: number, gy: number, depth: number, seed: number): Room => ({
   id, gx, gy, depth, seed, kind: 'fight',
-  doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, locked: false,
+  doors: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, goods: [], locked: false,
   uses: 0, sleepers: [], noted: false,
 });
 
@@ -296,9 +298,11 @@ function pickPlans(rng: Rng, floor: number, count: number, avoid: readonly strin
   return rng.shuffle(out);
 }
 
-function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
+/** Enemies of one fight, wave by wave. most: how many waves there may be at most. */
+function makeWaves(rng: Rng, depth: number, floor: number, most: number): EnemyKind[][] {
   const def = FLOORS[floor], pool = depth <= 1 ? def.early : def.late;
-  let budget = waveBudget(depth) + def.budget;
+  const wanted = Math.min(most, Number(rng.weighted(Object.fromEntries(waveChances(floor).map((chance, i) => [i + 1, chance])))));
+  let budget = Math.round((waveBudget(depth) + def.budget) * WAVE_BUDGET[wanted - 1]);
   const all: EnemyKind[] = [];
   while (budget >= 2) {
     const kind = rng.pick(pool.filter((k) => ENEMIES[k].cost <= budget));
@@ -306,9 +310,9 @@ function makeWaves(rng: Rng, depth: number, floor: number): EnemyKind[][] {
     for (let i = 0; i < count; i++) all.push(kind);
     budget -= def.cost * count;
   }
-  if (all.length <= 3) return [all];
-  const half = Math.ceil(all.length / 2);
-  return [all.slice(0, half), all.slice(half)];
+  // What cannot be shared equally comes in the first waves
+  const count = Math.min(wanted, all.length), size = Math.floor(all.length / count), rest = all.length % count;
+  return Array.from({ length: count }, (_, i) => all.slice(i * size + Math.min(i, rest), (i + 1) * size + Math.min(i + 1, rest)));
 }
 
 /** The map window fits this many rooms across and down. */
@@ -381,6 +385,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   for (const room of rooms) if (room.kind === 'fight' && room !== strongbox && rng.chance(CHEST_CHANCE)) chests.set(room, 'chest');
 
   const plans = pickPlans(rng, floor, fights.length - spells, avoid);
+  let longest = 0;
   for (const room of rooms) {
     if (room.kind !== 'fight') continue;
     const grimoire = room.reward === 'spell';
@@ -390,7 +395,8 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     room.mood = grimoire ? 'bright' : rng.pick(def.moods);
     // The Grimoire is not ruined on any floor.
     Object.assign(room, furnish(rng, plan, chests.get(room) ?? null, grimoire ? 0 : floor));
-    room.waves = makeWaves(rng, room.depth, floor);
+    room.waves = makeWaves(rng, room.depth, floor, longest < LONGEST.most ? LONGEST.waves : LONGEST.waves - 1);
+    if (room.waves.length === LONGEST.waves) longest++;
   }
 
   // The hidden room lies next to one of the fights, where nothing else is, preferably away from all other rooms.

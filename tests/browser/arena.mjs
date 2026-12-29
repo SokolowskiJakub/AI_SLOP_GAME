@@ -46,6 +46,7 @@ export const installArena = (page) => page.evaluate(() => {
     const secret = () => s.dungeon.rooms.find((r) => r.kind === 'secret');
     for (let seed = seeds[id + floor] ?? 1; ; seed++) {
       Object.assign(s, { seed, seenPlans: [] });
+      s.deck.shuffle();
       s.startFloor();
       if (secret().plan === id) { seeds[id + floor] = seed; break; }
     }
@@ -66,6 +67,7 @@ export const installArena = (page) => page.evaluate(() => {
     game.scene.start('game', { seed: 3, hero: weapon });
     step(0.1);
     Object.assign(s, { floor, seenPlans: [] });
+    s.deck.shuffle();
     s.startFloor();
     // Four rooms are enough: the arena in the middle, and three around it, so that only one side is free
     const den = s.dungeon.rooms.find((r) => r.kind === 'final'), sides = { n: [3, 2], e: [4, 3], w: [2, 3], s: [3, 4] }, taken = Object.keys(sides).filter((d) => d !== dir);

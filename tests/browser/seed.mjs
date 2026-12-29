@@ -42,6 +42,37 @@ const results = await page.evaluate(() => {
   check('the order of rooms changes nothing', !same(first, back).length, same(first, back).map((k) => [k, first[k], back[k]]));
   const lazy = run(77, { barrels: 2 }), chests = (f) => Object.values(f).map((n) => [n.spoils, n.chest, n.strongbox]);
   check('broken barrels change nothing in chests', JSON.stringify(chests(first)) === JSON.stringify(chests(lazy)), '');
+  // A whole run in which everything is looked at: goods, chests, gifts, guests, the forge and the cards after a boss
+  const repeats = [], few = [];
+  for (let seed = 1; seed <= 12; seed++) {
+    game.scene.stop('game'); game.scene.start('game', { seed, hero: ['sword', 'bow', 'staff'][seed % 3] }); step(0.1);
+    const p = s.player, met = [], see = (ids) => met.push(...ids.filter(Boolean)), lying = () => see(s.room.pickups.map((k) => k.id));
+    p.hurt = () => false; s.updatePickups = () => {};
+    for (let floor = 0; floor < 3; floor++) {
+      if (floor) { s.floor = floor; s.startFloor(); }
+      const early = s.dungeon.rooms.map((r) => [...r.goods]), rooms = [...s.dungeon.rooms];
+      if (seed % 4 === 0 && floor === 1) p.takeArtifact('dice');
+      for (const room of rooms) {
+        if (room.kind === 'start' || room.kind === 'final') continue;
+        s.enterRoom(room, null);
+        for (const q of s.pending) q.rune.destroy(); s.pending = []; for (const e of s.enemies) e.destroy(); s.enemies = [];
+        if (room.kind === 'fight') {
+          s.waves = []; s.clearRoom();
+          for (const chest of room.props.filter((q) => q.kind === 'strongbox')) { p.keys = 1; s.openChest(chest); }
+        }
+        lying(); room.pickups.length = 0;
+        if (early[room.id].some((id) => !room.goods.includes(id) && !p.artifacts.has(id))) few.push([room.kind, early[room.id], room.goods]);
+      }
+      s.enterRoom(rooms.find((r) => r.kind === 'final'), null); for (const e of s.enemies) e.destroy(); s.enemies = []; s.boss = null;
+      s.giveArtifact(240, 134); lying(); s.room.pickups.length = 0;
+      s.offerUpgrades('boss'); see(s.choice ?? []); if (s.choice) s.pick(0);
+    }
+    const twice = met.filter((id, i) => met.indexOf(id) !== i);
+    if (twice.length || met.length < 25) repeats.push([seed, met.length, twice]);
+    delete p.hurt; delete s.updatePickups;
+  }
+  check('no artifact, spell or card of a boss turns up twice in a run', !repeats.length, repeats);
+  check('what waits in a room is decided when the floor is made', !few.length, few);
   const bow = run(77, { hero: 'bow' }), plans = (f) => Object.entries(f).map(([k, n]) => [k, n.plan, n.places]);
   check('another hero meets the same enemies in the same rooms', JSON.stringify(plans(first)) === JSON.stringify(plans(bow)), '');
   return out;

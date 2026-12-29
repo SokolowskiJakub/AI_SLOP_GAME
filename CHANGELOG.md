@@ -2,6 +2,14 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Fights no longer come in two waves every time. Most still do, but some rooms throw everybody at you at once, some send three waves, and below the first floor there may be one long room with four, which nothing gives away. The deeper, the more waves
+- Nothing turns up twice in a run. An artifact, a spell, a weapon transformation or a boon that has been offered once is gone for the rest of the run, whether you took it, left it or never opened that door. What waits in the armory, the shop, the Grimoire and the hidden room is settled when the floor is made
+- The hero shows the five newest things they carry instead of all of them, and only one thing at a time on the head. The pause still lists everything
+- Things worn on the back are really on the back: the broom, the wings, the giant's bone, the needle and the pilgrim's staff no longer cover the hero. In flight the broom keeps its normal size
+- Names and descriptions of things appear when you come close, in the shop, the armory and the Grimoire as well as at the Witch and the Cleric
+
 ## v0.6.0: Prompt Injection (28 December 2026)
 
 - The Witch and the Cleric. After a boss a gate may grow out of the wall of the arena: thorns on one side of the bargain, white stone on the other. The Witch sells things for hearts, for ever, or for a curse. The Cleric gives away one thing and asks for nothing. How you have treated altars, shrines and prisoners helps to decide who comes
