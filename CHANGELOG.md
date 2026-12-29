@@ -5,6 +5,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 ## Unreleased
 
 - Armor on the floor shows what it is worth: a helmet is half a piece, a breastplate a whole one, and a breastplate with a helmet one and a half. There is no double armor any more, and the set with a helmet drops as rarely as it did
+- The Executioner's Hood finishes off the weak no matter what has hurt them. Fire, poison, the Grave Candle, lightning, bombs and helpers used to be ignored
+- Steady Hand and Quick Chant say what they do for each weapon: the crossbow reloads and the orbs circle faster as well. They always did, only nobody was told
 
 ## v0.7.1: Regression to the Mean (29 December 2026)
 

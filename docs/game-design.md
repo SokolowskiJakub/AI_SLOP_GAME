@@ -370,7 +370,7 @@ The first 34 come from three places, and each place has its own pool (`POOLS` in
 | Helpful Imp | A, B | a companion that shoots at enemies and sometimes misses on purpose |
 | Iron Boots | C | spikes, webs and puddles do nothing |
 | Bone Dice | C | one more thing to choose from in armories, Grimoires and after bosses |
-| Executioner's Hood | A, B | enemies below 15% health die at once, bosses excluded |
+| Executioner's Hood | A, B | enemies below 15% health die at once, whatever has hurt them; bosses excluded |
 | Frozen Shard | A | every 8th hit freezes, and the frozen take double damage |
 | Ring of Echoes | A | every fight charges spells twice |
 | Blood Chalice | A, C | one more heart; at full health a whole heart turns into half an armor and two hearts into a whole one, half hearts cannot be picked up |

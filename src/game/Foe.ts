@@ -149,8 +149,12 @@ export abstract class Foe {
     if (this.hp <= 0) this.die(Math.random() * 6.28);
   }
 
+  /** Executioner's Hood: whoever has little health left dies at once, no matter what has hurt it. */
+  private get doomed(): boolean { return this.g.player.has('hood') && this.vulnerable && (this as Foe) !== this.g.boss && this.hp < this.maxHp * ART.hoodShare; }
+
   update(dt: number): void {
     this.updateStatus(dt);
+    if (this.doomed) { sfx.crit(); this.drain(this.hp, '#ff6a5a', 'blood'); }
     if (this.dead) return;
     const frozen = this.frozenT > 0;
     this.barT -= dt;

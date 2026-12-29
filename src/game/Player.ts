@@ -374,7 +374,6 @@ export class Player implements Prey {
     if (this.turned('chainLightning')) this.g.chain(e, damage * power * FORM.chainDamage, FORM.chainRange, FORM.chainTargets, 0);
     this.feed();
     if (this.has('icicle') && !e.dead && ++this.chillCount % ART.icicleEvery === 0) { e.freeze(ART.icicleTime); this.g.fx.burst('crystal', e.x, e.cy, 10); }
-    if (this.has('hood') && !e.dead && e.vulnerable && e !== this.g.boss && e.hp < e.maxHp * ART.hoodShare) { sfx.crit(); e.drain(e.hp, '#ff6a5a', 'blood'); }
     if (this.has('spark') && ++this.hitCount % ART.sparkEvery === 0) this.g.chainSpark(e);
   }
 

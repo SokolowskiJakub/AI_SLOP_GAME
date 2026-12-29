@@ -167,9 +167,27 @@ const results = await page.evaluate(() => {
   const armory = s.dungeon.rooms.find((r) => r.kind === 'armory'); s.stock(armory);
   check('Bone Dice: one more spell and one more card after a boss', pages === 3 && cards === 4 && armory.goods.length === 3, [pages, cards, armory.goods]);
 
-  p = setup(['hood'], [[120, 134], [130, 134]]); p.strike(s.enemies[0], s.enemies[0].hp - s.enemies[0].maxHp * 0.2, 0, 0, false); const weak = s.enemies[0].dead;
-  p.strike(s.enemies[1], s.enemies[1].hp - s.enemies[1].maxHp * 0.1, 0, 0, false);
-  check("Executioner's Hood finishes off the weak ones", !weak && s.enemies.some((e) => e.dead), s.enemies.map((e) => [e.hp, e.maxHp]));
+  /** One enemy with this share of its health left, and one more, so that the fight goes on. What happens to the first one after the harm? */
+  const behead = (share, harm, relics = [], weapon) => {
+    p = setup(['hood', ...relics], [[300, 134], [420, 60]], weapon);
+    const e = s.enemies[0]; e.hp = e.maxHp * share; harm(e);
+    return e.dead ? 'dead' : 'alive';
+  };
+  const struck = [0.2, 0.1].map((left) => behead(1, (e) => { p.strike(e, e.maxHp * (1 - left) , 0, 0, false); step(0.2); }));
+  check("Executioner's Hood finishes off the weak ones", struck.join() === 'alive,dead', struck);
+  // None of these would kill on its own: 34 health, 15% is 5.1, and they take 2 to 4 away from 6
+  const quietly = {
+    poison: behead(0.18, (e) => { e.poison(); step(0.6); }),
+    fire: behead(0.2, (e) => { e.ignite(); step(0.6); }),
+    'Grave Candle': behead(0.2, (e) => { e.x = 120; e.y = 134; step(0.6); }, ['candle']),
+    chain: behead(0.2, (e) => { e.hurt(2, 0, 0, false); step(0.2); }),
+    orbs: behead(0.36, (e) => { e.x = 122; e.y = 134; p.mods.damage = 1; for (let i = 0; i < 90 && !e.dead && e.hp > e.maxHp * 0.2; i++) { e.x = 122; e.y = 134; step(1 / 60); } step(0.2); }, [], 'orbs'),
+  };
+  check("Executioner's Hood works with every kind of harm", Object.values(quietly).every((v) => v === 'dead'), quietly);
+  // The bar of a boss knows only real bosses, so this one is not shown on the screen
+  p = setup(['hood'], [[300, 134]]); const chief = s.enemies[0]; chief.hp = chief.maxHp * 0.1;
+  s.boss = chief; chief.update(0.01); const spared = !chief.dead; s.boss = null; chief.update(0.01);
+  check("Executioner's Hood spares a boss", spared && chief.dead, [spared, chief.dead]);
 
   p = setup(['icicle'], [[120, 134]]); for (let i = 0; i < 7; i++) p.strike(s.enemies[0], 0, 0, 0, false); const warm = s.enemies[0].frozenT > 0; p.strike(s.enemies[0], 0, 0, 0, false);
   check('Frozen Shard freezes with every 8th hit', !warm && s.enemies[0].frozenT > 1, s.enemies[0].frozenT);
