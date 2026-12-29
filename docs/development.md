@@ -128,7 +128,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New artifact:**
 1. in `artifacts.ts`: an identifier in `ARTIFACT_IDS`, numbers in `ART`, and at least one place it comes from in `POOLS`. Changes made once, at the moment of taking, go to `ON_TAKE`; heroes who cannot use it are left out in `canUse`
 2. a name and description in `src/i18n/`, using the numbers from `ART`
-3. a drawing `assets/gfx/items/<id>.png`; the last twenty come from one sheet cut by `tools/cut_armory.py`. How it looks on the hero is described under "Dressed heroes"
+3. a drawing `assets/gfx/items/<id>.png`; the sheets are cut by `tools/cut_armory.py` and, for the things of the Witch and the Cleric, `tools/cut_bargain.py`. How it looks on the hero is described under "Dressed heroes"
 4. the effect, unless `ON_TAKE` is all of it: hits in `Player.strike`, kills in `GameScene.onEnemyKilled`, the end of a fight in `Player.roomCleared`, anything that lasts in `Player.updateCharms`
 5. a check in `tests/browser/relics.mjs` and a row in the table in [game-design.md](game-design.md)
 
@@ -240,7 +240,7 @@ After a change to the balance also run the bot, a few different seeds at a time.
 
 ## Good to know
 
-- GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 14 MB (9 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
+- GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 19 MB (12 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
 - `balance.mjs` opens 4 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
 - Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
 - The keys of the game itself are read in `src/core/keys.ts`, not by Phaser: it forgets held keys whenever a scene pauses, and quick taps during the stop of time after a hit. Menus still use Phaser.

@@ -122,7 +122,7 @@ How many hits Vampirism and Hungry Magic need depends on how often the weapon hi
 
 Pairs worth trying:
 
-- **Blood Steel + Glass Scythe:** 360% damage, with 3 hearts at most and every hit hurting twice as much. The shortest way to a win or to the camp.
+- **Blood Steel + Glass Scythe:** 360% damage, but 3 hearts at most, and every hit takes twice as many of them. Three ordinary mistakes end the run, so it is for those who do not get hit.
 - **Echo + Shockwave:** the ghost repeats the whole attack, not only the hit.
 - **Rampage + Whirl:** the more enemies around you, the faster you spin.
 - **Vampirism + Fan:** five shots are five hits, so half a heart comes back sooner.
