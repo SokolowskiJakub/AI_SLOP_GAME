@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.7.0: Mixture of Experts (29 December 2026)
 
 - Eight new enemies, two on every floor and two in the Grimoire, and each of them asks for something new:
   - the Flying Book glides over the shelves and throws its pages in a fan, and the Librarian draws a circle of silence in which no spell can be heard, and hardly anything else either
