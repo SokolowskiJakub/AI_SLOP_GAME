@@ -19,7 +19,7 @@ export abstract class Rite {
   protected readonly spot: PropSpot;
   protected readonly image: Phaser.GameObjects.Image;
   /** Seconds until whatever has been begun is done; then this happens. */
-  protected busy = 0;
+  busy = 0;
   private then: () => void = () => {};
 
   constructor(protected g: GameScene, protected room: Room, kind: PropKind) {
@@ -130,7 +130,7 @@ export class Penance extends Rite {
   /** The last half of a heart stays, but whoever has armor to hold them together may give up that one as well. */
   private get able(): boolean { const { hp, armor } = this.g.player; return hp > this.cost || (hp > 0 && armor > 0); }
 
-  protected get offer(): string { return this.able ? T.penance.pay(this.cost) : T.penance.weak; }
+  protected get offer(): string { return this.able ? T.penance.pay(Math.min(this.cost, this.g.player.hp)) : T.penance.weak; }
 
   use(): void {
     if (!this.prompt) return;

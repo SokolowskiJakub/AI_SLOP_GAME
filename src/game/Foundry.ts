@@ -122,6 +122,19 @@ export class Foundry {
     stream.ladle = { x, image: this.g.add.image(x + LADLE.lip, LADLE.low - LADLE.up, 'ladle').setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(8980) };
   }
 
+  /** Nobody holds the ladles any more: what has not come down stays up there, and the rest sets at once. */
+  halt(): void {
+    this.streams = this.streams.filter((s) => {
+      const { dry, warn, hot, front } = s.time, start = dry + warn;
+      if (!s.once) return true;
+      if (s.age < start) { this.drop(s); return false; }
+      s.cells = s.cells.filter((cell) => { const there = s.age >= start + cell.d * front; if (!there) cell.image.destroy(); return there; });
+      s.age = Math.max(s.age, start + hot + s.far * front);
+      return true;
+    });
+    this.molten.fill(0);
+  }
+
   /** Whether bright metal covers this place. */
   scalds(x: number, y: number): boolean {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);

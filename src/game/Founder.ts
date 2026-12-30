@@ -128,7 +128,8 @@ export class Founder extends Boss {
         return this.enter('recover', POUR.recover);
       }
       case 'mould':
-        hazards.mould(this.kind, p.x, p.y);
+        // Whoever still sits in the first one is not cast twice
+        if (!hazards.holds) hazards.mould(this.kind, p.x, p.y);
         fx.burst('spark', this.x, this.cy, 12);
         return this.enter('recover', this.chain > 0 ? ATTACKS.mould.again : ATTACKS.mould.recover);
       case 'call':

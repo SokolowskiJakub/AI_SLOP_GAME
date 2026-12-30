@@ -8,6 +8,7 @@ import type { FoeState } from '../Foe';
 
 /** Without arms: runs up and strikes with its head. */
 export class Armless extends Enemy {
+  get fireproof(): boolean { return true; }
   protected act(dt: number, dist: number): void { this.leaper(dt, dist, ENEMIES.armless, 0.3); }
 }
 
@@ -19,6 +20,8 @@ export class Headless extends Enemy {
   private steps: { x: number; y: number; at: number }[] = [];
   private age = 0;
   private grip: number | null = null;
+
+  get fireproof(): boolean { return true; }
 
   protected enter(state: FoeState, t: number): void {
     super.enter(state, t);

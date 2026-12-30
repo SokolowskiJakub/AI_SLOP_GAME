@@ -107,6 +107,9 @@ export class Hazards {
     this.gaze = new Gaze(this.g, time, rays);
   }
 
+  /** Whether the hero sits in a mould. */
+  get holds(): boolean { return this.moulds.some((m) => m.caught); }
+
   /** The Bellfounder closes a mould around whoever stands here. */
   mould(by: Culprit, x: number, y: number): void { this.moulds.push(new Mould(this.g, by, x, y)); }
 

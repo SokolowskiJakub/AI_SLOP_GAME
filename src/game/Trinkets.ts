@@ -356,7 +356,7 @@ export class Trinkets {
   private slide(): void {
     const { g } = this;
     this.peels = this.peels.filter((peel) => {
-      const e = g.enemies.find((o) => !o.dead && o.vulnerable && !o.asleep && !o.frozen && Math.hypot(o.x - peel.x, o.y - peel.y) < o.radius + 5);
+      const e = g.enemies.find((o) => !o.dead && o.vulnerable && !o.afloat && !o.asleep && !o.frozen && Math.hypot(o.x - peel.x, o.y - peel.y) < o.radius + 5);
       if (!e) return true;
       e.daze(ART.peelStun, ART.peelBoss);
       sfx.slip();

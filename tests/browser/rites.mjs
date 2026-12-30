@@ -53,14 +53,20 @@ const results = await page.evaluate(() => {
   const grown = p.maxHp; s.interact(); step(0.1); s.pick(s.choice.indexOf('breakfast')); step(0.1);
   check('what a melted thing gave goes with it', p.maxHp < grown && p.hp <= p.maxHp, [grown, p.maxHp]);
   const door = Object.keys(room.doors)[0], next = s.dungeon.rooms[room.doors[door]];
-  s.enterRoom(next, null); step(0.1); s.enterRoom(room, door); step(0.1);
-  check('whoever walks away while it boils finds the things on the tables', offers().length === 2 && s.rite.spot.open, offers().length);
+  s.enterRoom(next, null); step(0.1); const carried = offers().length; s.enterRoom(room, door); step(0.1);
+  check('whoever walks away while it boils finds the things on the tables, and only there', !carried && offers().length === 2 && s.rite.spot.open, [carried, offers().length]);
 
   ({ p, room } = rite('vat', { relics: ['crown', 'candle'] }));
+  s.keepRun(); s.interact(); step(0.1); s.pick(0); step(0.1); s.keepRun();
+  comeBack(); forward(); step(0.05);
+  check('a game closed while the vat boils goes on as if nothing had been thrown in', !s.broken && s.room.kind === 'vat' && s.player.artifacts.size === 2 && !offers().length && !s.rite.spot.open && !!s.rite.prompt, [s.broken, s.room.kind, [...s.player.artifacts], offers().length]);
+  s.interact(); step(0.1); s.pick(0); step(0.1); s.leaveRun();
+  comeBack(); forward(); step(0.05);
+  check('a run left through the menu while it boils goes on with the two things, and the vat is used up', !s.broken && s.player.artifacts.size === 1 && offers().length === 2 && s.rite.spot.open && !s.rite.prompt, [s.broken, [...s.player.artifacts], offers().length, s.rite?.spot.open]);
+  ({ p, room } = rite('vat', { relics: ['crown', 'candle'] }));
   s.interact(); step(0.1); s.pick(0); step(0.1);
-  const kept = !!localStorage.getItem(KEY);
-  comeBack();
-  check('a run left while the vat boils goes on with the same two things', kept && s.room.kind === 'vat' && s.player.artifacts.size === 1 && s.room.pickups.filter((q) => q.kind === 'artifact').length === 2, [kept, s.room.kind, [...s.player.artifacts], s.room.pickups.map((q) => q.kind)]);
+  game.scene.stop('game'); game.scene.start('game', { hero: 'sword' }); step(0.3);
+  check('a new run can begin while the vat of the old one boils', s.room.kind === 'start' && !s.rite && !s.pickups.length && s.player.artifacts.size === 0, [s.room.kind, !!s.rite, s.pickups.length]);
 
   // --- Penance
   ({ p, room } = rite('penance', { floor: 1 }));
@@ -70,6 +76,19 @@ const results = await page.evaluate(() => {
   leaned.push(s.leaning);
   check('the first two times cost half a heart, the next ones a heart', '1,1,2,2'.startsWith(costs.join()) && costs.length > 1, costs);
   check('penance is heard above, once', leaned[1] - leaned[0] === 1, leaned);
+
+  let strays = 0, given = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    ({ p, room } = rite('penance', { floor: 1, seed }));
+    p.hp = p.maxHp = 40; s.interact(); step(0.1);
+    const way = Object.keys(room.doors)[0]; s.enterRoom(s.dungeon.rooms[room.doors[way]], null); step(0.05);
+    strays += s.pickups.filter((k) => !s.room.pickups.includes(k.spot)).length; given += room.pickups.length;
+  }
+  check('her gift stays in her room when the hero walks out too early', !strays && given > 4, [strays, given]);
+  ({ p, room } = rite('penance', { floor: 1 }));
+  p.hp = 10; s.keepRun(); s.interact(); step(0.2); s.keepRun(); const paid = p.hp;
+  comeBack();
+  check('a game closed before she gives anything has not paid yet', paid === 9 && s.player.hp === 10 && s.room.uses === 0, [paid, s.player.hp, s.room.uses]);
 
   const found = {}; let broke = 0, most = 0, best = 0; const rounds = 60;
   for (let seed = 1; seed <= rounds; seed++) {
@@ -90,7 +109,9 @@ const results = await page.evaluate(() => {
   ({ p, room } = rite('penance', { floor: 1 }));
   p.hp = 1; p.armor = 0; s.interact(); step(0.2);
   check('the last half of a heart stays with whoever has no armor', p.hp === 1 && room.uses === 0, [p.hp, room.uses]);
-  p.armor = 2; s.interact(); step(0.2);
+  p.armor = 2; room.uses = 2; const price = s.rite.prompt.text; room.uses = 0; const half = s.rite.prompt.text;
+  check('she asks for no more than there is', price === half, [price, half]);
+  s.interact(); step(0.2);
   check('armor alone keeps the hero on their feet', p.hp === 0 && p.armor === 2 && !p.dead && room.uses === 1, [p.hp, p.armor, p.dead]);
   step(1); s.interact(); step(0.2);
   check('without a drop of blood there is nothing to give', room.uses === 1 && p.hp === 0, [room.uses, p.hp]);

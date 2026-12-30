@@ -249,6 +249,8 @@ export class GameScene extends Phaser.Scene {
     this.boss = null;
     this.shop = null;
     this.secret = null;
+    this.rite = null;
+    this.arena = null;
     this.host = null;
     this.leaning = 0;
     this.friend = null;
@@ -334,7 +336,7 @@ export class GameScene extends Phaser.Scene {
   // --- The saved run -------------------------------------------------------
 
   /** Nobody fights and nothing is in the middle of happening, so the run can be written down as it is. */
-  get atPeace(): boolean { return this.room.cleared && !this.transitioning && !this.finished && (this.secret?.busy ?? 0) <= 0; }
+  get atPeace(): boolean { return this.room.cleared && !this.transitioning && !this.finished && (this.secret?.busy ?? 0) <= 0 && (this.rite?.busy ?? 0) <= 0; }
 
   /** Writes the run down, unless there is a fight: then the last page stays, the one from the door of this room. */
   keepRun(): void {
@@ -492,6 +494,7 @@ export class GameScene extends Phaser.Scene {
     this.pacts.wakeCharmed();
     this.boss = null;
     this.hazards.clear();
+    this.foundry.halt();
     this.pending.forEach((p) => p.rune.destroy());
     this.pending = [];
     for (const e of this.enemies) e.crumble();
@@ -500,8 +503,11 @@ export class GameScene extends Phaser.Scene {
   // --- Rooms ---------------------------------------------------------------
 
   private enterRoom(room: Room, from: Dir | null): void {
+    // Whatever is still being made there stays in the old room, so this comes before its things are cleared away
     this.secret?.destroy();
     this.secret = null;
+    this.rite?.destroy();
+    this.rite = null;
     this.collectSouls();
     this.blasts = [];
     this.bombs.forEach((b) => b.image.destroy());
@@ -526,8 +532,6 @@ export class GameScene extends Phaser.Scene {
     this.host?.destroy();
     this.host = null;
     this.arena = null;
-    this.rite?.destroy();
-    this.rite = null;
     // A gate that has begun to grow is there when the hero comes back; one that has not will wait for them
     if (this.growth?.dir) this.growth = null;
     this.hazards.clear();
@@ -1595,7 +1599,7 @@ export class GameScene extends Phaser.Scene {
     sfx.pageturn();
   }
 
-  /** Into the vat. What comes out is already waiting on the tables, so a run that is left in the meantime loses nothing. */
+  /** Into the vat. The run is written down when it has boiled: whoever closes the game before that has not thrown anything in yet. */
   private melted(id: ArtifactId): void {
     const { room } = this, spots = room.pickups.length;
     sell(id, this.player);
@@ -1605,8 +1609,8 @@ export class GameScene extends Phaser.Scene {
       if (!cast.length) { this.dropLoose('heart', 228, 178); this.dropLoose('armor', 252, 178); }
       for (const spot of cast) { this.showPickup(spot); this.fx.burst('metal', spot.x, spot.y - 20, 24); }
       if (cast.length) this.events.emit('hint', T.vat.done);
+      this.keepRun();
     });
-    this.keepRun();
     this.releaseInput();
   }
 

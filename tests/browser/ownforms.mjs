@@ -25,8 +25,9 @@ const results = await page.evaluate(() => {
   const held = p.hurt(2, 130, 127, 'skeleton'), safe = p.hp; p.invulnerable = 0; p.guardT = 0.2; const back = p.hurt(2, 70, 127, 'skeleton');
   check('Riposte: a cut wards off a blow from the front, but not from behind', held && safe === 10 && back && p.hp === 8, [held, safe, p.hp]);
   p = setup('sword', ['riposte'], [FAR]); input.attackHeld = true; step(0.05); input.attackHeld = false; p.hurt(2, 130, 127, 'spikes'); const pricked = p.hp;
+  p = setup('sword', ['riposte'], [FAR]); input.attackHeld = true; step(0.05); input.attackHeld = false; p.hurt(2, 130, 127, 'metal'); const burned = p.hp;
   p = setup('sword', ['riposte'], [FAR]); attack(0.05); step(0.3); p.hurt(2, 130, 127, 'skeleton');
-  check('Riposte: no blade stops spikes, and a late one stops nothing', pricked === 8 && p.hp === 8, [pricked, p.hp]);
+  check('Riposte: no blade stops spikes or molten metal, and a late one stops nothing', pricked === 8 && burned === 8 && p.hp === 8, [pricked, burned, p.hp]);
 
   // --- Axe: Thrown Axe
   p = setup('axe', ['thrownAxe'], [[125, 134], FAR]); attack(0.05); step(0.4); const swung = losses()[0];

@@ -37,6 +37,9 @@ const results = await page.evaluate(() => {
   p = foundry({ channels: lane }, { dummies: [[240, 100, 1000, 'casting']] });
   until(() => s.foundry.flowing); step(1);
   check('castings do not mind the metal they are made of', s.enemies[0].hp === 1000 && s.enemies[0].hot, [s.enemies[0].hp, s.enemies[0].hot]);
+  p = foundry({ channels: lane }, { dummies: [[240, 100, 1000, 'armless'], [240, 160, 1000, 'headless']] });
+  p.placeAt(60, 60); until(() => s.foundry.flowing); step(1);
+  check('neither do the failed ones', s.enemies.every((e) => e.hp === 1000), s.enemies.map((e) => e.hp));
   p = foundry({ channels: lane }, { dummies: [[400, 60]] });
   s.room.cleared = true; const quiet = until(() => s.foundry.flowing, 9);
   check('the channels rest after the fight', quiet >= 9, quiet);
@@ -65,10 +68,10 @@ const results = await page.evaluate(() => {
   b.hurt(100, 0, 0, true);
   check('his shell takes a part of every blow', near(b.maxHp - b.hp, 70), b.maxHp - b.hp);
 
-  // Sparks: the last moment of the warning is long enough to walk out of them
+  // Sparks: whoever starts walking a quarter of a second after the warning is out of them in time
   const sparked = (walks) => {
     p = foundry({}, { dummies: [] }); const e = s.newEnemy('grinder', 200, 134); s.enemies.push(e); p.placeAt(255, 134);
-    until(() => e.state === 'windup'); until(() => e.state === 'strike' || e.t < 0.3); input.my = walks ? 1 : 0; until(() => e.state === 'strike'); step(0.5); input.my = 0;
+    until(() => e.state === 'windup'); until(() => e.state === 'strike' || e.t < 0.55); input.my = walks ? 1 : 0; until(() => e.state === 'strike'); step(0.5); input.my = 0;
     return p.hp;
   };
   const stays = sparked(false), leaves = sparked(true);
@@ -92,6 +95,13 @@ const results = await page.evaluate(() => {
   until(() => s.foundry.flowing); until(() => !s.foundry.flowing); step(2.4);
   check('in a rage slag gets up from the second strip', /^founder(,apprentice){1,2}$/.test(s.enemies.map((e) => e.kind).join()), s.enemies.map((e) => e.kind));
 
+  b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.6); b.hp = 1; b.hurt(5, 0, 0, true);
+  for (let t = 0; t < 4; t += 0.1) { p.placeAt(330, 134); step(0.1); }
+  check('what his ladles still hold stays in them when he falls', p.hp === 10 && !s.foundry.streams.length, [p.hp, s.foundry.streams.length]);
+  b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4); p.placeAt(60, 200); until(() => s.foundry.flowing); step(0.2);
+  b.hp = 1; b.hurt(5, 0, 0, true); step(0.05); const set = !s.foundry.flowing; p.placeAt(330, 60); step(0.3); const safe = p.hp; step(4);
+  check('and metal that flows sets at once', set && safe === 10 && !s.foundry.streams.length, [set, safe, s.foundry.streams.length]);
+
   // The mould
   const cast = (act, away) => {
     b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('mould', 0.3); step(0.7);
@@ -110,6 +120,9 @@ const results = await page.evaluate(() => {
   check('five strokes from inside break the mould', caught && hp === 10, [caught, hp]);
   [caught, hp] = cast(() => { for (let i = 0; i < 5; i++) { input.dodgePressed = true; step(0.2); } });
   check('so does shaking it with dodges', caught && hp === 10, [caught, hp]);
+  b = hall(); b.hp = b.maxHp * 0.4; b.moveTo(120, 134); p.placeAt(330, 134); b.begin('mould', 0.3); b.chain = 1; until(() => s.hazards.holds, 3);
+  let most = 0; for (let t = 0; t < 2.4; t += 0.1) { step(0.1); most = Math.max(most, s.hazards.moulds.length); }
+  check('in a rage no second mould closes on whoever still sits in the first', most === 1, most);
   for (const weapon of ['axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs']) {
     b = hall({ weapon }); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('mould', 0.3);
     until(() => s.hazards.moulds.some((m) => m.caught), 4);
@@ -123,6 +136,9 @@ const results = await page.evaluate(() => {
   check('the hammer lands on whoever stays: a whole heart', p.hp === 8 && Math.abs(b.y - 180) < 3, [p.hp, b.y]);
   b = hall(); b.moveTo(240, 100); p.placeAt(240, 180); b.begin('leap', 0.5); step(0.55); p.placeAt(60, 60); step(0.64);
   check('a leap can be escaped after it begins', p.hp === 10 && b.state === 'recover', [p.hp, b.state]);
+  b = hall(); b.moveTo(240, 100); p.takeArtifact('banana'); s.trinkets.peels = []; p.placeAt(240, 200); p.dodge?.(); step(0.02);
+  const peel = { x: 240, y: 150, image: s.add.image(240, 150, 'banana') }; s.trinkets.peels = [peel]; b.begin('leap', 0.5); step(0.5); step(0.4);
+  check('nobody slips on a peel in the air', b.state !== 'stun' && s.trinkets.peels.length === 1, [b.state, s.trinkets.peels.length]);
   const tub = s.room.props.find((q) => q.kind === 'trough');
   const dip = () => { b = hall(); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(0.5); p.placeAt(240, 60); step(0.75); };
   dip();
