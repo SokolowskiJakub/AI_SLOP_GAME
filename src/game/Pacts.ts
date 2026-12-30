@@ -29,7 +29,7 @@ export class Pacts {
   private owed = 0;
   private count = { kills: 0, abyss: 0, kiss: 0, fire: 0, fights: 0 };
   /** Hearts of the Poisoned Apple that have not been taken back yet. */
-  private bites = WITCH.appleHearts / WITCH.appleBite;
+  bites = 0;
   private bellT = 0;
   /** Moment of Silence: how long the hero has been standing, and how long the calm lasts after the first step. */
   private stillT = 0;

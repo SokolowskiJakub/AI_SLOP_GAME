@@ -16,9 +16,9 @@ OUT = GFX / 'props'
 
 FRONT = 'front'
 # Same order as on the sheet; the size is in world pixels: ('w', width) or ('h', height).
-# '=name' means the same scale as that object, None is drawn elsewhere (chests: cut_chests.py) and FRONT is described below.
+# '=name' means the same scale as that object, None is drawn elsewhere (chests: cut_chests.py, the key: cut_icons.py) and FRONT is described below.
 SHEET = [
-    ('chest', None), ('chest-open', None), ('strongbox', None), ('strongbox-open', None), ('key', ('h', 13)),
+    ('chest', None), ('chest-open', None), ('strongbox', None), ('strongbox-open', None), ('key', None),
     ('barrel', ('h', 20)), ('crate', FRONT), ('jar', ('h', 17)), ('keg', '=barrel'), ('brazier', ('h', 25)),
     ('broken', ('h', 27)), ('statue', None), ('sarcophagus', FRONT), ('shelf', FRONT), ('altar', FRONT),
     ('bones', ('w', 18)), ('candles', ('h', 15)), ('rubble', ('w', 20)), ('spikes', None), ('spikes-up', None),

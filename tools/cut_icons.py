@@ -1,7 +1,9 @@
 """Cuts the sheet of the remaining icons (5x3 grid on pink): new weapons, the hourglass, coins and double pickups.
 
+The key and the coin come from the sheet of the bar at the top of the screen, so that what lies on the floor is what the bar counts.
+
 Usage: python tools/cut_icons.py
-Input: assets/gfx/sources/icons.png   Output: assets/gfx/items/*.png
+Input: assets/gfx/sources/{icons,bar-1}.png   Output: assets/gfx/items/*.png, assets/gfx/props/key.png
 Needs Pillow (pip install pillow).
 """
 from PIL import Image
@@ -13,24 +15,23 @@ COLS, ROWS = 5, 3
 SHEET = [
     ('crossbow', 18), ('bolt', 13), ('chakram', 13), ('tome', 14), ('star-orb', 7),
     ('orbs', 15), ('haste', 15), ('goldBar', 13), ('silver', 9), ('coinPile', 18),
-    ('twoKeys', 15), ('twoBombs', 18), ('twoHearts', 16), None,  # armor is drawn in cut_items.py
+    None, ('twoBombs', 18), ('twoHearts', 16), None,  # keys come from the bar, armor is drawn in cut_items.py
     ('floor-rune', 22),
 ]
-GOLD = [(74, 44, 22), (138, 90, 34), (208, 154, 60), (255, 233, 163)]
+# Cells of the bar (6x4 grid)
+BAR_COIN, BAR_KEY = 12, 13
 
 
-def gilded(img):
-    """The keys of the game are golden, those on the sheet are made of iron."""
-    out = img.copy()
-    px = out.load()
-    for y in range(out.height):
-        for x in range(out.width):
-            r, g, b, a = px[x, y]
-            if a:
-                light = min(2.999, (r + g + b) / 3 / 52)
-                lo, hi, t = GOLD[int(light)], GOLD[int(light) + 1], light % 1
-                px[x, y] = (*(round(p + (q - p) * t) for p, q in zip(lo, hi)), a)
-    return out
+def from_bar():
+    """The key, a pair of them crossed, and the coin."""
+    sheet = Image.open(GFX / 'sources/bar-1.png').convert('RGB')
+    key, coin = cut(sheet, BAR_KEY, 6, 4), cut(sheet, BAR_COIN, 6, 4)
+    sized = lambda img, high: outlined(shrink(img, high * DENSITY / img.height, 24), OUTLINE)
+    one = sized(key, 12)
+    pair = Image.new('RGBA', (one.width + 4, one.height))
+    pair.alpha_composite(one.transpose(Image.FLIP_LEFT_RIGHT))
+    pair.alpha_composite(one, (4, 0))
+    return {'props/key': sized(key, 13), 'items/twoKeys': pair, 'items/coin': sized(coin, 9)}
 
 
 def main():
@@ -41,12 +42,13 @@ def main():
         name, size = spec
         img = cut(sheet, i, COLS, ROWS)
         small = shrink(img, size * DENSITY / max(img.size), 40)
-        if name == 'twoKeys':
-            small = gilded(small)
         # The rune lies flat on the floor
         out = small if name == 'floor-rune' else outlined(small, OUTLINE)
         out.save(GFX / f'items/{name}.png', optimize=True)
         print(name, out.size)
+    for name, img in from_bar().items():
+        img.save(GFX / f'{name}.png', optimize=True)
+        print(name, img.size)
 
 
 main()

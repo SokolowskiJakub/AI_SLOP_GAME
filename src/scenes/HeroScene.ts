@@ -5,7 +5,6 @@ import { playMusic } from '../core/music';
 import { setPlace } from '../core/pad';
 import { seedText } from '../core/seed';
 import { sfx, unlockAudio } from '../core/sfx';
-import { PLAYER } from '../data/balance';
 import { HEROES } from '../data/heroes';
 import { TRAIT_MAX, TRAITS, traitsOf, type Trait } from '../data/traits';
 import { schoolOf, WEAPON_IDS, type School, type WeaponId } from '../data/weapons';
@@ -234,10 +233,7 @@ export class HeroScene extends Phaser.Scene {
     title.setScale(Math.min(1, width / title.width));
     card.add(title);
     const hearts = hero.hp / 2;
-    for (let i = 0; i < Math.max(hearts, PLAYER.maxHp / 2); i++) {
-      const hx = width / 2 + (i - (Math.max(hearts, PLAYER.maxHp / 2) - 1) / 2) * 46;
-      card.add(this.add.image(hx, 118, `ui-heart-${i < hearts ? 2 : 0}-${Math.max(0, Math.min(2, (hero.armor ?? 0) - i * 2))}`));
-    }
+    for (let i = 0; i < hearts; i++) card.add(this.add.image(width / 2 + (i - (hearts - 1) / 2) * 46, 118, `ui-heart-2-${Math.max(0, Math.min(2, (hero.armor ?? 0) - i * 2))}`));
     card.add(fitIcon(this.add.image(32, 192, 'px'), id, 60));
     const line = write(80, 170, `${weapon}  ·  ${T.schools[school]}`, 40, COLOR[school]);
     line.setScale(Math.min(1, (width - 80) / line.width));

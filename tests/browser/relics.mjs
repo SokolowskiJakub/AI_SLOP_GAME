@@ -89,6 +89,9 @@ const results = await page.evaluate(() => {
   p = setup([], []);
   p.hp = 9; p.takeUpgrade('vigor');
   check('Vigor: one more heart', p.maxHp === 12 && p.hp === 11, [p.hp, p.maxHp]);
+  p.takeUpgrade('bellHeart'); p.takeUpgrade('vigor'); p.takeArtifact('breakfast'); p.addArmor(99);
+  const seen = window.__game.scene.getScene('hud').hearts.images; step(0.1);
+  check('nobody has more than ten hearts, nor more armor than that', p.maxHp === 20 && p.hp === 20 && p.armor === 20 && seen.length === 10 && seen.every((i) => i.visible && i.texture.key === 'ui-heart-2-2'), [p.maxHp, p.hp, p.armor, seen.length]);
   const shotsIn = (prep) => { p = setup([], [], 'bow'); prep?.(p); let n = 0; const shoot = s.shots.add; s.shots.add = () => n++; for (let i = 0; i < 360; i++) { input.attackHeld = p.charge < 1; step(1 / 15); } s.shots.add = shoot; return n; };
   const slow = shotsIn(), quick = shotsIn((q) => { q.takeUpgrade('grip'); q.takeUpgrade('grip'); });
   check('Steady Hand: faster bow', quick > slow * 1.25, [slow, quick]);

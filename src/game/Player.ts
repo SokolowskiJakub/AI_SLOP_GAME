@@ -86,7 +86,7 @@ export class Player implements Prey {
   /** Curses taken from the Witch. */
   readonly curses = new Set<CurseId>();
   /** Glass Scythe: there can never be more hearts than this. It remembers those it took. */
-  heartCap = Infinity;
+  heartCap: number = PLAYER.mostHp;
   private shattered = 0;
   /** Glass Blade: pieces broken off so far. */
   cracks = 0;
@@ -312,7 +312,14 @@ export class Player implements Prey {
   /** There can never be more armor than hearts. */
   addArmor(halves: number): void { this.armor = Math.min(this.maxHp, this.armor + halves); }
 
-  addHearts(halves: number): void { this.maxHp = Math.min(this.heartCap, this.maxHp + halves); }
+  /** Returns how many of them there was room for. */
+  addHearts(halves: number): number {
+    const had = this.maxHp;
+    this.maxHp = Math.max(had, Math.min(this.heartCap, had + halves));
+    return this.maxHp - had;
+  }
+  /** Hearts of the Poisoned Apple, which takes back only what it has given. */
+  borrowHearts(halves: number): void { this.g.pacts.bites = this.addHearts(halves) / WITCH.appleBite; }
   capHearts(halves: number): void {
     if (this.forgiven) return;
     this.heartCap = halves;
@@ -327,8 +334,8 @@ export class Player implements Prey {
   }
   /** The Indulgence gives back the room for hearts that the Glass Scythe took. */
   forgive(): void {
-    this.heartCap = Infinity;
-    this.maxHp += this.shattered;
+    this.heartCap = PLAYER.mostHp;
+    this.addHearts(this.shattered);
     this.shattered = 0;
   }
 
@@ -393,7 +400,7 @@ export class Player implements Prey {
   save() {
     const { weapon, maxHp, hp, level, xp, pendingLevels, shattered, warmth, bites, feast, keys, bombs, coins, armor, hitCount, fistCount, chillCount, pride, roomsCleared, bolts, cracks } = this;
     return {
-      weapon, heartCap: Number.isFinite(this.heartCap) ? this.heartCap : null,
+      weapon, heartCap: this.heartCap,
       upgrades: [...this.upgrades], artifacts: [...this.artifacts], forms: [...this.forms], curses: [...this.curses], spent: [...this.spent],
       spells: [...this.spells], spellCharge: [...this.spellCharge], wasFree: [...this.wasFree],
       mods: this.mods, form: this.form, burden: this.burden,
@@ -404,7 +411,9 @@ export class Player implements Prey {
   /** What things have changed is already in the numbers, so nothing is taken for the second time here. */
   load(saved: ReturnType<Player['save']>): void {
     Object.assign(this, saved.numbers);
-    this.heartCap = saved.heartCap ?? Infinity;
+    // Runs saved before there was a limit know none and may be above it
+    this.heartCap = saved.heartCap ?? PLAYER.mostHp;
+    this.loseHearts(Math.max(0, this.maxHp - this.heartCap));
     for (const [id, count] of saved.upgrades) this.upgrades.set(id, count);
     for (const kept of ['artifacts', 'forms', 'curses', 'spent'] as const) for (const id of saved[kept]) (this[kept] as Set<string>).add(id);
     for (const kept of ['spells', 'spellCharge', 'wasFree', 'mods', 'form', 'burden'] as const) Object.assign(this[kept], saved[kept]);

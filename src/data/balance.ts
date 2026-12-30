@@ -6,6 +6,8 @@
  */
 export const PLAYER = {
   maxHp: 10,
+  /** Nobody ever has more hearts than this, and armor needs a heart to hang on, so the same goes for armor. */
+  mostHp: 20,
   speed: 95,
   dodgeSpeed: 270,
   dodgeTime: 0.22,

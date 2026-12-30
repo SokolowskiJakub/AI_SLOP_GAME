@@ -180,6 +180,8 @@ const results = await page.evaluate(() => {
 
   p = setup(['apple']); const feast = [p.maxHp, p.hp]; for (let i = 0; i < 3; i++) s.pacts.fightEnds(); const third = p.maxHp; for (let i = 0; i < 20; i++) s.pacts.fightEnds();
   check('Poisoned Apple: three hearts that go away again', feast.join() === '16,16' && third === 14 && p.maxHp === 10, [feast, third, p.maxHp]);
+  p = setup(); p.maxHp = 18; p.takeArtifact('apple'); const fed10 = p.maxHp; for (let i = 0; i < 20; i++) s.pacts.fightEnds();
+  check('it takes back only what there was room for', fed10 === 20 && p.maxHp === 18, [fed10, p.maxHp]);
 
   p = setup(['witchfire'], [[120, 134]]); for (let i = 0; i < 4; i++) strike(s.enemies[0], 1); const cold = s.enemies[0].afflicted; strike(s.enemies[0], 1); step(8); const mid = lost(s.enemies[0]); step(4);
   check('Witchfire never goes out', !cold && mid > 20 && lost(s.enemies[0]) > mid + 5, [mid, lost(s.enemies[0])]);

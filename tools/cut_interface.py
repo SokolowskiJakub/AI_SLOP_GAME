@@ -158,7 +158,8 @@ def cut_map():
 
     signs = cleared(source('map-3'))
     for i, mark in enumerate(SIGNS):
-        c = tight(cell(signs, i, 6, 4))
+        # The same key as on the bar
+        c = tight(cell(cleared(source('bar-1')), 13, 6, 4) if mark == 'key' else cell(signs, i, 6, 4))
         scale = 46 / max(c.width, c.height)
         save(sized(c, c.width * scale, c.height * scale, 48), f'sign-{mark}')
 

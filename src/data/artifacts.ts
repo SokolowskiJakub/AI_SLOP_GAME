@@ -151,7 +151,7 @@ export const ON_TAKE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   contract: (p) => { p.mods.damage += ART.contractDamage; p.maxHp -= ART.contractHp; p.hp = Math.min(p.hp, p.maxHp); p.armor = Math.min(p.armor, p.maxHp); },
   glass: (p) => { p.mods.damage += ART.glassDamage; },
   chalice: (p) => { p.addHearts(ART.chaliceHp); p.heal(ART.chaliceHp); },
-  apple: (p) => { p.addHearts(WITCH.appleHearts); p.heal(p.maxHp); },
+  apple: (p) => { p.borrowHearts(WITCH.appleHearts); p.heal(p.maxHp); },
   bread: (p) => { p.heal(p.maxHp); },
   indulgence: (p) => { p.forgive(); },
   thirdHand: (p) => { p.growHand(); },
@@ -200,6 +200,8 @@ export function canUse(id: ArtifactId, p: Player): boolean {
   if (id === 'echo' || id === 'ink' || id === 'sixth' || id === 'prayer' || id === 'hamster' || id === 'runeGlove') return p.spells.some((s) => s !== null);
   if (id === 'indulgence') return p.forms.size > 0;
   if (id === 'contract') return p.maxHp > ART.contractHp * 2;
-  if (id === 'breakfast') return p.maxHp < p.heartCap;
+  // Hearts are only offered where all of them fit, but the Apple also heals, so one is enough
+  if (id === 'breakfast') return p.maxHp + ART.breakfastHp <= p.heartCap;
+  if (id === 'chalice' || id === 'apple') return p.maxHp < p.heartCap;
   return true;
 }

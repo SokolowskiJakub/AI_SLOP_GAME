@@ -215,7 +215,7 @@ They talk, and so does the keeper of the shop: a greeting at the door, another o
 | Moth in the Eyes | sight 25% shorter, thicker fog |
 | Legs of Lead | the dodge takes 50% longer to come back |
 | Hole in the Purse | every hit taken loses 3 coins |
-| Cold Blood | hearts heal half as much |
+| Cold Blood | hearts heal 50% less |
 | Restless Dead | one in 8 slain enemies gets up again, with half of its health |
 | The Last Word | dying enemies spit an orb at the hero |
 | Rust | hits take twice as much armor |
@@ -234,7 +234,7 @@ There are 13 to 14 things on a floor, and nothing is certain. First a roll decid
 | Loot | Chance of each | Effect |
 |---|---|---|
 | Half a heart | 19.4% | hearts heal and stay on the floor at full health |
-| Heart, helmet, silver coin | 12.9% | a helmet is half a piece of armor, which covers hearts and takes damage first, and there can never be more of it than hearts; a silver coin is worth 1 |
+| Heart, helmet, silver coin | 12.9% | a helmet is half a piece of armor, which covers hearts and takes damage first, and there can never be more of it than hearts, of which nobody has more than ten; a silver coin is worth 1 |
 | Key, bomb, gold coin | 8.1% | a key opens the iron chest or a locked door, a bomb breaks rocks and hurts enemies, a gold coin is worth 5 |
 | Armor | 4.8% | a whole piece |
 | Two hearts, pile of coins | 3.2% | a pile is worth 10 |
@@ -391,7 +391,7 @@ Seventy of them lie in the dungeon. They come from four places, and each place h
 | Guardian Skull | A, B | the first hit in a room does no harm |
 | Cultist Eye | C | enemy eyes are visible from afar, and enemies hidden in the fog take more damage |
 | Bile Vial | C | every hit poisons |
-| Corpse Urn | A, C | an enemy that dies poisoned or burning explodes |
+| Corpse Urn | A, C | an enemy that dies poisoned, burning or bleeding explodes |
 | Vengeance Stone | A | more damage for a while after taking a hit |
 | Raven Feather | A | the first attack after a dodge deals double damage |
 | Last Breath | C | faster attacks with one heart or less |
@@ -409,7 +409,7 @@ Seventy of them lie in the dungeon. They come from four places, and each place h
 | Spare Soul | B | brings the hero back once, with half of the hearts |
 | Grave Candle | A | burns enemies standing close |
 | Helpful Imp | A, B | a companion that shoots at enemies and sometimes misses on purpose |
-| Iron Boots | C | spikes, webs and puddles do nothing |
+| Iron Boots | C | spikes, webs, puddles and molten metal do nothing |
 | Bone Dice | C | one more thing to choose from in armories, Grimoires and after bosses |
 | Executioner's Hood | A, B | enemies below 15% health die at once, whatever has hurt them; bosses excluded |
 | Frozen Shard | A | every 8th hit freezes, and the frozen take double damage |
@@ -441,7 +441,7 @@ The second shelf holds things that follow the hero, lie on the floor or remember
 | Regenerate Button | C | once on every floor it turns an artifact or a spell into another one |
 | Ball and Chain | C | the ball deals 12 damage to everybody it rolls over, and the hero runs 8% slower |
 | Alembic | A, C | 20% more damage for every effect on an enemy: fire, poison, blood, ice, stun |
-| Chef's Hat | A | hearts heal half as much again |
+| Chef's Hat | A | hearts heal 50% more, rounded up to half a heart |
 | Half a Treasure Map | C | one room on every floor has an X. What lies there is always worth more than a key, and one time in five it is an artifact |
 | Premium Subscription | S | every fight costs a coin, and the hero deals 30% more damage in it |
 | Tame Mimic | C | runs after the hero and bites for 9, and for 3 more on every next floor; whoever it finishes off leaves a coin |
@@ -485,7 +485,7 @@ The Witch and the Cleric have twenty things each that cannot be found anywhere e
 | Straw Man | a curse | when the hero is hit, a straw man takes their place, and enemies attack it for 4 s or until it falls apart after 3 blows |
 | Coffin Nail | a heart | 12% of hits deal triple damage |
 | Second Signature | two hearts | two cards instead of one at every new level |
-| Poisoned Apple | a curse | three more hearts and full health; after every third fight it takes one of them back |
+| Poisoned Apple | a curse | three more hearts and full health; after every third fight it takes one of them back, but never more than there was room for |
 | Witchfire | a heart | every 5th hit sets on fire, and fire and poison never go out |
 | Borrowed Time | two hearts | a hit hurts only after 4 s, and not at all if an enemy dies before that |
 

@@ -1,10 +1,9 @@
 import type Phaser from 'phaser';
+import { PLAYER } from '../data/balance';
 import type { Player } from '../game/Player';
 
 /** The first heart, the usual space between two of them and the most room for all, with the most hearts the hero can have. */
-const X = 38, Y = 31, GAP = 48, ROOM = 392, MOST = 15;
-/** Where they stand closer than this, they are a little smaller, so that each one can still be told apart. */
-const CLOSE = { gap: 36, scale: 0.84 };
+const X = 38, Y = 31, GAP = 48, ROOM = 392, MOST = PLAYER.mostHp / 2;
 
 /** Hearts with the armor on them. Whatever is lost falls apart in its place, and what is healed comes down on it. */
 export class Hearts {
@@ -19,10 +18,10 @@ export class Hearts {
 
   update(p: Player, now: number): void {
     // Armor may stand alone, when the hero has given away the last heart
-    const count = Math.ceil(Math.max(p.maxHp, p.armor) / 2), gap = Math.min(GAP, ROOM / Math.max(1, count - 1)), size = gap < CLOSE.gap ? CLOSE.scale : 1;
+    const count = Math.ceil(Math.max(p.maxHp, p.armor) / 2), gap = Math.min(GAP, ROOM / Math.max(1, count - 1));
     this.images.forEach((image, i) => {
       const hp = half(p.hp, i), beat = p.hp <= 3 && hp > 0 ? Math.sin(now / 110) * 0.1 : 0;
-      image.setVisible(i < count).setX(X + i * gap).setTexture(`ui-heart-${hp}-${half(p.armor, i)}`).setScale(size + beat);
+      image.setVisible(i < count).setX(X + i * gap).setTexture(`ui-heart-${hp}-${half(p.armor, i)}`).setScale(1 + beat);
     });
     if (this.player === p) {
       for (let i = 0; i < count; i++) {
