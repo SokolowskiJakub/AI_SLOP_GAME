@@ -80,7 +80,7 @@ const results = await page.evaluate((ALL) => {
   const pictures = (o) => o.list.flatMap((c) => (c.list ? pictures(c) : c.type === 'Image' ? [c] : []));
   let low = 0;
   for (const [i, killer] of ALL.entries()) for (const won of [false, true]) {
-    hud.book = { runs: [{ ...RUN, hero: HEROES[i % 10], won, killer: won ? null : killer, floor: i % 3, share: won ? 1 : (i % 5) / 4, toll: [[killer, 5], ['spikes', 3], ['bomb', 2], ['keg', 1]], forms: ['whirl', 'vampirism', 'rampage'], relics: ['crown', 'candle', 'belt', 'eye', 'imp', 'guard', 'thorns', 'spark', 'split', 'soulJar', 'magnet', 'keyring', 'hood', 'glass', 'fang', 'urn'], ink: (i * 0.137) % 1 }], records: {} };
+    hud.book = { runs: [{ ...RUN, hero: HEROES[i % 10], won, killer: won ? null : killer, floor: i % 4, share: won ? 1 : (i % 5) / 4, toll: [[killer, 5], ['spikes', 3], ['bomb', 2], ['keg', 1]], forms: ['whirl', 'vampirism', 'rampage'], relics: ['crown', 'candle', 'belt', 'eye', 'imp', 'guard', 'thorns', 'spark', 'split', 'soulJar', 'magnet', 'keyring', 'hood', 'glass', 'fang', 'urn'], ink: (i * 0.137) % 1 }], records: {} };
     hud.page = 0; hud.openPage();
     for (const image of pictures(hud.panel)) if (image.texture.key === '__MISSING') missing.push(killer);
     for (const t of hud.panel.list) if (t.type === 'Text') { const b = t.getBounds(); if (b.top < 120 || b.bottom > 1000) continue; low = Math.max(low, b.bottom); if (b.left < 335 || b.right > 1590 || (b.left < 905 && b.right > 905)) missing.push([t.text, b.left, b.right]); }

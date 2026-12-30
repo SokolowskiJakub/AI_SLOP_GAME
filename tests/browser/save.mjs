@@ -26,10 +26,10 @@ const results = await page.evaluate((KEY) => {
     return s.player;
   };
 
-  // Every room of three floors, at the door and once it is calm: the page written after coming back is the same page
+  // Every room of four floors, at the door and once it is calm: the page written after coming back is the same page
   const wrong = [], sizes = [], kinds = new Set();
   let slowest = 0;
-  for (const [seed, hero, floor] of [[11, 'sword', 0], [12, 'orbs', 1], [13, 'staff', 2]]) {
+  for (const [seed, hero, floor] of [[11, 'sword', 0], [12, 'orbs', 1], [13, 'staff', 2], [14, 'axe', 3]]) {
     run(seed, hero, floor);
     s.player.coins = 40; s.player.keys = 5; s.friend = floor ? 'cleric' : null;
     for (let id = 0; id < s.dungeon.rooms.length; id++) {
@@ -53,7 +53,7 @@ const results = await page.evaluate((KEY) => {
     }
   }
   check('a run left in any room goes on from the same page', !wrong.length, wrong.slice(0, 6));
-  check('it covers every kind of room', ['start', 'fight', 'armory', 'shop', 'arena', 'secret', 'final'].every((k) => kinds.has(k)), [...kinds]);
+  check('it covers every kind of room', ['start', 'fight', 'armory', 'shop', 'arena', 'secret', 'vat', 'final'].every((k) => kinds.has(k)), [...kinds]);
   check('writing it down takes no time', slowest < 20 && Math.max(...sizes) < 400000, [slowest.toFixed(1), Math.max(...sizes)]);
 
   // The hero: everything they carry, once

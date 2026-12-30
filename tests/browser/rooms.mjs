@@ -123,8 +123,8 @@ const results = await page.evaluate(() => {
   // Gates: an arch for every look and all four walls, and five frames of its door. Nothing closes at the Witch and the Cleric
   const missing = [], SIDES = ['n', 's', 'w', 'e'], frames = (key) => (s.textures.exists(key) ? s.textures.get(key).getFrameNames().length : 0);
   for (const d of SIDES) {
-    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena', '-witch', '-cleric']) if (!s.textures.exists(`arch${look}-${d}`)) missing.push(`arch${look}-${d}`);
-    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena']) if (frames(`gate${look}-${d}`) !== 5) missing.push(`gate${look}-${d}`);
+    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena', '-witch', '-cleric', '-vat', '-penance']) if (!s.textures.exists(`arch${look}-${d}`)) missing.push(`arch${look}-${d}`);
+    for (const look of ['', '-boss', '-grimoire', '-armory', '-shop', '-arena', '-vat', '-penance']) if (frames(`gate${look}-${d}`) !== 5) missing.push(`gate${look}-${d}`);
   }
   check('every gate has all its pictures', !missing.length, missing);
   p = furnish([]);

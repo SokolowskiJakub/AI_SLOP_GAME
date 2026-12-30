@@ -17,15 +17,16 @@
 
 ## A run
 
-Three floors, each with a boss at the end. The deeper, the longer: the number of fight rooms is drawn anew in every run.
+Four floors, each with a boss at the end. The deeper, the longer: the number of fight rooms is drawn anew in every run.
 
 | Floor | Fight rooms | State |
 |---|---|---|
 | I. The Crypts | 5 to 8 | old but whole |
 | II. The Nests | 7 to 10 | rotten: moss, dried slime, vines and webs, half of the pillars broken or overgrown |
 | III. Under the Bell | 8 to 13 | flooded: pools of water, algae, holes in the walls, most pillars broken |
+| IV. The Foundry | 9 to 14 | hot: soot, coal, furnace doors in the walls, channels with molten metal and vents with steam |
 
-The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them.
+The entrance and the boss room come on top of that. Moss and water are only a look, nobody slips or slows down on them. Molten metal is not.
 
 Doors close for the time of a fight, and sometimes something drops after it (see "Loot"). Enemies come in waves, and how many is a matter of chance (`waveChances` in `src/data/balance.ts`):
 
@@ -34,6 +35,7 @@ Doors close for the time of a fight, and sometimes something drops after it (see
 | I | 20% | 65% | 15% | never |
 | II | 15% | 55% | 24% | 6% |
 | III | 15% | 55% | 22% | 8% |
+| IV | 10% | 40% | 34% | 16% |
 
 A single wave is a smaller but denser fight: everybody comes at once, with three quarters of the usual budget. Three waves get 130% of it and four waves 160%. There is at most one fight of four waves on a floor, nothing announces it, and the hero has 35% more luck after it.
 
@@ -75,7 +77,15 @@ A heavy hit throws an enemy off balance for half a second and breaks its attack.
 | Prism (floor 3) | aims with a red line and fires a beam | step aside once the line gets thick, because then it no longer follows |
 | Jellyfish (floor 3) | two of them drift to both sides of the hero and let a current run between them | leave the line before it lights up. A heavy hit to either of them breaks it, and a single one only stings up close |
 | Anchorman (floor 3) | throws an anchor, pulls the hero in and smashes the floor | step aside, or tear away with a dodge. After a miss he has to pull the anchor out |
-| Hollow knight (floor 3) | walks behind a shield and slashes hard | the shield turns slowly: hit from behind, or break the guard with a heavy hit |
+| Hollow knight (from floor 3) | walks behind a shield and slashes hard | the shield turns slowly: hit from behind, or break the guard with a heavy hit |
+| Bellows-man (floor 4) | breathes in, then blows hot air that pushes the hero away and burns up close | step out of the stream. Out of breath he takes 40% more damage, and his air heats castings and pushes enemies too |
+| Glowing casting (floor 4) | changes every few seconds: glowing it is quick and leaves fire, cold it is slow and hits twice as hard | strike while it glows, because cold metal takes only a third of the damage. Frost cools it, fire heats it |
+| Falling bell (floor 4) | hangs out of sight, and only its shadow follows the hero until it drops and shuts them inside | walk out of the shadow, or break free with a blow or a dodge. The first blow to the fallen bell rings it and stuns everybody around, the bell too |
+| Grinder (floor 4) | sends a cone of sparks and turns it after the hero | walk around him until the stone jams, and strike then. When he dies, his grindstone rolls on in the direction he was facing |
+| Smith (floor 4) | stays behind the others and forges them: the next blow of whoever he has finished takes half a heart more | reach him first. A blow stops the hammer, and alone he loses his nerve |
+| Crucible (floor 4) | runs around on short legs and spits three drops of metal | keep moving, and step back when it falls: it spills everything it has |
+| Slag apprentice (floor 4) | small and quick, comes in twos and leaps | wait a moment: when the slag cools down it becomes slow and brittle |
+| Failed castings (floor 4) | the armless one leaps with its head first, the headless one walks to where it last heard the hero and holds on | keep changing direction, and shake off the grip with a dodge |
 
 ### Bosses
 
@@ -88,12 +98,15 @@ Every kind of attack has a warning of its own, the same for bosses and regular e
 | I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound (two rings, one after the other, in a rage) | skeletons | dodge through the ring |
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | ghouls, which charge like she does | a rock stops the charge and stuns her, but it breaks |
 | III. Under the Bell | The Sleeper | spiral of orbs, crystals bursting out of the floor under the hero, and the Gaze: the eye in the middle of the arena opens and its beam sweeps the room, two beams in a rage | random ones, but only humans, living or dead | hide from the beam behind a statue, outrun it close to the eye or dodge through it |
+| IV. The Foundry | The Bellfounder | wide swing, a leap with the hammer that ends in a ring of dust (two leaps in a rage), a ladle that pours a strip of metal across the hall (two strips in a rage), and a mould that closes around the hero | slag apprentices and failed castings | his shell lets only 70% of the damage through. Stand by a trough of water when he leaps: he lands in it, kneels, and for a few seconds the cracked shell takes half as much damage again. The trough fills up after a while |
 
-After a boss you choose one of three cards: a **boon** (a much stronger version of a regular upgrade, such as two extra hearts or +40% damage), a strong **artifact**, or a **weapon transformation**, which changes how the weapon or the dodge works and has its price.
+The mould closes after a second, so there is time to walk out. Whoever is inside breaks it with five strokes of any weapon, and has two and a half seconds for them.
+
+After a boss that is not the last one you choose one of three cards: a **boon** (a much stronger version of a regular upgrade, such as two extra hearts or +40% damage), a strong **artifact**, or a **weapon transformation**, which changes how the weapon or the dodge works and has its price.
 
 ## Rooms
 
-There are 90 ready-made rooms: 30 in six themes for every floor, and 30 more for each of the lower two. Three rooms out of four on a lower floor are its own, and its things also turn up in the others. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
+There are 120 ready-made rooms: 30 in six themes for every floor, and 30 more for each of the lower three. Three rooms out of four on a lower floor are its own, and its things also turn up in the others. None repeats within a run, and the game mirrors them and draws small differences. Every door can always be reached without a bomb.
 
 | Theme | What is inside |
 |---|---|
@@ -111,6 +124,11 @@ There are 90 ready-made rooms: 30 in six themes for every floor, and 30 more for
 | Cavern (floor 3) | crystals in rows and rings, cracks in the rock, a hole without a bottom |
 | Sunken chapel (floor 3) | sunken angels, altars, pillars, stone hands reaching out of the water |
 | Hold (floor 3) | the cargo and the ribs of a ship that nobody remembers, powder kegs, gangways over the deep |
+| Foundry (floor 4) | channels with molten metal, smelting furnaces, broken moulds |
+| Smithy (floor 4) | workbenches, tool racks, water butts, great gears |
+| Mould yard (floor 4) | clay moulds in rows, jars, bones that somebody has mixed with the clay |
+| Belfry (floor 4) | cracked bells of all sizes, chains, candles |
+| Boiler room (floor 4) | heaps of coal, gears, grates in the floor that blow steam |
 
 Every floor also has things and animals of its own, so one look is enough to know where you are:
 
@@ -119,6 +137,7 @@ Every floor also has things and animals of its own, so one look is enough to kno
 | I. The Crypts | an angel, a mourner, a dead king, a veiled lady; rocks with ivy, cobwebs and skulls | tombstones, funeral urns, a grave fence, burnt-down candles | rats, moths around the torches, sleeping bats |
 | II. The Nests | statues wrapped in webs, split by roots, with mushrooms or eggs on them, and an idol nobody admits to; rocks with moss, roots, slime and mushrooms | a stone face half in the ground, spore pods, stumps, ferns | beetles, moths, a bat, flies over the eggs, fireflies |
 | III. Under the Bell | a bell ringer, a knight with covered ears, statues grown through with crystals; rocks with barnacles, algae and chains | a sunken angel, a stone hand reaching out of the water, kelp, corals, shells, small bells | fish in the flooded parts, hermit crabs with a bell for a shell, rats, bubbles |
+| IV. The Foundry | the Bellfounder in stone, a maid with a bell, a figure with a bell for a head; rocks with slag and rust | furnace doors, heaps and barrows of coal, ingots, tool racks, workbenches, gears | salamanders, rats, moths |
 
 The animals are only a look. They cannot be hit, never hurt and never block the way. Whatever lives on the floor runs away from the hero and from every fight, so it cannot be taken for an enemy, and comes back when the room has been quiet for a while. Fish only dart aside, and crabs hide in their bells.
 
@@ -135,14 +154,18 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
+- **Channels (floor 4):** glow for a second, and then molten metal runs through them for almost three. It takes half a heart from the hero and throws them out, and burns enemies as well, except for those made of metal. The dark crust on top is safe, and so are Iron Boots.
+- **Vents (floor 4):** the light under the grate grows, then steam pushes everybody away. It does not burn, but it does not look where it pushes.
 - **Wooden chest:** opens after the fight without a key. It holds two things from the common pool. One fight room in seven has one.
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. The artifact jumps out onto the chest and waits there. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
 - **Armory:** one per floor, on the first floor always right next to the start. Nobody guards it, all torches burn and there is no fog. Items lie on pedestals and the hero takes one; the others vanish.
 - **Grimoire:** the room with spells looks like a library: tall bookcases, desks, piles of books that fall apart when hit, a carpet and many candles. It is the only bright room with a fight. The spells appear on lecterns after it.
 - **Shop:** one per floor, as peaceful as the armory. Two artifacts for 18 to 22 coins, or 10 to 12 for one of the small ones, and three of five small things lie on cushions: a bomb for 3, a heart for 4, an armor or a key for 5, a power crystal that charges all spells for 6. The keeper does not sell what would be of no use. He is several rats in one coat; a bomb set off in the shop scares them away together with the goods, and only four coins stay behind.
 - **The Blood Arena:** a room that is not on every floor. The chance is 20% on the first one, grows by 20 points with every floor without an arena, and goes back to 20% once one has appeared, visited or not. The fight starts only when the hero strikes the bell in the middle; before that they can look around, see the prize behind bars, leave and come back. There are five waves with 2, 3, 4, 5 and 6 enemies of the floor, weaker ones first and the most dangerous at the end. Everybody counts as one, also those who usually come in packs. After each wave there are 3 seconds to breathe and a 25% chance of something from the common pool. The prize is one artifact from the pool of the armory. The bones, weapons and old blood lie differently in every arena, but the space between the door and the bell stays clear. All numbers are in `src/data/arena.ts`.
-- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The arena and the boss gate never need one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
-- **Special rooms:** the armory, the shop, the Grimoire, the arena and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. All but the hidden room can be told by their gate, which is the same on both sides of the passage: books and carved wood for the Grimoire, a shield on riveted steel for the armory, a coin over an awning for the shop, a skull in a helmet for the arena. The iron chest takes a dead end too whenever one is left.
+- **The melting vat:** always one, and only in the Foundry. The hero throws in one artifact and chooses one of two new ones out of the best that armories and bosses have. It works once. Things from the Witch and the Cleric do not melt.
+- **The room of penance:** possible from the second floor on, with a chance of 15% that grows by 15 points with every floor without it. The Iron Maiden in the middle takes half a heart for each of the first two times, then a whole one, and armor does not protect from her. She gives coins, keys, bombs or nothing at all, never a heart. The longer it goes on, the likelier an artifact: 5% at first, 25% at most. Every time makes it 5 points likelier that she falls apart, and then she leaves one of the best artifacts. She does not take the last half of a heart, unless the hero has armor: then they go on without a single heart, for as long as the armor lasts. The first drop of blood brings the Cleric a little closer.
+- **Locked doors:** on the first floor every special room is open, so everybody learns what they are. Below it the armory, the shop and the Grimoire are locked and cost a key each. The arena, the vat, the room of penance and the boss gate never need one. Keys are a matter of luck and there are fewer of them than locks, so the hero has to choose.
+- **Special rooms:** the armory, the shop, the Grimoire, the arena, the vat, the room of penance and the hidden room are always dead ends with a single entrance, so they are never on the way to somewhere else. All but the hidden room can be told by their gate, which is the same on both sides of the passage: books and carved wood for the Grimoire, a shield on riveted steel for the armory, a coin over an awning for the shop, a skull in a helmet for the arena, metal running over the arch for the vat, thorns and chains for penance. The iron chest takes a dead end too whenever one is left.
 
 ### Hidden rooms
 
@@ -178,7 +201,7 @@ There are eighteen, and none repeats within a run:
 After a boss that is neither the first nor the last one, a gate may grow out of the wall of the arena, once the hero has chosen the power of the boss. Behind it is one of two rooms, never both. Both are peaceful, laid out facing the player like the shop, and lead nowhere else.
 
 - **Whether anybody comes:** a chance of 50%, or 75% when the boss took no health. It is shown among the statistics on the screen
-- **Who comes:** the Witch or the Cleric, 50% each. Blood given at an altar adds 25 points to the Witch, a shrine or a freed prisoner adds 25 to the Cleric
+- **Who comes:** the Witch or the Cleric, 50% each. Blood given at an altar adds 25 points to the Witch, a shrine, a freed prisoner or penance adds 25 to the Cleric
 - **Either one or the other:** the first thing the hero takes decides for the rest of the run. From then on every gate belongs to the same guest, and only the chance of a gate is left to luck. Walking in and looking around binds nobody, and a warning stands under the first thing
 - **The Witch** has three of her twenty things on stands and sells as many as the hero can bear. Some cost one or two hearts for ever, some a curse that luck has picked. The price hangs on the stand. She never takes the last heart
 - **The Cleric** gives away one of three things out of his twenty and asks for nothing. Then his candle goes out
@@ -235,7 +258,7 @@ Under the hood (`LUCK` in `src/data/loot.ts`) 60% of all luck above 100% is the 
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop, the arena and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
+A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop, the arena, the vat, the room of penance and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
 
 ## Death and the chronicle
 
@@ -261,7 +284,7 @@ Then a book opens. The left page shows the hero and the killer, and an old chron
 - the weapon with its transformations, the spells and the artifacts
 - time, rooms, kills and coins. A broken record is golden
 - the three that took the most hearts, traps and the hero's own bombs included
-- the way down with its three bosses, and a skull where it ended
+- the way down with its four bosses, and a skull where it ended
 
 A won run gets a golden page. The browser keeps the last 20 runs, and A and D turn the pages. The records are the deepest place reached, the most kills and the shortest won run.
 
@@ -549,8 +572,8 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **The fourth floor.** A new place below the wells, with enemies and a boss of its own.
-2. **A choice of friends.** Whoever trades with the Witch will not see the Cleric again in that run, and the other way round.
-3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-4. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+1. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
+2. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
+3. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+4. **More heroes.** A few new ways to fight next to the ten at the campfire.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

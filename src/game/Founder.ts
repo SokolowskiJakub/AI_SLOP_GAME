@@ -97,6 +97,8 @@ export class Founder extends Boss {
     }
     // In a rage a second leap follows the first, as long as he stands on dry ground
     if (this.state === 'recover' && this.attack === 'leap' && this.chain > 0 && this.t <= LEAP.recover * 0.45) { this.chain--; return this.begin('leap', LEAP.windup * 0.8); }
+    // and a second mould the first one, for whoever has just walked out of it
+    if (this.state === 'recover' && this.attack === 'mould' && this.chain > 0 && this.t <= 0) { this.chain--; return this.begin('mould', ATTACKS.mould.windup * 0.8); }
     super.think(dt, dist);
   }
 
@@ -116,16 +118,17 @@ export class Founder extends Boss {
         return this.enter('strike', LEAP.time);
       case 'pour': {
         const last = FLOOR.c1 - 1, c = Phaser.Math.Clamp(Math.round(p.x / TILE) - 1, FLOOR.c0, last), lanes = [c];
-        // In a rage it comes down in one more place, on the side with more room
-        if (this.raging) lanes.push(c > (FLOOR.c0 + last) / 2 ? c - POUR.apart : c + POUR.apart);
+        // It comes down in one more place too, on the side with more room, and in a rage in the two places beside the hero
+        const side = c > (FLOOR.c0 + last) / 2 ? -1 : 1, more = this.raging ? [side, -side, side * 2] : [side];
+        lanes.push(...more.map((at) => c + at * POUR.apart).filter((lane) => lane >= FLOOR.c0 && lane <= last).slice(0, this.raging ? 2 : 1));
         sfx.pour();
-        lanes.forEach((lane, i) => foundry.pour(this.kind, lane, { warn: POUR.fall, hot: POUR.hot, crust: POUR.crust, damage: POUR.damage }, i ? () => this.leaveSlag((lane + 1) * TILE) : undefined));
+        lanes.forEach((lane, i) => foundry.pour(this.kind, lane, { warn: POUR.fall, hot: POUR.hot, crust: POUR.crust, damage: POUR.damage }, i && this.raging ? () => this.leaveSlag((lane + 1) * TILE) : undefined));
         return this.enter('recover', POUR.recover);
       }
       case 'mould':
         hazards.mould(this.kind, p.x, p.y);
         fx.burst('spark', this.x, this.cy, 12);
-        return this.enter('recover', ATTACKS.mould.recover);
+        return this.enter('recover', this.chain > 0 ? ATTACKS.mould.again : ATTACKS.mould.recover);
       case 'call':
         fx.nova(this.x, this.cy, 90, 0xffd08a);
         fx.burst('bronze', this.x, this.cy, 16);

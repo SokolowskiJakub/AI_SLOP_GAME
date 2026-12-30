@@ -48,7 +48,7 @@ const results = await page.evaluate(() => {
     game.scene.stop('game'); game.scene.start('game', { seed, hero: ['sword', 'bow', 'staff'][seed % 3] }); step(0.1);
     const p = s.player, met = [], see = (ids) => met.push(...ids.filter(Boolean)), lying = () => see(s.room.pickups.map((k) => k.id));
     p.hurt = () => false; s.updatePickups = () => {};
-    for (let floor = 0; floor < 3; floor++) {
+    for (let floor = 0; floor < 4; floor++) {
       if (floor) { s.floor = floor; s.startFloor(); }
       const early = s.dungeon.rooms.map((r) => [...r.goods]), rooms = [...s.dungeon.rooms];
       if (seed % 4 === 0 && floor === 1) p.takeArtifact('dice');

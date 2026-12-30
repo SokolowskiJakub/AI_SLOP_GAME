@@ -170,8 +170,8 @@ const results = await page.evaluate(() => {
   s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); step(3); s.dropLoose = drop;
   check('a boss leaves two things', left === 2, left);
   for (let i = 0; i < 8 && s.choice; i++) { s.pick(0); step(0.6); }
-  p.placeAt(240, 134); step(0.1); s.interact(); step(0.2);
-  check('the stairs after the Sleeper win the run', s.finished === 'won', s.finished);
+  s.growth = null; p.placeAt(240, 134); step(0.1); s.interact(); step(2);
+  check('the stairs after the Sleeper lead to the Foundry', !s.finished && s.floor === 3 && s.room.kind === 'start', [s.finished, s.floor]);
   return out;
 });
 await finish(browser, report('Bosses and floors', results, errors));

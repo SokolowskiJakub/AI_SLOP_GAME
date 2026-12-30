@@ -97,7 +97,7 @@ const results = await page.evaluate(() => {
   check('with no artifact left there is ordinary loot instead', dry.length === 5 && s.room.cleared && s.pickups.length - before >= 4, [dry, before, s.pickups.length]);
 
   // --- On every floor
-  for (const floor of [0, 1, 2]) {
+  for (const floor of [0, 1, 2, 3]) {
     ({ p, room } = court({ floor, seed: 20 + floor }));
     const count = fightAll();
     check(`floor ${floor + 1}: the arena can be won`, count.join() === '2,3,4,5,6' && s.room.cleared && !prize().spot.caged, count);

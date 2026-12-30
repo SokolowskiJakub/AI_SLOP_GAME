@@ -158,7 +158,7 @@ export const ENEMIES = {
   /** Breathes in and blows: whoever stands in front of him is pushed away, and burned when they are close. Out of breath he is an easy target. */
   bellowsman: {
     hp: 62, speed: 34, radius: 8, damage: 1, most: 2,
-    nearDistance: 50, farDistance: 112, windup: 0.85, recover: 1.6, cooldown: 1.6, cost: 4, xp: 4,
+    nearDistance: 50, farDistance: 112, windup: 0.85, lock: 0.25, recover: 1.6, cooldown: 1.6, cost: 4, xp: 4,
     blow: { time: 1.15, reach: 132, halfArc: 0.4, turn: 0.7, push: 165, close: 36 }, spent: 1.4,
   },
   /** Glowing it is quick and soft and sets the floor on fire; cold it is slow, hits hard and hardly feels a blow. */
@@ -174,11 +174,11 @@ export const ENEMIES = {
     windup: 0.7, lock: 0.3, recover: 2, cooldown: 1.4, cost: 3, xp: 3,
     under: 13, trap: 1.6, fall: 0.14, rise: 0.6, gong: { radius: 74, stun: 1.6 },
   },
-  /** Turns a cone of sparks after the hero, until his grindstone jams. */
+  /** Turns a cone of sparks after the hero, until his grindstone jams. every: seconds before the same sparks burn again. */
   grinder: {
     hp: 74, speed: 27, radius: 8, damage: 1, most: 2,
-    nearDistance: 34, farDistance: 74, windup: 0.7, recover: 1.5, cooldown: 1.7, cost: 4, xp: 4,
-    sparks: { time: 2.2, reach: 86, halfArc: 0.34, turn: 0.8 }, jammed: 1.3, stone: 22,
+    nearDistance: 34, farDistance: 74, windup: 0.8, lock: 0.32, recover: 1.5, cooldown: 1.7, cost: 4, xp: 4,
+    sparks: { time: 1.8, reach: 78, halfArc: 0.34, turn: 0.6, every: 1.3 }, jammed: 1.3, stone: 22,
   },
   /** Forges the others: the next blow of whoever he has worked on takes half a heart more. */
   smith: {
@@ -191,7 +191,7 @@ export const ENEMIES = {
   meltpot: {
     hp: 60, speed: 46, radius: 8, damage: 1, most: 2,
     nearDistance: 56, farDistance: 118, windup: 0.65, recover: 0.5, cooldown: 2.1, cost: 3, xp: 3,
-    drops: { radius: 14, delay: 0.7, damage: 1, linger: 2.4 }, count: 3, apart: 27, spill: { radius: 25, delay: 0.5, damage: 1, linger: 3.6 },
+    drops: { radius: 14, delay: 0.7, damage: 1, linger: 1.6 }, count: 3, apart: 27, spill: { radius: 22, delay: 0.6, damage: 1, linger: 2.4 },
   },
   /** Slag that has learned to run. It cools down soon, and then it is slow and brittle. */
   apprentice: {

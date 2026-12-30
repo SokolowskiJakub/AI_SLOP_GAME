@@ -14,9 +14,9 @@ const results = await page.evaluate(() => {
   const go = (floor, seed) => { setup(); s.player.hurt = () => false; Object.assign(s, { floor, seed, seenPlans: [] }); s.startFloor(); };
   const enter = (room, cleared = true) => { room.cleared = cleared; room.mood = 'lit'; s.enterRoom(room, null); };
 
-  const OWN = [['bat', 'moth', 'rat'], ['bat', 'beetle', 'moth'], ['crab', 'fish', 'rat']];
-  const looks = [new Set(), new Set(), new Set()], met = [new Set(), new Set(), new Set()], secret = [], tidy = [], same = [];
-  for (const floor of [0, 1, 2]) for (const seed of [3, 4]) {
+  const OWN = [['bat', 'moth', 'rat'], ['bat', 'beetle', 'moth'], ['crab', 'fish', 'rat'], ['moth', 'rat', 'salamander']];
+  const looks = OWN.map(() => new Set()), met = OWN.map(() => new Set()), secret = [], tidy = [], same = [];
+  for (const floor of [0, 1, 2, 3]) for (const seed of [3, 4]) {
     go(floor, seed);
     for (const room of s.dungeon.rooms) {
       if (room.kind === 'final') continue;
@@ -34,7 +34,7 @@ const results = await page.evaluate(() => {
   check('every floor has animals of its own', met.every((set, floor) => [...set].sort().join() === OWN[floor].join()), met.map((set) => [...set]));
   check('they live in hidden rooms too; in those somebody looks after there are only moths', secret.every((n) => n > 0) && [...new Set(tidy)].join() === 'moth', [secret, tidy]);
   const only = (floor, names) => names.every((name) => looks[floor].has(name) && looks.every((set, other) => other === floor || !set.has(name)));
-  check('statues and rocks differ from floor to floor', only(0, ['rock-ivy', 'statue-angel']) && only(1, ['rock-roots', 'statue-webbed']) && only(2, ['rock-chained', 'statue-ringer']), looks.map((set) => [...set]));
+  check('statues and rocks differ from floor to floor', only(0, ['rock-ivy', 'statue-angel']) && only(1, ['rock-roots', 'statue-webbed']) && only(2, ['rock-chained', 'statue-ringer']) && looks[3].size > 3, looks.map((set) => [...set]));
   check('nothing misses its drawing', looks.every((set) => [...set].every((key) => s.textures.exists(key) && key !== '__MISSING')), looks.map((set) => [...set]));
   check('a room looks the same when the hero returns', same.every(Boolean), same.filter((ok) => !ok).length);
 
@@ -107,7 +107,7 @@ const results = await page.evaluate(() => {
 
   // A fight: whatever is on the floor runs away before anybody could take it for an enemy
   const left = [];
-  for (const floor of [0, 1, 2]) for (const seed of [5, 6, 7]) {
+  for (const floor of [0, 1, 2, 3]) for (const seed of [5, 6, 7]) {
     go(floor, seed);
     const room = s.dungeon.rooms.find((r) => r.kind === 'fight' && r.theme !== 'grimoire');
     enter(room, false);

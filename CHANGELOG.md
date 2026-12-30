@@ -4,6 +4,13 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- A fourth floor, the Foundry, with 30 rooms of its own. Molten metal runs through channels in the floor and burns whoever stands in them, enemies too, and vents blow steam that pushes everybody away
+- Nine new enemies live there: a man who blows hot air, castings that glow and cool down, bells that fall from the ceiling, a grinder with a cone of sparks, a smith who makes the others stronger, a crucible on legs, runaway slag, and two castings that went wrong
+- A new boss, the Bellfounder, who has melted into his own bell. He leaps with a hammer, pours metal across the hall and closes a mould around the hero. His shell takes a part of every blow until he lands in cold water
+- The melting vat, a room found only in the Foundry: throw in one artifact and choose one of two new ones
+- The room of penance, possible from the second floor on: the Iron Maiden gives something for blood, and leaves the best thing she has when she falls apart. Whoever wears armor may give away their last heart
+- The shop has been furnished: shelves, crates, scales, a painted rug and a bed in a drawer, because one perfectly normal man has to sleep somewhere
+- The run is won after the fourth boss, and the Witch or the Cleric may now come after the third one as well
 - Either the Witch or the Cleric: whoever takes something from one of them will not see the other one again in that run. Looking around is free, a warning stands under the first thing, and both have something to say to a friend
 - Passages to hidden rooms, and the rubble that closes them during a fight, are made of the bricks of their floor, with moss in the Nests and algae under the Bell
 

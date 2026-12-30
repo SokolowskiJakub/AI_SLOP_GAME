@@ -9,7 +9,7 @@ export const BOSSES = {
   ringer: { hp: 620, speed: 40, radius: 14, xp: 14, tall: 15 },
   matron: { hp: 1250, speed: 50, radius: 16, xp: 18, tall: 11 },
   sleeper: { hp: 1900, speed: 34, radius: 13, xp: 24, tall: 17 },
-  founder: { hp: 2100, speed: 38, radius: 16, xp: 0, tall: 20 },
+  founder: { hp: 2500, speed: 44, radius: 16, xp: 0, tall: 20 },
 } as const;
 
 /** Length of the boss entrance; the boss stands still and cannot be hurt. */
@@ -41,14 +41,14 @@ export const ATTACKS = {
    */
   gaze: { windup: 1.15, time: 4.2, turn: 0.85, rageTurn: 0.8, lead: 1.1, half: 3, eye: 18, damage: 1, every: 0.65, speed: 110, recover: 0.8 },
   /**
-   * A ladle comes down over the wall and tips: molten metal runs across the whole hall, at first where the hero stands, in a rage in one more place.
+   * Ladles come down over the wall and tip: molten metal runs across the whole hall where the hero stands and in one more place, in a rage in two.
    * fall: how long before the metal the ladle and the strip are seen; apart: tiles between two strips.
    */
-  pour: { windup: 0.6, fall: 1.15, hot: 2.4, crust: 1.1, apart: 7, damage: 1, recover: 0.7 },
-  /** Two halves of a mould close around the hero. Five strokes from inside break it, by the key and not by the weapon; whoever is slower is cast into a bell. */
-  mould: { windup: 0.5, delay: 1.05, radius: 15, hold: 2.6, strokes: 5, damage: 2, recover: 1.1 },
+  pour: { windup: 0.6, fall: 1.15, hot: 2.4, crust: 1.1, apart: 7, damage: 1, recover: 0.45 },
+  /** Two halves of a mould close around the hero. Five strokes from inside break it, by the key and not by the weapon; whoever is slower is cast into a bell. In a rage another one follows: again. */
+  mould: { windup: 0.5, delay: 1.05, radius: 15, hold: 2.6, strokes: 5, damage: 2, again: 0.7, recover: 0.8 },
   /** A leap with the hammer and a ring of dust. It ends in the water when the hero stands this close to the edge of a full trough: dip. */
-  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, ring: { speed: 120, max: 120, damage: 1 }, recover: 0.95 },
+  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, ring: { speed: 125, max: 170, damage: 1 }, recover: 0.8 },
 } as const;
 
 /** The Bellfounder has melted into his bell: armor: the share of a blow that gets through. Quenched in water he kneels, and then his cracked shell lets through even more. refill: how long a trough stays empty. */

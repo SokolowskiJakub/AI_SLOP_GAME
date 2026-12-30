@@ -32,11 +32,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/gameplay.webp" alt="Gameplay: a ray in the Grimoire, stars, an axe and a sword in the Blood Arena, then all three bosses" width="800">
+  <img src="docs/images/gameplay.webp" alt="Gameplay: a ray in the Grimoire, stars, an axe and a sword in the Blood Arena, then three of the bosses" width="800">
 </p>
 
 <p align="center">
-  <b>10</b> heroes · <b>3</b> bosses · <b>19</b> kinds of enemies · <b>14</b> spells · <b>110</b> artifacts · <b>27</b> weapon transformations · <b>90</b> rooms
+  <b>10</b> heroes · <b>4</b> bosses · <b>28</b> kinds of enemies · <b>14</b> spells · <b>110</b> artifacts · <b>27</b> weapon transformations · <b>120</b> rooms
 </p>
 
 ## About
@@ -51,8 +51,8 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 - **27 weapon transformations** after bosses: a ghost that repeats your attacks, arrows that bounce, a trail of fire, and one for every hero that no other weapon can go through. They add up: see [all the combinations](docs/weapon-combinations.md)
 - **110 artifacts** that combine and never come twice in a run, and the newest five show on your hero
 - **Fourteen spells** that recharge as you clear rooms, from a wall of fire to Ctrl+Z
-- **Three floors**, each with its own look, music, enemies and boss, built from 90 hand-made rooms
-- **Nineteen kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
+- **Four floors**, each with its own look, enemies and boss, built from 120 hand-made rooms
+- **Twenty-eight kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)
 - **Darkness that matters**: fog, torches, and eyes that look back
 
 Between the fights there is always somewhere to go:
@@ -60,6 +60,7 @@ Between the fights there is always somewhere to go:
 - **The armory**, where you may take only one thing, and **a shop** run by one perfectly normal man in a long coat
 - **The Blood Arena** with a bell, five waves and a prize in a cage. Ring it only if you mean it
 - **The Witch and the Cleric**, who may open a gate after a boss. She sells power for hearts and curses, he gives away one thing for free
+- **The Iron Maiden**, who gives something for blood, and **the melting vat**, which turns one artifact into another
 - **A hidden room on every floor**, behind a cracked wall: eighteen kinds, from a treasury to a mirror whose reflection wants to fight
 
 And when it ends, **the chronicle** writes down how it went and who is to blame. Every dungeon has a **seed**: play it once more, or send it to a friend.
@@ -141,6 +142,7 @@ What the Witch sells and the Cleric gives away is worn with pride as well, or at
 | <img src="docs/images/bosses/ringer.png" alt="" width="116"> | **The Bell Ringer**<br>The Crypts | When the bell was silenced, they buried him with it, and nobody told him he could stop. He has been dead for a hundred years. Tonight he picked up the chain again. |
 | <img src="docs/images/bosses/matron.png" alt="" width="116"> | **The Ghoul Mother**<br>The Nests | For generations the city buried its dead right above her nest, and she raised her young on them. What they left lies along the walls. She charges at anything that still breathes, and has never learned to look out for rocks. |
 | <img src="docs/images/bosses/sleeper.png" alt="" width="116"> | **The Sleeper**<br>Under the Bell | The last king of the city lies below the wells, still wearing his crown. The bell rang for him, he woke up thirsty, and the wells ran dry. He does not have to look for you. The floor does that. |
+| <img src="docs/images/bosses/founder.png" alt="" width="116"> | **The Bellfounder**<br>The Foundry | He cast the bell that woke the city, and he was never happy with the sound. So he stepped into the mould himself. What climbed out is half man and half bell, still red-hot, and still looking for a better alloy. You will do. |
 
 Each of them has an arena, music and attacks of their own: see [how they fight](docs/game-design.md#bosses).
 
@@ -175,10 +177,10 @@ Luck works only after fights. Chests, barrels, crystals, bosses, the arena and t
 
 ## Roadmap
 
-1. **The fourth floor.** A new place below the wells, with enemies and a boss of its own.
-2. **A choice of friends.** Whoever trades with the Witch will not see the Cleric again in that run, and the other way round.
-3. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-4. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+1. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
+2. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
+3. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+4. **More heroes.** A few new ways to fight next to the ten at the campfire.
 5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 
 The rules and all the numbers are in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).

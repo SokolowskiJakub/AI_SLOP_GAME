@@ -16,12 +16,13 @@ const STONE = { ahead: 14, up: 11 };
 export class Grinder extends Enemy {
   private quiet?: () => void;
   private hum = 0;
+  private bite = 0;
   private get jammed(): boolean { return this.state === 'recover' && !this.staggered; }
   protected get weakness(): number { return this.jammed || this.state === 'stun' ? C.jammed : 1; }
   private get stone(): [number, number] { return [this.x + (this.faceLeft ? -STONE.ahead : STONE.ahead), this.y - STONE.up]; }
 
   protected act(dt: number, dist: number): void {
-    if (this.state !== 'strike') return this.shoot(dt, dist, C, () => { this.hum = 0; return SPARKS.time; });
+    if (this.state !== 'strike') return this.shoot(dt, dist, C, () => { this.hum = this.bite = 0; return SPARKS.time; });
     if (this.t <= 0) {
       sfx.grindjam();
       this.g.fx.burst('spark', ...this.stone, 18);
@@ -32,7 +33,8 @@ export class Grinder extends Enemy {
     this.turnTo(dt, SPARKS.turn);
     this.faceLeft = Math.cos(this.dir) < 0;
     this.walk(dt, this.dir, C.speed * 0.6);
-    if (inCone(this, this.dir, p.x, p.cy, SPARKS.reach - p.slack, SPARKS.halfArc) !== null && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 2, true)) p.hurt(C.damage, this.x, this.y, this.kind);
+    this.bite -= dt;
+    if (this.bite <= 0 && inCone(this, this.dir, p.x, p.cy, SPARKS.reach - p.slack, SPARKS.halfArc) !== null && this.g.grid.lineClear(this.x, this.y - 3, p.x, p.y - 3, 2, true) && p.hurt(C.damage, this.x, this.y, this.kind)) this.bite = SPARKS.every;
   }
 
   protected enter(...now: Parameters<Enemy['enter']>): void {

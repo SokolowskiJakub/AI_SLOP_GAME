@@ -114,7 +114,7 @@ export class Boss extends Foe {
     }
     const options = this.options(dist), fresh = options.filter((a) => a !== this.attack);
     const attack = Phaser.Utils.Array.GetRandom(fresh.length ? fresh : options);
-    this.chain = (attack === 'charge' || attack === 'toll' || attack === 'leap') && this.raging ? 1 : 0;
+    this.chain = (attack === 'charge' || attack === 'toll' || attack === 'leap' || attack === 'mould') && this.raging ? 1 : 0;
     this.begin(attack, ATTACKS[attack].windup * (this.raging ? 0.85 : 1));
   }
 

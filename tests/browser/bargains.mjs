@@ -31,16 +31,16 @@ const results = await page.evaluate(() => {
     return found;
   };
   const usual = come(1, false, 0), clean = come(1, true, 0), bloody = come(1, false, -1), kind = come(1, false, 1), all = (f) => (f.witch + f.cleric) / 600;
-  check('nobody comes after the first and the last boss', all(come(0, true, 0)) === 0 && all(come(2, true, 0)) === 0);
+  check('nobody comes after the first and the last boss', all(come(0, true, 0)) === 0 && all(come(3, true, 0)) === 0 && all(come(2, true, 0)) > 0.6);
   check('half of the bosses let somebody in, three quarters when they took no heart', Math.abs(all(usual) - 0.5) < 0.07 && Math.abs(all(clean) - 0.75) < 0.07, [usual, clean]);
   check('blood draws the Witch, mercy the Cleric, and both can always come', Math.abs(usual.witch - usual.cleric) < 60 && bloody.witch > bloody.cleric * 2 && kind.cleric > kind.witch * 2 && bloody.cleric > 20 && kind.witch > 20, [usual, bloody, kind]);
 
   const sided = ['witch', 'cleric'].map((who) => { s.friend = who; const found = [-1, 0, 1].map((leaning) => come(1, false, leaning)); s.friend = null; return found.every((f) => f[who === 'witch' ? 'cleric' : 'witch'] === 0 && Math.abs(f[who] / 600 - 0.5) < 0.07); });
   check('whoever has a friend among them never sees the other one, and no gate is lost', sided.every(Boolean), sided);
 
-  p = setup(); const shows = (floor) => { s.floor = floor; return Math.round(s.guestChance * 100); }, floors = [0, 1, 2].map(shows);
+  p = setup(); const shows = (floor) => { s.floor = floor; return Math.round(s.guestChance * 100); }, floors = [0, 1, 2, 3].map(shows);
   s.floor = 1; const den0 = s.dungeon.rooms.find((r) => r.kind === 'final'); s.enterRoom(den0, null); const hopeful = s.guestChance; step(3); p.invulnerable = 0; p.hurt(1, 0, 0, 'ringer'); const spoiled = s.guestChance;
-  check('the screen shows the chance of a gate, and it falls with the first heart lost to the boss', floors.join() === '0,50,0' && hopeful === 0.75 && spoiled === 0.5, [floors, hopeful, spoiled]);
+  check('the screen shows the chance of a gate, and it falls with the first heart lost to the boss', floors.join() === '0,50,50,0' && hopeful === 0.75 && spoiled === 0.5, [floors, hopeful, spoiled]);
 
   // --- The gate
   for (const dir of ['n', 'e', 'w', 's']) {

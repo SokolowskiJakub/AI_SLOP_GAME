@@ -65,6 +65,23 @@ const results = await page.evaluate(() => {
   b.hurt(100, 0, 0, true);
   check('his shell takes a part of every blow', near(b.maxHp - b.hp, 70), b.maxHp - b.hp);
 
+  // Sparks: the last moment of the warning is long enough to walk out of them
+  const sparked = (walks) => {
+    p = foundry({}, { dummies: [] }); const e = s.newEnemy('grinder', 200, 134); s.enemies.push(e); p.placeAt(255, 134);
+    until(() => e.state === 'windup'); until(() => e.state === 'strike' || e.t < 0.3); input.my = walks ? 1 : 0; until(() => e.state === 'strike'); step(0.5); input.my = 0;
+    return p.hp;
+  };
+  const stays = sparked(false), leaves = sparked(true);
+  check('sparks burn whoever stands in them, and can be walked out of', stays === 9 && leaves === 10, [stays, leaves]);
+
+  // The bell that falls
+  p = foundry({}, { dummies: [] });
+  const bell = s.newEnemy('fallingbell', 200, 134); s.enemies.push(bell); p.hurt = () => false;
+  p.placeAt(200, 134); until(() => bell.state === 'recover'); const lying = bell.vulnerable, health = bell.hp;
+  bell.hurt(5, 0, 0, false); step(0.5); const stunned = bell.state; bell.hurt(5, 0, 0, false); step(0.5); bell.hurt(5, 0, 0, false);
+  check('a bell that has rung lies stunned and takes every blow', lying && stunned === 'stun' && near(health - bell.hp, 15), [lying, stunned, health - bell.hp]);
+  delete p.hurt;
+
   // The ladle
   b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4);
   const clear = !s.foundry.flowing; until(() => s.foundry.flowing); step(0.6);
@@ -73,7 +90,7 @@ const results = await page.evaluate(() => {
   check('whoever walks aside in time is safe', p.hp === 10, [p.hp, p.x]);
   b = hall(); b.moveTo(120, 134); b.hp = b.maxHp * 0.4; p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4); p.placeAt(60, 200);
   until(() => s.foundry.flowing); until(() => !s.foundry.flowing); step(2.4);
-  check('in a rage slag gets up from the second strip', s.enemies.map((e) => e.kind).join() === 'founder,apprentice', s.enemies.map((e) => e.kind));
+  check('in a rage slag gets up from the second strip', /^founder(,apprentice){1,2}$/.test(s.enemies.map((e) => e.kind).join()), s.enemies.map((e) => e.kind));
 
   // The mould
   const cast = (act, away) => {

@@ -28,7 +28,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     const seen = new WeakMap();
     // How many times it has used the thing in each hidden room
     const tried = {};
-    let held = 0, hand = 0, tight = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
+    let taps = 0, sum = 0, idle = 0, held = 0, hand = 0, tight = 0, spaceWas = false, stuck = 0, fight = 0, casts = 0, since = 0, slow;
     const hero = s.player, reach = { sword: 26, axe: 28, daggers: 17, spear: 44, orbs: 24 }[weapon], melee = reach !== undefined;
     const extra = () => (s.boss ? 8 : 0) + (melee ? reach * (hero.mods.reach - 1) : 0);
     // Starting spells and health differ between heroes, so comparing weapons alone needs equal conditions.
@@ -86,7 +86,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const id = q.shift();
         // With a key it goes back to the iron chest.
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
-        if (!rooms[id].cleared || (id !== s.room.id && caged(rooms[id]) && brave()) || (!measure && ['armory', 'shop', 'secret', 'witch', 'cleric'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
+        if (!rooms[id].cleared || (id !== s.room.id && caged(rooms[id]) && brave()) || (!measure && ['armory', 'shop', 'secret', 'witch', 'cleric', 'vat', 'penance'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
         // Locked rooms are worth a key, and nothing important is behind them.
         for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
       }
@@ -103,15 +103,30 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const dx = n.x - p.x, dy = n.y - (p.y - 3), d = Math.hypot(dx, dy);
       return d < 2 ? [0, 0] : [dx / d, dy / d];
     };
-    s.readInput = () => {
+    /** Whether this place is under bright metal, or will be in a moment. */
+    const molten = (x, y, soon = 0.5) => {
+      const c = Math.floor(x / 16), r = Math.floor(y / 16);
+      return s.foundry.streams.some(({ cells, age, time: { dry, warn, hot, front } }) => cells.some((q) => q.c === c && q.r === r && age - dry - warn - q.d * front > -soon && age - dry - warn - q.d * front < hot));
+    };
+    /** Off a channel before the metal comes, and never into it. */
+    const heed = (input) => {
+      if (!s.foundry.streams.length) return input;
+      const p = s.player, y = p.y - 2, onto = (dx, dy) => [5, 11].some((d) => molten(p.x + dx * d, y + dy * d));
+      if (molten(p.x, y, 0.9)) {
+        for (let d = 4; d < 80; d += 4) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!molten(p.x + dx * d, y + dy * d, 0.9) && !s.grid.solidAt(p.x + dx * d, y + dy * d)) return Object.assign(input, { mx: dx, my: dy });
+      } else if ((input.mx || input.my) && onto(input.mx, input.my)) input.mx = input.my = 0;
+      return input;
+    };
+    s.readInput = () => heed(decide());
+    const decide = () => {
       const p = s.player;
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
         // A bomb is burning: out of its reach first. Then the wall that it opens.
         const bomb = s.bombs[0], crack = !measure && s.room.crack, secret = !measure && s.secret;
         if (bomb && Math.hypot(bomb.x - p.x, bomb.y - p.y) < 75) { const a = Math.atan2(134 - bomb.y, 240 - bomb.x); [input.mx, input.my] = goTo(bomb.x + Math.cos(a) * 95, bomb.y + Math.sin(a) * 95); return input; }
-        if (bomb || secret?.busy > 0 || (s.growth && !measure)) return input;
-        const items = s.pickups.filter((k) => (k.spot.offer || ((secret || s.arena) && k.spot.id && !k.spot.caged)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
+        if (bomb || secret?.busy > 0 || s.rite?.busy > 0 || (s.growth && !measure)) return input;
+        const items = s.pickups.filter((k) => (k.spot.offer || ((secret || s.arena || s.rite) && k.spot.id && !k.spot.caged)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
         const loose = s.pickups.find((k) => !k.spot.price && s.reachable(k.spot.x, k.spot.y) && ((/heart/i.test(k.spot.kind) && p.hp < p.maxHp) || (!measure && (/key|bomb|silver|gold|coin/i.test(k.spot.kind) || (/armor/i.test(k.spot.kind) && p.armor < p.maxHp)))));
         const chest = !measure && s.room.props.find((q) => !q.open && !q.gone && (q.kind === 'chest' || q.kind === 'oddchest' || (q.kind === 'strongbox' && (p.keys || (p.bombs && !p.has('keyring'))))));
         // In the shop: an artifact if it can afford one, a heart if it is hurt, otherwise a key or a bomb.
@@ -122,7 +137,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const item = loose || (!measure && (items[0] || deal || ware));
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) { if (chest.kind === 'strongbox' && !canOpen()) s.placeBomb(); else s.interact(); }
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs && !behind ? [240, 127] : null;
-        if (item && (item === items[0] || item === ware || item === deal) && Math.hypot(item.spot.x - p.x, item.spot.y - p.y) < 12) s.interact();
+        if (item && (item === items[0] || item === ware || item === deal) && s.nearestItem() === item) s.interact();
         if (!t) {
           const d = s.arena && caged(s.room) && brave() ? null : nextDoor();
           if (s.arena && caged(s.room) && brave()) { t = [240, 141]; if (s.arena.prompt) s.arena.ring(); }
@@ -134,6 +149,10 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (offered && !item && !chest) {
           t = [secret.x, secret.y + 6];
           if (Math.hypot(t[0] - p.x, t[1] - p.y) < 14 && s.prompt.visible) { tried[s.room.id] = (tried[s.room.id] ?? 0) + 1; s.interact(); }
+        } else if (!measure && s.rite && !s.rite.spot.open && !item && !chest && (s.room.kind === 'vat' ? s.partable('melt').length : p.hp >= 6)) {
+          // One artifact for the vat, and blood for the Iron Maiden as long as there is some to spare
+          t = [s.rite.image.x, s.rite.image.y + 12];
+          if (s.rite.prompt) s.interact();
         } else if (crack && p.bombs && !item && !chest) {
           t = { n: [240, 47], w: [34, 131], e: [446, 131] }[crack.dir];
           if (Math.hypot(t[0] - p.x, t[1] - p.y + 3) < 12) s.placeBomb();
@@ -142,6 +161,11 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (t) [input.mx, input.my] = goTo(...t);
         return input;
       }
+      // Shots that hurt nobody for a while hit something on the way, so it comes closer instead of keeping its distance
+      const health = s.enemies.reduce((all, e) => all + e.hp, 0);
+      idle = Math.abs(health - sum) > 0.01 ? 0 : idle + DT / 1000;
+      sum = health;
+      const bored = idle > 5 && idle % 5 < 2;
       let target = null, best = 1e9;
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy) + (melee && e.kind === 'cultist' ? -30 : e.kind === 'lamplighter' && s.enemies.length > 1 ? -25 : 0) + (e.vulnerable ? 0 : 300);
@@ -153,11 +177,19 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       for (const e of s.enemies) {
         const d = Math.hypot(e.x - p.x, e.cy - p.cy);
         const danger = (e.kind === 'skeleton' && e.state === 'windup' && e.t < 0.12 && d < 36) || (e.kind === 'knight' && e.state === 'windup' && e.t < 0.12 && d < 44) || (e.kind === 'ghoul' && e.state === 'strike' && d < 48)
-          || (['skitter', 'mimic', 'tombmoth'].includes(e.kind) && e.state === 'strike' && d < 40) || (e.kind === 'shade' && e.state === 'windup' && e.t < 0.12 && d < 44) || ((['host', 'drowner', 'mourner', 'lamplighter'].includes(e.kind) || e.smashing) && e.state === 'windup' && e.t < 0.12 && d < 44);
+          || (['skitter', 'mimic', 'tombmoth', 'apprentice', 'armless'].includes(e.kind) && e.state === 'strike' && d < 40) || (e.kind === 'shade' && e.state === 'windup' && e.t < 0.12 && d < 44) || ((['host', 'drowner', 'mourner', 'lamplighter', 'casting', 'smith', 'headless'].includes(e.kind) || e.smashing) && e.state === 'windup' && e.t < 0.12 && d < 44);
         if (e.state === 'move') seen.delete(e);
         if (danger && notice(e, 'a')) {
           const a = Math.atan2(p.cy - e.cy, p.x - e.x) + (e.kind === 'ghoul' ? 1.5 : 0.4);
           away = [Math.cos(a), Math.sin(a)];
+        }
+        // A bell coming down: out from under it. Whoever it or a headless failure has caught shakes it off
+        if (e.kind === 'fallingbell' && e.state === 'strike' && Math.hypot(e.x - p.x, e.y - p.y) < 20 && notice(e, 'a')) away = [p.x < 240 ? 1 : -1, 0.2];
+        if (typeof e.grip === 'number' && p.dodgeCooldown <= 0 && notice(e, `held${Math.floor(s.clock * 2)}`)) away = [Math.cos(e.x), Math.sin(e.x)];
+        // A stream of sparks or hot air: around whoever sends it
+        if (['grinder', 'bellowsman'].includes(e.kind) && ['windup', 'strike'].includes(e.state) && d < 95 && Math.abs(Math.atan2(Math.sin(Math.atan2(p.cy - e.cy, p.x - e.x) - e.dir), Math.cos(Math.atan2(p.cy - e.cy, p.x - e.x) - e.dir))) < 0.6 && notice(e, `${e.state}${Math.floor(e.t * 2.5)}`)) {
+          const side = Math.sin(Math.atan2(p.cy - e.cy, p.x - e.x) - e.dir) < 0 ? -1 : 1;
+          aside = [-Math.sin(e.dir) * side + Math.cos(e.dir) * 0.4, Math.cos(e.dir) * side + Math.sin(e.dir) * 0.4];
         }
         // A moth on the lantern: any dodge will do, and every second is another chance to think of it
         if (e.sits && p.dodgeCooldown <= 0 && notice(e, `sits${Math.floor(e.biteT)}`)) away = [Math.cos(e.x), Math.sin(e.x)];
@@ -193,14 +225,34 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         }
       }
       let flee = aside;
+      // The Bellfounder: to the nearest water while he aims, then away from the place where he comes down; out of the mould before it closes
+      if (boss?.kind === 'founder') {
+        const { aim } = boss, dx = p.x - aim.x, dy = p.y - aim.y, d = Math.hypot(dx, dy) || 1, leaps = boss.attack === 'leap';
+        const water = boss.troughs.filter((t) => t.dry <= 0).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+        if (leaps && boss.state === 'windup' && boss.t > 0.3 && !aim.trough && water && Math.hypot(water.x - p.x, water.y - p.y) < 120 && notice(boss, 'lure')) flee = goTo(water.x, water.y + 20);
+        else if (leaps && d < 42 && ((boss.state === 'windup' && boss.t < 0.26) || boss.state === 'strike') && notice(boss, 'land')) {
+          flee = aim.trough ? [Math.sign(dx) || 1, 0.5] : [dx / d + 0.01, dy / d];
+          if (boss.state === 'strike' && boss.t < 0.2 && d < 34) away = flee;
+        }
+      }
+      for (const m of s.hazards.moulds) {
+        const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
+        if (!m.shut && d < 24 && notice(m, 'a')) flee = [dx / d + 0.01, dy / d];
+      }
       for (const h of s.hazards.hushes ?? []) {
         const dx = p.x - h.x, dy = p.y - 3 - h.y, d = Math.hypot(dx, dy) || 1;
         if (h.age < h.delay && d < h.radius + 4 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d];
       }
       for (const h of s.hazards.active) {
         const dx = p.x - h.x, dy = p.y - 3 - h.y, d = Math.hypot(dx, dy) || 1;
-        if (h.radius) { if (d < h.radius + 5 && notice(h, 'a')) flee = [dx / d + 0.01, dy / d]; }
-        else if (h.wait <= 0 && !h.hit && d > h.r && d - h.r < 14 && notice(h, 'a')) away = [-dx / d, -dy / d];
+        if (h.radius) {
+          if (d >= h.radius + 5 || !notice(h, 'a')) continue;
+          // Out of this circle, but not into the next one
+          const others = s.hazards.zones.filter((z) => z !== h && notice(z, 'a')), a = Math.atan2(dy, dx);
+          const free = (t) => { const x = p.x + Math.cos(a + t) * (h.radius + 7 - d), y = p.y - 3 + Math.sin(a + t) * (h.radius + 7 - d); return !s.grid.solidAt(x, y) && others.every((z) => Math.hypot(x - z.x, y - z.y) > z.radius + 2); };
+          const turn = [0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6].find(free) ?? 0;
+          flee = [Math.cos(a + turn) + 0.01, Math.sin(a + turn)];
+        } else if (h.wait <= 0 && !h.hit && d > h.r && d - h.r < 14 && notice(h, 'a')) away = [-dx / d, -dy / d];
       }
       // The Gaze: runs ahead of the beam, and dodges through it when it catches up
       const gaze = s.hazards.gaze;
@@ -251,6 +303,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
             if (tight > 4) input.attackHeld = true;
           }
         }
+        if (bored && !melee) [input.mx, input.my] = goTo(target.x, target.y - 3);
         const ready = p.dodgeCooldown <= 0, calm = !s.enemies.some((e) => e.attacking);
         if (hero.turned('thrownAxe')) {
           const axe = p.arm.lying, clear = s.grid.lineClear(p.x, p.y - 3, target.x, target.y - 3, 3, true);
@@ -273,12 +326,15 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const cast = spellToCast(p);
       if (cast) { [input.spellPressed, input.aimX, input.aimY] = cast; if (!p.dodging) casts++; }
       if (flee) [input.mx, input.my] = flee;
-      // Its own Fire Trail burns too, so it walks around.
-      const hot = (dx, dy) => s.hazards.flames.some((f) => Math.hypot(p.x + dx * 9 - f.x, (p.y - 2 + dy * 9 - f.y) * 1.4) < 13);
-      if (s.hazards.flames.length && hot(input.mx, input.my)) {
+      // Its own Fire Trail burns too, and so does whatever lies in a puddle, so it walks around.
+      const pools = s.hazards.zones.filter((z) => z.age > z.delay);
+      const hot = (dx, dy) => s.hazards.flames.some((f) => Math.hypot(p.x + dx * 9 - f.x, (p.y - 2 + dy * 9 - f.y) * 1.4) < 13) || pools.some((z) => Math.hypot(p.x + dx * 9 - z.x, p.y - 3 + dy * 9 - z.y) < z.radius + 2 && Math.hypot(p.x - z.x, p.y - 3 - z.y) > z.radius - 4);
+      if ((s.hazards.flames.length || pools.length) && hot(input.mx, input.my)) {
         const a = Math.atan2(input.my, input.mx), turn = [0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI].find((t) => !hot(Math.cos(a + t), Math.sin(a + t)));
         if (turn !== undefined) { input.mx = Math.cos(a + turn); input.my = Math.sin(a + turn); }
       }
+      // Five strokes from inside break the mould, and a hand needs a moment for each
+      if (s.hazards.moulds.some((m) => m.caught)) { away = null; input.attackPressed = taps++ % 13 === 0; }
       if (away && !spaceWas) { [input.mx, input.my] = away; input.dodgePressed = true; }
       spaceWas = !!away;
       return input;
@@ -286,12 +342,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
 
     // Hidden rooms found on the floors that are already behind
     let steps = 0, found = 0, open = false, floorWas = s.floor, bells = 0, prizes = 0;
-    const courts = new Set();
+    const courts = new Set(), duels = {};
     const guests = new Set();
     while (!s.finished && !(measure && s.floor > floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
       for (let i = 0; i < 60; i++) { if (s.choice) s.pick(Math.floor(Math.random() * s.choice.length)); if (!s.room.cleared) fight += 1 / 60; step(); if (measure && !s.player.dead) s.player.hp = s.player.maxHp - 1; }
       steps += 60;
+      // How long every boss lasts, and what it costs
+      if (s.boss) { const duel = duels[s.boss.kind] ??= { time: 0, before: s.stats.damage, lost: 0, level: s.player.level }; duel.time++; duel.lost = s.stats.damage - duel.before; }
       if (s.host) guests.add(s.host.kind);
       if (s.room.kind === 'arena') { courts.add(s.room); bells = [...courts].filter((r) => r.uses).length; prizes = [...courts].filter((r) => r.uses && r.cleared).length; }
       if (floorWas !== s.floor) { found += +open; floorWas = s.floor; }
@@ -304,7 +362,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, duels, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

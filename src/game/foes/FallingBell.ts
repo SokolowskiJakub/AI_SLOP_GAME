@@ -23,7 +23,10 @@ export class FallingBell extends Flyer {
 
   protected act(dt: number, dist: number): void {
     const p = this.prey;
-    if (this.state !== 'recover') this.up = this.state === 'strike' ? Math.max(0, this.t / C.fall) : Math.min(1, this.up + dt / C.rise);
+    if (this.state === 'strike') this.up = Math.max(0, this.t / C.fall);
+    // Stunned it lies where it is
+    else if (this.state === 'stun') this.up = 0;
+    else if (this.state !== 'recover') this.up = Math.min(1, this.up + dt / C.rise);
     switch (this.state) {
       case 'windup':
         if (this.t > C.lock) this.chase(dt, C.speed);

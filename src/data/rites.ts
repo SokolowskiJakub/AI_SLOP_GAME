@@ -5,7 +5,7 @@
 import type { Loose } from './loot';
 
 /** The vat takes one artifact and gives back one of a few others, once. floor: counted from zero; time: how long it boils. */
-export const VAT = { floor: 3, choices: 2, time: 1.5, cards: 4 };
+export const VAT = { floor: 3, choices: 2, time: 1.5 };
 
 /** What the Iron Maiden gives when it is nothing special. */
 export type Trifle = Loose | 'nothing';
