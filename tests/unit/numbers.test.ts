@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import readme from '../../README.md?raw';
 import { ENEMIES, HP_PER_DEPTH, type EnemyKind } from '../../src/data/balance';
 import { BOSSES, BOSS_CALLS, BOSS_RAGE, SHELL, type BossId } from '../../src/data/bosses';
 import { FLOORS, HP_PER_FLOOR, READERS } from '../../src/data/floors';
@@ -65,7 +65,6 @@ it('the page with the numbers says what the game does', async () => {
 });
 
 it('and so does the short version in the README', () => {
-  const readme = readFileSync('README.md', 'utf8');
   floors.forEach((f) => expect(readme).toContain(`**${name(FLOORS[f].boss)}**<br>${en.floorName(f).replace(/^[IVX]+\. /, '')} | ${BOSSES[FLOORS[f].boss].hp} |`));
   expect(readme).toContain(growth());
   expect(readme).toContain(`takes ${xpToNext(1)} souls, and every next one ${xpToNext(2) - xpToNext(1)} more`);
