@@ -4,6 +4,7 @@ What glows in the dark goes into a second strip, as in cut_characters.py.
 
 Usage: python tools/cut_foes.py
 Input: assets/gfx/sources/foes-1.png, foes-2.png, walk-4.png   Output: assets/gfx/characters/<name>.png, <name>-eyes.png and assets/gfx/effects/{boneball,bone-rubble,anchor,page,broken-lantern,silence}.png
+The anchor in the game is a newer one, from draw_anchor.py, so run that afterwards.
 Needs Pillow and numpy (pip install pillow numpy).
 """
 import numpy as np
