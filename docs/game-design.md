@@ -53,7 +53,7 @@ Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 ![The nine of the Foundry: the bellows-man, the casting, the smith, the grinder, the crucible, the falling bell, the armless and the headless casting, and a slag apprentice](images/foundry-folk.jpg)
 
-Every attack is announced with an exclamation mark. Health grows by 5% with every room between the enemy and the start of its floor, and by another 30% with every floor (`HP_PER_DEPTH` in `src/data/balance.ts`, `HP_PER_FLOOR` in `src/data/floors.ts`), so that it keeps up with a hero who gains about three levels on each.
+Every attack is announced with an exclamation mark. Health grows by 5% with every room between the enemy and the start of its floor, and by another 30% with every floor (`HP_PER_DEPTH` in `src/data/balance.ts`, `HP_PER_FLOOR` in `src/data/floors.ts`), so that it keeps up with a hero who gains about three levels on each. All of it is in tables on the page with [the numbers](numbers.md).
 
 Some kinds never come in crowds: there is one lamplighter, grinder or smith in a fight at most, two mourners, librarians, bone rollers, anchormen or moths, and one pair of jellyfish. The books and the librarians live only in the Grimoire.
 

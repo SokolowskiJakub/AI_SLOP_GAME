@@ -7,4 +7,4 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..').replace(/^[a-z]:/, (d) => d.toUpperCase());
 const vitest = path.join(root, 'node_modules/vitest/vitest.mjs');
-process.exit(spawnSync(process.execPath, [vitest, 'run', '--testTimeout=30000'], { cwd: root, stdio: 'inherit' }).status ?? 1);
+process.exit(spawnSync(process.execPath, [vitest, 'run', '--testTimeout=30000', ...process.argv.slice(2)], { cwd: root, stdio: 'inherit' }).status ?? 1);

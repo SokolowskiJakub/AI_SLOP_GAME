@@ -139,14 +139,29 @@ What the Witch sells and the Cleric gives away is worn with pride as well, or at
 
 ## Bosses
 
-| | Boss | What is known about them |
-|:---:|---|---|
-| <img src="docs/images/bosses/ringer.png" alt="" width="116"> | **The Bell Ringer**<br>The Crypts | When the bell was silenced, they buried him with it, and nobody told him he could stop. He has been dead for a hundred years. Tonight he picked up the chain again. |
-| <img src="docs/images/bosses/matron.png" alt="" width="116"> | **The Ghoul Mother**<br>The Nests | For generations the city buried its dead right above her nest, and she raised her young on them. What they left lies along the walls. She charges at anything that still breathes, and has never learned to look out for rocks. |
-| <img src="docs/images/bosses/sleeper.png" alt="" width="116"> | **The Sleeper**<br>Under the Bell | The last king of the city lies below the wells, still wearing his crown. The bell rang for him, he woke up thirsty, and the wells ran dry. He does not have to look for you. The floor does that. |
-| <img src="docs/images/bosses/founder.png" alt="" width="116"> | **The Bellfounder**<br>The Foundry | He cast the bell that woke the city, and he was never happy with the sound. So he stepped into the mould himself. What climbed out is half man and half bell, still red-hot, and still looking for a better alloy. You will do. |
+| | Boss | Health | What is known about them |
+|:---:|---|---:|---|
+| <img src="docs/images/bosses/ringer.png" alt="" width="116"> | **The Bell Ringer**<br>The Crypts | 580 | When the bell was silenced, they buried him with it, and nobody told him he could stop. He has been dead for a hundred years. Tonight he picked up the chain again. |
+| <img src="docs/images/bosses/matron.png" alt="" width="116"> | **The Ghoul Mother**<br>The Nests | 1060 | For generations the city buried its dead right above her nest, and she raised her young on them. What they left lies along the walls. She charges at anything that still breathes, and has never learned to look out for rocks. |
+| <img src="docs/images/bosses/sleeper.png" alt="" width="116"> | **The Sleeper**<br>Under the Bell | 1450 | The last king of the city lies below the wells, still wearing his crown. The bell rang for him, he woke up thirsty, and the wells ran dry. He does not have to look for you. The floor does that. |
+| <img src="docs/images/bosses/founder.png" alt="" width="116"> | **The Bellfounder**<br>The Foundry | 2300 | He cast the bell that woke the city, and he was never happy with the sound. So he stepped into the mould himself. What climbed out is half man and half bell, still red-hot, and still looking for a better alloy. You will do. |
 
 Each of them has an arena, music and attacks of their own: see [how they fight](docs/game-design.md#bosses).
+
+## Enemies and experience
+
+Everybody else gets tougher on the way down. Every room further from the entrance adds 5% of their basic health, and every floor another 30%:
+
+| Floor | Room 1 | Room 2 | Room 3 | Room 4 | Room 5 | Room 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| I. The Crypts | 100% | 105% | 110% | 115% | 120% | 125% |
+| II. The Nests | 130% | 135% | 140% | 145% | 150% | 155% |
+| III. Under the Bell | 160% | 165% | 170% | 175% | 180% | 185% |
+| IV. The Foundry | 190% | 195% | 200% | 205% | 210% | 215% |
+
+Whoever falls leaves **souls**: from 1 for a skitter to 5 for an anchorman, and 14 to 24 for a boss. The second level takes 20 souls, and every next one 12 more than the one before, which makes about three levels on a floor. Each of them is a choice of one upgrade out of three.
+
+The health and the souls of every single enemy are on the page with [the numbers](docs/numbers.md).
 
 ## Luck
 
@@ -201,6 +216,7 @@ npm test         # fast tests of the dungeon logic
 | Document | What is in it |
 |---|---|
 | [Gallery](docs/gallery.md) | pictures of every floor, room and boss |
+| [The numbers](docs/numbers.md) | health of all the bosses and enemies, how it grows, and what experience is worth |
 | [Weapon combinations](docs/weapon-combinations.md) | every combination of transformations: what it gives, what it costs and how it looks |
 | [Game design](docs/game-design.md) | rules, enemies, items and balance |
 | [Development](docs/development.md) | project structure, tests, how to add things |

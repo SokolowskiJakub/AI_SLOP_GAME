@@ -10,7 +10,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 |---|---|
 | `npm run dev` | the game with live reload |
 | `npm run build` | checks types and builds the single file |
-| `npm test` | dungeon, ready-made rooms, map, collisions, path finding |
+| `npm test` | dungeon, ready-made rooms, map, collisions, path finding, and whether the documents give the right numbers |
 | `npm run test:controls` | real keyboard and mouse, language switch, sounds, the loading screen and the note for phones |
 | `npm run test:steering` | playing without a mouse: the arrow keys, and a gamepad the page is made to believe in, through every menu and window; `node tests/browser/steering.mjs pad` runs one part, the others are `arrows` and `keys`, which gives the keys new places |
 | `npm run test:relics` | every artifact and upgrade |
@@ -70,7 +70,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 ## How to change something
 
-**Difficulty:** change the numbers in `src/data/balance.ts`, build the game and run the bot.
+**Difficulty:** change the numbers in `src/data/balance.ts`, build the game and run the bot. Then write [the numbers](numbers.md) anew with `npm test -- -u` and correct the short tables in the README; `npm test` fails until both agree with the game.
 
 **Anything the game has to remember for longer than one room** belongs in the saved run (`src/core/save.ts`), or it is lost when the player closes the tab. Rooms are plain data and are saved whole, so what happens to a room should be written into `Room`. Counters of the hero go into `Player.save`, those of the Witch and the Cleric into `Pacts.save`, those of the run into `GameScene.write` and `GameScene.resume`. New fields need a default for older saves; when that is not possible, raise `FORMAT`, and the menu will say that the old run cannot be read. Never draw loot, goods or cards with `Math.random`: only `GameScene.luck` gives the same result after coming back. `npm run test:save` compares the whole page before and after in every room.
 
