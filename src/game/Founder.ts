@@ -19,7 +19,7 @@ const LEAP = ATTACKS.leap, POUR = ATTACKS.pour;
 /** Height of the leap, half of a trough and the colour of its water. */
 const HIGH = 52, TROUGH = { hw: 32, hh: 8 }, WATER = 0x7fc8ff;
 /** The surface of the water in a trough: how far it lies above the floor and how far it reaches from the middle. Glints on it, and seconds between two wisps of mist. */
-const SURFACE = { up: 16.5, half: 25, high: 2.6 }, GLINTS = 7, MIST: [number, number] = [0.9, 2.2];
+const SURFACE = { up: 19.5, half: 25, high: 3.6 }, GLINTS = 7, MIST: [number, number] = [0.9, 2.2];
 /** Jets of steam when he falls into the water, and half of the foot of a jet and of a wisp of mist: all of them rise from the water, not from the wood. */
 const JETS = 9, FOOT = { jet: 11, wisp: 9 }, WISP = { time: 2.4, climb: 1.5, alpha: 0.4 };
 /** Pictures in the strip of a trough. */

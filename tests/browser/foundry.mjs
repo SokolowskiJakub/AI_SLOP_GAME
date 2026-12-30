@@ -182,7 +182,7 @@ const results = await page.evaluate(() => {
   check('the picture of the floor stays whole after slabs have been cut out of it', (setup(), s.children.list.find((o) => o.texture?.key === 'room').frame.name === '__BASE'), '');
   const dip = () => { b = hall(); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(0.5); p.placeAt(240, 60); step(0.75); };
   /** Where the clouds stand, seen from the middle of the water in the nearest trough. */
-  const feet = () => { const all = s.children.list.filter((o) => o.texture?.key === 'steam' && o.originY === 1); return all.map((o) => b.troughs.map((t) => [Math.abs(o.x - t.x), Math.abs(o.y - (t.image.y - 16.5))]).sort((m, n) => m[0] - n[0])[0]); };
+  const feet = () => { const all = s.children.list.filter((o) => o.texture?.key === 'steam' && o.originY === 1); return all.map((o) => b.troughs.map((t) => [Math.abs(o.x - t.x), Math.abs(o.y - (t.image.y - 19.5))]).sort((m, n) => m[0] - n[0])[0]); };
   const wet = (list) => list.length > 0 && list.every(([dx, dy]) => dx < 22 && dy < 4);
   hall(); step(3); const mist = feet();
   dip(); step(0.4); const jets = feet(); dip();

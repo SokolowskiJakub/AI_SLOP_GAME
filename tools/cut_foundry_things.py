@@ -2,7 +2,7 @@
 out of Gemini sheets (pink background).
 
 Usage: python tools/cut_foundry_things.py
-Input: assets/gfx/sources/{foundry-2,foundry-3,foundry-floor,rooms-2,shop-2}.png
+Input: assets/gfx/sources/{foundry-2,foundry-3,foundry-floor,trough,rooms-2,shop-2}.png
 Output: assets/gfx/props/*.png, assets/gfx/dungeon/*.png, assets/gfx/effects/*.png, assets/gfx/life/salamander.png
 Needs Pillow (pip install pillow).
 """
@@ -33,6 +33,7 @@ THINGS = {
         ('props', 'mouldhalf', 20), ('props', 'bellshards', 24), ('props', 'smallbell', 14), ('props', 'oldladle', 24), ('props', 'floorgear', 22),
         None, ('props', 'plank', 25), ('props', 'bellsketch', 19), ('props', 'spiltbucket', 20), ('props', 'bonehand', 19),
     ]),
+    'trough': (3, 1, [None, None, None]),
     'rooms-2': (5, 4, [
         None, None, None, None, ('dungeon', 'penance-circle', 66),
         None, None, None, None, ('props', 'vattable', 34),
@@ -52,7 +53,8 @@ THINGS = {
 STRIPS = [
     ('rooms-2', range(5, 9), 'props', 'vat', 52, 0),
     ('rooms-2', range(10, 15), 'props', 'maiden', 26, 0),
-    ('foundry-3', (8, 9, 10), 'props', 'trough', 64, 0.465),
+    # Without the steam above the rim, because the game has its own
+    ('trough', range(3), 'props', 'trough', 64, 0.434),
     ('shop-2', range(4), 'life', 'salamander', 18, 0),
 ]
 # How pink a pixel may be: a flame that shines on the floor blends with the background.
@@ -138,36 +140,6 @@ def carved(img):
     return out
 
 
-def bound(img, frames):
-    """A stone trough with iron straps and rivets, and with brighter water in it."""
-    out, wide = img.copy(), img.width // frames
-    for x in range(out.width):
-        for y in range(out.height):
-            r, g, b, a = out.getpixel((x, y))
-            if a and b > r + 22 and b > 70:
-                out.putpixel((x, y), (round(r * 0.8), min(255, round(g * 1.22 + 6)), min(255, round(b * 1.3 + 10)), a))
-    # Glints on still water had lost their colour
-    blue = lambda x, y: out.getpixel((x, y))[2] > out.getpixel((x, y))[0] + 60
-    for y in range(8, 18):
-        row = [x for x in range(wide) if blue(x, y)]
-        for x in range(min(row, default=0), max(row, default=-1)):
-            if not blue(x, y):
-                out.putpixel((x, y), (132, 200, 232, 255))
-    dark, mid, light, rivet = (19, 12, 14, 255), (74, 60, 58, 255), (138, 117, 102, 255), (216, 195, 173, 255)
-    lip, foot = 18, out.height - 2
-    for f in range(frames):
-        for at in (17, 63, 109):
-            left = f * wide + at
-            for y in range(lip, foot):
-                for x in range(9):
-                    edge = x in (0, 8) or y in (lip, foot - 1)
-                    out.putpixel((left + x, y), dark if edge else light if x == 1 or y == lip + 1 else (45, 34, 36, 255) if x == 7 or y in (26, 27) else mid)
-            for y in (21, 31, 39):
-                for dx, dy, color in ((0, 0, rivet), (1, 0, rivet), (2, 0, light), (0, 1, light), (1, 1, light), (2, 1, dark), (0, 2, dark), (1, 2, dark), (2, 2, dark)):
-                    out.putpixel((left + 3 + dx, y + dy), color)
-    return out
-
-
 def main():
     for name, (cols, rows, things) in THINGS.items():
         sheet = Image.open(GFX / f'sources/{name}.png').convert('RGB')
@@ -188,8 +160,6 @@ def main():
         cols, rows, _ = THINGS[name]
         sheet = Image.open(GFX / f'sources/{name}.png').convert('RGB')
         img = strip(sheet, cols, rows, cells, key, wide, top)
-        if key == 'trough':
-            img = bound(img, len(cells))
         img.save(GFX / folder / f'{key}.png', optimize=True)
         print(key, img.size, len(cells))
 
