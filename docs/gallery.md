@@ -4,6 +4,7 @@ Pictures from the game, in the order in which you are likely to meet these place
 
 - [The camp](#the-camp)
 - [The four floors](#the-four-floors)
+- [The way down](#the-way-down)
 - [The map](#the-map)
 - [Fights](#fights)
 - [Special rooms](#special-rooms)
@@ -27,6 +28,12 @@ Pictures from the game, in the order in which you are likely to meet these place
 | **III. Under the Bell.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![Molten metal in two channels, a glowing casting and a grinder with his sparks](images/foundry.jpg) | ![Steam from the grates, and a bell about to fall](images/boilers.jpg) |
 | **IV. The Foundry.** The floor is lava, and it comes back every few seconds | **The boiler room.** Look down for the steam and up for the bells |
+
+## The way down
+
+![The Wanderer on the stairs, the Executioner among falling steps, the Warden sliding on a spear, the Sapper crashing through a floor](images/descent.jpg)
+
+**On to the next floor.** Ten heroes, ten ways down, and not much left of the stairs.
 
 ## The map
 
