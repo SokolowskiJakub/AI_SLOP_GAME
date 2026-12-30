@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/gameplay.webp" alt="Gameplay: a ray in the Grimoire, stars, an axe and a sword in the Blood Arena, then three of the bosses" width="800">
+  <img src="docs/images/gameplay.webp" alt="Gameplay: a ray in the Grimoire, stars in the Blood Arena, a chakram in the Foundry, then three of the bosses, the last one lured into cold water" width="800">
 </p>
 
 <p align="center">
