@@ -1,9 +1,12 @@
 import { GAINS, LOOSE_ART, type Loose } from '../data/loot';
 import { isChest } from '../data/props';
-import { isItem, type PickupSpot, type Room } from './dungeon';
+import { isItem, type PickupSpot, type Room, type RoomKind } from './dungeon';
 
 /** Map glyph; the drawings are in MAP_GLYPHS in art/sprites.ts. */
 export type MapMark = 'start' | 'final' | 'stairs' | 'armory' | 'shop' | 'arena' | 'vat' | 'penance' | 'witch' | 'cleric' | 'lock' | 'secret' | 'treasure' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb' | 'coin';
+
+/** How a room is drawn: every special one has a colour and a frame of its own; see ui/mapArt.ts. */
+export type MapLook = 'plain' | 'grimoire' | Exclude<RoomKind, 'fight'>;
 
 /** A thing left in a room: a glyph on the small map and a drawing on the large one. */
 export interface Left { mark: MapMark; icon: string }
@@ -15,6 +18,8 @@ export interface MapCell {
   here: boolean;
   /** Room kind; the reward is known once its door has been seen and disappears after clearing. */
   mark: MapMark | null;
+  /** Gives away no more than the mark does, but stays after the reward has been taken. */
+  look: MapLook;
   /** Its door still needs a key. */
   locked: boolean;
   left: Left[];
@@ -25,6 +30,8 @@ const looseMark = (kind: Loose): MapMark => {
   return charge ? 'spell' : heal ? 'heart' : armor ? 'armor' : keys ? 'key' : bombs ? 'bomb' : 'coin';
 };
 const leftover = (s: PickupSpot): Left => (isItem(s) ? { mark: s.kind, icon: s.id } : { mark: looseMark(s.kind), icon: LOOSE_ART[s.kind] ?? s.kind });
+
+const lookOf = (room: Room): MapLook => (room.kind !== 'fight' ? room.kind : room.reward === 'spell' ? 'grimoire' : 'plain');
 
 function markOf(room: Room): MapMark | null {
   if (room.treasure && !room.treasure.dug) return 'treasure';
@@ -47,6 +54,6 @@ export function mapCells(rooms: Room[], here: Room, all = false, short = false, 
     // Goods for sale and the prize of the arena are not lying around: the sign of the room is enough
     const outline = !known.has(room.id) && !room.noted && !room.treasure && !(told && all && (room.kind !== 'fight' || room.reward === 'spell')), left = room.visited && !outline ? room.pickups.filter((p) => !p.price && !p.cost && !p.caged).map(leftover) : [];
     if (room.visited && !outline) for (const p of room.props) if (isChest(p.kind) && !p.open && !p.gone) { const kind = p.kind === 'strongbox' ? p.kind : 'chest'; left.unshift({ mark: kind, icon: kind }); }
-    return { room, outline, here: room === here, mark: outline ? null : markOf(room), locked: room.locked && !outline, left };
+    return { room, outline, here: room === here, mark: outline ? null : markOf(room), look: outline || (!known.has(room.id) && markOf(room) === 'treasure') ? 'plain' : lookOf(room), locked: room.locked && !outline, left };
   });
 }

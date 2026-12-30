@@ -23,8 +23,8 @@ function rect(ctx: Ctx, color: string, x: number, y: number, w: number, h: numbe
   ctx.fillRect(x, y, w, h);
 }
 
-/** A frame with a 2-pixel trim and a sunken middle; large ones have riveted corner plates. */
-function drawFrame(ctx: Ctx, w: number, h: number, trim: Trim, fill: string, corners: boolean): void {
+/** A frame with a 2-pixel trim and a sunken middle; large ones have riveted corner plates. lining: what lies in the middle instead of a plain colour. */
+export function drawFrame(ctx: Ctx, w: number, h: number, trim: Trim, fill: string, corners: boolean, lining?: HTMLCanvasElement): void {
   const [hi, mid, lo] = TRIMS[trim];
   rect(ctx, DARK, 1, 0, w - 2, h);
   rect(ctx, DARK, 0, 1, w, h - 2);
@@ -34,7 +34,7 @@ function drawFrame(ctx: Ctx, w: number, h: number, trim: Trim, fill: string, cor
   rect(ctx, lo, 1, h - 2, w - 2, 1);
   rect(ctx, lo, w - 2, 1, 1, h - 2);
   rect(ctx, DARK, 3, 3, w - 6, h - 6);
-  rect(ctx, fill, 4, 4, w - 8, h - 8);
+  if (lining) ctx.drawImage(lining, 4, 4); else rect(ctx, fill, 4, 4, w - 8, h - 8);
   ctx.globalAlpha = 0.35;
   rect(ctx, DARK, 4, 4, w - 8, 2);
   rect(ctx, DARK, 4, 4, 2, h - 8);

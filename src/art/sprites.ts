@@ -23,7 +23,7 @@ export const MAP_GLYPHS: Record<string, string[]> = {
   shop: ['', '   NsN', '    n', '   NNN', '  NsNNN', ' NsYYNNn', ' NNYyNNn', ' NNNNNnn', '  nnnn'],
   arena: ['', '    y', '   yYy', '  yYyyo', '  yYyyo', '  yYyyo', ' yYyyyyo', '    N', ''],
   vat: ['', '  o Y o', '   Y y', ' IIIIIII', ' IoyYyoI', '  IIIII', '  iiiii', '   o o', ''],
-  penance: ['', '   III', '  IwwwI', '  IwwwI', '  IIIII', ' IIrIrII', ' IIIkIII', ' IIIkIII', '  iiiii'],
+  penance: ['', '    R', '    R', '   RRR', '   RRR', '  RwRRR', '  RwRRr', '  RRRRr', '   rrr'],
   witch: ['', '    v', '   VVv', '   VVv', '  VVVVv', ' vvvvvvv', '  f  f', '  ffff', ''],
   cleric: ['', '    Y', '   YYY', '    Y', '   www', '   wwf', '   wwf', '  fffff', ''],
   lock: ['', '   JJJ', '  J   J', '  J   J', ' IIIIIII', ' IIIkIII', ' IIIkIII', '  iiiii', ''],

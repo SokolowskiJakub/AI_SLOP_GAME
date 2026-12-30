@@ -260,7 +260,11 @@ Under the hood (`LUCK` in `src/data/loot.ts`) 60% of all luck above 100% is the 
 
 ## Map
 
-A small map sits in the top right corner, and holding Tab shows a big one with a legend. It shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop, the arena, the vat, the room of penance and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
+![The map of the Foundry on a sheet of old paper](images/map.jpg)
+
+A small map sits in the top right corner, and holding Tab rolls out a big one with a legend of the signs that are on it. Every special room has a colour and a frame of its own: an awning over the shop, a chain around the arena, thorns around the room of penance, shelves of books in the Grimoire. A room that has not been visited yet stays dark.
+
+The map shows visited rooms and the ones behind their doors: the entrance, the boss, the armory, the shop, the arena, the vat, the room of penance and the Grimoire, with a padlock on those that are still locked. The hidden room appears once its wall is open, the Map adds outlines and the Bloody Note one special room. Visited rooms also show closed chests and things left on the floor.
 
 ## Death and the chronicle
 

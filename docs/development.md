@@ -46,7 +46,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
 | `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`) and those that leave it after a transformation (`ownArms.ts`), shots and their explosions (`Shots.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
-| `src/ui/` | frames, icons, map and windows: pause, level-up, big map, the page of the chronicle at the end of a run |
+| `src/ui/` | frames, icons, the map (`MapView.ts`, its drawings in `mapArt.ts`, the sheet it rolls out on in `MapWindow.ts`) and windows: pause, level-up, the page of the chronicle at the end of a run |
 | `src/art/` | loading of pictures, room painting, effects and map marks |
 | `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), keys (`keys.ts`) and what they do (`bindings.ts`), the choice of controls (`controls.ts`) and gamepads (`pad.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |

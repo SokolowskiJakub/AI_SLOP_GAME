@@ -124,8 +124,9 @@ try {
   const mapShown = () => page.evaluate(() => window.__game.scene.getScene('hud').bigMap.root.visible);
   await page.keyboard.down('Tab'); await wait(120);
   assert(await mapShown(), 'holding Tab shows the map');
+  assert(await page.waitForFunction(() => { const map = window.__game.scene.getScene('hud').bigMap; return map.open === 1 && map.map.root.list.every((o) => o.visible); }, null, { timeout: 3000 }).then(() => true, () => false), 'it rolls out, with every room on it');
   await shot('map');
-  await page.keyboard.up('Tab'); await wait(120);
+  await page.keyboard.up('Tab'); await page.waitForFunction(() => !window.__game.scene.getScene('hud').bigMap.root.visible, null, { timeout: 3000 }).catch(() => {});
   assert(!(await mapShown()), 'releasing Tab hides the map');
 
   await page.keyboard.press('Escape'); await wait(150);
@@ -238,11 +239,12 @@ try {
       await page.waitForFunction(() => window.__game?.scene?.isActive('title'), null, { timeout: 15000 });
     }
     await startRun(page);
-    const [panel, ...rows] = await page.evaluate(() => {
-      const { root } = window.__game.scene.getScene('hud').bigMap, box = (o) => { const b = o.getBounds(); return [Math.round(b.left), Math.round(b.right)]; };
-      return [box(root.list[0]), ...root.list.filter((o) => o.name === 'legend').map(box)];
+    const [sheet, signs, names] = await page.evaluate(() => {
+      const map = window.__game.scene.getScene('hud').bigMap, box = (o) => { const b = o.getBounds(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+      map.explain();
+      return [box(map.sheet), map.legend.list.map(box), map.legend.list.filter((o) => o.text).length];
     });
-    assert(rows.length === 2 && rows.every(([left, right]) => left >= panel[0] + 20 && right <= panel[1] - 20), `the legend of the map fits (${lang}): ${JSON.stringify([panel, rows])}`);
+    assert(names >= 17 && signs.every(([left, top, right, bottom]) => left >= sheet[0] + 50 && right <= sheet[2] - 50 && top > sheet[1] + 700 && bottom <= sheet[3] - 40), `the legend of the map fits (${lang}): ${JSON.stringify([sheet, names, signs])}`);
   }
   assert.deepEqual(errors, []);
   console.log('Controls: OK');

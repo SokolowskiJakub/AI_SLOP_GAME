@@ -4,6 +4,7 @@ Pictures from the game, in the order in which you are likely to meet these place
 
 - [The camp](#the-camp)
 - [The four floors](#the-four-floors)
+- [The map](#the-map)
 - [Fights](#fights)
 - [Special rooms](#special-rooms)
 - [Hidden rooms](#hidden-rooms)
@@ -26,6 +27,12 @@ Pictures from the game, in the order in which you are likely to meet these place
 | **III. Under the Bell.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![Molten metal in two channels, a glowing casting and a grinder with his sparks](images/foundry.jpg) | ![Steam from the grates, and a bell about to fall](images/boilers.jpg) |
 | **IV. The Foundry.** The floor is lava, and it comes back every few seconds | **The boiler room.** Look down for the steam and up for the bells |
+
+## The map
+
+![A sheet of old paper with the rooms of the Foundry, each special one in a frame of its own](images/map.jpg)
+
+**Hold Tab.** Awnings are shops, chains are arenas, and thorns mean it is going to hurt.
 
 ## Fights
 

@@ -17,9 +17,8 @@ import { FONT, FONT_TITLE, VIEW_H, VIEW_W } from '../view';
 import { panel, setTrim, slot } from './frames';
 import { fitIcon } from './icons';
 import { follow, keyed } from './keyText';
-import { LARGE, MapView, MEDIUM } from './MapView';
+import { MapView, MEDIUM } from './MapView';
 import { BETTER, WORSE } from './StatsView';
-import type { MapMark } from '../world/map';
 
 const WHITE = '#efe6d2', GOLD = '#e8a93c', SOFT = '#c2b6ab', DIM = '#a596a0', FAINT = '#7d6c84';
 
@@ -145,41 +144,6 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   follow(write(scene, root, 760, 1040, '', 34, GOLD).setOrigin(0.5), () => keyed(T.pausedHint, 'pause'));
   write(scene, root, 40, 1040, `${T.seed.of(seedText(g.seed))}  ·  ${VERSION}`, 28, DIM).setOrigin(0, 0.5);
   return root;
-}
-
-/** Large map with a legend, visible while the key is held. */
-export class MapWindow {
-  private root: Root;
-  private map: MapView;
-
-  constructor(scene: Phaser.Scene) {
-    const w = 1400, h = 800, x = (VIEW_W - w) / 2, y = 180;
-    this.root = scene.add.container(0, 0).setVisible(false);
-    this.root.add(panel(scene, x, y, w, h).setAlpha(0.96));
-    this.root.add(scene.add.text(VIEW_W / 2, y + 60, T.mapTitle, { fontFamily: FONT_TITLE, fontSize: '72px', color: WHITE }).setOrigin(0.5));
-    this.map = new MapView(scene, VIEW_W / 2, y + 390, LARGE);
-    this.root.add(this.map.root);
-    const legend = Object.entries(T.legend) as [MapMark, string][];
-    const half = Math.ceil(legend.length / 2);
-    [legend.slice(0, half), legend.slice(half)].forEach((marks, i) => {
-      let lx = 0;
-      const row = scene.add.container(0, y + h - 84 + i * 40).setName('legend');
-      for (const [mark, text] of marks) {
-        row.add(scene.add.image(lx + 14, 0, `map-${mark}`).setScale(3));
-        const label = write(scene, row, lx + 36, 0, text, 24, SOFT).setOrigin(0, 0.5);
-        lx += 36 + label.width + 34;
-      }
-      // Every new kind of room makes it longer, and it must not stick out of the window
-      const size = Math.min(1, (w - 60) / (lx - 34));
-      row.setScale(size).setX((VIEW_W - (lx - 34) * size) / 2);
-      this.root.add(row);
-    });
-  }
-
-  show(on: boolean, g: GameScene): void {
-    this.root.setVisible(on);
-    if (on) this.map.update(g.dungeon.rooms, g.room, g.player.has('map'), g.player.cursed('context'), g.player.weapon === 'tome');
-  }
 }
 
 /** Upgrade cards after a level-up, boss boons, what the forgotten forge can do or what the hero can sell or melt. other: draws the cards anew; leave: goes away with nothing. point: lights up a card for those who play without a mouse. */

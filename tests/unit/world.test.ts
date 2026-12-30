@@ -697,7 +697,7 @@ describe('map', () => {
     expect(cell(room.id)!.mark).toBe('spell');
     room.cleared = true;
     room.pickups = [{ kind: 'halfHeart', x: 0, y: 0 }, { kind: 'spell', id: 'storm', offer: false, x: 0, y: 0 }];
-    expect(cell(room.id)).toMatchObject({ mark: null, left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'spell', icon: 'storm' }] });
+    expect(cell(room.id)).toMatchObject({ mark: null, look: 'grimoire', left: [{ mark: 'chest' }, { mark: 'heart', icon: 'heartHalf' }, { mark: 'spell', icon: 'storm' }] });
     room.props[0].open = true;
     room.pickups = [];
     expect(cell(room.id)!.left).toEqual([]);
@@ -715,9 +715,10 @@ describe('map', () => {
     expect(mapCells(all, here, true)).toHaveLength(all.length - 1);
     expect(find(secret.id)).toBeUndefined();
     const far = all.filter((r) => r !== here && r !== secret && !Object.values(here.doors).includes(r.id));
-    for (const room of far) expect(find(room.id)).toMatchObject({ outline: true, mark: null, locked: false, left: [] });
+    // The colour of the frame must not give away more than the sign does
+    for (const room of far) expect(find(room.id)).toMatchObject({ outline: true, mark: null, look: 'plain', locked: false, left: [] });
     armory.noted = true;
-    expect(find(armory.id)).toMatchObject({ outline: false, mark: 'armory', locked: true });
+    expect(find(armory.id)).toMatchObject({ outline: false, mark: 'armory', look: 'armory', locked: true });
     expect(find(armory.id, false)).toBeDefined();
     secret.noted = true;
     expect(find(secret.id, false)).toMatchObject({ mark: 'secret' });

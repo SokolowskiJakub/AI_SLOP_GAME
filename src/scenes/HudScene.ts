@@ -14,7 +14,7 @@ import { MOST_SPELLS, SPELLS, SPELL_SLOTS, type SpellId } from '../data/spells';
 import { FORM } from '../data/transformations';
 import { xpToNext, type Card } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
-import { hudBar, panel, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
+import { hudBar, setTrim, slot, XP_H, XP_Y, type Trim } from '../ui/frames';
 import { writeDown, type Book } from '../core/chronicle';
 import { seedText } from '../core/seed';
 import { chroniclePage } from '../ui/ChroniclePage';
@@ -22,10 +22,12 @@ import { ControlsWindow } from '../ui/ControlsWindow';
 import { HoldBar } from '../ui/HoldBar';
 import { fitIcon } from '../ui/icons';
 import { follow, keyed } from '../ui/keyText';
+import { leatherPanel } from '../ui/mapArt';
 import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
 import { textButton, VolumeWindow } from '../ui/VolumeWindow';
-import { choiceWindow, MapWindow, pauseWindow } from '../ui/windows';
+import { MapWindow } from '../ui/MapWindow';
+import { choiceWindow, pauseWindow } from '../ui/windows';
 import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
 import { Quiver } from '../game/ownArms';
 import type { GameScene } from './GameScene';
@@ -97,6 +99,7 @@ export class HudScene extends Phaser.Scene {
   private bossGfx!: Phaser.GameObjects.Graphics;
   private stats: StatsView | null = null;
   private map!: MapView;
+  private mapFrame!: Phaser.GameObjects.Image;
   private bigMap!: MapWindow;
 
   constructor() {
@@ -137,7 +140,7 @@ export class HudScene extends Phaser.Scene {
     this.slots = frames.map((f, i) => ({ ...f, label: follow(this.add.text(0, FRAME_Y - FRAME / 2 + 5, '', { fontFamily: FONT, fontSize: '24px', color: '#c2b6ab', stroke: '#0b0812', strokeThickness: 5 }), () => keyed(SPELL_KEYS[i - 1] ?? '', 'game', true)) }));
     this.arrange(TWO);
 
-    panel(this, MAP.x, MAP.y, MAP.w, MAP.h);
+    this.mapFrame = leatherPanel(this, MAP.x, MAP.y, MAP.w, MAP.h);
     this.map = new MapView(this, MAP.x + MAP.w / 2, MAP.y + MAP.h / 2, MINI);
 
     this.bossGfx = this.add.graphics();
@@ -435,7 +438,9 @@ export class HudScene extends Phaser.Scene {
     this.drawBoss();
     this.drawArena();
     this.map.update(this.g.dungeon.rooms, this.g.room, p.has('map'), p.cursed('context'), p.weapon === 'tome');
-    this.bigMap.show(isHeld(...codesOf('map')) && !this.panel && !this.choicePanel, this.g);
+    this.bigMap.show(isHeld(...codesOf('map')) && !this.panel && !this.choicePanel, this.g, deltaMs / 1000);
+    // The large map says everything the small one does, and needs its corner
+    for (const o of [this.map.root, this.mapFrame]) o.setAlpha(1 - this.bigMap.open);
     this.showCursor();
   }
 
