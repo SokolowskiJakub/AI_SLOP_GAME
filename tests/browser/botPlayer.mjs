@@ -125,7 +125,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       const input = { mx: 0, my: 0, aimX: p.x + 10, aimY: p.cy, attackPressed: false, attackHeld: false, dodgePressed: false, spellPressed: null };
       if (s.room.cleared) {
         // A bomb is burning: out of its reach first. Then the wall that it opens.
-        const bomb = s.bombs[0], crack = !measure && s.room.crack, secret = !measure && s.secret;
+        const bomb = s.bombs[0], crack = !measure && !s.dungeon.rooms.find((q) => q.kind === 'secret').visited && Object.keys(s.room.cracks)[0], secret = !measure && s.secret;
         if (bomb && Math.hypot(bomb.x - p.x, bomb.y - p.y) < 75) { const a = Math.atan2(134 - bomb.y, 240 - bomb.x); [input.mx, input.my] = goTo(bomb.x + Math.cos(a) * 95, bomb.y + Math.sin(a) * 95); return input; }
         if (bomb || secret?.busy > 0 || s.rite?.busy > 0 || (s.growth && !measure)) return input;
         const items = s.pickups.filter((k) => (k.spot.offer || ((secret || s.arena || s.rite) && k.spot.id && !k.spot.caged)) && (k.spot.kind !== 'spell' || p.spells.includes(null)));
@@ -156,7 +156,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           t = [s.rite.image.x, s.rite.image.y + 12];
           if (s.rite.prompt) s.interact();
         } else if (crack && p.bombs && !item && !chest) {
-          t = { n: [240, 47], w: [34, 131], e: [446, 131] }[crack.dir];
+          t = { n: [240, 47], s: [240, 212], w: [34, 131], e: [446, 131] }[crack];
           if (Math.hypot(t[0] - p.x, t[1] - p.y + 3) < 12) s.placeBomb();
         }
         if (!item && s.stairs && !behind && !(chest && !measure) && Math.hypot(p.x - 240, p.y - 130) < 14) s.interact();

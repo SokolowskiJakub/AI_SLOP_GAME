@@ -21,20 +21,20 @@ const results = await page.evaluate(() => {
   // --- The wall
   const sides = new Set();
   for (const id of IDS) {
-    const { p, room, host, dir } = hidden(id, { inside: false });
+    const { p, room, host, dir, back } = hidden(id, { inside: false });
     if (sides.has(dir)) continue;
     sides.add(dir);
     const at = { n: [240, 19], w: [8, 128], e: [472, 128] }[dir];
     p.placeAt(240, 134);
     s.mineBlast(240, 134, { radius: 46, damage: 0, playerDamage: 0 });
-    const closed = !!host.crack && host.doors[dir] === undefined && s.grid.solidAt(...at);
+    const closed = host.cracks[dir] === room.id && host.doors[dir] === undefined && s.grid.solidAt(...at);
     p.placeAt(...{ n: [240, 50], w: [36, 134], e: [444, 134] }[dir]);
     p.bombs = 1; s.placeBomb(); p.placeAt(240, 160); step(1.6);
-    check(`a bomb next to the crack opens it, one further away does not (${dir})`, closed && !host.crack && host.doors[dir] === room.id && host.hole === dir && !s.grid.solidAt(...at), [closed, host.crack, host.doors]);
+    check(`a bomb next to the crack opens it, one further away does not (${dir})`, closed && host.cracks[dir] === undefined && host.doors[dir] === room.id && host.hole === dir && room.doors[back] === host.id && !s.grid.solidAt(...at), [closed, host.cracks, host.doors]);
     p.placeAt(...{ n: [240, 40], w: [22, 134], e: [458, 134] }[dir]);
     Object.assign(input, { n: { mx: 0, my: -1 }, w: { mx: -1, my: 0 }, e: { mx: 1, my: 0 } }[dir]); step(0.8); Object.assign(input, { mx: 0, my: 0 }); step(0.3);
     const inside = s.room === room;
-    check(`the hero walks through the hole and back (${dir})`, inside && room.visited && (() => { const back = room.hole; p.placeAt(...{ s: [240, 226], w: [20, 134], e: [460, 134] }[back]); Object.assign(input, { s: { mx: 0, my: 1 }, w: { mx: -1, my: 0 }, e: { mx: 1, my: 0 } }[back]); step(0.8); Object.assign(input, { mx: 0, my: 0 }); step(0.3); return s.room === host; })(), [inside, s.room.kind]);
+    check(`the hero walks through the hole and back (${dir})`, inside && room.visited && (() => { p.placeAt(...{ s: [240, 226], w: [20, 134], e: [460, 134] }[back]); Object.assign(input, { s: { mx: 0, my: 1 }, w: { mx: -1, my: 0 }, e: { mx: 1, my: 0 } }[back]); step(0.8); Object.assign(input, { mx: 0, my: 0 }); step(0.3); return s.room === host; })(), [inside, s.room.kind]);
   }
   check('walls crack on three sides', sides.size === 3, [...sides]);
 
@@ -58,14 +58,14 @@ const results = await page.evaluate(() => {
       // In the corner that is far from the hero and from the way of the fireball
       if (fight) dummy(q.dir === 'w' ? 440 : 40, 215, 1e6);
       step(0.1); input.spellPressed = 0; step(0.05); input.spellPressed = null; step(spell === 'double' ? 5.6 : 1.4);
-      return [!q.host.crack && q.host.hole === q.dir, q.p.spellCharge[0] < 9];
+      return [q.host.hole === q.dir, q.p.spellCharge[0] < 9];
     };
     const SPELLS = [['fireball', 120], ['blink', 36], ['double', 36]];
     const opened = SPELLS.map((it) => cast(...it, true));
     check(`every spell that explodes opens the wall during a fight (${first.dir})`, opened.flat().every(Boolean), opened);
     const kept = SPELLS.map((it) => cast(...it, false));
     check(`without a fight it is not cast, so it does not give the crack away (${first.dir})`, !kept.flat().some(Boolean), kept);
-    const shot = (forms, away, weapon) => { const q = facing(id, 120, away, (hero) => forms.forEach((form) => hero.transform(form)), weapon); step(0.1); input.attackHeld = true; step(weapon === 'staff' ? 1.5 : 0.05); input.attackHeld = false; step(1.2); return !q.host.crack; };
+    const shot = (forms, away, weapon) => { const q = facing(id, 120, away, (hero) => forms.forEach((form) => hero.transform(form)), weapon); step(0.1); input.attackHeld = true; step(weapon === 'staff' ? 1.5 : 0.05); input.attackHeld = false; step(1.2); return q.host.hole === q.dir; };
     for (const [name, forms, weapon] of [['a ball of the Small Cannon', ['cannon']], ['a bolt with Blast Tips', ['blastTips']], ['a Ray with Blast Tips', ['ray', 'blastTips'], 'staff']]) {
       const tries = [shot(forms, false, weapon), shot(forms, true, weapon)];
       check(`${name} opens it, unless it flies elsewhere (${first.dir})`, tries[0] && !tries[1], tries);
@@ -76,7 +76,7 @@ const results = await page.evaluate(() => {
       const q = facing(id, 150, false, (hero) => hero.takeArtifact('urn')), [x, y] = WALL[q.dir], [dx, dy] = IN[q.dir], e = dummy(x + dx * off, y + dy * off + 8, 1);
       if (sick) e.poison();
       e.hurt(5, 0, 0, false); step(0.6);
-      return [!q.host.crack, s.room.cleared && !s.grid.solidAt(x, y)];
+      return [q.host.hole === q.dir, s.room.cleared && !s.grid.solidAt(x, y)];
     };
     const jars = [urn(30, true), urn(30, false), urn(110, true)];
     check(`an enemy blown up by the Corpse Urn opens it, and the way is free after the fight (${first.dir})`, jars[0].every(Boolean) && !jars[1][0] && !jars[2][0], jars);
@@ -92,8 +92,50 @@ const results = await page.evaluate(() => {
   killAll(); step(0.5);
   check('a hole made during a fight opens when the fight is over', shut && host.cleared && !s.grid.solidAt(...at) && !rubble.bars.visible, [shut, host.cleared]);
 
+  // --- One hidden room and all the walls around it
+  const AT = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] }, BACK = { n: 's', s: 'n', w: 'e', e: 'w' }, STEP = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }, NEAR = { n: [240, 40], s: [240, 222], w: [22, 134], e: [458, 134] };
+  const secretOf = () => s.dungeon.rooms.find((r) => r.kind === 'secret'), nextTo = (r, d) => s.dungeon.rooms[r.cracks[d]];
+  /** A floor on which the hidden room is what the test looks for. */
+  const floorWith = (floor, wanted) => {
+    hidden('empty', { inside: false });
+    s.player.hurt = () => false;
+    for (let seed = 1; seed < 3000; seed++) { Object.assign(s, { seed, floor, seenPlans: [] }); s.deck.shuffle(); s.startFloor(); if (wanted(secretOf())) return secretOf(); }
+    throw new Error('no such floor');
+  };
+  const bang = (d) => { s.mineBlast(...AT[d], { radius: 10, damage: 0, playerDamage: 0 }); step(0.1); };
+  const walk = (d) => { s.player.placeAt(...NEAR[d]); [input.mx, input.my] = STEP[d]; step(0.8); input.mx = input.my = 0; step(0.3); return s.room; };
+  const empty = (r) => Object.assign(r, { waves: [], cleared: true, props: [], pits: [], pickups: [] });
+
+  const below = floorWith(1, (r) => r.cracks.n !== undefined && nextTo(r, 'n').kind === 'fight' && Object.keys(r.cracks).length > 1), above = empty(nextTo(below, 'n'));
+  s.enterRoom(above, null); step(0.1);
+  const whole = s.grid.solidAt(...AT.s); bang('s');
+  const others = Object.keys(below.cracks), left = others.map((d) => nextTo(below, d));
+  check('a crack at the bottom of a room opens like the others', whole && above.hole === 's' && !s.grid.solidAt(...AT.s) && walk('s') === below, [whole, above.hole, s.room.kind]);
+  check('the other walls stay as they were and need a blast of their own', others.length > 0 && !others.includes('n') && others.every((d, i) => left[i].cracks[BACK[d]] === below.id && s.grid.solidAt(...AT[d]) && left[i].doors[BACK[d]] === undefined), others);
+  const ways = others.map((d) => {
+    const there = nextTo(below, d), locked = (there.locked = true), fresh = !there.cleared; if (s.room !== below) s.enterRoom(below, null);
+    bang(d); const open = !there.locked && there.doors[BACK[d]] === below.id && !Object.keys(there.cracks).length;
+    const arrived = walk(d) === there; step(1.4);
+    const rubble = !fresh || (s.grid.solidAt(...AT[BACK[d]]) && s.gates.find((g) => g.hole).bars.visible);
+    for (let i = 0; i < 12 && !s.room.cleared; i++) { killAll(); step(1.5); }
+    while (s.choice) { s.pick(0); step(0.2); }
+    return [locked, open, arrived, rubble, s.room.cleared, walk(BACK[d]) === below];
+  });
+  check('they open from the inside too, without a key, and a fight behind them closes the hole until it is over', ways.flat().every(Boolean), ways);
+
+  const SPECIAL = { start: 0, shop: 1, armory: 2, arena: 1, vat: 3, penance: 2, grimoire: 0 }, name = (r) => (r.theme === 'grimoire' ? 'grimoire' : r.kind);
+  const visits = Object.entries(SPECIAL).map(([kind, floor]) => {
+    const room = floorWith(floor, (r) => Object.keys(r.cracks).some((d) => name(nextTo(r, d)) === kind)), d = Object.keys(room.cracks).find((q) => name(nextTo(room, q)) === kind), there = nextTo(room, d);
+    if (kind === 'grimoire') Object.assign(there, { cleared: true, waves: [] });
+    s.enterRoom(there, null); step(0.2); bang(BACK[d]);
+    return [kind, walk(BACK[d]) === room, walk(d) === there];
+  });
+  check('special rooms have cracked walls as well, and the way through them is free', visits.every(([, there, back]) => there && back), visits);
+  const boss = floorWith(1, (r) => s.dungeon.rooms.some((q) => q.kind === 'final' && Math.abs(q.gx - r.gx) + Math.abs(q.gy - r.gy) === 1)), hall = s.dungeon.rooms.find((r) => r.kind === 'final');
+  check('only the hall of a boss is too solid', !Object.keys(hall.cracks).length && !Object.values(boss.cracks).includes(hall.id), hall.cracks);
+
   // --- Every version can be entered and left
-  for (const id of IDS) { hidden(id); step(0.4); check(`${id}: peaceful, with a way out`, s.room.cleared && s.room.kind === 'secret' && !s.grid.solidAt(...{ s: [240, 231], w: [8, 128], e: [472, 128] }[s.room.hole]), [s.room.cleared, s.room.hole]); }
+  for (const id of IDS) { const { back } = hidden(id); step(0.4); check(`${id}: peaceful, with a way out`, s.room.cleared && s.room.kind === 'secret' && !s.grid.solidAt(...{ s: [240, 231], w: [8, 128], e: [472, 128] }[back]), [s.room.cleared, back]); }
 
   // --- Things to use
   ({ p } = hidden('altar'));

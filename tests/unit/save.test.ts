@@ -3,6 +3,7 @@ import { FORMAT, readRun, type SavedRun } from '../../src/core/save';
 import { Rng } from '../../src/core/rng';
 import { Deck } from '../../src/world/deck';
 import { generateDungeon } from '../../src/world/dungeon';
+import { DIRS, type Dir } from '../../src/world/grid';
 
 /** A page with what readRun looks at. */
 const page = (change: (run: any) => void = () => {}): string => {
@@ -42,6 +43,29 @@ describe('saved run', () => {
   it('swaps the old pieces of armor for the new ones', () => {
     const run = read(page((r) => { r.dungeon.rooms[0].pickups = ['halfArmor', 'armor', 'twoArmors', 'key'].map((kind) => ({ kind, x: 1, y: 1 })); }));
     expect(run.dungeon.rooms[0].pickups.map((p) => p.kind)).toEqual(['helmet', 'armor', 'fullArmor', 'key']);
+  });
+
+  it('knows the hidden rooms of old runs, which had one cracked wall and a door already inside', () => {
+    const old = (open: boolean) => {
+      let ids: number[] = [], dir = 'n' as Dir;
+      const { rooms } = read(page((r) => {
+        const all: any[] = r.dungeon.rooms, secret = all.find((q) => q.kind === 'secret');
+        dir = (Object.keys(secret.cracks) as Dir[])[0];
+        const host = all[secret.cracks[dir]], back = DIRS[dir].opposite;
+        ids = [host.id, secret.id];
+        for (const q of all) delete q.cracks;
+        secret.doors[dir] = host.id;
+        secret.hole = dir;
+        if (open) Object.assign(host, { hole: back, doors: { ...host.doors, [back]: secret.id } });
+        else host.crack = { dir: back, to: secret.id };
+      })).dungeon, [host, secret] = ids.map((id) => rooms[id]), back = DIRS[dir].opposite;
+      return { rooms, host, secret, dir, back };
+    };
+    const shut = old(false), open = old(true);
+    expect([shut.host.cracks, shut.secret.cracks, shut.secret.doors, shut.host.doors[shut.back]]).toEqual([{ [shut.back]: shut.secret.id }, { [shut.dir]: shut.host.id }, {}, undefined]);
+    expect('crack' in shut.host).toBe(false);
+    expect([open.host.cracks, open.secret.cracks, open.secret.doors, open.host.doors[open.back]]).toEqual([{}, {}, { [open.dir]: open.host.id }, open.secret.id]);
+    for (const room of [...shut.rooms, ...open.rooms]) expect(room.cracks).toBeDefined();
   });
 
   it('leaves out what is no longer in the game', () => {

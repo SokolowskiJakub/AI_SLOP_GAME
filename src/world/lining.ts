@@ -11,15 +11,15 @@ const HIGH: readonly PropKind[] = [
 /** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
 const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
 
-/** A door in the north wall, or the crack where one will be blown open. */
-export const northWay = (room: Room): boolean => room.doors.n !== undefined || room.crack?.dir === 'n';
+/** A door in the north wall, or the crack where a hole may be blown. */
+export const northWay = ({ doors, cracks }: Room): boolean => doors.n !== undefined || cracks.n !== undefined;
 
 /** The middles of the torches on the north wall. */
 export const torchSpots = (room: Room): number[] =>
   // Nobody has lit a torch in a hidden room for ages; the Witch, the Cleric and the penitents have lights of their own.
   room.kind === 'secret' || room.kind === 'penance' || isGuest(room.kind) ? [] :
   // Bookcases cover the wall of the Grimoire; candelabra stand between them.
-  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'shop' ? [88, 392] : room.kind === 'armory' || room.kind === 'vat' ? [88, 136, 344, 392] : northWay(room) ? [88, 190, 290, 392] : [88, 240, 392];
+  room.theme === 'grimoire' ? (northWay(room) ? [] : [216, 264]) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'shop' ? [88, 392] : room.kind === 'armory' || room.kind === 'vat' ? [88, 136, 344, 392] : northWay(room) ? [88, 190, 290, 392] : [88, 240, 392];
 
 /** Every tile next to a wall. */
 const EDGE: readonly (readonly [number, number])[] = [

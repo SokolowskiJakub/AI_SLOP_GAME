@@ -26,7 +26,12 @@ const LOST: [PropKind[], [number, number]][] = [
 const kept = (c: number, r: number): boolean => Math.hypot((c + 0.5 - 15) / 4.6, (r + 0.5 - 8.5) / 4) < 1 || (c > 12 && c < 17) || (r > 6 && r < 10 && toWall(c, r) < 3);
 
 /** The cage stands on the side without a door, so nobody walks into it. */
-const cageOf = (room: Room): PropSpot => ({ kind: 'prizecage', c: 14, r: room.doors.n === undefined ? 3 : 12 });
+const CAGE_ROWS = [3, 12] as const, cageOf = (room: Room): PropSpot => ({ kind: 'prizecage', c: 14, r: CAGE_ROWS[room.doors.n === undefined ? 0 : 1] });
+
+/** Moves the cage away from a cracked wall in the north, unless the door is in the south. */
+export function clearCage(room: Room): void {
+  if (room.cracks.n !== undefined && room.doors.s === undefined) room.props.find((p) => p.kind === 'prizecage')!.r = CAGE_ROWS[1];
+}
 
 /**
  * Who comes in each wave: enemies of the floor from the weaker half first, from the stronger half in the end.

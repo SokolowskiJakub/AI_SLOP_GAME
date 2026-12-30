@@ -9,7 +9,7 @@ import { RICH_POOL, type Loose } from '../data/loot';
 import { PROPS, THEMES, type Mood, type PropKind, type ThemeId } from '../data/props';
 import { SECRET_IDS } from '../data/secrets';
 import type { SpellId } from '../data/spells';
-import { buildArena } from './arena';
+import { buildArena, clearCage } from './arena';
 import { COLS, DIRS, FLOOR, ROOM_W, ROWS, TILE, type Dir } from './grid';
 import { lineWalls, occupied } from './lining';
 import { buildRite, type RiteId } from './rites';
@@ -101,9 +101,9 @@ export interface Room {
   goods: ItemId[];
   /** The way in needs a key. */
   locked: boolean;
-  /** A cracked wall on this side hides the room with this number. */
-  crack?: { dir: Dir; to: number };
-  /** A hole blown in the wall instead of a door. */
+  /** Cracked walls and the rooms behind them: the hidden one, or, seen from the inside, those around it. */
+  cracks: Partial<Record<Dir, number>>;
+  /** The hole blown in the wall to the hidden room. All ways out of that one are holes, so it does not keep them. */
   hole?: Dir;
   /** Hidden room: how many times its thing has been used, and where somebody sleeps. */
   uses: number;
@@ -127,8 +127,11 @@ export type DoorLook = 'plain' | 'boss' | SignId | GuestId;
 /** Special rooms that can be told by their gate, seen from both sides. */
 export type SignId = 'grimoire' | 'armory' | 'shop' | ExtraId;
 const signOf = ({ kind, theme }: Room): SignId | null => (kind === 'armory' || kind === 'shop' || kind === 'arena' || kind === 'vat' || kind === 'penance' ? kind : theme === 'grimoire' ? theme : null);
+/** Whether this passage was blown in the wall and never was a door. */
+export const isHole = ({ kind, hole }: Room, dir: Dir): boolean => kind === 'secret' || hole === dir;
 export function doorLook(room: Room, dir: Dir): DoorLook {
   const { kind, guest, bossDoor, signs } = room;
+  if (isHole(room, dir)) return 'plain';
   if (guest?.dir === dir) return guest.kind;
   if (isGuest(kind)) return kind;
   return kind === 'final' || bossDoor === dir ? 'boss' : signOf(room) ?? signs[dir] ?? 'plain';
@@ -138,8 +141,31 @@ export function doorLook(room: Room, dir: Dir): DoorLook {
 export const newRoom = (id: number, gx: number, gy: number, depth: number, seed: number): Room => ({
   id, gx, gy, depth, seed, kind: 'fight',
   doors: {}, signs: {}, theme: 'hall', plan: '', mood: 'lit', props: [], pits: [], waves: [], visited: false, cleared: false, decals: [], pickups: [], reward: null, goods: [], locked: false,
-  uses: 0, sleepers: [], noted: false,
+  cracks: {}, uses: 0, sleepers: [], noted: false,
 });
+
+/** Cracks every wall between the hidden room and those around it, on both sides. Only the hall of a boss is too solid for that. */
+export function crackWalls(rooms: readonly Room[]): void {
+  const secret = rooms.find((r) => r.kind === 'secret');
+  if (!secret) return;
+  for (const [dir, { dx, dy, opposite }] of Object.entries(DIRS) as [Dir, (typeof DIRS)[Dir]][]) {
+    const next = rooms.find((r) => r.gx === secret.gx + dx && r.gy === secret.gy + dy);
+    if (!next || next.kind === 'final' || secret.doors[dir] !== undefined) continue;
+    secret.cracks[dir] = next.id;
+    next.cracks[opposite] = secret.id;
+  }
+}
+
+/** Turns a cracked wall into a way through. The other cracks stay as they are, and whoever comes through a wall needs no key. */
+export function breakThrough(rooms: readonly Room[], room: Room, dir: Dir): void {
+  const next = rooms[room.cracks[dir]!];
+  for (const [here, side, there] of [[room, dir, next], [next, DIRS[dir].opposite, room]] as const) {
+    delete here.cracks[side];
+    here.doors[side] = there.id;
+    here.locked = false;
+    if (here.kind !== 'secret') here.hole = side;
+  }
+}
 
 /** Chance of a wooden chest in a room without a main reward. */
 const CHEST_CHANCE = 0.15;
@@ -406,18 +432,17 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   }
 
   // The hidden room lies next to one of the fights, where nothing else is, preferably away from all other rooms.
-  // Its wall never cracks at the bottom of a room, because nobody would see it there.
+  // At least one of the cracked walls is at the top or on a side of such a room, where it is easy to see.
   const places = rng.shuffle(rooms.filter((r) => r.kind === 'fight' && !r.reward).flatMap((host) => (['n', 'e', 'w'] as const).map((dir) => {
     const gx = host.gx + DIRS[dir].dx, gy = host.gy + DIRS[dir].dy;
     return { host, dir, gx, gy, close: Object.values(DIRS).filter((d) => at(gx + d.dx, gy + d.dy)).length };
   }))).filter(({ gx, gy }) => isFree(rooms, gx, gy)).sort((a, b) => a.close - b.close);
   if (!places.length) return null;
-  const { host, dir, gx, gy } = places[0], secret = add(gx, gy, host.depth + 1), id = rng.pick(SECRET_IDS.filter((name) => !avoid.includes(name)));
-  host.crack = { dir, to: secret.id };
-  secret.hole = DIRS[dir].opposite;
-  secret.doors[secret.hole] = host.id;
+  const { host, gx, gy } = places[0], secret = add(gx, gy, host.depth + 1), id = rng.pick(SECRET_IDS.filter((name) => !avoid.includes(name)));
   Object.assign(secret, { kind: 'secret', plan: id, mood: 'forgotten', cleared: true });
+  crackWalls(rooms);
   furnishSecret(rng, secret, id, floor);
+  for (const room of rooms) if (room.kind === 'arena') clearCage(room);
   lineWalls(rng, rooms[0].props, occupied(rooms[0].props), def.along, rng.int(...ALONG_START));
   return { seed, floor, rooms };
 }

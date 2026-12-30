@@ -62,7 +62,7 @@ import { keyed } from '../ui/keyText';
 import type { Way } from './DescentScene';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { Deck } from '../world/deck';
-import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ExtraId, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { breakThrough, doorLook, generateDungeon, isGuest, isHole, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ExtraId, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { addGuest, stockGuest } from '../world/bargains';
 import { castAgain, placeTables } from '../world/rites';
 import { stockShop } from '../world/shop';
@@ -172,8 +172,8 @@ export class GameScene extends Phaser.Scene {
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   /** Bars in the doors of this room; raised ones still show their spikes. */
   private gates: Gate[] = [];
-  /** Seconds for which the dust from a cracked wall can still be seen in the dark. */
-  private dust = 0;
+  /** Seconds for which the dust from each of the cracked walls can still be seen in the dark. */
+  private dust: Partial<Record<Dir, number>> = {};
   /** The keeper of the shop, while the hero is there. */
   shop: Shop | null = null;
   /** What can be done in the hidden room, while the hero is there. */
@@ -544,6 +544,7 @@ export class GameScene extends Phaser.Scene {
     this.pending = [];
     this.gates = [];
     this.torches = [];
+    this.dust = {};
     this.stairs = null;
     this.boss = null;
     this.shop?.destroy();
@@ -746,7 +747,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hangGate(dir: Dir): Gate {
-    if (this.room.hole === dir) {
+    if (isHole(this.room, dir)) {
       const [x, y] = HEAP_AT[dir];
       return { dir, hole: true, bars: this.own(this.add.image(x, y, `heap@${this.floor + 1}`).setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
     }
@@ -1235,14 +1236,12 @@ export class GameScene extends Phaser.Scene {
 
   // --- Hidden rooms --------------------------------------------------------
 
-  /** An explosion close to the cracked wall opens the way to the hidden room: gunpowder, a spell that explodes, the Small Cannon, Blast Tips or the Corpse Urn. */
+  /** An explosion close to a cracked wall opens the way to the hidden room, or out of it: gunpowder, a spell that explodes, the Small Cannon, Blast Tips or the Corpse Urn. */
   breach(x: number, y: number): void {
-    const { room } = this, { crack } = room;
-    if (!crack || Math.hypot(GATE_AT[crack.dir][0] - x, GATE_AT[crack.dir][1] - y) > BREACH_REACH) return;
-    const { dir, to } = crack, at = GATE_AT[dir];
-    delete room.crack;
-    room.hole = dir;
-    room.doors[dir] = to;
+    const { room } = this, dir = (Object.keys(room.cracks) as Dir[]).find((d) => Math.hypot(GATE_AT[d][0] - x, GATE_AT[d][1] - y) <= BREACH_REACH);
+    if (!dir) return;
+    const at = GATE_AT[dir];
+    breakThrough(this.dungeon.rooms, room, dir);
     this.paint();
     const gate = this.hangGate(dir);
     this.gates.push(gate);
@@ -1255,15 +1254,16 @@ export class GameScene extends Phaser.Scene {
     this.teach(T.secret.breach);
   }
 
-  /** Dust falls from the cracked wall, so whoever looks around will notice it. */
+  /** Dust falls from the cracked walls, so whoever looks around will notice them. */
   private crumble(dt: number): void {
-    const dir = this.room.crack?.dir;
-    this.dust -= dt;
-    if (!dir || Math.random() > dt * 0.8) return;
-    this.dust = 0.7;
-    const along = (Math.random() - 0.5) * 22;
-    if (dir === 'n') this.fx.burst('dust', 240 + along, 24, 7);
-    else this.fx.burst('dust', dir === 'w' ? 18 : 462, 128 + along, 6);
+    for (const dir of Object.keys(this.room.cracks) as Dir[]) {
+      this.dust[dir] = (this.dust[dir] ?? 0) - dt;
+      if (Math.random() > dt * 0.8) continue;
+      this.dust[dir] = 0.7;
+      const along = (Math.random() - 0.5) * 22;
+      if (dir === 'n' || dir === 's') this.fx.burst('dust', 240 + along, dir === 'n' ? 24 : 221, 7);
+      else this.fx.burst('dust', dir === 'w' ? 18 : 462, 128 + along, 6);
+    }
   }
 
   /** Adds to a hidden room what depends on the hero. */
@@ -1272,7 +1272,7 @@ export class GameScene extends Phaser.Scene {
     const lay = (kind: Reward, at: { x: number; y: number; lift?: number }) =>
       room.pickups.push(...(found ? [{ kind, id: found, offer: false, ...at } as const] : [{ kind: 'heart', x: at.x - 10, y: at.y } as const, { kind: 'armor', x: at.x + 10, y: at.y } as const]));
     const standing = (kind: PropSpot['kind']) => onStand(room.props.find((q) => q.kind === kind)!);
-    if (id === 'remains') lay('artifact', { x: 288, y: 76 });
+    if (id === 'remains') lay('artifact', { x: (room.props.find((q) => q.kind === 'predecessor')!.c + 5) * TILE, y: 76 });
     if (id === 'lair') lay('artifact', { x: 240, y: 136 });
     if (id === 'maproom') lay('artifact', standing('maptable'));
     if (id === 'book') lay('spell', standing('lectern'));
@@ -2165,7 +2165,7 @@ export class GameScene extends Phaser.Scene {
     // Open passages glow faintly, so they can be found in the dark.
     if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], doorLook(this.room, d) === 'plain' ? 'small' : 'torch', 0.8);
     if (this.growth?.dir) L.add(...GATE_AT[this.growth.dir], 'torch', Math.min(1, this.growth.t));
-    if (this.room.crack && this.dust > 0) L.add(...GATE_AT[this.room.crack.dir], 'torch', this.dust * 0.8);
+    for (const d of Object.keys(this.room.cracks) as Dir[]) if ((this.dust[d] ?? 0) > 0) L.add(...GATE_AT[d], 'torch', this.dust[d]! * 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
     this.foundry.light(L);

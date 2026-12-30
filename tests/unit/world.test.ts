@@ -16,7 +16,7 @@ import { CURSE_IDS } from '../../src/data/curses';
 import { arenaWaves } from '../../src/world/arena';
 import { addGuest, stockGuest } from '../../src/world/bargains';
 import { Deck } from '../../src/world/deck';
-import { doorLook, generateDungeon, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
+import { breakThrough, doorLook, generateDungeon, isHole, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { course, spouts } from '../../src/world/channels';
 import { torchSpots } from '../../src/world/lining';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, PLAN_H, PLAN_W } from '../../src/world/rooms';
@@ -88,18 +88,17 @@ describe('dungeon generator', () => {
         }
       }
       // Everything but the hidden room can be reached through doors
-      const secret = rooms.find((r) => r.kind === 'secret')!, hosts = rooms.filter((r) => r.crack);
+      const secret = rooms.find((r) => r.kind === 'secret')!, around = dirs.map((dir) => [dir, rooms.find((r) => r.gx === secret.gx + DIRS[dir].dx && r.gy === secret.gy + DIRS[dir].dy)] as const).filter(([, r]) => r);
       expect(seen.size).toBe(rooms.length - 1);
       expect(seen.has(secret.id)).toBe(false);
-      // It hides behind a cracked wall of an ordinary fight, on a side without a door that can be seen
-      expect(hosts).toHaveLength(1);
-      const [host] = hosts, crack = host.crack!;
-      expect(host).toMatchObject({ kind: 'fight', reward: null, locked: false });
-      expect(crack.to).toBe(secret.id);
-      expect(crack.dir).not.toBe('s');
-      expect(host.doors[crack.dir]).toBeUndefined();
-      expect(secret).toMatchObject({ cleared: true, doors: { [DIRS[crack.dir].opposite]: host.id }, hole: DIRS[crack.dir].opposite });
-      expect([secret.gx - host.gx, secret.gy - host.gy]).toEqual([DIRS[crack.dir].dx, DIRS[crack.dir].dy]);
+      // Every wall between it and a room next to it is cracked on both sides, only the hall of the boss is too solid, and there is no way in yet
+      const behind = around.filter(([, r]) => r!.kind !== 'final');
+      expect(secret).toMatchObject({ cleared: true, doors: {} });
+      expect(secret.cracks).toEqual(Object.fromEntries(behind.map(([dir, r]) => [dir, r!.id])));
+      for (const r of rooms) if (r !== secret) expect(r.cracks).toEqual(Object.fromEntries(behind.filter(([, next]) => next === r).map(([dir]) => [DIRS[dir].opposite, secret.id])));
+      for (const r of rooms) for (const dir of Object.keys(r.cracks) as Dir[]) expect(r.doors[dir]).toBeUndefined();
+      // One of them at least is easy to find: in an ordinary fight, and not at the bottom
+      expect(behind.some(([dir, r]) => dir !== 'n' && r!.kind === 'fight' && !r!.reward && !r!.locked)).toBe(true);
       const final = rooms.find((r) => r.kind === 'final')!;
       expect(Object.keys(final.doors)).toHaveLength(1);
       // The boss gate is on both sides of one passage and nowhere else
@@ -161,7 +160,6 @@ describe('dungeon generator', () => {
       const fights = rooms.filter((r) => r.kind === 'fight').length, [fewest, most] = FLOORS[floor].rooms;
       expect(rooms).toHaveLength(fights + 6);
       expect(fights >= fewest && fights <= most).toBe(true);
-      expect(room.crack).toBeFalsy();
       // Two enemies at first, one more in every wave, and nobody from another floor
       expect(room.waves.map((w) => w.length)).toEqual([2, 3, 4, 5, 6]);
       for (const kind of room.waves.flat()) expect(FLOORS[floor].late).toContain(kind);
@@ -226,6 +224,56 @@ describe('dungeon generator', () => {
     });
   });
 
+  it('a blast opens one wall of the hidden room on both sides, and the others wait for their own', () => {
+    let more = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { rooms } = generateDungeon(seed, seed % FLOORS.length, [], ['arena']), secret = rooms.find((r) => r.kind === 'secret')!, cracks = Object.entries(secret.cracks) as [Dir, number][];
+      if (cracks.length > 1) more++;
+      cracks.forEach(([dir, to], i) => {
+        const next = rooms[to], back = DIRS[dir].opposite;
+        next.locked = true;
+        // From one side or from the other, it is the same
+        if (i % 2) breakThrough(rooms, secret, dir); else breakThrough(rooms, next, back);
+        expect([secret.doors[dir], next.doors[back], next.hole, next.locked]).toEqual([next.id, secret.id, back, false]);
+        expect([isHole(secret, dir), isHole(next, back), doorLook(secret, dir), doorLook(next, back)]).toEqual([true, true, 'plain', 'plain']);
+        expect(next.cracks).toEqual({});
+        expect(Object.keys(secret.cracks)).toHaveLength(cracks.length - i - 1);
+      });
+    }
+    expect(more).toBeGreaterThan(5);
+  });
+
+  it('nothing stands behind a cracked wall of a special room', () => {
+    let north = 0;
+    for (let seed = 1; seed <= 1500; seed++) for (const room of generateDungeon(seed, 3, [], ['arena', 'vat', 'penance']).rooms) {
+      const cracks = Object.keys(room.cracks) as Dir[];
+      if (!cracks.length || room.kind === 'secret') continue;
+      const grid = new Grid();
+      for (const [c, r] of room.pits) grid.dig(c, r);
+      for (const p of room.props) if (PROPS[p.kind].solid && !PROPS[p.kind].breaks) for (let i = 0; i < PROPS[p.kind].w; i++) grid.set(p.c + i, p.r, true);
+      if (room.kind === 'arena' && cracks.includes('n')) north++;
+      for (const d of [...cracks, ...Object.keys(room.doors) as Dir[]]) if (grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)) throw new Error(`seed ${seed}: ${room.kind} is blocked at ${d}`);
+    }
+    expect(north).toBeGreaterThan(0);
+  });
+
+  it('a guest room that grows next to a hidden one has a cracked wall as well', () => {
+    let met = 0;
+    for (let seed = 1; seed <= 1500; seed++) {
+      const { rooms } = generateDungeon(seed, 1), final = rooms.find((r) => r.kind === 'final')!, secret = rooms.find((r) => r.kind === 'secret')!;
+      if (!addGuest(rooms, final, seed % 2 ? 'witch' : 'cleric')) continue;
+      const guest = rooms.at(-1)!, [dir] = (Object.entries(DIRS) as [Dir, (typeof DIRS)[Dir]][]).find(([, d]) => secret.gx + d.dx === guest.gx && secret.gy + d.dy === guest.gy) ?? [];
+      expect(guest.cracks).toEqual(dir ? { [DIRS[dir].opposite]: secret.id } : {});
+      if (!dir) continue;
+      met++;
+      expect(secret.cracks[dir]).toBe(guest.id);
+      const grid = new Grid(), at = ENTRY[DIRS[dir].opposite];
+      for (const p of guest.props) if (PROPS[p.kind].solid && !PROPS[p.kind].breaks) for (let i = 0; i < PROPS[p.kind].w; i++) grid.set(p.c + i, p.r, true);
+      expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
+    }
+    expect(met).toBeGreaterThan(5);
+  });
+
   it('every hidden room can be walked through, whatever hides in it', () => {
     const met = new Map<string, number>();
     for (let seed = 1; seed <= 900; seed++) {
@@ -239,7 +287,9 @@ describe('dungeon generator', () => {
       }
       if (pockets(grid).length) throw new Error(`${room.plan}: sealed tiles`);
       for (const at of [...room.pickups, ...room.sleepers]) expect(grid.boxHits(at.x, at.y - 3, 4, 3)).toBe(false);
-      for (const d of dirs) if (d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      for (const d of dirs) if (d !== 'n' || room.cracks.n !== undefined) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+      // Whoever comes in from the north has two free tiles before them
+      if (room.cracks.n !== undefined) expect(room.props.filter((p) => PROPS[p.kind].solid && p.r < 4 && p.c + PROPS[p.kind].w > 14 && p.c < 16)).toEqual([]);
       const heart = HEART_OF[room.plan as SecretId];
       if (heart) expect(touchable(grid, room.props.find((p) => p.kind === heart)!.c, room.props.find((p) => p.kind === heart)!.r)).toBe(true);
       if (room.plan === 'mimic') expect(room.props.filter((p) => p.holds === 'mimic')).toHaveLength(1);
@@ -281,7 +331,7 @@ describe('dungeon generator', () => {
           for (const { kind } of loot) expect(POOL[kind as Loose]).toBeLessThan(POOL.bomb!);
         }
         for (const p of room.props) if (p.kind === 'chest' || p.kind === 'strongbox') expect(touchable(grid, p.c, p.r)).toBe(true);
-        for (const d of dirs) if (room.kind !== 'secret' || d !== 'n') expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
+        for (const d of dirs) if (room.kind !== 'secret' || d !== 'n' || room.cracks.n !== undefined) expect(grid.boxHits(ENTRY[d].x, ENTRY[d].y - 3, 4, 3)).toBe(false);
       }
     }
     expect(boxes / 400).toBeGreaterThan(1.5);

@@ -9,7 +9,7 @@ import { lineWalls, occupied, strew, toWall } from './lining';
 type Spots = [PropKind, readonly [number, number][]][];
 const PILLARS: Spots[number] = ['pillar', [[8, 4], [21, 4], [8, 10], [21, 10]]];
 
-/** Furniture of the hidden rooms. Nobody comes in from the north, so the main thing may stand under that wall. */
+/** Furniture of the hidden rooms. What stands right under the north wall moves aside when that wall is cracked. */
 const LAYOUTS: Record<SecretId, Spots> = {
   treasury: [['chest', [[14, 5]]], ['hoard', [[10, 5], [17, 5], [6, 8], [21, 9], [11, 10]]], ['candles', [[9, 4], [20, 4], [16, 9]]]],
   remains: [['predecessor', [[13, 2]]], ['candles', [[11, 3], [18, 3]]], ['skulls', [[9, 5]]], ['bones', [[19, 6], [12, 9]]]],
@@ -57,6 +57,11 @@ function leaveBehind(rng: Rng, room: Room, id: SecretId, floor: number): void {
   strew(rng, props, tiles, things, (c, r) => toWall(c, r) <= NEAR_WALL);
 }
 
+/** Rows right under the north wall, and how many columns to the left the things there move. */
+const UNDER_WALL = 3, ASIDE = 6;
+/** Rooms with something big in the way of whoever comes in from the north. */
+const IN_THE_WAY: readonly SecretId[] = ['remains', 'prisoner', 'grotto'];
+
 /** The thing that the hero uses with F in some of the rooms. */
 export const HEART_OF: Partial<Record<SecretId, PropKind>> = {
   remains: 'predecessor', altar: 'bloodaltar', shrine: 'wayshrine', gambler: 'gambler', mirror: 'lookingglass', smithy: 'greatanvil', prisoner: 'prisoner', generator: 'obelisk',
@@ -72,7 +77,8 @@ const BOMBS: PickupSpot[] = [
 
 /** Fills a hidden room. What depends on the hero, such as artifacts, is added when they walk in. */
 export function furnishSecret(rng: Rng, room: Room, id: SecretId, floor: number): void {
-  const props: PropSpot[] = LAYOUTS[id].flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r })));
+  const aside = room.cracks.n !== undefined && IN_THE_WAY.includes(id) ? ASIDE : 0;
+  const props: PropSpot[] = LAYOUTS[id].flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c: r <= UNDER_WALL ? c - aside : c, r })));
   room.pickups = (id === 'treasury' ? FOUND : id === 'sapper' ? BOMBS : []).map((spot) => ({ ...spot }));
   if (id === 'empty') for (const [c, r] of [[6, 4], [11, 3], [18, 4], [23, 5], [8, 9], [20, 10]]) props.push({ kind: 'chest', c, r, open: true });
   if (id === 'chests') {

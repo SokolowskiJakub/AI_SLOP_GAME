@@ -14,8 +14,8 @@ import { WEAPON_IDS } from '../data/weapons';
 import type { Pacts } from '../game/Pacts';
 import type { Player } from '../game/Player';
 import type { Trinkets } from '../game/Trinkets';
-import { isItem, type Dungeon, type ItemId } from '../world/dungeon';
-import type { Dir } from '../world/grid';
+import { isItem, type Dungeon, type ItemId, type Room } from '../world/dungeon';
+import { DIRS, type Dir } from '../world/grid';
 import { VERSION } from './version';
 
 const KEY = 'slop-and-sorcery.run';
@@ -68,6 +68,19 @@ export interface SavedRun {
 /** Up to v0.7.1 half a piece of armor was half of a breastplate, and the best find was a double armor. */
 const RENAMED: Record<string, Loose> = { halfArmor: 'helmet', twoArmors: 'fullArmor' };
 
+/** Up to v0.9.3 a floor had one cracked wall, and the hidden room had its way out before anybody made it. */
+function nameCracks(rooms: (Room & { crack?: { dir: Dir; to: number } })[]): void {
+  for (const room of rooms) room.cracks ??= {};
+  for (const { id, crack, cracks } of rooms) {
+    if (!crack) continue;
+    const { dir, to } = crack, back = DIRS[dir].opposite;
+    cracks[dir] = to;
+    rooms[to].cracks[back] = id;
+    delete rooms[to].doors[back];
+    delete rooms[id].crack;
+  }
+}
+
 const known = <T>(ids: readonly T[], list: readonly T[]): T[] => list.filter((id) => ids.includes(id));
 
 /** Reads what was saved: null when there is nothing, 'spoiled' when it cannot be read. What is no longer in the game is left out. */
@@ -89,6 +102,7 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
     hero.upgrades = hero.upgrades.filter(([id]) => upgrades.includes(id));
     hero.spells = hero.spells.map((id) => (id && spells.includes(id) ? id : null));
     const items: readonly ItemId[] = [...ARTIFACT_IDS, ...spells];
+    nameCracks(dungeon.rooms);
     for (const room of dungeon.rooms) {
       room.props = room.props.filter(({ kind }) => kind in PROPS);
       room.waves = room.waves.map((wave) => wave.filter((kind) => kind in ENEMIES));

@@ -186,7 +186,7 @@ function furnace(ctx: Ctx, x: number): void {
 
 const masonry = new Map<string, HTMLCanvasElement>();
 /** Mean colour of the bricks in the walls of a floor, without the joints between them. */
-function brickColor(floorNo: number): Color {
+export function brickColor(floorNo: number): Color {
   const { data } = pixelsOf(imageOf(`wall-${floorNo}`)), sum = [0, 0, 0];
   let n = 0;
   for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 90) { n++; for (let k = 0; k < 3; k++) sum[k] += data[i + k]; }

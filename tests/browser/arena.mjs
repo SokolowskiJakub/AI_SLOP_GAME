@@ -34,7 +34,7 @@ export const installArena = (page) => page.evaluate(() => {
     }
     return p;
   };
-  /** A run in which the hidden room is the given one; the hero has just walked into it, or stands next to the cracked wall. */
+  /** A run in which the hidden room is the given one; the hero has just walked into it through a hole, or stands next to the cracked wall of an ordinary fight, at the top or on a side. */
   const seeds = {};
   const hidden = (id, { inside = true, weapon = 'sword', floor = 0 } = {}) => {
     Object.assign(input, idle);
@@ -49,15 +49,18 @@ export const installArena = (page) => page.evaluate(() => {
       s.startFloor();
       if (secret().plan === id) { seeds[id + floor] = seed; break; }
     }
-    const room = secret(), host = s.dungeon.rooms.find((r) => r.crack), { dir } = host.crack;
-    if (inside) s.enterRoom(room, room.hole);
-    else {
+    const room = secret(), back = ['s', 'e', 'w'].find((d) => { const next = s.dungeon.rooms[room.cracks[d]]; return next?.kind === 'fight' && !next.reward; }), host = s.dungeon.rooms[room.cracks[back]], dir = { s: 'n', e: 'w', w: 'e' }[back];
+    if (inside) {
+      delete room.cracks[back]; delete host.cracks[dir];
+      room.doors[back] = host.id; host.doors[dir] = room.id; host.hole = dir;
+      s.enterRoom(room, back);
+    } else {
       Object.assign(host, { cleared: true, props: [], pits: [], pickups: [] });
       s.enterRoom(host, null);
       s.player.placeAt(...{ n: [240, 50], w: [36, 134], e: [444, 134] }[dir]);
     }
     step(0.3);
-    return { p: s.player, room, host, dir };
+    return { p: s.player, room, host, dir, back };
   };
   /** The arena of the second boss after the fight, with the gate of the Witch or the Cleric on the given side; inside: the hero has walked in. */
   const guest = (kind, { inside = true, dir = 'n', weapon = 'sword', relics = [], floor = 1 } = {}) => {
