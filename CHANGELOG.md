@@ -6,6 +6,10 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 - Going down to the next floor is a scene of its own now: three seconds in the shaft between two floors, where the bricks of one give way to the bricks of the other and the light of the new place comes up from below, green from the Nests, blue from under the Bell and orange from the Foundry. Every hero has their own way down, with everything they wear and carry: the Wanderer runs down the stairs and draws sparks from the wall, under the Executioner the stairs give way, the Warden slides down on a spear driven into the wall, the Sapper does not look for the stairs at all. Any key or a click skips it
 - The Jar of Fireflies is weaker: a slain enemy leaves a firefly with a chance of 33%, not every time
+- Every room next to a hidden one has a cracked wall now, special rooms too, and only the hall of the boss is too solid. Each wall needs a blast of its own, but one hole is enough to get in. The cracks can be seen and blown open from the inside as well, and a hole into a locked room saves a key
+- Cracked walls have been drawn anew out of the bricks of their own floor: they come apart along the joints, thin cracks run away from the gap and rubble lies below. A crack at the bottom of a room runs over the floor along the edge
+- The map in the pause window keeps its distance from the frame, even on the largest floors
+- The Polish descriptions of artifacts, upgrades, transformations, spells, weapons and curses are written anew, simpler and all in the same way: when it works, what it does, how much, and where it ends
 
 ## v0.9.3: Model Card (30 December 2026)
 
