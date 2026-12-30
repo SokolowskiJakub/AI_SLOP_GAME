@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { BANK, bankFrame, BANKS, POOL, STREAM } from '../art/banks';
 import { furnaceDoors } from '../art/decay';
 import { DENSITY } from '../art/images';
+import { area } from '../art/pixels';
 import { sfx } from '../core/sfx';
 import { CHANNEL, VENT } from '../data/balance';
 import type { Culprit } from '../data/culprits';
@@ -333,7 +334,8 @@ export class Foundry {
     for (const v of this.vents) {
       if (v.phase !== 'weak' && v.phase !== 'strong') continue;
       const q = v.phase === 'weak' ? 0.4 * (1 - v.t / VENT.weak) : 0.4 + 0.6 * (1 - v.t / VENT.strong);
-      over.lineStyle(1, 0xffc890, 0.15 + 0.4 * q).strokeEllipse(v.x, v.y, VENT.reach * 2 * q, (VENT.reach * 2 * q) / 1.2);
+      over.fillStyle(0xffc890, 0.15 + 0.4 * q);
+      area(over, v.x, v.y, VENT.reach * q, [], { round: true, inner: VENT.reach * q - 1, flat: 1 / 1.2 });
     }
   }
 

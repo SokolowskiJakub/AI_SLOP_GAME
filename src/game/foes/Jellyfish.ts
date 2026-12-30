@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { sfx } from '../../core/sfx';
 import { ENEMIES, VISION } from '../../data/balance';
 import type { Lighting } from '../Lighting';
+import * as signs from '../signs';
 import { Flyer } from './Flyer';
 
 const C = ENEMIES.jellyfish, { current: CURRENT } = C;
@@ -131,8 +132,8 @@ export class Jellyfish extends Flyer {
   }
 
   protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void {
-    if (!this.wired) return this.wave(gfx, C.sting, q);
-    if (this.mate && this.leads) gfx.lineStyle(1 + q * 1.5, 0xff4a3a, 0.25 + q * 0.5).lineBetween(...this.end, ...this.mate.end);
+    if (!this.wired) return signs.spot(gfx, this.x, this.y - 3, C.sting, q, this.g.clock);
+    if (this.mate && this.leads) signs.beam(gfx, ...this.end, ...this.mate.end, q, this.t <= SETTLED, this.g.clock);
   }
 
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {

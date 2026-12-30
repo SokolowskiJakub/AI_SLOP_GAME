@@ -242,6 +242,18 @@ const results = await page.evaluate(() => {
   const sizes = s.fx.numbers.filter((t) => t.visible).map((t) => t.text).sort().join();
   check('both numbers are on the screen', sizes === '10,15', sizes);
 
+  // The slip of parchment at the bottom of the screen
+  setup([]); step(4);
+  const slip = window.__game.scene.getScene('hud').hint, read = 'Bronze remembers every hand';
+  s.player.placeAt(240, 100); s.teach(read); step(1);
+  const lies = [slip.text === read, slip.root.visible, slip.root.list[0].alpha < 0.95];
+  s.player.placeAt(240, 222); step(0.6);
+  const dimmed = slip.root.alpha; step(6);
+  check('a short message rolls out on parchment that is not quite opaque', lies.every(Boolean), lies);
+  check('it steps aside for a hero who stands behind it, and soon it is gone', dimmed < 0.4 && !slip.root.visible, [dimmed, slip.root.visible]);
+  s.teach(read); step(0.5);
+  check('and what only explains is said once in a run', !slip.root.visible);
+
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);
   s.room.reward = 'spell'; p.xp = 19;

@@ -165,6 +165,13 @@ const results = await page.evaluate(() => {
   s.callHelpers(true); const pack = s.pending.map((q) => q.kind); s.pending.forEach((q) => q.rune.destroy()); s.pending = [];
   check('the Ghoul Mother calls ghouls', pack.join() === 'ghoul,ghoul', pack);
   check('bones lie all over her arena', ['beastheap', 'ribcage', 'bonenest', 'giantskull'].every((k) => s.room.props.some((q) => q.kind === k)) && s.room.props.length > 34 && s.room.decals.length > 20, s.room.props.map((q) => q.kind));
+  // Only a wave that hurts may look like one
+  const rings = [];
+  for (const floor of [0, 1, 2, 3]) {
+    [p, b] = arena(floor); const { nova } = s.fx; s.fx.nova = (x, y, r) => rings.push([floor, r]); s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); s.fx.nova = nova;
+    if (!s.boss?.dead && s.boss) rings.push([floor, 'alive']);
+  }
+  check('no ring runs out of a dying boss', !rings.length, rings);
   [p, b] = arena(2);
   let left = 0; const drop = s.dropLoose; s.dropLoose = function (...a) { left++; return drop.apply(this, a); };
   s.boss.hp = 1; s.boss.hurt(5, 0, 0, true); step(3); s.dropLoose = drop;

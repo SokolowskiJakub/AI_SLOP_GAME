@@ -146,7 +146,7 @@ export class Trinkets {
     this.fighting = true;
     if (!p.has('premium')) return;
     this.premium = p.coins >= ART.premiumFee;
-    if (!this.premium) { g.events.emit('hint', T.hints.premium); return; }
+    if (!this.premium) { g.teach(T.hints.premium); return; }
     p.coins -= ART.premiumFee;
     g.fx.gain(p.x, p.y - 28, -ART.premiumFee, 'coin', '#e8a93c');
     sfx.coin();

@@ -1,6 +1,6 @@
 """Cuts the map, the bar at the top of the screen, the souls and the cards out of the sheets map-1 to map-4, bar-1, bar-2, souls and cards.
 
-Usage: python tools/cut_interface.py [map] [bar] [souls] [cards]    (all of them without arguments)
+Usage: python tools/cut_interface.py [map] [note] [bar] [souls] [cards]    (all of them without arguments; note needs the sheet that map makes)
 Output: assets/gfx/ui/ (1 pixel is 1 screen pixel; texture keys start with "ui-") and assets/gfx/effects/soul*.png (double density like the rest of the world)
 Needs Pillow and numpy (pip install pillow numpy).
 """
@@ -94,6 +94,8 @@ def shrunk_ink(img, w):
 # ---------------------------------------------------------------- the map
 
 SHEET = (1350, 860)
+# Heights of the slips for short messages: one line, two and three.
+NOTES = (70, 102, 134)
 ROLLER = 0.31
 ROOMS = ['start', 'final', 'armory', 'shop', 'grimoire', 'arena', 'vat', 'penance', 'witch', 'cleric', 'secret', 'plain']
 SIGNS = ['start', 'final', 'stairs', 'armory', 'shop', 'spell', 'arena', 'vat', 'penance', 'witch', 'cleric', 'secret', 'lock', 'treasure', 'unknown', 'artifact', 'chest', 'strongbox', 'heart', 'armor', 'key', 'bomb', 'coin', 'here']
@@ -208,6 +210,33 @@ def cut_map():
             here.alpha_composite(claw, (right * (here.width - 36), bottom * (here.height - 36)))
     save(here, 'room-here')
     save(nine(tight(cell(parts, 8, 4, 3)), (300, 160), 84, 34), 'map-frame')
+
+
+def cut_note():
+    """The slips of parchment for short messages, for one, two and three lines, made of the clean parts of the map: its paper, its torn edges and its rollers."""
+    paper = Image.open(OUT / 'map-sheet.webp').convert('RGBA')
+    parts = cleared(source('map-4'))
+    left, wide, torn = 150, 1040, 20
+    for lines, tall in enumerate(NOTES, 1):
+        slip = np.asarray(paper.crop((left, 176, left + wide, 176 + tall))).astype(float)
+        whole = slip.copy()
+        for edge, rows in ((np.asarray(paper.crop((left, 0, left + wide, torn))).astype(float), range(torn)), (np.asarray(paper.crop((left, paper.height - torn, left + wide, paper.height))).astype(float)[::-1], range(tall - 1, tall - torn - 1, -1))):
+            for i, y in enumerate(rows):
+                part = max(0, 1 - i / torn) ** 0.6
+                whole[y, :, :3] = slip[y, :, :3] * (1 - part) + edge[i, :, :3] * part
+                whole[y, :, 3] = edge[i, :, 3]
+        Image.fromarray(whole.round().astype(np.uint8)).save(OUT / f'note-{lines}.webp', quality=86, method=6)
+
+        k = ROLLER * 0.52
+        top, low = (tight(cell(parts, i, 4, 3)) for i in (0, 1))
+        top, low = (p.convert('RGBa').resize((round(p.width * k), round(p.height * k)), Image.BOX).convert('RGBA') for p in (top, low))
+        ring = round(230 * k)
+        roller, piece = Image.new('RGBA', (top.width, tall + 2 * ring)), low.crop((0, 0, low.width, round(104 * k)))
+        for y in range(top.height - 6, roller.height - low.height + 6, piece.height):
+            roller.alpha_composite(piece.crop((0, 0, piece.width, min(piece.height, roller.height - low.height + 6 - y))), (round((top.width - low.width) / 2), y))
+        roller.alpha_composite(top)
+        roller.alpha_composite(low, (0, roller.height - low.height))
+        save(roller, f'note-roller-{lines}')
 
 
 def nine(img, size, corner, small):
@@ -346,7 +375,7 @@ def cut_cards():
         save(sized(tight(stones.crop((x, 0, x + stones.width // 2, stones.height))), 30), name)
 
 
-WORK = {'map': cut_map, 'bar': cut_bar, 'souls': cut_souls, 'cards': cut_cards}
+WORK = {'map': cut_map, 'note': cut_note, 'bar': cut_bar, 'souls': cut_souls, 'cards': cut_cards}
 if __name__ == '__main__':
     for name in sys.argv[1:] or WORK:
         WORK[name]()

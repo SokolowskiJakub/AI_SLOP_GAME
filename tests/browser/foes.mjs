@@ -375,6 +375,33 @@ const results = await page.evaluate(() => {
   meet('drowner', 200); s.enemies[0].crumble();
   check('whoever hides under the floor falls with the boss too', s.enemies[0].dead);
 
+  // Signs of attacks, caught as the rectangles they are drawn with
+  {
+    const drawn = (e) => { const all = [], gfx = new Proxy({}, { get: (_, name) => (...a) => { if (name === 'fillRect') all.push(a); return gfx; } }); e.drawOverlay(gfx); return all; };
+    const signOf = (kind, x, share, props = []) => {
+      setup({ dummies: [[x, 134, 1000, kind]] }); s.room.props = props; s.player.placeAt(400, 134);
+      const [e] = s.enemies; e.barT = 0; e.dir = 0; e.enter('windup', 1); e.t = share; return [e, drawn(e)];
+    };
+    let [w, marks] = signOf('knight', 200, 0.3);
+    const far = Math.max(...marks.map(([x, y, wide]) => Math.hypot(x + wide - w.x, y - w.cy - 2)));
+    check('the sign of a swing reaches exactly as far as the swing', Math.abs(far - 34) < 2, far);
+    check('and is drawn in whole pixels of the floor', marks.length > 40 && marks.every((r) => r.every(Number.isInteger)), marks.find((r) => !r.every(Number.isInteger)));
+    [w, marks] = signOf('ghoul', 200, 0.1);
+    const open = Math.max(...marks.map(([x, , wide]) => x + wide));
+    [w, marks] = signOf('ghoul', 420, 0.1);
+    const shut = Math.max(...marks.map(([x, , wide]) => x + wide));
+    check('the sign of a charge is as long as the charge, but ends at a wall', Math.abs(open - 341) < 4 && shut <= 468, [open, shut]);
+    [w] = signOf('flyingbook', 200, 0.3);
+    const loose = w.pages.filter((q) => q.visible).length;
+    w.enter('move', 0); w.draw(0);
+    check('pages work loose from a book before it throws them, and are gone afterwards', loose === 5 && w.pages.every((q) => !q.visible), loose);
+    [w] = signOf('anchorman', 200, 0.3);
+    const chain = (d) => { w.anchor = { x: w.x + d, y: w.y - 11, far: d, now: 'out' }; w.draw(0); return w.links.filter((l) => l.visible).length; };
+    const [short, long] = [chain(40), chain(120)];
+    w.vanish(true);
+    check('the chain of the anchor has a link for every piece of the way', short >= 2 && long > short + 8 && w.links.every((l) => !l.visible), [short, long]);
+  }
+
   // Drawings: six poses each and a walk for those on two legs, eyes over the darkness that follow the figure
   const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'flyingbook', 'librarian', 'mourner', 'lamplighter', 'boneroller', 'tombmoth', 'jellyfish', 'anchorman', 'bellowsman', 'casting', 'grinder', 'smith', 'meltpot', 'apprentice', 'armless', 'headless'];
   // Cultist Eye keeps the eyes visible at any distance

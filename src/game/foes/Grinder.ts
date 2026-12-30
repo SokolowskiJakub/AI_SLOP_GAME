@@ -4,6 +4,7 @@ import { sfx } from '../../core/sfx';
 import { ENEMIES } from '../../data/balance';
 import { Enemy } from '../Enemy';
 import type { Lighting } from '../Lighting';
+import * as signs from '../signs';
 import { inCone, sparks } from './cone';
 
 const C = ENEMIES.grinder, SPARKS = C.sparks;
@@ -54,7 +55,7 @@ export class Grinder extends Enemy {
 
   protected get pose(): number { return this.jammed ? POSE.special : super.pose; }
 
-  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void { this.cone(gfx, SPARKS.reach, SPARKS.halfArc, q); }
+  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void { signs.blow(gfx, this.x, this.cy + 2, SPARKS.reach, this.dir, SPARKS.halfArc, q, this.g.clock); }
 
   light(L: Lighting): void {
     super.light(L);

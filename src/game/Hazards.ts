@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { scaleOf } from '../art/images';
+import { area } from '../art/pixels';
 import { muffle, sfx } from '../core/sfx';
 import { ENEMIES } from '../data/balance';
 import type { Culprit } from '../data/culprits';
@@ -13,6 +14,7 @@ import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
 import { Mould } from './Mould';
 import { Quake, type Tremor } from './Quake';
+import * as signs from './signs';
 
 /** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
 interface Ring { by: Culprit; x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
@@ -41,7 +43,7 @@ export const BILE = 0xa6c062;
 /** Colour of molten metal. */
 export const METAL = 0xff9a3a;
 /** Colour of silence. */
-const HUSH = 0x9fe8c4;
+export const HUSH = 0x9fe8c4;
 /** Colour of rifts in the floor. */
 export const RIFT = 0xc79bf0;
 const EDGE = 6;
@@ -289,7 +291,7 @@ export class Hazards {
   draw(over: Phaser.GameObjects.Graphics, time: number): void {
     this.ground.clear();
     this.gaze?.draw(over, time);
-    for (const m of this.moulds) m.draw(over);
+    for (const m of this.moulds) m.draw(over, time);
     for (const q of this.quakes) q.draw(over);
     for (const z of this.zones) {
       const left = z.delay + z.linger - z.age;
@@ -307,21 +309,19 @@ export class Hazards {
       const q = z.age / z.delay;
       z.corpse?.setScale(scaleOf(z.corpse.texture.key) * (1 + q * 0.3 + Math.sin(time * 40) * 0.04 * q)).setTint(Math.sin(time * 28) > 0.3 ? 0xf4ff9a : 0xffffff);
       z.crack?.setFrame(`f${Math.min(2, Math.floor(q * 3.4))}`);
-      over.fillStyle(z.color, 0.14).fillCircle(z.x, z.y, z.radius);
-      over.fillStyle(z.color, 0.3).fillCircle(z.x, z.y, z.radius * q);
-      over.lineStyle(1.5, z.color, 0.6 + 0.4 * q).strokeCircle(z.x, z.y, z.radius);
+      signs.spot(over, z.x, z.y, z.radius, q, time, { color: z.color });
     }
     for (const h of this.hushes) {
       const q = Math.min(1, h.age / h.delay), closed = h.age >= h.delay, left = Math.min(1, (h.delay + h.linger - h.age) / 0.5);
-      over.fillStyle(HUSH, closed ? 0.07 * left : 0.1).fillCircle(h.x, h.y, h.radius);
-      if (!closed) over.fillStyle(HUSH, 0.2).fillCircle(h.x, h.y, h.radius * q);
-      over.lineStyle(1.5, HUSH, closed ? 0.6 * left : 0.45 + 0.5 * q).strokeCircle(h.x, h.y, h.radius);
+      if (!closed) { signs.spot(over, h.x, h.y, h.radius, q, time, { color: HUSH }); continue; }
+      over.fillStyle(HUSH, 0.07 * left);
+      area(over, h.x, h.y, h.radius, [], { round: true });
+      over.fillStyle(HUSH, 0.6 * left);
+      area(over, h.x, h.y, h.radius, [], { round: true, inner: h.radius - 1 });
     }
     for (const r of this.rings) {
       if (r.wait > 0) continue;
-      const fade = Math.min(1, (r.max - r.r) / 60);
-      over.lineStyle(7, 0xd0702f, 0.28 * fade).strokeCircle(r.x, r.y, r.r);
-      over.lineStyle(2, 0xffe9a3, 0.95 * fade).strokeCircle(r.x, r.y, r.r);
+      signs.surge(over, r.x, r.y, r.r, Math.min(1, (r.max - r.r) / 60));
     }
   }
 

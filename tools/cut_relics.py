@@ -44,6 +44,8 @@ HELPERS = {
     'blood-drops': ((18,), 7, None),
     'eye-mist': ((19,), 36, None),
 }
+# Pixels from one link of a chain to the next.
+LINK = 15
 BALLS, BALL_AT, BALL_HALF, BALL_WIDE = (8, 9, 10, 11), ((336, 187), (328, 164), (336, 140), (339, 164)), 172, 18
 
 
@@ -157,6 +159,20 @@ def critical():
     save(outlined(shrink(part, ITEM * DENSITY / max(part.size), 24)), 'items/critical')
 
 
+def rust_chain():
+    """One link of the chain of souls in the colours of the anchor; the pieces join into a chain of any length."""
+    chain, ramp = Image.open(GFX / 'effects/soul-chain.png').convert('RGBA'), ((39, 12, 14), (70, 28, 24), (107, 55, 40), (144, 84, 57), (178, 128, 96))
+    px = chain.load()
+    for y in range(chain.height):
+        for x in range(chain.width):
+            r, g, b, a = px[x, y]
+            q = max(0, min(0.999, (r + g + b - 330) / 435)) * (len(ramp) - 1)
+            lo, hi = ramp[int(q)], ramp[int(q) + 1]
+            px[x, y] = (*(round(c + (d - c) * (q % 1)) for c, d in zip(lo, hi)), 255 if a > 110 else 0)
+    line = outlined(chain)
+    save(line.crop((LINK, 0, LINK * 2, line.height)), 'effects/rust-chain')
+
+
 def effects():
     for name, wanted, cols in (('spells', EFFECTS, 6), ('helpers', HELPERS, 4)):
         img = sheet(name)
@@ -176,3 +192,4 @@ if __name__ == '__main__':
     items()
     critical()
     effects()
+    rust_chain()

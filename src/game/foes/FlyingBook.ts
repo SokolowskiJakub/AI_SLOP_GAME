@@ -1,6 +1,8 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
+import { scaleOf } from '../../art/images';
 import { sfx } from '../../core/sfx';
 import { ENEMIES } from '../../data/balance';
+import * as signs from '../signs';
 import { Flyer } from './Flyer';
 
 const C = ENEMIES.flyingbook;
@@ -10,6 +12,7 @@ const SPINE = 10;
 /** Circles around the hero and throws a fan of pages with room between them. */
 export class FlyingBook extends Flyer {
   private flapT = 0;
+  private pages = Array.from({ length: C.pages.count }, () => this.g.add.image(0, 0, 'page').setDepth(9004).setVisible(false));
 
   protected act(dt: number, dist: number): void {
     const { speed, life } = C.pages;
@@ -30,5 +33,29 @@ export class FlyingBook extends Flyer {
   }
 
   protected angleToPlayer(): number { return Math.atan2(this.prey.cy - this.y + SPINE, this.prey.x - this.x); }
-  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void { this.rays(gfx, this.fan, 9, 64, q, this.y - SPINE); }
+
+  /** The pages have already worked loose: they stand in a fan in front of the book, and each points where it is going to fly. */
+  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void {
+    signs.shots(gfx, this.x, this.y - SPINE, this.fan, 20, 64, q, this.g.clock, { bead: false });
+    this.pages.forEach((page, i) => {
+      const a = this.fan[i], out = Phaser.Math.Clamp(q * 2.6 - i * 0.22, 0, 1), d = 4 + (i % 2 ? 9 : 14) * out * (2 - out), shiver = q > 0.55 ? Math.sin(this.g.clock * 55 + i * 2) * 0.6 : 0;
+      page.setVisible(out > 0).setPosition(this.x + Math.cos(a) * d - Math.sin(a) * shiver, this.y - SPINE + Math.sin(a) * d + Math.cos(a) * shiver)
+        .setRotation(a + (1 - out) * 2.4 + shiver * 0.08).setScale(scaleOf('page') * (0.4 + 0.24 * out)).setTint(q > 0.8 ? 0xffd2bc : 0xffffff);
+    });
+  }
+
+  protected draw(dt: number): void {
+    super.draw(dt);
+    if (this.state !== 'windup') for (const page of this.pages) page.setVisible(false);
+  }
+
+  vanish(gone: boolean): void {
+    super.vanish(gone);
+    if (gone) for (const page of this.pages) page.setVisible(false);
+  }
+
+  destroy(): void {
+    super.destroy();
+    for (const page of this.pages) page.destroy();
+  }
 }

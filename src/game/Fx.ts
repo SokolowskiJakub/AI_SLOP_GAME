@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DENSITY } from '../art/images';
+import { area, spike } from '../art/pixels';
 import { FONT } from '../view';
 
 export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone' | 'water' | 'crystal' | 'paper' | 'metal' | 'bronze';
@@ -150,6 +151,29 @@ export class Fx {
     });
   }
 
+  /** The end of a boss: light breaks out of the body in shafts of its own colour. No ring, because a ring that grows means a wave that hurts. */
+  demise(x: number, y: number, color: number): void {
+    const { scene } = this, gfx = scene.add.graphics().setDepth(9045), state = { q: 0 };
+    const shafts = Array.from({ length: 11 }, (_, i) => ({ angle: (i / 11) * Math.PI * 2 + Math.random() * 0.4, half: 3 + Math.random() * 4, long: 60 + Math.random() * 80, wait: Math.random() * 0.25 }));
+    for (const [tint, size, time] of [[color, 2.6, 700], [0xffffff, 1.1, 320]] as const) {
+      const glow = scene.add.image(x, y, 'glow').setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(9044).setScale(size * 0.4);
+      scene.tweens.add({ targets: glow, scale: size, alpha: 0, duration: time, ease: 'Quad.easeOut', onComplete: () => glow.destroy() });
+    }
+    scene.tweens.add({
+      targets: state, q: 1, duration: 850,
+      onUpdate: () => {
+        gfx.clear();
+        for (const { angle, half, long, wait } of shafts) {
+          const q = Phaser.Math.Clamp((state.q - wait) / (1 - wait), 0, 1), tip = long * Math.min(1, q * 3.2), from = 6 + long * Math.max(0, q - 0.3) * 1.3;
+          if (!q || from >= tip) continue;
+          // Wide at the body, thin out of it, gone from the middle outwards
+          for (const [share, tint, alpha] of [[1, color, 0.4], [0.45, 0xffffff, 0.75]] as const) gfx.fillStyle(tint, alpha * (1 - q)), area(gfx, x, y, tip, spike(angle, from, tip, half * share * (1 - q * 0.5)));
+        }
+      },
+      onComplete: () => gfx.destroy(),
+    });
+  }
+
   thrust(x: number, y: number, angle: number, length: number, width: number): void {
     const s = this.scene.add.image(x, y, 'thrust', 'f0').setOrigin(0, 0.5).setRotation(angle).setScale(length, width).setDepth(9040);
     this.scene.time.delayedCall(50, () => s.setFrame('f1'));
@@ -165,8 +189,11 @@ export class Fx {
   }
 }
 
-/** Briefly tints the whole sprite after a hit or before an attack. */
+/** The light in which an enemy stands for the last moment before its attack. */
+export const READY = 0x9c3420;
+
+/** Briefly covers the whole sprite after a hit, or lights it up before an attack. */
 export function flash(img: Phaser.GameObjects.Image, color: number | null): void {
   if (color === null) img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
-  else img.setTint(color).setTintMode(Phaser.TintModes.FILL);
+  else img.setTint(color).setTintMode(color === READY ? Phaser.TintModes.ADD : Phaser.TintModes.FILL);
 }

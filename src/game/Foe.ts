@@ -14,6 +14,7 @@ import type { Decal } from '../world/dungeon';
 import { heading } from '../world/grid';
 import type { Burst } from './Fx';
 import type { Lighting } from './Lighting';
+import * as signs from './signs';
 
 export type FoeState = 'intro' | 'move' | 'windup' | 'strike' | 'recover' | 'stun';
 
@@ -362,32 +363,15 @@ export abstract class Foe {
     marks.forEach((c, i) => gfx.fillStyle(0x07050b, 0.95).fillRect(x - 1 + i * 3.5, y + h + 1, 3, 3).fillStyle(c, 1).fillRect(x - 0.5 + i * 3.5, y + h + 1.5, 2, 2));
   }
 
-  /** Swing warning: a slice of a circle, q grows from 0 to 1. */
-  protected cone(gfx: Phaser.GameObjects.Graphics, range: number, halfArc: number, q: number): void {
-    gfx.fillStyle(0xff4a3a, 0.12 + q * 0.2);
-    gfx.slice(this.x, this.cy + 2, range, this.dir - halfArc, this.dir + halfArc, false);
-    gfx.fillPath();
-  }
+  /** Signs of attacks on the floor, drawn in signs.ts; q grows from 0 to 1. */
+  protected cone(gfx: Phaser.GameObjects.Graphics, range: number, halfArc: number, q: number): void { signs.swing(gfx, this.x, this.cy + 2, range, this.dir, halfArc, q); }
+  protected wave(gfx: Phaser.GameObjects.Graphics, size: number, q: number): void { signs.wave(gfx, this.x, this.y - 3, size, q); }
 
-  /** Wave warning: a circle on the floor that grows up to the given size. */
-  protected wave(gfx: Phaser.GameObjects.Graphics, size: number, q: number): void {
-    gfx.fillStyle(0xff4a3a, 0.05 + q * 0.07).fillCircle(this.x, this.y - 3, size * q).lineStyle(1, 0xff4a3a, 0.45).strokeCircle(this.x, this.y - 3, size * q);
-  }
-
-  /** Warning before orbs: a ray along the path of each of them, from and to these distances. */
-  protected rays(gfx: Phaser.GameObjects.Graphics, angles: number[], from: number, to: number, q: number, y = this.cy): void {
-    gfx.lineStyle(1.5, 0xff4a3a, 0.3 + q * 0.4);
-    for (const a of angles) gfx.lineBetween(this.x + Math.cos(a) * from, y + Math.sin(a) * from, this.x + Math.cos(a) * (from + (to - from) * q), y + Math.sin(a) * (from + (to - from) * q));
-  }
-
-  /** Charge warning: a strip on the floor that grows longer. */
+  /** The way of a charge. It ends where something stands in it, unless whoever charges flies. */
   protected lane(gfx: Phaser.GameObjects.Graphics, length: number, half: number, q: number): void {
-    const nx = -Math.sin(this.dir) * half, ny = Math.cos(this.dir) * half, y = this.y - 3;
-    const ex = this.x + Math.cos(this.dir) * length * q, ey = y + Math.sin(this.dir) * length * q;
-    gfx.fillStyle(0xff4a3a, 0.12 + q * 0.2);
-    gfx.fillPoints([
-      new Phaser.Math.Vector2(this.x + nx, y + ny), new Phaser.Math.Vector2(ex + nx, ey + ny),
-      new Phaser.Math.Vector2(ex - nx, ey - ny), new Phaser.Math.Vector2(this.x - nx, y - ny),
-    ], true);
+    const y = this.y - 3, cos = Math.cos(this.dir), sin = Math.sin(this.dir);
+    let free = 10;
+    while (free < length && (this.afloat || !this.g.grid.solidAt(this.x + cos * free, y + sin * free))) free += 2;
+    signs.lane(gfx, this.x, y, this.dir, Math.min(free, length), half, q, this.g.clock);
   }
 }

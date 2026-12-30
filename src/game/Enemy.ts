@@ -5,9 +5,10 @@ import { sfx } from '../core/sfx';
 import { ENEMIES, HP_PER_DEPTH, STAGGER, VISION, type EnemyKind } from '../data/balance';
 import { HP_PER_FLOOR } from '../data/floors';
 import type { GameScene } from '../scenes/GameScene';
-import { flash } from './Fx';
+import { flash, READY } from './Fx';
 import { Foe, type FoeBody, type FoeState } from './Foe';
 import { BILE } from './Hazards';
+import * as signs from './signs';
 
 interface Look extends Pick<FoeBody, 'gore' | 'decal' | 'half' | 'weight' | 'top'> {
   /** Steps per second, 0 for a statue that neither hops nor breathes, and width of the shadow. */
@@ -460,7 +461,7 @@ export class Enemy extends Foe {
     const charging = this.state === 'strike' && this.kind === 'ghoul';
     this.anim += dt * (this.moving ? LOOK[this.kind].rate * (charging ? 1.6 : 1) : 2);
     const pulse = this.state === 'windup' && this.t < 0.16;
-    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? READY : null);
     if (this.flashT <= 0 && !pulse && this.afflicted) this.sprite.setTint(this.pallor);
     const shake = this.state === 'windup' ? Math.sin(this.t * 70) * 0.8 : 0, size = scaleOf(this.kind);
     // Steps are a small hop, unless they are drawn, and standing still is breathing
@@ -512,7 +513,7 @@ export class Enemy extends Foe {
     else if ('ring' in c) this.wave(gfx, c.ring.max, q);
     else if ('beam' in c) {
       const locked = this.t <= c.lock, [x, y] = this.aimEnd();
-      gfx.lineStyle(locked ? 2.5 : 1, 0xff4a3a, locked ? 0.85 : 0.3 + q * 0.3).lineBetween(this.x, this.y - EYE, x, y);
+      signs.beam(gfx, this.x, this.y - EYE, x, y, q, locked, this.g.clock);
     }
   }
 }

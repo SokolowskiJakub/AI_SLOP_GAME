@@ -5,6 +5,7 @@ import { ATTACKS } from '../data/bosses';
 import type { Culprit } from '../data/culprits';
 import type { GameScene } from '../scenes/GameScene';
 import type { Lighting } from './Lighting';
+import * as signs from './signs';
 
 const C = ATTACKS.mould;
 /** How far apart the halves begin, in world pixels, how wide one of them is and how long the empty mould stands before it falls apart. */
@@ -84,7 +85,7 @@ export class Mould {
     this.whole?.destroy();
   }
 
-  draw(over: Phaser.GameObjects.Graphics): void {
+  draw(over: Phaser.GameObjects.Graphics, time: number): void {
     if (this.shut) {
       if (!this.caught) return;
       // What is left of the time, over the mould
@@ -92,9 +93,7 @@ export class Mould {
       over.fillStyle(0x07050b, 0.85).fillRect(this.x - 13, this.y - 42, 26, 4).fillStyle(0xff9a3a, 1).fillRect(this.x - 12, this.y - 41, 24 * q, 2);
       return;
     }
-    const q = Math.min(1, this.age / C.delay), w = C.radius * 2, h = w / 1.2;
-    over.fillStyle(CLAY, 0.14).fillEllipse(this.x, this.y, w, h).fillStyle(CLAY, 0.28).fillEllipse(this.x, this.y, w * q, h * q);
-    over.lineStyle(1.5, CLAY, 0.6 + 0.4 * q).strokeEllipse(this.x, this.y, w, h);
+    signs.spot(over, this.x, this.y, C.radius, Math.min(1, this.age / C.delay), time, { color: CLAY, flat: 1 / 1.2 });
   }
 
   light(L: Lighting): void { L.add(this.x, this.y - 12, this.caught ? 'torch' : 'small', 0.85); }

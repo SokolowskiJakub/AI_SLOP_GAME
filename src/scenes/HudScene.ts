@@ -27,8 +27,9 @@ import { MapView, MINI } from '../ui/MapView';
 import { recolour, StatsView } from '../ui/StatsView';
 import { textButton, VolumeWindow } from '../ui/VolumeWindow';
 import { MapWindow } from '../ui/MapWindow';
+import { Parchment } from '../ui/Parchment';
 import { choiceWindow, pauseWindow } from '../ui/windows';
-import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W } from '../view';
+import { FONT, FONT_TITLE, HUD_H, VIEW_H, VIEW_W, ZOOM } from '../view';
 import { Quiver } from '../game/ownArms';
 import type { GameScene } from './GameScene';
 
@@ -75,7 +76,7 @@ export class HudScene extends Phaser.Scene {
   /** The experience lies under the clamps of its bar. */
   private xpGfx!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Text;
-  private hint!: Phaser.GameObjects.Text;
+  private hint!: Parchment;
   private vignette!: Phaser.GameObjects.Rectangle;
   private panel: Phaser.GameObjects.Container | null = null;
   /** Settings opened over the pause. */
@@ -159,7 +160,7 @@ export class HudScene extends Phaser.Scene {
 
     this.bossBar = new BossBar(this);
     this.banner = this.add.text(VIEW_W / 2, 330, '', { fontFamily: FONT_TITLE, fontSize: '120px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 12 }).setOrigin(0.5).setAlpha(0);
-    this.hint = this.add.text(VIEW_W / 2, VIEW_H - 110, '', { fontFamily: FONT, fontSize: '34px', color: '#efe6d2', stroke: '#0b0910', strokeThickness: 8 }).setOrigin(0.5).setAlpha(0);
+    this.hint = new Parchment(this);
     this.vignette = this.add.rectangle(0, HUD_H, VIEW_W, VIEW_H - HUD_H, 0xc23a3a).setOrigin(0).setAlpha(0);
     this.bigMap = new MapWindow(this);
 
@@ -169,7 +170,7 @@ export class HudScene extends Phaser.Scene {
     };
     // Below whoever sells or gives something, or the title would cover what they say
     on('banner', (text: string) => this.show(this.banner.setY(this.g.room.kind === 'shop' || isGuest(this.g.room.kind) ? 610 : 330), text, 1500));
-    on('hint', (text: string) => this.show(this.hint, text, 5500));
+    on('hint', (text: string) => this.hint.show(text));
     on('player-hurt', () => {
       this.vignette.setAlpha(0.28);
       this.tweens.add({ targets: this.vignette, alpha: 0, duration: 320 });
@@ -219,7 +220,7 @@ export class HudScene extends Phaser.Scene {
   private act(code: string): void {
     const action = actionOf(code);
     if (action === 'pause') this.togglePause();
-    else if (action === 'sound') this.show(this.hint, T.sounds[switchSound()], 900);
+    else if (action === 'sound') this.hint.show(T.sounds[switchSound()], 1.2);
     else if (action === 'volume') this.toggleWindow(VolumeWindow);
     else if (action === 'screen') this.scale.toggleFullscreen();
   }
@@ -231,7 +232,9 @@ export class HudScene extends Phaser.Scene {
   }
 
   private hideMessages(): void {
-    for (const text of [this.hint, this.banner]) { this.tweens.killTweensOf(text); text.setAlpha(0); }
+    this.hint.hide();
+    this.tweens.killTweensOf(this.banner);
+    this.banner.setAlpha(0);
   }
 
   /** Only during a pause: the keys that work in these windows also move the hero. */
@@ -443,6 +446,7 @@ export class HudScene extends Phaser.Scene {
     this.bigMap.show(isHeld(...codesOf('map')) && !this.panel && !this.choicePanel, this.g, deltaMs / 1000);
     // The large map says everything the small one does, and needs its corner
     for (const o of [this.map.root, this.mapFrame]) o.setAlpha(1 - this.bigMap.open);
+    this.hint.update(deltaMs / 1000, { x: p.x * ZOOM, y: HUD_H + p.y * ZOOM }, this.bigMap.open);
     this.showCursor();
   }
 

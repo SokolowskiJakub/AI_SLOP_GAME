@@ -6,12 +6,15 @@ import { ENEMIES, type EnemyKind } from '../../data/balance';
 import type { GameScene } from '../../scenes/GameScene';
 import { Enemy } from '../Enemy';
 import type { FoeState } from '../Foe';
+import type { Lighting } from '../Lighting';
 
 const C = ENEMIES.anchorman, { anchor: ANCHOR, smash: SMASH } = C;
 /** Poses that only he has: with an arm stretched out after the throw and pulling the chain. */
 const THROWN = 1, PULLING = 2;
 /** Height of his hands, speed of the anchor on its way back and the distance from which he strikes. */
 const HAND = 11, BACK = 420, CLOSE = 24;
+/** Length of a link of the chain, and from the middle of the anchor to the end of its own piece of chain. */
+const LINK = 7.5, RING = 9;
 
 /** Throws his anchor at the hero, pulls the chain and strikes whoever comes with it. */
 export class Anchorman extends Enemy {
@@ -21,6 +24,7 @@ export class Anchorman extends Enemy {
   private grip = 0;
   private smashing = false;
   private image: Phaser.GameObjects.Image;
+  private links: Phaser.GameObjects.Image[] = [];
 
   constructor(g: GameScene, kind: EnemyKind, x: number, y: number) {
     super(g, kind, x, y);
@@ -142,28 +146,37 @@ export class Anchorman extends Enemy {
     const a = this.anchor, [x, y] = this.hand;
     this.image.setVisible(!!a);
     if (a) this.image.setPosition(a.x, a.y).setRotation(Math.atan2(a.y - y, a.x - x)).setDepth(a.y + HAND);
+    this.drawChain();
   }
 
-  drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
-    const a = this.anchor, [x, y] = this.hand;
-    if (a) {
-      const d = Math.hypot(a.x - x, a.y - y), n = Math.floor(d / 5), slack = a.now === 'held' ? 1 : 5;
-      for (let i = 1; i < n; i++) {
-        const q = i / n, sag = Math.sin(q * Math.PI) * slack;
-        gfx.fillStyle(0x0b0910, 0.9).fillRect(x + (a.x - x) * q - 2, y + (a.y - y) * q + sag - 1.5, 4, 3).fillStyle(i % 2 ? 0x9a7a5c : 0x6b4c38, 1).fillRect(x + (a.x - x) * q - 1.5, y + (a.y - y) * q + sag - 1, 3, 2);
-      }
+  /** Links from his hand to the ring of the anchor; a loose chain hangs down in the middle. */
+  private drawChain(): void {
+    const a = this.anchor, [x, y] = this.hand, d = a ? Math.hypot(a.x - x, a.y - y) : 0, long = Math.max(0, d - RING), n = Math.ceil(long / LINK);
+    while (this.links.length < n) this.links.push(this.g.add.image(0, 0, 'rust-chain').setScale(scaleOf('rust-chain')));
+    this.links.forEach((link, i) => link.setVisible(i < n));
+    if (!a || !n) return;
+    const cos = (a.x - x) / d, sin = (a.y - y) / d, slack = a.now === 'held' ? 1 : Math.min(6, long * 0.08);
+    for (let i = 0; i < n; i++) {
+      // The last one ends at the ring, and the first one may begin in his fist
+      const at = long - (n - i - 0.5) * LINK, q = Math.max(0, at / long), sag = Math.sin(q * Math.PI) * slack, slope = (Math.cos(q * Math.PI) * Math.PI * slack) / long;
+      this.links[i].setPosition(x + cos * at, y + sin * at + sag).setRotation(Math.atan2(sin + slope, cos)).setDepth(y + HAND + sin * at - 0.1);
     }
-    super.drawOverlay(gfx);
+  }
+
+  light(L: Lighting): void {
+    super.light(L);
+    const a = this.anchor, [x, y] = this.hand;
+    if (a) for (const q of [0, 0.35, 0.7, 1]) L.add(x + (a.x - x) * q, y + (a.y - y) * q, 'small', 0.6);
   }
 
   vanish(gone: boolean): void {
     super.vanish(gone);
     this.anchor = null;
-    this.image.setVisible(false);
+    for (const part of [this.image, ...this.links]) part.setVisible(false);
   }
 
   destroy(): void {
     super.destroy();
-    this.image.destroy();
+    for (const part of [this.image, ...this.links]) part.destroy();
   }
 }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DENSITY, scaleOf } from '../art/images';
+import { area, strip } from '../art/pixels';
 import { sfx } from '../core/sfx';
 import { ATTACKS } from '../data/bosses';
 import type { GameScene } from '../scenes/GameScene';
@@ -95,12 +96,15 @@ export class Gaze {
 
   /** Where the beam will start and which way it will go. */
   private drawWarning(over: Phaser.GameObjects.Graphics, { angle, length }: Ray, q: number): void {
-    const cos = Math.cos(angle), sin = Math.sin(angle), from = 18;
+    const from = 18;
     for (let i = 1; i <= 5; i++) {
       const a = angle + this.sign * i * 0.13 * q, l = Math.min(length, this.reach(a));
-      over.lineStyle(1, VIOLET, 0.4 * q * (1 - i / 6)).lineBetween(EYE.x + Math.cos(a) * from, EYE.y + Math.sin(a) * from, EYE.x + Math.cos(a) * l, EYE.y + Math.sin(a) * l);
+      over.fillStyle(VIOLET, 0.4 * q * (1 - i / 6));
+      area(over, EYE.x, EYE.y, l, strip(a, from, l, -0.5, 0.5));
     }
-    over.lineStyle(1 + 1.5 * q, q > 0.8 && Math.floor(q * 40) % 2 ? 0xffffff : VIOLET, 0.35 + 0.6 * q).lineBetween(EYE.x + cos * from, EYE.y + sin * from, EYE.x + cos * length, EYE.y + sin * length);
+    const wide = 0.5 + 0.8 * q;
+    over.fillStyle(q > 0.8 && Math.floor(q * 40) % 2 ? 0xffffff : VIOLET, 0.35 + 0.6 * q);
+    area(over, EYE.x, EYE.y, length, strip(angle, from, length, -wide, wide));
   }
 
   /** The beam is a row of pieces, the last one cut to length. */

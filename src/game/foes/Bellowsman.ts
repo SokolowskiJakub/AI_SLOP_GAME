@@ -4,6 +4,7 @@ import { sfx } from '../../core/sfx';
 import { ENEMIES } from '../../data/balance';
 import { Enemy } from '../Enemy';
 import type { Lighting } from '../Lighting';
+import * as signs from '../signs';
 import { gust, inCone } from './cone';
 
 const C = ENEMIES.bellowsman, BLOW = C.blow;
@@ -57,7 +58,7 @@ export class Bellowsman extends Enemy {
 
   protected get pose(): number { return this.spent ? SPENT : this.staggered ? HIT : this.state === 'strike' ? POSE.strike : super.pose; }
 
-  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void { this.cone(gfx, BLOW.reach, BLOW.halfArc, q); }
+  protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void { signs.blow(gfx, this.x, this.cy + 2, BLOW.reach, this.dir, BLOW.halfArc, q, this.g.clock); }
 
   light(L: Lighting): void {
     super.light(L);

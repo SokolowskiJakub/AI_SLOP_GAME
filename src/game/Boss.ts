@@ -5,9 +5,10 @@ import { CLERIC } from '../data/bargains';
 import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_PAUSE, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
 import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
-import { flash } from './Fx';
+import { flash, READY } from './Fx';
 import { Foe, type FoeBody } from './Foe';
-import { BILE, RIFT } from './Hazards';
+import { BILE, METAL, RIFT } from './Hazards';
+import * as signs from './signs';
 
 const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   ringer: { gore: 'bone', decal: 'scorch' },
@@ -17,6 +18,8 @@ const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
 };
 /** How far the warning before a wave reaches; the wave itself crosses the whole arena. */
 const WAVE_SIGN = 72;
+/** The light of what each of them can do, and of what is left when they are gone. */
+const POWER: Record<BossId, number> = { ringer: 0xb48cff, matron: BILE, sleeper: RIFT, founder: METAL };
 /** Height of the drawings above the feet. */
 const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44, founder: 50 };
 
@@ -282,7 +285,7 @@ export class Boss extends Foe {
     const { x, cy } = this;
     super.die(angle);
     for (const kind of [this.body.gore, 'ember', 'soul', 'spark'] as const) this.g.fx.burst(kind, x, cy, 40);
-    this.g.fx.nova(x, cy, 150, 0xffe9a3);
+    this.g.fx.demise(x, cy, POWER[this.kind]);
     this.g.freeze(0.28);
     this.g.shake('collapse');
     if (this.kind === 'founder') sfx.founderdie(); else sfx.bossdown();
@@ -304,7 +307,7 @@ export class Boss extends Foe {
       .setAngle(this.state === 'stun' ? Math.sin(this.t * 13) * 5 : this.moving && !floats ? Math.sin(this.anim) * 1.6 : 0);
     this.shadow.setPosition(x, y);
     const pulse = this.state === 'windup' && this.t < 0.16;
-    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? READY : null);
     if (this.flashT <= 0 && !pulse) {
       if (this.afflicted) this.sprite.setTint(this.pallor);
       else if (this.raging) this.sprite.setTint(Math.sin(this.g.time.now / 130) > 0 ? 0xffc0b0 : 0xffffff);
@@ -315,18 +318,14 @@ export class Boss extends Foe {
     this.showEyes(this.frozenT > 0 ? 0 : shown);
   }
 
-  /** Every kind of attack has a warning of its own: a slice, a strip, rays for orbs and a growing circle for a wave. */
+  /** Every kind of attack has a warning of its own: a slice, a strip, dashes for orbs and rings for a wave. */
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
     if (this.state !== 'windup') return;
     const { attack } = this, ready = attack === 'call' ? 0 : 1 - Math.max(0, this.t) / ATTACKS[attack].windup;
     if (attack === 'swing') this.cone(gfx, ATTACKS.swing.range, ATTACKS.swing.halfArc, ready);
     else if (attack === 'charge') this.lane(gfx, 190, 12, ready);
     else if (attack === 'toll') this.wave(gfx, WAVE_SIGN, ready);
-    else if (attack === 'fan' || attack === 'spiral') this.rays(gfx, this.paths(attack), 16, 74, ready);
-    else {
-      // Gathering power: a ring closing in on the boss.
-      const q = Math.max(0, this.t) / 0.8;
-      gfx.lineStyle(2, this.kind === 'matron' ? BILE : this.kind === 'sleeper' ? RIFT : 0xffe9a3, 0.8 * (1 - q * 0.6)).strokeCircle(this.x, this.cy, 14 + q * 34);
-    }
+    else if (attack === 'fan' || attack === 'spiral') signs.shots(gfx, this.x, this.cy, this.paths(attack), 24, 78, ready, this.g.clock);
+    else signs.gather(gfx, this.x, this.cy, 48, 1 - Math.max(0, this.t) / 0.8, POWER[this.kind], 14);
   }
 }

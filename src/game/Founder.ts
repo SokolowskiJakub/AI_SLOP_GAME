@@ -5,9 +5,10 @@ import { ATTACKS, BOSS_INTRO, BOSS_PAUSE, SHELL, type BossAttack } from '../data
 import type { GameScene } from '../scenes/GameScene';
 import { FLOOR, TILE } from '../world/grid';
 import { Boss } from './Boss';
-import { flash } from './Fx';
+import { flash, READY } from './Fx';
 import { METAL } from './Hazards';
 import type { Lighting } from './Lighting';
+import * as signs from './signs';
 
 /** His drawings; the first four are steps. */
 const POSE = { crouch: 4, flight: 5, slam: 6, heave: 7, reach: 8, pull: 9, spread: 10, clap: 11, strike: 12, kneel: 13, bare: 14, remains: 15 };
@@ -296,7 +297,7 @@ export class Founder extends Boss {
     this.sprite.setFrame(`f${this.pose}`).setPosition(x + shake, y + 2 - up * HIGH - (this.kneels > 0 ? 6 : 0)).setDepth(up > 0 ? 8980 : y).setFlipX(this.faceLeft).setScale((1 - breath) / DENSITY, (1 + breath) / DENSITY).setAngle(roll);
     this.shadow.setPosition(x, y).setScale(3 * (1 - up * 0.45), 2.1 * (1 - up * 0.45));
     const pulse = this.state === 'windup' && this.t < 0.16;
-    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? 0xff6b5a : null);
+    flash(this.sprite, this.flashT > 0 ? 0xffffff : pulse ? READY : null);
     if (this.flashT <= 0 && !pulse) {
       if (this.afflicted) this.sprite.setTint(this.pallor);
       else if (this.raging && !this.kneels) this.sprite.setTint(Math.sin(this.g.time.now / 130) > 0 ? 0xffc8a8 : 0xffffff);
@@ -309,15 +310,12 @@ export class Founder extends Boss {
 
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {
     if (this.attack === 'leap' && (this.state === 'windup' || this.leaping)) {
-      const { x, y, trough } = this.aim, color = trough ? WATER : 0xff4a3a, q = this.leaping ? 1 - this.t / LEAP.time : 0, w = LEAP.radius * 2, h = w / 1.2, cy = trough ? trough.y : y - 2;
-      gfx.fillStyle(color, 0.13).fillEllipse(x, cy, w, h).lineStyle(1.5, color, 0.55 + 0.4 * q).strokeEllipse(x, cy, w, h);
-      if (q > 0) gfx.fillStyle(color, 0.28).fillEllipse(x, cy, w * q, h * q);
-      return;
+      const { x, y, trough } = this.aim, color = trough ? WATER : signs.DANGER, q = this.leaping ? 1 - this.t / LEAP.time : 0, cy = trough ? trough.y : y - 2;
+      return signs.spot(gfx, x, cy, LEAP.radius, q, this.clock, { color, flat: 1 / 1.2 });
     }
     if (this.state !== 'windup') return;
     if (this.attack === 'swing') return super.drawOverlay(gfx);
-    const q = Math.max(0, this.t) / 0.8;
-    gfx.lineStyle(2, METAL, 0.8 * (1 - q * 0.6)).strokeCircle(this.x, this.cy, 16 + q * 34);
+    signs.gather(gfx, this.x, this.cy, 50, 1 - Math.max(0, this.t) / 0.8, METAL, 14);
   }
 
   light(L: Lighting): void {

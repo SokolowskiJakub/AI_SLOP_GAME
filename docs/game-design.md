@@ -93,7 +93,7 @@ A heavy hit throws an enemy off balance for half a second and breaks its attack.
 
 Below half health a boss goes into a rage, and at 70% and 35% it calls helpers that fit it. Each one has its own arena, gate, emblem and attacks.
 
-Every kind of attack has a warning of its own, the same for bosses and regular enemies: a slice of a circle before a swing, a strip before a charge, rays before a volley of orbs and a growing circle before a wave. No attack comes without one, not even the second of two waves.
+Every kind of attack has a warning of its own, the same for bosses and regular enemies: a slice of a circle before a swing, with the trace of a blade that reaches the other end when the blow falls; a strip with running arrows before a charge, as long as the way that is free; dashes before a volley, and the orbs or pages themselves, which gather in front of whoever is going to throw them; broken rings before a wave; and a mark that closes on the place where something is going to land. No attack comes without one, not even the second of two waves. A ring that runs outwards in red and orange always hurts, so nothing harmless looks like one, not even the end of a boss.
 
 | Floor | Boss | Attacks | Helpers | Trick |
 |---|---|---|---|---|

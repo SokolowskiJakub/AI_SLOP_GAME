@@ -101,7 +101,7 @@ export class Pacts {
       p.loseHearts(WITCH.appleBite);
       sfx.curse();
       this.g.fx.burst('ichor', p.x, p.cy, 20);
-      this.g.events.emit('hint', T.hints.apple);
+      this.g.teach(T.hints.apple);
     }
     this.since = -1;
     this.wounds = 0;
@@ -137,7 +137,7 @@ export class Pacts {
     const { g } = this;
     this.bellT = 0;
     sfx.toll('hero');
-    g.fx.nova(g.player.x, g.player.cy, 260, 0xffe9a3);
+    g.fx.nova(g.player.x, g.player.cy, 260, 0x8ff0dc);
     for (const e of g.enemies) e.daze(CLERIC.bellStun);
   }
 

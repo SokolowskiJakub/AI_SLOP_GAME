@@ -27,6 +27,10 @@ describe('texts', () => {
     expect(named).toBeGreaterThan(40);
   });
 
+  it('fit on three lines of the parchment at the bottom of the screen', () => {
+    for (const [path, text] of [...english, ...polish]) if (/^\.(artifacts|ownArtifacts|spells|hints|secret\.hints)\b/.test(path)) expect(text.length, `${path}: ${text}`).toBeLessThan(190);
+  });
+
   it('never write the name of a key straight, because a gamepad has none', () => {
     for (const [path, text] of [...english, ...polish]) if (!path.startsWith('.controls')) expect(text, path).not.toMatch(/(^| )(F|Q|E|R|V|C|S|H|A D|W S|Enter|Esc): /);
   });

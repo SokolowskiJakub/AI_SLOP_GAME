@@ -3,6 +3,7 @@ import { sfx } from '../../core/sfx';
 import { ENEMIES } from '../../data/balance';
 import { flash } from '../Fx';
 import type { Lighting } from '../Lighting';
+import * as signs from '../signs';
 import { Flyer } from './Flyer';
 
 const C = ENEMIES.fallingbell;
@@ -125,8 +126,7 @@ export class FallingBell extends Flyer {
   light(L: Lighting): void { if (this.state === 'windup' || this.frozen) L.add(this.x, this.y - 4, 'small', 0.7); }
 
   protected warn(gfx: Phaser.GameObjects.Graphics, q: number): void {
-    gfx.fillStyle(0xff4a3a, 0.12 + q * 0.2).fillEllipse(this.x, this.y - 1, C.under * 2 * (0.4 + 0.6 * q), C.under * 1.7 * (0.4 + 0.6 * q));
-    gfx.lineStyle(1, 0xff4a3a, 0.7).strokeEllipse(this.x, this.y - 1, C.under * 2, C.under * 1.7);
+    signs.spot(gfx, this.x, this.y - 1, C.under, q, this.g.clock, { flat: 0.85 });
   }
 
   drawOverlay(gfx: Phaser.GameObjects.Graphics): void {

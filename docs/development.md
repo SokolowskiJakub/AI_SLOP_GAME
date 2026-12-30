@@ -106,6 +106,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Interface:** pictures in `assets/gfx/ui/` have the size of the screen (1 pixel is 1 pixel of 1920x1080) and texture keys that start with `ui-`. `tools/cut_interface.py` cuts them out of the sheets `map-1` to `map-4`, `bar-1`, `bar-2` and `cards`, and the souls out of `souls`; one part can be cut alone, for example `python tools/cut_interface.py bar`. Windows of any size are put together from `ui-window` and small frames from `ui-slot-*` in `src/ui/frames.ts`, so a new window needs no drawing. The grooves that fill up (experience, dodge, the health of a boss) are filled by the code; where a groove lies in its picture stands next to the constants in `frames.ts`, `HudScene.ts` and `BossBar.ts`.
 
+**Short messages:** `events.emit('hint', text)` rolls out a slip of parchment at the bottom of the screen (`src/ui/Parchment.ts`), for as long as it takes to read it. Use it only for answers to what the player has just done. Whatever explains or greets goes through `GameScene.teach`, which says it once in a run.
+
 **Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` for the small map, add a picture `ui-sign-<name>` for the large one, and the condition in `src/world/map.ts`. A new kind of special room also needs a `MapLook` there, a colour in `COLOURS` in `src/ui/mapArt.ts` and a picture `ui-room-<name>`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
@@ -135,7 +137,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 **New enemy:**
 1. a name in `EnemyKind` and numbers in `ENEMIES` (`balance.ts`)
 2. a strip of poses, best made by adding a row to the sheet and to `tools/cut_characters.py`
-3. entries in `LOOK` and `NERVE` (`Enemy.ts`) and behaviour: a class of its own in `src/game/foes/`, listed in `foes/index.ts`. It overrides `act`, and usually `warn`, `pose` or `draw`; `duel`, `shoot` and `lash` cover walking up, keeping a distance and a slash. `Flyer` is for those who fly over furniture. Whatever a class adds to the scene has to disappear in `destroy` and hide in `vanish`, because the Kiss of the Witch borrows bodies
+3. entries in `LOOK` and `NERVE` (`Enemy.ts`) and behaviour: a class of its own in `src/game/foes/`, listed in `foes/index.ts`. It overrides `act`, and usually `warn` (the signs of attacks are in `src/game/signs.ts`, drawn in whole pixels with `src/art/pixels.ts`), `pose` or `draw`; `duel`, `shoot` and `lash` cover walking up, keeping a distance and a slash. `Flyer` is for those who fly over furniture. Whatever a class adds to the scene has to disappear in `destroy` and hide in `vanish`, because the Kiss of the Witch borrows bodies
 4. a place in the enemy pools of a floor (`floors.ts`), a line in `culprits.ts` and in the chronicle of both languages, a check in `tests/browser/foes.mjs` and its attack in `botPlayer.mjs`
 
 **New boss:** numbers in `bosses.ts`, behaviour in `Boss.ts`, a floor in `floors.ts`, a check in `tests/browser/bosses.mjs`. No attack is shared between bosses. An attack that lives longer than a moment gets its own class like `Gaze.ts`, kept by `Hazards.ts`. Helpers are drawn from `helpers.from` in `floors.ts` within a budget; the look of the arena is in `ARENAS` and `REMAINS` in `dungeon.ts`.

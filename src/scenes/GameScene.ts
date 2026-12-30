@@ -480,8 +480,8 @@ export class GameScene extends Phaser.Scene {
   /** The boss calls regular enemies for help. */
   callHelpers(again: boolean): void {
     if (this.player.has('exorcism')) {
-      this.events.emit('hint', T.hints.exorcism);
-      return this.fx.nova(this.player.x, this.player.cy, 120, 0xffe9a3);
+      this.teach(T.hints.exorcism);
+      return this.fx.nova(this.player.x, this.player.cy, 120, 0x8ff0dc);
     }
     const { from, budgets } = FLOORS[this.floor].helpers, helpers: EnemyKind[] = [], luck = this.luck('helpers');
     for (let left = budgets[again ? 1 : 0]; ;) {
@@ -551,13 +551,13 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'armory') this.openArmory(room);
       if (room.kind === 'shop') this.openShop(room);
       if (room.kind === 'arena') this.openArena(room);
-      if (room.kind === 'vat') { placeTables(room, VAT.choices + this.more); this.events.emit('hint', T.vat.hint); }
-      if (room.kind === 'penance') this.events.emit('hint', T.penance.hint);
+      if (room.kind === 'vat') { placeTables(room, VAT.choices + this.more); this.teach(T.vat.hint); }
+      if (room.kind === 'penance') this.teach(T.penance.hint);
       if (room.kind === 'secret') this.openSecret(room);
       if (isGuest(room.kind)) this.openGuest(room, room.kind);
       if (room.theme === 'grimoire') {
         placeStands(room, 'lectern', SPELL_CHOICES + this.more);
-        this.events.emit('hint', T.grimoireHint);
+        this.teach(T.grimoireHint);
       }
     }
     this.grid = new Grid([]);
@@ -626,12 +626,12 @@ export class GameScene extends Phaser.Scene {
     const ids = this.stock(room) as ArtifactId[];
     if (ids.length) stockArmory(room, ids);
     else room.pickups.push({ kind: 'heart', x: 228, y: 134 }, { kind: 'fullArmor', x: 252, y: 134 });
-    this.events.emit('hint', T.armoryHint);
+    this.teach(T.armoryHint);
   }
 
   private openShop(room: Room): void {
     stockShop(new Rng(room.seed), room, this.stock(room) as ArtifactId[]);
-    this.events.emit('hint', T.shop.hint);
+    this.teach(T.shop.hint);
   }
 
   private dealArtifacts(luck: Rng, pool: readonly ArtifactId[], count: number): ArtifactId[] {
@@ -669,7 +669,7 @@ export class GameScene extends Phaser.Scene {
   private openArena(room: Room): void {
     const [id] = this.stock(room) as ArtifactId[], cage = room.props.find((q) => q.kind === 'prizecage')!;
     if (id) room.pickups.push({ kind: 'artifact', id, offer: false, caged: true, ...onStand(cage) });
-    this.events.emit('hint', T.arena.hint);
+    this.teach(T.arena.hint);
   }
 
   private gatherWaves(): void {
@@ -1036,7 +1036,7 @@ export class GameScene extends Phaser.Scene {
     sfx.chest();
     if (this.hidesArtifact(luck)) return this.offer('artifact', spot);
     this.spill(IRON_DRAWS, x, y, luck, 1);
-    this.events.emit('hint', T.chest.iron);
+    this.teach(T.chest.iron);
   }
 
   private hidesArtifact(luck: Rng): boolean { return luck.chance(IRON_ARTIFACT * (this.player.has('keyring') ? ART.keyringLuck : 1)); }
@@ -1048,7 +1048,7 @@ export class GameScene extends Phaser.Scene {
     if (this.player.has('belt')) return this.emptyChest(spot);
     const luck = this.luck(`${spot.kind} ${spot.c} ${spot.r}`), lost = this.hidesArtifact(luck) ? this.dealArtifacts(luck, POOLS.chest, 1)[0] : undefined, at = this.props.blow(spot, lost);
     this.spill(BLOWN_DRAWS, at.x, at.y, luck);
-    this.events.emit('hint', lost ? T.chest.burned(T.artifacts[lost][0]) : T.chest.blown);
+    if (lost) this.events.emit('hint', T.chest.burned(T.artifacts[lost][0])); else this.teach(T.chest.blown);
   }
 
   /** Bone Dice add one more thing to every choice, apart from the iron chest, which offers a single one. */
@@ -1069,7 +1069,7 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: image, scale: { from: image.scale * 0.25, to: image.scale }, duration: 340, ease: 'Back.Out' });
     });
     sfx.artifact();
-    if (ids.length > 1) this.events.emit('hint', T.chooseOne);
+    if (ids.length > 1) this.teach(T.chooseOne);
   }
 
   /** One random artifact on the floor, fine: one of the better ones. When there are none left, supplies. */
@@ -1189,13 +1189,13 @@ export class GameScene extends Phaser.Scene {
     this.grid.setDoor(g.dir!, true);
     this.fx.burst(g.kind === 'witch' ? 'blood' : 'spark', x, y, 40);
     this.fx.burst('dust', x, y, 20);
-    this.events.emit('hint', T.gates[g.kind]);
+    this.teach(T.gates[g.kind]);
   }
 
   private openGuest(room: Room, kind: GuestId): void {
     const free = CURSE_IDS.filter((id) => !this.player.cursed(id));
     stockGuest(this.luck('bargain'), room, kind, this.dealArtifacts(this.luck(`${kind} artifacts`), POOLS[kind], CHOICES[kind]), free);
-    this.events.emit('hint', T[kind].hint);
+    this.teach(T[kind].hint);
   }
 
   /** The hero stands in front of something that the Witch or the Cleric has laid out. */
@@ -1237,7 +1237,7 @@ export class GameScene extends Phaser.Scene {
     this.shake('blast');
     this.fx.burst('stone', ...at, 60);
     this.fx.burst('dust', ...at, 40);
-    this.events.emit('hint', T.secret.breach);
+    this.teach(T.secret.breach);
   }
 
   /** Dust falls from the cracked wall, so whoever looks around will notice it. */
@@ -1261,7 +1261,7 @@ export class GameScene extends Phaser.Scene {
     if (id === 'lair') lay('artifact', { x: 240, y: 136 });
     if (id === 'maproom') lay('artifact', standing('maptable'));
     if (id === 'book') lay('spell', standing('lectern'));
-    this.events.emit('hint', T.secret.hints[id]);
+    this.teach(T.secret.hints[id]);
   }
 
   /** Everybody who sleeps in this room gets up. */
@@ -1489,7 +1489,7 @@ export class GameScene extends Phaser.Scene {
     const bell = this.add.image(x, y - 46, 'great-bell').setOrigin(0.5, 0).setScale(scaleOf('great-bell')).setDepth(9046).setAngle(-26);
     this.tweens.add({ targets: bell, angle: 26, duration: 260, ease: 'Sine.easeInOut', yoyo: true, repeat: 1 });
     this.tweens.add({ targets: bell, alpha: 0, delay: 820, duration: 260, onComplete: () => bell.destroy() });
-    for (const [wait, radius] of [[0, 330], [150, 260], [320, 190]]) this.time.delayedCall(wait, () => this.fx.nova(x, y, radius, 0xffcf5a));
+    for (const [wait, radius] of [[0, 330], [150, 260], [320, 190]]) this.time.delayedCall(wait, () => this.fx.nova(x, y, radius, 0x8ff0dc));
   }
 
   /** damage: nothing to make the storm that is already there last longer. */
@@ -1668,7 +1668,7 @@ export class GameScene extends Phaser.Scene {
     return this.enemies.filter((e) => e.attacking).length < MAX_ATTACKERS;
   }
 
-  /** A hint shown only once in a run. */
+  /** A hint shown only once in a run. Whatever only explains or greets comes this way, so that the slips at the bottom of the screen stay rare. */
   teach(text: string): void {
     if (this.taught.has(text)) return;
     this.taught.add(text);
@@ -2000,7 +2000,7 @@ export class GameScene extends Phaser.Scene {
     else if (armor) { me.addArmor(armor); sfx.armorUp(); if (!this.armorSeen) this.events.emit('hint', T.hints.armor); this.armorSeen = true; }
     else if (charge) { me.fillSpells(); this.fx.burst('soul', me.x, me.cy, 24); }
     else if (bombs) { me.bombs += bombs; sfx.pickup(); if (!this.bombSeen) this.events.emit('hint', T.hints.bomb); this.bombSeen = true; }
-    else if (keys) { me.keys += keys; sfx.key(); this.events.emit('hint', T.chest.gotKey); }
+    else if (keys) { me.keys += keys; sfx.key(); this.teach(T.chest.gotKey); }
     else if (coins) { me.coins += coins; sfx.coin(); this.fx.gain(me.x, me.y - 28, coins, LOOSE_ART[kind] ?? kind, kind === 'silver' ? '#dbe4ee' : '#ffcf5a'); }
   }
 

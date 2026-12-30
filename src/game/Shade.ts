@@ -7,6 +7,7 @@ import { schoolOf } from '../data/weapons';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
 import { Foe } from './Foe';
+import * as signs from './signs';
 
 const TINT = 0x5a4a8c, STRIDE = 34;
 
@@ -115,7 +116,7 @@ export class Shade extends Foe {
     if (this.state === 'windup') {
       const q = 1 - Math.max(0, this.t) / (this.near ? SHADE.melee : SHADE.ranged).windup;
       if (this.near) this.cone(gfx, SHADE.melee.reach + 5, SHADE.melee.halfArc, q);
-      else gfx.lineStyle(1, 0xff4a3a, 0.25 + q * 0.4).lineBetween(this.x, this.cy, this.x + Math.cos(this.dir) * 60, this.cy + Math.sin(this.dir) * 60);
+      else signs.shots(gfx, this.x, this.cy, [this.dir], 9, 64, q, this.g.clock);
     }
     this.healthBar(gfx, true);
   }
