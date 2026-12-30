@@ -1,7 +1,8 @@
 import type { Rng } from '../core/rng';
 import { PROPS, type PropKind } from '../data/props';
 import { isGuest, type PropSpot, type Room } from './dungeon';
-import { COLS, FLOOR, ROWS } from './grid';
+import { spouts } from './channels';
+import { COLS, FLOOR, ROWS, TILE } from './grid';
 
 /** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
 const HIGH: readonly PropKind[] = [
@@ -14,12 +15,37 @@ const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;
 /** A door in the north wall, or the crack where a hole may be blown. */
 export const northWay = ({ doors, cracks }: Room): boolean => doors.n !== undefined || cracks.n !== undefined;
 
-/** The middles of the torches on the north wall. */
-export const torchSpots = (room: Room): number[] =>
+/** The cage of an arena by the north wall takes the place under the middle torch. */
+const cageBelow = ({ props }: Room): boolean => props.some(({ kind, r }) => kind === 'prizecage' && r === FLOOR.r0 + 1);
+/** Others that reach up to the torches when they stand by the north wall, although the hero can be seen behind them. */
+const REACHING: readonly PropKind[] = [...HIGH, 'pillar', 'crystal', 'stalk', 'hive', 'stoneface', 'cocoon', 'brokenrack', 'armsheap', 'swords', 'sacks', 'fallen', 'deadwarrior', 'deadknight', 'deadgladiator', 'stuckhelm', 'stuckshield', 'stuckspear', 'stuckaxe', 'boneheap', 'warbanner', 'helmpole'];
+/** How far a torch keeps from the sides of such a thing (drawings are wider than their tiles; the second one is for rooms with no better place), from the lions, from the middle of the door and from other torches, and how far it may move, step by step. */
+const HANG = { thing: [10, 5], lion: 20, door: 42, torch: 40, step: 4, most: 60 };
+
+/** The middles of the torches on the north wall. A torch right behind something high would seem to burn on its head, so it hangs beside it. */
+export function torchSpots(room: Room): number[] {
+  const spots = usualSpots(room);
+  if (room.theme === 'grimoire' || (room.kind !== 'fight' && room.kind !== 'start' && room.kind !== 'arena')) return spots;
+  const high = room.props.filter(({ kind, r }) => r === FLOOR.r0 && REACHING.includes(kind)).map(({ kind, c }) => ({ x: (c + PROPS[kind].w / 2) * TILE, half: (PROPS[kind].w * TILE) / 2 }));
+  const lions = spouts(room.channels), middle = (COLS * TILE) / 2, door = northWay(room), clear = (x: number, space: number) => high.every((h) => Math.abs(h.x - x) >= h.half + space);
+  spots.forEach((from, i) => {
+    if (clear(from, HANG.thing[0])) return;
+    const fits = (x: number, space: number) => x > (FLOOR.c0 + 1) * TILE && x < FLOOR.c1 * TILE && clear(x, space) && lions.every((l) => Math.abs(l - x) >= HANG.lion) && (!door || Math.abs(x - middle) >= HANG.door) && spots.every((other, j) => j === i || Math.abs(other - x) >= HANG.torch);
+    // To the nearest free place, of two equally near to the one closer to the middle of the room
+    for (const space of HANG.thing) for (let by = 0; by <= HANG.most; by += HANG.step) {
+      const to = (from < middle ? [from + by, from - by] : [from - by, from + by]).find((x) => fits(x, space));
+      if (to !== undefined) { spots[i] = to; return; }
+    }
+  });
+  return spots;
+}
+
+/** Where torches hang when nothing stands in front of them. */
+const usualSpots = (room: Room): number[] =>
   // Nobody has lit a torch in a hidden room for ages; the Witch, the Cleric and the penitents have lights of their own.
   room.kind === 'secret' || room.kind === 'penance' || isGuest(room.kind) ? [] :
   // Bookcases cover the wall of the Grimoire; candelabra stand between them.
-  room.theme === 'grimoire' ? (northWay(room) ? [] : [216, 264]) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'shop' ? [88, 392] : room.kind === 'armory' || room.kind === 'vat' ? [88, 136, 344, 392] : northWay(room) ? [88, 190, 290, 392] : [88, 240, 392];
+  room.theme === 'grimoire' ? (northWay(room) ? [] : [216, 264]) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'shop' ? [88, 392] : room.kind === 'armory' || room.kind === 'vat' ? [88, 136, 344, 392] : northWay(room) || cageBelow(room) ? [88, 190, 290, 392] : [88, 240, 392];
 
 /** Every tile next to a wall. */
 const EDGE: readonly (readonly [number, number])[] = [

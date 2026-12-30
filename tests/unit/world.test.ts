@@ -508,6 +508,20 @@ describe('dungeon generator', () => {
     expect([...lying.values()].reduce((a, b) => a + b, 0) / rooms).toBeGreaterThan(9);
   });
 
+  it('no torch hangs right behind something high, so none seems to burn on its head', () => {
+    const high: PropKind[] = ['shelf', 'statue', 'broken', 'pillar', 'crystal', 'stalk', 'sunkangel', 'cocoon', 'brokenrack', 'dummy'];
+    let moved = 0;
+    for (let seed = 1; seed <= 120; seed++) for (const room of generateDungeon(seed, seed % 4).rooms) {
+      if (!['fight', 'start', 'arena'].includes(room.kind) || room.theme === 'grimoire') continue;
+      const torches = torchSpots(room), where = `${room.plan ?? room.kind}, seed ${seed}`;
+      expect(torches.length, where).toBeGreaterThanOrEqual(3);
+      for (const { kind, c, r } of room.props) if (r === FLOOR.r0 && high.includes(kind)) for (const x of torches) expect(Math.abs(x - (c + PROPS[kind].w / 2) * TILE), `${where}: ${kind}`).toBeGreaterThanOrEqual(PROPS[kind].w * 8 + 5);
+      torches.slice(1).forEach((x, i) => expect(x - torches[i], where).toBeGreaterThanOrEqual(40));
+      moved += torches.filter((x) => ![88, 190, 240, 290, 392].includes(x)).length;
+    }
+    expect(moved).toBeGreaterThan(20);
+  });
+
   it('metal runs from the top wall through every channel, and steam never comes with it', () => {
     let channels = 0, vents = 0;
     for (let seed = 1; seed <= 300; seed++) for (const room of generateDungeon(seed, 3).rooms) {
