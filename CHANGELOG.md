@@ -2,6 +2,11 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## v0.9.5: Negative Prompt (30 December 2026)
+
+- The parchment with short messages is one clean piece now. It was cut out of the map together with three of its folds, which looked like dark lines between glued strips, and a hard line ran along its torn edges
+- No torch burns on the head of a statue any more. When something high stands by the north wall, such as a bookcase, a mushroom, a crystal, a pillar or the cage of an arena, the torch behind it hangs beside it. The rooms themselves have not changed, so every seed builds the same dungeon as before
+
 ## v0.9.4: Gradient Descent (30 December 2026)
 
 - Going down to the next floor is a scene of its own now: three seconds in the shaft between two floors, where the bricks of one give way to the bricks of the other and the light of the new place comes up from below, green from the Nests, blue from under the Bell and orange from the Foundry. Every hero has their own way down, with everything they wear and carry: the Wanderer runs down the stairs and draws sparks from the wall, under the Executioner the stairs give way, the Warden slides down on a spear driven into the wall, the Sapper does not look for the stairs at all. Any key or a click skips it
