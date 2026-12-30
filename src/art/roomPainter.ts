@@ -4,6 +4,7 @@ import { FLOORS, type FloorLook } from '../data/floors';
 import { doorLook, type Decal, type DoorLook, type Room } from '../world/dungeon';
 import { inBricks, paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
+import { paintIronFloor, paintRails } from './ironwork';
 import { fissure, paintBlood, paintRuin, pebbles, rect } from './ruin';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
@@ -271,6 +272,19 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
   for (const x of boss === 'founder' ? [144, 336] : [56, 136, 344, 424]) stamp(ctx, `banner-${boss}`, x, 2 * TILE + 2);
 }
 
+/** The floor around the troughs of the Bellfounder never dries. */
+function paintSpills(ctx: Ctx, room: Room): void {
+  for (const { c, r } of room.props.filter(({ kind }) => kind === 'trough')) {
+    const rng = new Rng(room.seed + c * 7), cx = (c + 2) * TILE, cy = (r + 1) * TILE - 2, waves = [2, 3, 5, 8].map((n) => [n, rng.range(0.04, 0.1), rng.range(0, 6.28)]);
+    for (let y = -20; y < 20; y += 0.5) for (let x = -54; x < 54; x += 0.5) {
+      const a = Math.atan2(y / 17, x / 48), d = Math.hypot(x / 48, y / 17) - 0.86 - waves.reduce((sum, [n, high, turn]) => sum + high * Math.sin(n * a + turn), 0);
+      if (d > 0.04) continue;
+      const crest = Math.sin(x * 0.45 + Math.sin(y * 0.9) * 2.2) + Math.sin(y * 1.7 + x * 0.12);
+      rect(ctx, d > -0.02 ? 'rgba(6,8,16,0.45)' : d > -0.05 ? 'rgba(120,176,206,0.5)' : crest > 1.72 ? 'rgba(126,186,216,0.42)' : 'rgba(22,48,72,0.62)', cx + x, cy + y, 0.5, 0.5);
+    }
+  }
+}
+
 export function paintDecal(ctx: Ctx, d: Decal): void {
   const rng = new Rng(d.seed);
   if (d.kind === 'bone') {
@@ -320,18 +334,11 @@ export function paintPits(ctx: Ctx, room: Room): void {
   }
 }
 
-/** The bottom of the channels for molten metal, scorched and darker than the slabs around it. */
-function paintChannels(ctx: Ctx, tiles: readonly (readonly [number, number])[]): void {
-  const img = imageOf('channel'), side = TILE * DENSITY, across = img.width / side, taken = new Set(tiles.map(([c, r]) => `${c},${r}`));
-  for (const [c, r] of tiles) {
-    const x = c * TILE, y = r * TILE, free = (dc: number, dr: number) => !taken.has(`${c + dc},${r + dr}`);
-    ctx.drawImage(img, (c % across) * side, (r % across) * side, side, side, x, y, TILE, TILE);
-    // A bank of stone around it, with light on the edge
-    if (free(0, -1)) { rect(ctx, '#7d6f62', x, y - 1, TILE, 1); }
-    if (free(0, 1)) { rect(ctx, '#7d6f62', x, y + TILE, TILE, 1); rect(ctx, '#2a221f', x, y + TILE + 1, TILE, 1); }
-    if (free(-1, 0)) rect(ctx, '#6a5d52', x - 1, y, 1, TILE);
-    if (free(1, 0)) rect(ctx, '#6a5d52', x + TILE, y, 1, TILE);
-  }
+/** The bottom of the channels for molten metal, scorched and darker than the slabs around it, between rails of iron. */
+function paintChannels(ctx: Ctx, tiles: readonly (readonly [number, number])[], seed: number): void {
+  const img = imageOf('channel'), side = TILE * DENSITY, across = img.width / side;
+  for (const [c, r] of tiles) ctx.drawImage(img, (c % across) * side, (r % across) * side, side, side, c * TILE, r * TILE, TILE, TILE);
+  paintRails(ctx, tiles, seed);
 }
 
 /** Paints the whole room: floor, walls, passages and traces of fighting. The canvas has DENSITY pixels per world pixel. */
@@ -347,7 +354,9 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   const ways = Object.keys(room.doors) as Dir[];
   for (const dir of ways) layPassage(ctx, room.seed, dir, room.hole === dir);
   if (room.kind === 'secret' || room.kind === 'arena') paintRuin(ctx, room, room.kind);
+  if (floorNo === 4 && (room.kind === 'fight' || room.kind === 'start') && room.theme !== 'grimoire') paintIronFloor(ctx, room);
   paintGround(ctx, room, floorNo);
+  if (room.kind === 'final') paintSpills(ctx, room);
 
   const x0 = TILE, x1 = ROOM_W - TILE, y0 = 2 * TILE, y1 = ROOM_H - TILE;
   ctx.save();
@@ -395,7 +404,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     ctx.beginPath(); ctx.ellipse(240, 132, 46, 26, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();
   }
-  if (room.channels?.length) paintChannels(ctx, room.channels);
+  if (room.channels?.length) paintChannels(ctx, room.channels, room.seed);
   paintWallDamage(ctx, room, floorNo);
   if (room.crack) paintCrack(ctx, room, room.crack.dir);
   for (const d of room.decals) paintDecal(ctx, d);

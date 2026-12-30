@@ -125,8 +125,8 @@ const results = await page.evaluate(() => {
   foes = ink(1, [FAR]); const iced = foes[0].frozenT; step(1); check('Three Inks: the second one freezes for a moment', iced > 0.55 && iced <= 0.7 && !foes[0].frozen, iced);
   foes = ink(2, [FAR, [240, 134], [200, 170]]); step(0.6); check('Three Inks: the third one drags everyone to the middle and hits them all', losses().every((d) => near(d, 17)) && foes.every((e) => Math.hypot(e.x - 200, e.y - 134) < 14), [losses(), foes.map((e) => [Math.round(e.x), Math.round(e.y)])]);
   // The skeleton plays a boss, but has no bar to show
-  const hud = game.scene.getScene('hud'); hud.drawBoss = () => {};
-  p = setup('tome', ['inks'], [[200, 134]]); s.boss = s.enemies[0]; p.arm.written = 1; input.aimX = 200; input.aimY = 127; attack(0.05); step(0.6); const chilled = [s.enemies[0].frozenT, s.enemies[0].haste]; step(2.2); const warm = s.enemies[0].haste; s.boss = null; delete hud.drawBoss;
+  const { bossBar } = game.scene.getScene('hud'); bossBar.update = () => {};
+  p = setup('tome', ['inks'], [[200, 134]]); s.boss = s.enemies[0]; p.arm.written = 1; input.aimX = 200; input.aimY = 127; attack(0.05); step(0.6); const chilled = [s.enemies[0].frozenT, s.enemies[0].haste]; step(2.2); const warm = s.enemies[0].haste; s.boss = null; delete bossBar.update;
   check('Three Inks: a boss is only slower for a while', chilled[0] <= 0 && near(chilled[1] * 100, 60) && warm === 1, [chilled, warm]);
 
   // --- Orbs: Constellation

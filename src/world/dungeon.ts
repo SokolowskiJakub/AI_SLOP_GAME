@@ -174,7 +174,10 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
     for (let x = 0; x < row.length; x++) {
       const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = row[x] === 'M' ? theme.landmark : row[x] === 'Y' ? theme.growth : row[x] === 'I' ? theme.idol : SYMBOLS[row[x]];
       if (kind) {
-        props.push({ kind: kind === 'pillar' && rng.chance(decay) ? rng.pick(ruins) : kind, c, r });
+        // Hooks hang on the wall, but not in front of a door; anywhere else some of them have come down with their chains
+        const hook = kind === 'chainhook', fallen = hook && r > FLOOR.r0;
+        if (hook && (fallen ? rng.chance(0.55) : c > 11 && c < 18)) continue;
+        props.push({ kind: kind === 'pillar' && rng.chance(decay) ? rng.pick(ruins) : fallen ? 'floorhook' : kind, c, r });
         x += PROPS[kind].w - 1;
       } else if (row[x] === 'o') { if (rng.chance(0.85)) props.push({ kind: rng.pick((own && rng.chance(OWN_CHANCE) ? THEMES[own] : theme).breakable), c, r }); }
       else if (row[x] === ',') { if (rng.chance(0.7)) props.push({ kind: rng.pick(theme.floor), c, r }); }
@@ -191,7 +194,10 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   if (plan.theme !== 'grimoire') {
     const tiles = occupied(props, [...pits, ...channels, ...vents, ...chests, ...pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const)]);
     lineWalls(rng, props, tiles, along, rng.int(...ALONG));
-    for (const [c, r] of rng.shuffle(free.filter(([c, r]) => !tiles[r * COLS + c])).slice(0, rng.int(...scattered))) props.push({ kind: rng.pick(litter), c, r });
+    // Small things lie apart from each other
+    const lying: [number, number][] = [];
+    for (const [c, r] of rng.shuffle(free.filter(([c, r]) => !tiles[r * COLS + c]))) if (lying.every(([x, y]) => Math.abs(x - c) > 1 || Math.abs(y - r) > 1)) lying.push([c, r]);
+    for (const [c, r] of lying.slice(0, rng.int(...scattered))) props.push({ kind: rng.pick(litter), c, r });
   }
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
@@ -209,7 +215,8 @@ const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
 /** The hall of the Bellfounder is a workshop, so nothing in it is symmetrical but the two troughs with water. */
 const WORKSHOP: [PropKind, readonly [number, number][]][] = [
   ['trough', [[5, 10], [21, 10]]], ['bellrack', [[1, 2]]], ['smelter', [[26, 2]]], ['toolrack', [[20, 2]]], ['ingots', [[9, 2]]], ['bellheap', [[2, 13], [25, 13]]],
-  ['coalheap', [[1, 4], [27, 5]]], ['waterbutt', [[28, 12]]], ['gear', [[1, 11]]], ['brazier', [[8, 13], [21, 13]]], ['chainhook', [[4, 5], [25, 9]]], ['brokenmould', [[10, 12], [19, 4]]],
+  ['coalheap', [[1, 4], [27, 5]]], ['waterbutt', [[28, 12]]], ['gear', [[1, 11]]], ['brazier', [[8, 13], [21, 13]]], ['chainhook', [[13, 2], [16, 2]]], ['brokenmould', [[10, 12], [19, 4]]],
+  ['floorhook', [[4, 7]]], ['coals', [[3, 5], [25, 6], [3, 12]]], ['coldslag', [[8, 4], [23, 12], [16, 12]]], ['looseingots', [[11, 3], [26, 9]]], ['tongs', [[22, 4]]], ['floorhammer', [[23, 7]]], ['mouldhalf', [[6, 12]]], ['swarf', [[24, 3], [13, 13], [2, 9]]],
 ];
 
 /** Leftovers in an arena: big ones, small ones, and scraps painted on the floor. Nobody trips over them. */

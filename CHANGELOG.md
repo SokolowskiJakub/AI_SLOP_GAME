@@ -4,6 +4,20 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- The whole interface has been drawn anew:
+  - the large map: a burnt and stained sheet between two rollers, a small picture for every kind of room and every sign, a compass, a rat with a crown and, once the boss is dead, a seal
+  - the bar at the top: armor worn on the hearts, a flask that pours experience into a long groove, the level on a shield, a winged boot that is ready when the dodge is, and frames of their own for the weapon, the spells and the transformations. The third spell has its place there too
+  - the charge of a spell is shown by crystals, which turn gold for a second use
+  - the health of a boss between two horned skulls, and a skull for every wave of the Blood Arena: broken ones are behind you, the burning one is not
+  - the cards: stone for an upgrade, thorns for the power of a boss, copper for an artifact and an anvil for a transformation. They are dealt face down and turn over one after another
+- Defeated enemies leave little burning souls, and one with a lot of experience a few large skulls instead of a swarm. The experience is the same
+- The Foundry has a richer floor: iron plates, tracks for the carts, coal, bars, tongs, hammers, halves of moulds and cold slag, none of it in the way. Hooks hang on the wall, and those that do not have fallen down with their chains
+- Things that only lie around are drawn quietly on every floor: some of the colour of the slabs, no black outline and a thin soft shadow. Whatever stands out blocks the way, and whatever does not can be walked and shot over
+- The lions grow out of the wall, and the metal piles up under their chins. The water of the Bellfounder shines, steams and spills, so it is clear which trough is full, and every cloud of steam comes from the water or from between the bars of a vent
+- Molten metal has banks: the channels of the Foundry run between iron rails that glow while it flows, and what the Bellfounder pours on the bare floor grows a crust
+- Lost hearts and armor break to pieces on the bar, and experience flows in instead of jumping
+- The pause has room for three transformations and three spells at once
+
 ## v0.9.0: Thermal Throttling (30 December 2026)
 
 - A fourth floor, the Foundry, with 30 rooms of its own. Molten metal runs through channels in the floor and burns whoever stands in them, enemies too, and vents blow steam that pushes everybody away

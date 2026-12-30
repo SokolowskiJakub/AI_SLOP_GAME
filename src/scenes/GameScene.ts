@@ -109,7 +109,9 @@ const PAGE = 4;
 /** A new gate that grows in the wall of an arena; t: seconds since it began, below zero before that. */
 interface Growth { kind: GuestId; t: number; dir?: Dir; image?: Phaser.GameObjects.Image }
 
-interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; image: Phaser.GameObjects.Image }
+interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; look: 'soul' | 'soul-big'; image: Phaser.GameObjects.Image }
+/** A soul rises for this long before it flies to the hero; from how much experience on a large one carries it, and how long the flash of a taken one lasts. */
+const SOUL = { birth: 0.3, big: 4, flash: 0.3 };
 
 export class GameScene extends Phaser.Scene {
   dungeon!: Dungeon;
@@ -242,6 +244,7 @@ export class GameScene extends Phaser.Scene {
     this.torches = [];
     this.waves = [];
     this.souls = [];
+    this.taken = null;
     this.blasts = [];
     this.bombs = [];
     this.choice = null;
@@ -1337,13 +1340,19 @@ export class GameScene extends Phaser.Scene {
     if (p.has('urn') && e.afflicted) this.blasts.push({ x: e.x, y: e.cy, t: 0.12 });
   }
 
-  spawnSouls(x: number, y: number, count: number): void {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 70;
-      const image = this.add.image(x, y, 'star').setTint(0x5fe0c4).setDepth(9030);
-      this.souls.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, xp: 1, image });
+  /** Much experience comes in large souls, a little of it in small ones worth one each. */
+  spawnSouls(x: number, y: number, xp: number): void {
+    for (let left = xp; left > 0;) {
+      const big = left >= SOUL.big, worth = big ? SOUL.big : 1, a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 70;
+      const image = this.add.image(x, y, 'soul-birth', 'f0').setScale((big ? 1.3 : 0.9) / DENSITY).setDepth(9030);
+      this.souls.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, xp: worth, look: big ? 'soul-big' : 'soul', image });
+      left -= worth;
     }
   }
+
+  /** The flash on the hero from the last soul; many at once share one. */
+  private taken: Phaser.GameObjects.Image | null = null;
+  private takenAge = 0;
 
   /** Souls first burst sideways, then speed up towards the hero. */
   private updateSouls(dt: number): void {
@@ -1351,21 +1360,34 @@ export class GameScene extends Phaser.Scene {
     this.souls = this.souls.filter((s) => {
       s.age += dt;
       const dx = p.x - s.x, dy = p.cy - s.y, d = Math.hypot(dx, dy) || 1;
-      if (s.age > 0.3) {
-        const speed = Math.min(420, 60 + (s.age - 0.3) * 480);
+      const flies = s.age > SOUL.birth;
+      if (flies) {
+        const speed = Math.min(420, 60 + (s.age - SOUL.birth) * 480);
         s.vx = (dx / d) * speed;
         s.vy = (dy / d) * speed;
         if (d < 9) {
           s.image.destroy();
-          if (!this.finished) { sfx.soul(); p.gainXp(s.xp); }
+          if (!this.finished) { sfx.soul(); p.gainXp(s.xp); this.flashSoul(); }
           return false;
         }
       }
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      s.image.setPosition(s.x, s.y).setAngle(s.age * 300);
+      s.image.setPosition(s.x, s.y);
+      if (flies) s.image.setTexture(s.look, `f${Math.floor(s.age * 14) % 6}`).setScale(1 / DENSITY).setRotation(Math.atan2(s.vy, s.vx)).setFlipY(s.vx < 0);
+      else s.image.setFrame(`f${Math.min(5, Math.floor((s.age / SOUL.birth) * 6))}`);
       return true;
     });
+    if (!this.taken) return;
+    this.takenAge += dt;
+    if (this.takenAge < SOUL.flash) this.taken.setPosition(p.x, p.cy).setFrame(`f${Math.floor((this.takenAge / SOUL.flash) * 6)}`);
+    else { this.taken.destroy(); this.taken = null; }
+  }
+
+  private flashSoul(): void {
+    if (this.taken && this.takenAge < SOUL.flash / 2) return;
+    this.taken ??= this.add.image(0, 0, 'soul-taken', 'f0').setScale(1 / DENSITY).setDepth(9031);
+    this.takenAge = 0;
   }
 
   private collectSouls(): void {
@@ -2134,7 +2156,7 @@ export class GameScene extends Phaser.Scene {
     this.conjured.light(L, t);
     this.trinkets.light(L);
     this.player.arm?.light((x, y, size, strength) => L.add(x, y, size, strength));
-    for (const s of this.souls) L.add(s.x, s.y, 'small', 0.35);
+    for (const s of this.souls) L.add(s.x, s.y, 'small', s.look === 'soul' ? 0.35 : 0.6);
     if (this.stairs) L.add(240, 128, 'torch', 0.7 * this.stairs.alpha);
     L.end();
 

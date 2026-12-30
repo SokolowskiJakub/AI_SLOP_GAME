@@ -1,6 +1,6 @@
 # Development
 
-The game is written in TypeScript on the Phaser 4 engine. Vite puts it together into a single file, `dist/index.html`, which works without a server. Characters, rooms and items come from PNG files, while interface frames, map marks and effects are drawn by code at startup. Images and sounds from `assets/` are embedded in the game file.
+The game is written in TypeScript on the Phaser 4 engine. Vite puts it together into a single file, `dist/index.html`, which works without a server. Characters, rooms, items and the interface come from drawings in files, while the marks of the small map and many effects are drawn by code at startup. Images and sounds from `assets/` are embedded in the game file.
 
 ## Commands
 
@@ -46,8 +46,8 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
 | `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`) and those that leave it after a transformation (`ownArms.ts`), shots and their explosions (`Shots.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
 | `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
-| `src/ui/` | frames, icons, the map (`MapView.ts`, its drawings in `mapArt.ts`, the sheet it rolls out on in `MapWindow.ts`) and windows: pause, level-up, the page of the chronicle at the end of a run |
-| `src/art/` | loading of pictures, room painting, effects and map marks |
+| `src/ui/` | frames, icons, what stands on the bar (`Hearts.ts`, `BossBar.ts`), the map (`MapView.ts`, the small one drawn in `mapArt.ts`, the sheet it rolls out on in `MapWindow.ts`) and windows: pause, cards, the page of the chronicle at the end of a run |
+| `src/art/` | loading of pictures, room painting, banks of molten metal (`banks.ts`), iron on the floor of the Foundry (`ironwork.ts`), the quiet look of things that block nothing (`lying.ts`), effects and map marks |
 | `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), keys (`keys.ts`) and what they do (`bindings.ts`), the choice of controls (`controls.ts`) and gamepads (`pad.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
@@ -104,7 +104,9 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Hero selection screen:** places in the camp are in `CAMP` in `HeroScene.ts`, and the attacks shown there in `src/ui/AttackShow.ts`. The bars are counted from the weapons in `src/data/traits.ts`, so they follow the balance; only the difficulty (`skill` in `heroes.ts`) is set by hand. The background, the fire, the board and the banners come from `camp.png` and `camp-parts.png`, cut by `tools/cut_menu.py`.
 
-**Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`. A new kind of special room also needs a `MapLook` there, with a colour in `COLOURS` and a frame in `ORNAMENTS` in `src/ui/mapArt.ts`.
+**Interface:** pictures in `assets/gfx/ui/` have the size of the screen (1 pixel is 1 pixel of 1920x1080) and texture keys that start with `ui-`. `tools/cut_interface.py` cuts them out of the sheets `map-1` to `map-4`, `bar-1`, `bar-2` and `cards`, and the souls out of `souls`; one part can be cut alone, for example `python tools/cut_interface.py bar`. Windows of any size are put together from `ui-window` and small frames from `ui-slot-*` in `src/ui/frames.ts`, so a new window needs no drawing. The grooves that fill up (experience, dodge, the health of a boss) are filled by the code; where a groove lies in its picture stands next to the constants in `frames.ts`, `HudScene.ts` and `BossBar.ts`.
+
+**Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` for the small map, add a picture `ui-sign-<name>` for the large one, and the condition in `src/world/map.ts`. A new kind of special room also needs a `MapLook` there, a colour in `COLOURS` in `src/ui/mapArt.ts` and a picture `ui-room-<name>`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
 

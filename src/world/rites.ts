@@ -17,7 +17,7 @@ const CENTRE: Record<RiteId, [PropKind, readonly [number, number][]][]> = {
 const WALLS: Record<RiteId, [PropKind, readonly [number, number][]][]> = {
   vat: [
     ['smelter', [[2, 2], [26, 2]]], ['toolrack', [[6, 2]]], ['workbench', [[22, 2]]], ['ingots', [[9, 2]]], ['crackedbell', [[19, 2]]],
-    ['coalheap', [[2, 13]]], ['coalbarrow', [[26, 12]]], ['waterbutt', [[1, 11], [28, 4]]], ['chainhook', [[5, 5], [24, 5]]], ['brokenmould', [[8, 12], [22, 11]]],
+    ['coalheap', [[2, 13]]], ['coalbarrow', [[26, 12]]], ['waterbutt', [[1, 11], [28, 4]]], ['chainhook', [[12, 2], [17, 2]]], ['floorhook', [[24, 5]]], ['brokenmould', [[8, 12], [22, 11]]], ['coals', [[4, 13], [24, 13]]], ['looseingots', [[10, 4]]], ['coldslag', [[5, 5], [18, 12]]], ['swarf', [[21, 4], [10, 9]]],
   ],
   penance: [['handbanner', [[7, 2], [10, 2], [19, 2], [22, 2]]], ['irons', [[5, 11], [22, 4], [7, 5]]], ['kneeler', [[9, 11], [20, 11]]], ['thorncandles', [[2, 3], [27, 3], [2, 12], [27, 12]]]],
 };

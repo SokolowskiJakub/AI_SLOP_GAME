@@ -13,7 +13,7 @@ Pictures from the game, in the order in which you are likely to meet these place
 
 ## The camp
 
-![Ten heroes around a campfire, with the Medium chosen](images/heroes.jpg)
+![Ten heroes around a campfire, with the Executioner chosen](images/heroes.jpg)
 
 **Who goes down?** Ten heroes, one weapon each, for the whole run.
 
@@ -21,9 +21,9 @@ Pictures from the game, in the order in which you are likely to meet these place
 
 | | |
 |:---:|:---:|
-| ![A cold stone hall with pits in the floor](images/crypts.jpg) | ![A ring of giant mushrooms around the Executioner](images/nests.jpg) |
+| ![A pit in the middle of a stone hall, and eight fires around it](images/crypts.jpg) | ![A ring of giant mushrooms around the Executioner](images/nests.jpg) |
 | **I. The Crypts.** Something out there can see you better | **II. The Nests.** Glowing mushrooms, spiders and worse |
-| ![Flooded altars, and stone hands on the walls](images/chapel.jpg) | ![Crystals along the walls, and one in the middle that takes aim at the Hunter](images/cavern.jpg) |
+| ![Flooded altars, and stone hands on the walls](images/chapel.jpg) | ![Crystals along the walls, and one that has just taken aim at the Hunter](images/cavern.jpg) |
 | **III. Under the Bell.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
 | ![Molten metal in two channels, a glowing casting and a grinder with his sparks](images/foundry.jpg) | ![Steam from the grates, and a bell about to fall](images/boilers.jpg) |
 | **IV. The Foundry.** The floor is lava, and it comes back every few seconds | **The boiler room.** Look down for the steam and up for the bells |
@@ -40,7 +40,7 @@ Pictures from the game, in the order in which you are likely to meet these place
 |:---:|:---:|
 | ![A ray from the staff burns an enemy among the shelves](images/fight-grimoire.jpg) | ![Five rays spread like a fan between crystals](images/fight-cavern.jpg) |
 | **Ray.** Hold the attack, and mind the books | **Ray with Fan.** Five of them at once, each a little weaker |
-| ![Light between hanging stars crosses the arena](images/fight-arena.jpg) | ![A wide swing of the axe among the fires of the arena](images/fight-axe.jpg) |
+| ![Light between hanging stars crosses the arena](images/fight-arena.jpg) | ![The Executioner among the fires of the arena](images/fight-axe.jpg) |
 | **Constellation.** Nobody should stand between the stars | **An axe on the second wave.** Three more to go |
 
 Every transformation, alone and with others, is in [weapon combinations](weapon-combinations.md).
@@ -67,7 +67,7 @@ Every transformation, alone and with others, is in [weapon combinations](weapon-
 
 ## Bosses
 
-![The Bell Ringer in a rune of ice, with a ring of sound around the whole arena](images/ringer.jpg)
+![A ring of sound around the Bell Ringer, and a chakram on its way back](images/ringer.jpg)
 
 **The Bell Ringer.** Dead for a hundred years and still ringing.
 

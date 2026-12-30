@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Rng } from '../core/rng';
 import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
+import { bankTextures } from './banks';
 import { addWeathered } from './decay';
 import { addImages, imageOf } from './images';
 import { ALERT, MAP_GLYPHS } from './sprites';
@@ -220,5 +221,6 @@ export function createTextures(scene: Phaser.Scene): void {
   slash(scene, 'slash-small', 0.95);
   props(scene);
   metal(scene);
+  bankTextures(scene);
   fog(scene);
 }

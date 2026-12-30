@@ -100,8 +100,8 @@ export class Fx {
   }
 
   /** Plays the frames of a strip once in the given place. */
-  play(key: string, x: number, y: number, frames: number, time: number, { scale = 1, angle = 0, flip = false, depth = 9040, originX = 0.5, originY = 0.5 } = {}): void {
-    const image = this.scene.add.image(x, y, key, 'f0').setOrigin(flip ? 1 - originX : originX, originY).setScale(scale / DENSITY).setRotation(flip ? -angle : angle).setFlipX(flip).setDepth(depth);
+  play(key: string, x: number, y: number, frames: number, time: number, { scale = 1, angle = 0, flip = false, depth = 9040, originX = 0.5, originY = 0.5, alpha = 1 } = {}): void {
+    const image = this.scene.add.image(x, y, key, 'f0').setAlpha(alpha).setOrigin(flip ? 1 - originX : originX, originY).setScale(scale / DENSITY).setRotation(flip ? -angle : angle).setFlipX(flip).setDepth(depth);
     for (let i = 1; i < frames; i++) this.scene.time.delayedCall((time * 1000 * i) / frames, () => image.active && image.setFrame(`f${i}`));
     this.scene.time.delayedCall(time * 1000, () => image.destroy());
   }

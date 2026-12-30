@@ -15,7 +15,7 @@ const results = await page.evaluate(() => {
   const enter = (room, cleared = true) => { room.cleared = cleared; room.mood = 'lit'; s.enterRoom(room, null); };
 
   const OWN = [['bat', 'moth', 'rat'], ['bat', 'beetle', 'moth'], ['crab', 'fish', 'rat'], ['moth', 'rat', 'salamander']];
-  const looks = OWN.map(() => new Set()), met = OWN.map(() => new Set()), secret = [], tidy = [], same = [];
+  const looks = OWN.map(() => new Set()), met = OWN.map(() => new Set()), secret = [], tidy = [], same = [], loud = new Set(), mute = new Set();
   for (const floor of [0, 1, 2, 3]) for (const seed of [3, 4]) {
     go(floor, seed);
     for (const room of s.dungeon.rooms) {
@@ -23,6 +23,8 @@ const results = await page.evaluate(() => {
       enter(room);
       const drawn = () => s.props.list.filter((q) => ['statue', 'broken', 'rock'].includes(q.spot.kind)).map((q) => q.image.texture.key);
       const first = drawn();
+      // What the hero can walk over is drawn quietly, and what stops them is not
+      for (const { spot, x, y, image } of s.props.list) { const quiet = image.texture.key.includes('~'); if (s.grid.solidAt(x, y) === quiet) (quiet ? mute : loud).add(spot.kind); }
       for (const key of first) looks[floor].add(key);
       enter(room);
       same.push(first.join() === drawn().join());
@@ -36,6 +38,8 @@ const results = await page.evaluate(() => {
   const only = (floor, names) => names.every((name) => looks[floor].has(name) && looks.every((set, other) => other === floor || !set.has(name)));
   check('statues and rocks differ from floor to floor', only(0, ['rock-ivy', 'statue-angel']) && only(1, ['rock-roots', 'statue-webbed']) && only(2, ['rock-chained', 'statue-ringer']) && looks[3].size > 3, looks.map((set) => [...set]));
   check('nothing misses its drawing', looks.every((set) => [...set].every((key) => s.textures.exists(key) && key !== '__MISSING')), looks.map((set) => [...set]));
+  const bold = ['chainhook', 'coinjar', 'coinscales', 'hoard', 'shoplantern', 'spikes'];
+  check('nobody can take a thing on the floor for an obstacle', mute.size === 0 && [...loud].every((kind) => bold.includes(kind)), [[...mute], [...loud]]);
   check('a room looks the same when the hero returns', same.every(Boolean), same.filter((ok) => !ok).length);
 
   /** Animals of one kind in the calm entrance of a floor, with the hero out of their sight. */

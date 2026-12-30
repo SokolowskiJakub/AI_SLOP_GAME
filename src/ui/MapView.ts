@@ -17,13 +17,18 @@ export interface MapSize {
 }
 export const MINI: MapSize = { w: 34, h: 24, gapX: 6, gapY: 4, hall: 8, glyph: 2, large: false };
 export const MEDIUM: MapSize = { w: 58, h: 34, gapX: 10, gapY: 8, hall: 12, glyph: 3, large: false };
-export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, hall: 28, glyph: 4, large: true };
+/** The large one is made of the pictures ui-room-*, ui-sign-* and ui-hall-*, which already have the right size. */
+export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, hall: 30, glyph: 1, large: true };
+/** Rooms seen only through the door are dark. */
+const UNLIT = 0x6f6878;
 
 /** Floor map centred on the given point; redrawn only when something has changed. */
 export class MapView {
   readonly root: Phaser.GameObjects.Container;
   /** What is on it now. */
   cells: MapCell[] = [];
+  /** The middles of its rooms, measured from its own middle. */
+  places: { x: number; y: number }[] = [];
   private drawn = '';
   private here: Phaser.GameObjects.Image | null = null;
   private arrow: Phaser.GameObjects.Image | null = null;
@@ -42,6 +47,7 @@ export class MapView {
     if (state === this.drawn) return false;
     this.drawn = state;
     this.cells = cells;
+    this.places = [];
     this.here = this.arrow = null;
     this.root.removeAll(true);
     const { w, h, gapX, gapY } = this.size;
@@ -51,7 +57,7 @@ export class MapView {
     // On the small maps the gaps are so narrow that the frames would cover the passages
     const halls = new Set<string>(), join = () => { for (const c of cells) if ((c.room.visited && !c.outline) || (all && c.room.kind !== 'secret')) this.drawHalls(c, at(c), halls); };
     if (this.size.large) join();
-    for (const c of cells) this.drawCell(c, at(c));
+    for (const c of cells) { this.places.push(at(c)); this.drawCell(c, at(c)); }
     if (!this.size.large) join();
     const mine = cells.find((c) => c.here);
     if (mine) this.pointAt(at(mine));
@@ -66,37 +72,44 @@ export class MapView {
       done.add(key);
       // It appears together with the room further from the middle
       const next = x + dx * (w + gapX), outer = Math.abs(next) > Math.abs(x) ? next : x;
-      this.root.add(this.scene.add.image((x + next) / 2, y + (dy * (h + gapY)) / 2, hallArt(this.scene, dx ? gapX : gapY, hall, dx !== 0, large)).setScale(2).setData('room', outer));
+      const image = this.scene.add.image((x + next) / 2, y + (dy * (h + gapY)) / 2, large ? `ui-hall-${dx ? 'lying' : 'standing'}` : hallArt(this.scene, dx ? gapX : gapY, hall, dx !== 0));
+      this.root.add(image.setScale(large ? 1 : 2).setData('room', outer));
     }
   }
 
   private drawCell(cell: MapCell, { x, y }: { x: number; y: number }): void {
-    const { w, h, glyph, large } = this.size, { room, outline, mark, look, locked, left } = cell;
-    const seen = room.visited && !outline, x0 = x - w / 2, y0 = y - h / 2, first = this.root.length;
-    this.root.add(this.scene.add.image(x, y, roomArt(this.scene, w, h, look, outline ? 'outline' : seen ? 'seen' : 'known', large)).setScale(2));
-    const stamp = (key: string, sx: number, sy: number) => this.root.add(this.scene.add.image(sx, sy, `map-${key}`).setScale(glyph).setAlpha(outline && large ? 0.6 : 1));
+    if (this.size.large) return this.drawLarge(cell, x, y);
+    const { w, h, glyph } = this.size, { room, outline, mark, look, locked, left } = cell;
+    const seen = room.visited && !outline, x0 = x - w / 2, y0 = y - h / 2;
+    this.root.add(this.scene.add.image(x, y, roomArt(this.scene, w, h, look, outline ? 'outline' : seen ? 'seen' : 'known')).setScale(2));
+    const stamp = (key: string) => this.root.add(this.scene.add.image(x, y + 1, `map-${key}`).setScale(glyph));
     if (locked) this.root.add(this.scene.add.image(x0 + w - glyph * 3, y0 + h - glyph * 3, 'map-lock').setScale(Math.max(1, glyph - 1)));
-    if (!large) {
-      // A small cell fits one glyph; a dot in the corner says there is something more.
-      const marks = [...(mark ? [mark] : []), ...left.map((l) => l.mark)];
-      if (marks[0]) stamp(marks[0], x, y + 1);
-      else if (!seen) stamp('unknown', x, y + 1);
-      if (marks.length > 1) this.root.add(this.scene.add.rectangle(x0 + w - glyph * 2.5, y0 + glyph * 2.5, glyph * 1.5, glyph * 1.5, 0xffe9a3));
-      return;
-    }
-    const shown = left.slice(0, 4);
-    if (mark) stamp(mark, x, shown.length ? y - 14 : y + 2);
+    // A small cell fits one glyph; a dot in the corner says there is something more.
+    const marks = [...(mark ? [mark] : []), ...left.map((l) => l.mark)];
+    if (marks[0]) stamp(marks[0]);
+    else if (!seen) stamp('unknown');
+    if (marks.length > 1) this.root.add(this.scene.add.rectangle(x0 + w - glyph * 2.5, y0 + glyph * 2.5, glyph * 1.5, glyph * 1.5, 0xffe9a3));
+  }
+
+  private drawLarge({ room, outline, mark, look, locked, left }: MapCell, x: number, y: number): void {
+    const { w, h } = this.size, seen = room.visited && !outline, first = this.root.length, shown = left.slice(0, 4);
+    const put = (key: string, sx: number, sy: number, scale = 1) => { const image = this.scene.add.image(sx, sy, `ui-${key}`).setScale(scale); this.root.add(image); return image; };
+    const picture = put(outline ? 'room-outline' : `room-${look}`, x, y);
+    if (!outline && !seen) picture.setTint(UNLIT);
+    // The upper third of the picture is the wall behind the floor, so signs stand a little lower
+    if (mark) put(`sign-${mark}`, x, shown.length ? y - 12 : y + 6, shown.length ? 0.85 : 1);
     // Its spells are taken, but it is still worth knowing where the books are
-    else if (look === 'grimoire' && !shown.length) this.root.add(this.scene.add.image(x, y + 2, 'map-spell').setScale(glyph).setAlpha(0.4));
-    else if (!seen) stamp('unknown', x, y);
-    shown.forEach((l, i) => this.root.add(fitIcon(this.scene.add.image(x + (i - (shown.length - 1) / 2) * 33, mark ? y + 24 : y, 'px'), l.icon, 32)));
+    else if (look === 'grimoire' && !shown.length) put('sign-spell', x, y + 8).setAlpha(0.45);
+    else if (!seen) put('sign-unknown', x, y + 4).setAlpha(outline ? 0.55 : 0.9);
+    shown.forEach((l, i) => this.root.add(fitIcon(this.scene.add.image(x + (i - (shown.length - 1) / 2) * 33, mark ? y + 28 : y + 8, 'px'), l.icon, 32)));
+    if (locked) put('sign-lock', x + w / 2 - 14, y + h / 2 - 15, 0.72);
     // While the sheet rolls out, a room appears as a whole
     for (const o of this.root.list.slice(first)) o.setData('room', x);
   }
 
   private pointAt({ x, y }: { x: number; y: number }): void {
     const { w, h, large } = this.size;
-    this.root.add(this.here = this.scene.add.image(x, y, hereArt(this.scene, w, h)).setScale(2).setData('room', x));
-    if (large) this.root.add(this.arrow = this.scene.add.image(x, y - h / 2 - 12, 'menu-marker').setScale(0.6).setData({ y: y - h / 2 - 12, room: x }));
+    this.root.add(this.here = this.scene.add.image(x, y, large ? 'ui-room-here' : hereArt(this.scene, w, h)).setScale(large ? 1 : 2).setData('room', x));
+    if (large) this.root.add(this.arrow = this.scene.add.image(x, y - h / 2 - 14, 'ui-sign-here').setData({ y: y - h / 2 - 14, room: x }));
   }
 }

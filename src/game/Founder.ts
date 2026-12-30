@@ -18,12 +18,16 @@ const ACTS: Partial<Record<BossAttack | 'call', readonly [number, number, number
 const LEAP = ATTACKS.leap, POUR = ATTACKS.pour;
 /** Height of the leap, half of a trough and the colour of its water. */
 const HIGH = 52, TROUGH = { hw: 32, hh: 8 }, WATER = 0x7fc8ff;
+/** The surface of the water in a trough: how far it lies above the floor and how far it reaches from the middle. Glints on it, and seconds between two wisps of mist. */
+const SURFACE = { up: 16.5, half: 25, high: 2.6 }, GLINTS = 7, MIST: [number, number] = [0.9, 2.2];
+/** Jets of steam when he falls into the water, and half of the foot of a jet and of a wisp of mist: all of them rise from the water, not from the wood. */
+const JETS = 9, FOOT = { jet: 11, wisp: 9 }, WISP = { time: 2.4, climb: 1.5, alpha: 0.4 };
 /** Pictures in the strip of a trough. */
 const FULL = 0, BOILS = 1, DRY = 2;
 /** Dead remains stay at least this far from the stairs. */
 const ASIDE = 52;
 
-interface Trough { x: number; y: number; image: Phaser.GameObjects.Image; /** Seconds until there is water in it again. */ dry: number }
+interface Trough { x: number; y: number; image: Phaser.GameObjects.Image; /** Cold light around it. */ halo: Phaser.GameObjects.Image; /** Seconds until the next wisp of mist. */ mist: number; /** Seconds until there is water in it again. */ dry: number }
 
 /**
  * The Bellfounder, who has melted into his own bell. His shell takes a part of every blow until he leaps into cold water:
@@ -36,10 +40,17 @@ export class Founder extends Boss {
   private kneels = 0;
   private cracked = 0;
   private troughs: Trough[];
+  private glints: Phaser.GameObjects.Graphics;
+  private wisps: { image: Phaser.GameObjects.Image; t: number; y: number; size: number }[] = [];
+  private clock = 0;
 
   constructor(g: GameScene, x: number, y: number) {
     super(g, 'founder', x, y);
-    this.troughs = g.props.imagesOf('trough').map((image) => ({ x: image.x, y: image.y - TILE / 2, image, dry: 0 }));
+    this.troughs = g.props.imagesOf('trough').map((image) => ({
+      x: image.x, y: image.y - TILE / 2, image, dry: 0, mist: Math.random() * MIST[1],
+      halo: g.own(g.add.image(image.x, image.y - 8, 'glow').setTint(0x3f9fe0).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(132, 74).setDepth(4.9)),
+    }));
+    this.glints = g.own(g.add.graphics().setDepth((this.troughs[0]?.image.depth ?? 0) + 0.2));
     this.shadow.setScale(3, 2.1);
   }
 
@@ -175,7 +186,12 @@ export class Founder extends Boss {
     this.enter('stun', SHELL.kneel);
     sfx.quench();
     this.g.fx.burst('water', this.x, this.y - 14, 30);
-    for (let i = 0; i < 7; i++) this.g.time.delayedCall(i * 130, () => { if (!this.dead) this.g.fx.play('steam', this.x + Math.random() * 60 - 30, this.y - 22 - Math.random() * 14, 4, 1, { scale: 1 + Math.random() * 0.8, flip: i % 2 > 0, depth: 8990 }); });
+    // The water boils away: jets from one end of the trough to the other
+    for (let i = 0; i < JETS; i++) this.g.time.delayedCall(i * 120, () => {
+      if (this.dead) return;
+      const scale = 0.7 + Math.random() * 0.5, { x, y } = this.water(trough, ((i * 4) % JETS) / (JETS - 1), FOOT.jet * scale);
+      this.g.fx.play('steam', x, y, 4, 0.95, { scale, originY: 1, flip: i % 2 > 0, depth: 8990 });
+    });
   }
 
   /** He gets up without a part of his shell, next to the trough. */
@@ -199,7 +215,47 @@ export class Founder extends Boss {
       if (t.dry <= 0) { t.image.setFrame(`f${FULL}`); this.g.fx.burst('water', t.x, t.y - 10, 12); }
       else if (before > SHELL.refill - SHELL.kneel && t.dry <= SHELL.refill - SHELL.kneel) t.image.setFrame(`f${DRY}`);
     }
+    this.shimmer(dt);
     super.update(dt);
+  }
+
+  /** A place on the water; q: from the left end to the right one, foot: half of what has to stay inside the rim. */
+  private water({ x, image }: Trough, q: number, foot: number): { x: number; y: number } {
+    const { up, half, high } = SURFACE;
+    return { x: x + (q * 2 - 1) * (half - foot), y: image.y - up + (Math.random() * 2 - 1) * high * 0.6 };
+  }
+
+  /** Mist that comes off the water and melts away; its foot stays on the surface. */
+  private wisp(trough: Trough): void {
+    const { x, y } = this.water(trough, Math.random(), FOOT.wisp), image = this.g.add.image(x, y, 'steam', Math.random() < 0.35 ? 'f2' : 'f3');
+    this.wisps.push({ t: 0, y, size: 0.42 + Math.random() * 0.2, image: this.g.own(image.setOrigin(0.5, 1).setAlpha(0).setFlipX(Math.random() < 0.5).setDepth(trough.image.depth + 0.3)) });
+  }
+
+  /** Water that is ready for him moves, shines and gives off mist, so that everybody can see which trough is full. */
+  private shimmer(dt: number): void {
+    this.clock += dt;
+    this.glints.clear();
+    const { up, half, high } = SURFACE, glow = this.g.foundry.flowing;
+    this.wisps = this.wisps.filter((w) => {
+      const q = (w.t += dt) / WISP.time;
+      if (q >= 1) { w.image.destroy(); return false; }
+      w.image.setAlpha(WISP.alpha * Math.sin(Math.PI * q)).setScale(((0.5 + 0.5 * q) * w.size) / DENSITY).y = w.y - WISP.climb * q;
+      return true;
+    });
+    this.troughs.forEach((t, n) => {
+      const full = t.dry <= 0, { x, y } = { x: t.x, y: t.image.y - up };
+      t.halo.setAlpha(Phaser.Math.Linear(t.halo.alpha, full ? 0.34 + 0.1 * Math.sin(this.clock * 2 + n * 2) : 0.04, Math.min(1, dt * 4)));
+      if (!full) return;
+      for (let i = 0; i < GLINTS; i++) {
+        // Each glint drifts along its own line, fades in and out, and some of them catch the light of the metal
+        const q = (this.clock * (0.16 + i * 0.017) + i * 0.37 + n * 0.2) % 1, line = ((i * 5) % GLINTS) / (GLINTS - 1), wide = half - 3 + line * 3, long = 3 + ((i * 3) % 4), at = (((i * 0.61 + this.clock * 0.02 * (i % 2 ? 1 : -1)) % 1) + 1) % 1;
+        this.glints.fillStyle(glow && i % 3 === 0 ? 0xffb45a : i % 2 ? 0xd8f4ff : 0x7fd0f4, 0.85 * Math.sin(Math.PI * q)).fillRect(Math.round((x - wide + at * (wide * 2 - long)) * 2) / 2, Math.round((y - high + line * high * 2) * 2) / 2, long, 0.5);
+      }
+      t.mist -= dt;
+      if (t.mist > 0) return;
+      t.mist = MIST[0] + Math.random() * (MIST[1] - MIST[0]);
+      this.wisp(t);
+    });
   }
 
   /** A blow to the whole shell rings and does less than it should. */
@@ -265,6 +321,6 @@ export class Founder extends Boss {
 
   light(L: Lighting): void {
     super.light(L);
-    for (const t of this.troughs) L.add(t.x, t.y - 6, 'small', t.dry > 0 ? 0.4 : 0.75);
+    for (const t of this.troughs) { L.add(t.x - 14, t.y - 6, 'small', t.dry > 0 ? 0.4 : 0.85); L.add(t.x + 14, t.y - 6, 'small', t.dry > 0 ? 0.4 : 0.85); }
   }
 }

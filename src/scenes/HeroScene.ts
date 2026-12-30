@@ -236,8 +236,7 @@ export class HeroScene extends Phaser.Scene {
     const hearts = hero.hp / 2;
     for (let i = 0; i < Math.max(hearts, PLAYER.maxHp / 2); i++) {
       const hx = width / 2 + (i - (Math.max(hearts, PLAYER.maxHp / 2) - 1) / 2) * 46;
-      card.add(this.add.image(hx, 118, i < hearts ? 'heart' : 'heartEmpty').setScale(2));
-      if (hero.armor && i < hero.armor / 2) card.add(this.add.image(hx, 118, 'armorRim').setScale(2));
+      card.add(this.add.image(hx, 118, `ui-heart-${i < hearts ? 2 : 0}-${Math.max(0, Math.min(2, (hero.armor ?? 0) - i * 2))}`));
     }
     card.add(fitIcon(this.add.image(32, 192, 'px'), id, 60));
     const line = write(80, 170, `${weapon}  ·  ${T.schools[school]}`, 40, COLOR[school]);

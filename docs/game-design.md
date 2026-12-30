@@ -126,8 +126,8 @@ There are 120 ready-made rooms: 30 in six themes for every floor, and 30 more fo
 | Cavern (floor 3) | crystals in rows and rings, cracks in the rock, a hole without a bottom |
 | Sunken chapel (floor 3) | sunken angels, altars, pillars, stone hands reaching out of the water |
 | Hold (floor 3) | the cargo and the ribs of a ship that nobody remembers, powder kegs, gangways over the deep |
-| Foundry (floor 4) | channels with molten metal, smelting furnaces, broken moulds |
-| Smithy (floor 4) | workbenches, tool racks, water butts, great gears |
+| Foundry (floor 4) | channels with molten metal between iron rails, smelting furnaces, broken moulds, coal and bars on the floor |
+| Smithy (floor 4) | workbenches, tool racks, water butts, great gears, hooks on the walls, tongs and hammers that nobody has picked up |
 | Mould yard (floor 4) | clay moulds in rows, jars, bones that somebody has mixed with the clay |
 | Belfry (floor 4) | cracked bells of all sizes, chains, candles |
 | Boiler room (floor 4) | heaps of coal, gears, grates in the floor that blow steam |

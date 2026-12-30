@@ -20,7 +20,21 @@ const results = await page.evaluate(() => {
     s.foundry.build();
     return p;
   };
-  let p = foundry({ channels: lane }, { dummies: [[240, 100]] });
+  // Pictures of the banks: all of them, those in sight, and those that glow
+  const banks = () => { const all = s.children.list.filter((o) => /^metal-(side|corner|notch)$/.test(o.texture?.key)), seen = all.filter((o) => o.visible); return [all.length, seen.length, seen.filter((o) => +o.frame.name.slice(1) % 8 < 4).length]; };
+  let p = foundry({ channels: lane }, { dummies: [[400, 60]] });
+  p.placeAt(60, 200);
+  const dry = banks(); until(() => s.foundry.flowing); step(1);
+  const bright = banks(); until(() => !s.foundry.flowing); step(0.1);
+  const crust = banks(); step(2.5);
+  // Twelve tiles on either side of the lane; it runs on under both walls
+  check('metal in a channel has a bank on both sides, bright and then dark', dry.join() === '24,0,0' && bright.join() === '24,24,24' && crust.join() === '24,24,0' && banks().join() === '24,0,0', [dry, bright, crust, banks()]);
+  p = foundry({ channels: lane }, { dummies: [[400, 60]] }); p.placeAt(60, 200);
+  // The pile under the mouth of a lion and the stream that falls on it
+  const pile = () => ['metal-pool-2', 'metal-stream'].map((key) => { const o = s.children.list.find((i) => i.texture?.key === key); return o?.visible ? o.frame.name[1] : '-'; });
+  const none = pile()[0]; until(() => s.foundry.flowing); step(0.5); const poured = pile(); step(2.6); const sets = pile();
+  check('under the mouth of a lion metal piles up, then sets and is gone', none === '-' && poured[0] === '0' && poured[1] !== '-' && sets.join() === '1,-', [none, poured, sets]);
+  p = foundry({ channels: lane }, { dummies: [[240, 100]] });
   p.placeAt(240, 160);
   const cold = until(() => s.foundry.flowing), before = [p.hp, s.enemies[0].hp];
   step(1);
@@ -100,6 +114,7 @@ const results = await page.evaluate(() => {
   check('what his ladles still hold stays in them when he falls', p.hp === 10 && !s.foundry.streams.length, [p.hp, s.foundry.streams.length]);
   b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4); p.placeAt(60, 200); until(() => s.foundry.flowing); step(0.2);
   b.hp = 1; b.hurt(5, 0, 0, true); step(0.05); const set = !s.foundry.flowing; p.placeAt(330, 60); step(0.3); const safe = p.hp; step(4);
+  check('nothing is left of its banks', banks()[0] === 0, banks());
   check('and metal that flows sets at once', set && safe === 10 && !s.foundry.streams.length, [set, safe, s.foundry.streams.length]);
 
   // The mould
@@ -141,7 +156,12 @@ const results = await page.evaluate(() => {
   check('nobody slips on a peel in the air', b.state !== 'stun' && s.trinkets.peels.length === 1, [b.state, s.trinkets.peels.length]);
   const tub = s.room.props.find((q) => q.kind === 'trough');
   const dip = () => { b = hall(); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(0.5); p.placeAt(240, 60); step(0.75); };
-  dip();
+  /** Where the clouds stand, seen from the middle of the water in the nearest trough. */
+  const feet = () => { const all = s.children.list.filter((o) => o.texture?.key === 'steam' && o.originY === 1); return all.map((o) => b.troughs.map((t) => [Math.abs(o.x - t.x), Math.abs(o.y - (t.image.y - 16.5))]).sort((m, n) => m[0] - n[0])[0]); };
+  const wet = (list) => list.length > 0 && list.every(([dx, dy]) => dx < 22 && dy < 4);
+  hall(); step(3); const mist = feet();
+  dip(); step(0.4); const jets = feet(); dip();
+  check('mist and steam rise from the water, not from the wood', wet(mist) && wet(jets) && jets.length > mist.length, [mist, jets]);
   check('lured to a trough he lands in the water and kneels', b.state === 'stun' && p.hp === 10 && b.kneels > 0, [b.state, p.hp, b.kneels]);
   let was = b.hp; b.hurt(100, 0, 0, true);
   check('the quenched shell lets more through', near(was - b.hp, 150), was - b.hp);

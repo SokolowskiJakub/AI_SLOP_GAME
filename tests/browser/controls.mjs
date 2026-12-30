@@ -244,7 +244,7 @@ try {
       map.explain();
       return [box(map.sheet), map.legend.list.map(box), map.legend.list.filter((o) => o.text).length];
     });
-    assert(names >= 17 && signs.every(([left, top, right, bottom]) => left >= sheet[0] + 50 && right <= sheet[2] - 50 && top > sheet[1] + 700 && bottom <= sheet[3] - 40), `the legend of the map fits (${lang}): ${JSON.stringify([sheet, names, signs])}`);
+    assert(names >= 17 && signs.every(([left, top, right, bottom]) => left >= sheet[0] + 50 && right <= sheet[2] - 50 && top > sheet[1] + 700 && bottom <= sheet[3] - 36), `the legend of the map fits (${lang}): ${JSON.stringify([sheet, names, signs])}`);
   }
   assert.deepEqual(errors, []);
   console.log('Controls: OK');

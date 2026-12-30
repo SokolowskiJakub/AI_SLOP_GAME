@@ -419,6 +419,19 @@ describe('dungeon generator', () => {
     }
   });
 
+  it('hooks hang only on the north wall of the Foundry, and what lies on its floor never blocks the way', () => {
+    const lying = new Map<string, number>();
+    let rooms = 0;
+    for (let seed = 1; seed <= 120; seed++) for (const room of generateDungeon(seed, 3).rooms) {
+      for (const { kind, r } of room.props) if (kind === 'chainhook') expect(r).toBe(FLOOR.r0);
+      if (room.kind !== 'fight' || room.theme === 'grimoire') continue;
+      rooms++;
+      for (const { kind } of room.props) if (!PROPS[kind].solid) lying.set(kind, (lying.get(kind) ?? 0) + 1);
+    }
+    for (const kind of ['floorhook', 'floorhammer', 'mouldhalf', 'coals', 'tongs', 'oldladle', 'looseingots', 'coldslag', 'swarf']) expect(lying.get(kind), kind).toBeGreaterThan(50);
+    expect([...lying.values()].reduce((a, b) => a + b, 0) / rooms).toBeGreaterThan(9);
+  });
+
   it('metal runs from the top wall through every channel, and steam never comes with it', () => {
     let channels = 0, vents = 0;
     for (let seed = 1; seed <= 300; seed++) for (const room of generateDungeon(seed, 3).rooms) {

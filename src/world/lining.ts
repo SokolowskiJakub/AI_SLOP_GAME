@@ -6,7 +6,7 @@ import { COLS, FLOOR, ROWS } from './grid';
 /** These are as tall as the hero or taller: they stand only by the north wall, where they hide nobody. */
 const HIGH: readonly PropKind[] = [
   'statue', 'broken', 'sunkangel', 'stonehand', 'shelf', 'rack', 'sunkshelf', 'bareshelf', 'wardrobe', 'oldclock', 'webbed', 'leanspears', 'leanshield', 'leanhammer', 'choppost', 'dummy',
-  'toolrack', 'smelter', 'workbench', 'crackedbell',
+  'toolrack', 'smelter', 'workbench', 'crackedbell', 'chainhook',
 ];
 /** Columns with a torch on the north wall, and those in front of its door; rows in front of the side doors. */
 const TORCHES = [5, 11, 18, 24], DOORWAY = { c: [12, 17], r: [5, 10] } as const;

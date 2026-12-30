@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { BANK, bankFrame, BANKS, POOL, STREAM } from '../art/banks';
 import { furnaceDoors } from '../art/decay';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
@@ -13,7 +14,11 @@ import type { Lighting } from './Lighting';
 
 /** Seconds from an empty channel to the first glow, and then as long as each state lasts. */
 interface Timing { dry: number; warn: number; hot: number; crust: number; front: number; damage: number }
-interface Cell extends Reach { image: Phaser.GameObjects.TileSprite; hot: boolean }
+/** A piece of the bank, one of its shapes, and the part of a side that is left between round corners. */
+interface Edge { image: Phaser.GameObjects.Image; shape: number; crop?: [from: number, length: number] }
+interface Cell extends Reach { image: Phaser.GameObjects.TileSprite; hot: boolean; banks: Edge[]; glowing?: boolean }
+/** A lion head in the wall, the metal that runs out of it and what piles up below. The first tile of the channel tells how hot it is. */
+interface Mouth { x: number; image: Phaser.GameObjects.Image; stream: Phaser.GameObjects.Image; pool: Phaser.GameObjects.Image; under: Cell }
 /** Molten metal on its way: through the channels of a room again and again, or once across the hall of the Bellfounder. */
 interface Stream {
   by: Culprit;
@@ -23,9 +28,9 @@ interface Stream {
   time: Timing;
   age: number;
   once: boolean;
-  /** Edges of the channel. */
+  /** The shadow of the rails in an empty channel. */
   rim: Phaser.GameObjects.Graphics;
-  mouths: { x: number; image: Phaser.GameObjects.Image }[];
+  mouths: Mouth[];
   /** A ladle on chains instead of a lion. */
   ladle?: { x: number; image: Phaser.GameObjects.Image };
   /** What to do when the metal has set. */
@@ -41,10 +46,10 @@ const SPEED = 26, FILL = 0.09;
 /** The next state of a vent. */
 const NEXT: Record<Phase, Phase> = { shut: 'weak', weak: 'strong', strong: 'blow', blow: 'shut' };
 const FRAME: Record<Phase, string> = { shut: 'f0', weak: 'f1', strong: 'f2', blow: 'f3' };
-/** Seconds between two clouds of steam. */
-const PUFF = 0.11;
-/** Upper edge of the lion heads, just under the edge of the wall. */
-const MOUTH = 13;
+/** Seconds between two clouds of steam, and how far from the middle of the grate they rise. */
+const PUFF = 0.11, GRATE = 9;
+/** Upper edge of the lion heads, and how far below it the metal comes out. */
+const MOUTH = 11.5, LIP = 13.5;
 /** The lowest point of a ladle, how far above it waits, and how far beside its middle the metal runs out. */
 const LADLE = { low: 46, up: 58, lip: 14.5 };
 
@@ -79,7 +84,7 @@ export class Foundry {
     if (channels.length) {
       const stream = this.add('metal', course(channels), CHANNEL, false);
       stream.age = CHANNEL.dry * (0.25 + Math.random() * 0.4);
-      stream.mouths = spouts(channels).map((x) => ({ x, image: this.g.add.image(x, MOUTH, 'spout').setOrigin(0.5, 0).setScale(1 / DENSITY).setDepth(7) }));
+      stream.mouths = spouts(channels).map((x) => this.mouth(x, stream.cells));
     }
     this.vents = vents.map(([c, r]) => {
       const x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
@@ -87,10 +92,20 @@ export class Foundry {
     });
   }
 
+  private mouth(x: number, cells: Cell[]): Mouth {
+    const put = (key: string, y: number, depth: number, frame?: string) => this.g.add.image(x, y, key, frame).setOrigin(0.5, 0).setScale(1 / DENSITY).setDepth(depth);
+    const first = cells.filter(({ d, c }) => !d && Math.abs((c + 0.5) * TILE - x) < TILE * 2), wide = Math.min(POOL.widths.length, first.length);
+    // The metal covers the chin of the lion, and the stream falls on the metal
+    return {
+      x, under: first[0], image: put('spout', MOUTH, DEPTH + 0.62),
+      pool: put(`metal-pool-${wide}`, FLOOR.r0 * TILE - POOL.up / DENSITY, DEPTH + 0.64, 'f0').setVisible(false), stream: put('metal-stream', MOUTH + LIP, DEPTH + 0.66, 'f0').setVisible(false),
+    };
+  }
+
   private add(by: Culprit, way: Reach[], time: Timing, once: boolean, done?: () => void): Stream {
     const { add } = this.g, taken = new Set(way.map(({ c, r }) => r * COLS + c)), rim = add.graphics().setDepth(DEPTH + 0.5);
     const cells = way.map((reach): Cell => ({
-      ...reach, hot: false,
+      ...reach, hot: false, banks: this.banks(reach, taken, once),
       image: add.tileSprite(reach.c * TILE, reach.r * TILE, TILE, TILE, 'metal').setOrigin(0).setTileScale(1 / DENSITY).setDepth(DEPTH).setVisible(false),
     }));
     // The bank throws a shadow into the channel, deepest under its upper edge
@@ -106,11 +121,35 @@ export class Foundry {
     return stream;
   }
 
+  /** The banks of one tile: a crust on a bare floor, the inside of the rails in a channel. */
+  private banks({ c, r }: Reach, taken: ReadonlySet<number>, bare: boolean): Edge[] {
+    const out: Edge[] = [], free = (dc: number, dr: number) => !taken.has((r + dr) * COLS + c + dc), cx = (c + 0.5) * TILE, cy = (r + 0.5) * TILE, half = TILE / 2;
+    const put = (key: string, x: number, y: number, angle: number, ox: number, oy: number, crop?: Edge['crop']) =>
+      out.push({ shape: c * 7 + r * 13 + angle / 90, crop, image: this.g.add.image(x, y, key, 'f0').setOrigin(ox, oy).setAngle(angle).setScale(1 / DENSITY).setDepth(DEPTH + 0.6).setVisible(false) });
+    // From the upper side clockwise; each one is the upper side turned around the middle of the tile
+    for (const [i, [dx, dy]] of ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).entries()) {
+      const [ax, ay] = [-dy, dx], before = free(-ax, -ay), after = free(ax, ay), here = free(dx, dy);
+      // A round corner takes the place of the end of a side
+      const from = bare && before ? BANK.round : 0, length = BANK.side - from - (bare && after ? BANK.round : 0);
+      // Channels run on under the walls
+      if (here && (bare || (r + dy >= FLOOR.r0 && r + dy <= FLOOR.r1 && c + dx >= FLOOR.c0 && c + dx <= FLOOR.c1))) put(BANKS.side, cx + dx * half, cy + dy * half, i * 90, 0.5, BANK.out / (BANK.out + BANK.into), [from, length]);
+      const x = cx + (dx - ax) * half, y = cy + (dy - ay) * half;
+      if (bare && here && before) put(BANKS.corner, x, y, i * 90, BANK.out / (BANK.out + BANK.round), BANK.out / (BANK.out + BANK.round));
+      if (!here && !before && free(dx - ax, dy - ay)) put(BANKS.notch, x, y, i * 90, 0, 0);
+    }
+    return out;
+  }
+
   private drop(s: Stream): void {
-    for (const { image } of s.cells) image.destroy();
-    for (const { image } of s.mouths) image.destroy();
+    for (const cell of s.cells) this.wipe(cell);
+    for (const { image, stream, pool } of s.mouths) for (const o of [image, stream, pool]) o.destroy();
     s.ladle?.image.destroy();
     s.rim.destroy();
+  }
+
+  private wipe({ image, banks }: Cell): void {
+    image.destroy();
+    for (const bank of banks) bank.image.destroy();
   }
 
   /** Pours metal once across the room, from the top wall down in two columns; it flows around whatever stands there. */
@@ -128,7 +167,7 @@ export class Foundry {
       const { dry, warn, hot, front } = s.time, start = dry + warn;
       if (!s.once) return true;
       if (s.age < start) { this.drop(s); return false; }
-      s.cells = s.cells.filter((cell) => { const there = s.age >= start + cell.d * front; if (!there) cell.image.destroy(); return there; });
+      s.cells = s.cells.filter((cell) => { const there = s.age >= start + cell.d * front; if (!there) this.wipe(cell); return there; });
       s.age = Math.max(s.age, start + hot + s.far * front);
       return true;
     });
@@ -165,7 +204,6 @@ export class Foundry {
     if (before < dry && s.age >= dry) sfx.warn('world');
     if (before < start && s.age >= start) { sfx.metalflow(); for (const { x } of s.mouths) this.g.fx.burst('metal', x, 2 * TILE + 2, 10); }
     if (before < end && s.age >= end) sfx.metalset();
-    for (const { image } of s.mouths) image.setTexture(s.age >= start && s.age < start + hot ? 'spout-pour' : 'spout');
     if (s.ladle) {
       const down = Math.min(1, s.age / (start * 0.6), (end + crust - s.age) / 0.7), tips = s.age >= start - 0.06 && s.age < start + hot;
       s.ladle.image.setTexture(tips ? 'ladle-pour' : 'ladle').setY(LADLE.low - LADLE.up * (1 - down) ** 2 + (tips ? 4 : 0));
@@ -175,6 +213,7 @@ export class Foundry {
       if (s.age >= dry && s.age < end) this.bed[cell.r * COLS + cell.c] = 1;
       this.show(s, cell, s.age - start - cell.d * front);
     }
+    for (const m of s.mouths) this.pile(m, s.age >= start && s.age < start + hot);
     if (s.age < end + crust) return true;
     s.done?.();
     if (s.once) return false;
@@ -183,12 +222,32 @@ export class Foundry {
   }
 
   private rest(s: Stream): void {
-    for (const cell of s.cells) { cell.hot = false; cell.image.setVisible(false); }
-    for (const { image } of s.mouths) image.setTexture('spout');
+    for (const cell of s.cells) { cell.hot = false; cell.image.setVisible(false); for (const bank of cell.banks) bank.image.setVisible(false); }
+    for (const m of s.mouths) this.pile(m, false);
+  }
+
+  /** The metal under a mouth has the state of the tile in front of it. */
+  private pile({ image, stream, pool, under }: Mouth, runs: boolean): void {
+    image.setTexture(runs ? 'spout-pour' : 'spout');
+    stream.setVisible(runs).setFrame(`f${Math.floor(this.clock * 11) % STREAM.frames}`);
+    pool.setVisible(under.image.visible).setAlpha(under.image.alpha).setFrame(under.hot ? 'f0' : 'f1');
   }
 
   /** t: seconds since the metal reached this tile. */
-  private show({ time: { hot, crust } }: Stream, cell: Cell, t: number): void {
+  private show(s: Stream, cell: Cell, t: number): void {
+    this.pave(s, cell, t);
+    const { image, banks } = cell;
+    for (const bank of banks) bank.image.setVisible(image.visible).setAlpha(image.alpha);
+    if (cell.glowing === cell.hot) return;
+    cell.glowing = cell.hot;
+    for (const { image, shape, crop } of banks) {
+      image.setFrame(bankFrame(s.once ? 'crust' : 'gutter', cell.hot, shape));
+      if (crop) image.setCrop(crop[0], 0, crop[1], BANK.out + BANK.into);
+    }
+  }
+
+  /** The metal itself on one tile. */
+  private pave({ time: { hot, crust } }: Stream, cell: Cell, t: number): void {
     const { image, c, r, dx, dy } = cell;
     if (t >= 0 && !cell.hot && t < hot) this.g.fx.burst('metal', (c + 0.5) * TILE, (r + 0.5) * TILE, 2);
     cell.hot = t >= 0 && t < hot;
@@ -246,8 +305,9 @@ export class Foundry {
     v.puff -= dt;
     if (v.puff <= 0) {
       v.puff = PUFF;
-      const a = Math.random() * 6.28, d = Math.random() * 20;
-      this.g.fx.play('steam', v.x + Math.cos(a) * d, v.y - 10 + Math.sin(a) * d * 0.7, 4, 0.85, { scale: 0.8 + Math.random() * 0.6, flip: Math.random() < 0.5, depth: 8990 });
+      // Every cloud has its foot between the bars
+      const a = Math.random() * 6.28, d = Math.random() * GRATE;
+      this.g.fx.play('steam', v.x + Math.cos(a) * d, v.y + 3 + Math.sin(a) * d * 0.7, 4, 0.85, { scale: 0.7 + Math.random() * 0.5, originY: 1, flip: Math.random() < 0.5, depth: 8990 });
     }
     const push = (x: number, y: number): [number, number] => {
       const dx = x - v.x, dy = (y - v.y) * 1.2, d = Math.hypot(dx, dy) || 1, force = d < VENT.reach ? VENT.push * (1 - (d / VENT.reach) * 0.6) * dt : 0;

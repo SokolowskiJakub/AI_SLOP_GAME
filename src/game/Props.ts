@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { weathered } from '../art/decay';
 import { DENSITY, scaleOf } from '../art/images';
+import { HEM, lies, quiet } from '../art/lying';
 import type { Rng } from '../core/rng';
 import { sfx } from '../core/sfx';
 import type { ArtifactId } from '../data/artifacts';
@@ -29,6 +30,8 @@ interface Prop {
 }
 
 const FIRE = 0xd0702f;
+/** Things that lie flat: on the slabs, but under molten metal, runes and everything else that spreads over the floor. */
+const LYING = 3.9;
 /** What flies out of broken things other than wood. */
 const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor', claymould: 'clay', coalheap: 'stone', coalbarrow: 'stone' };
 /** Things with more than one drawing in a strip. */
@@ -68,8 +71,8 @@ export class Props {
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
       const flat = !def.solid && !def.upright, raised = def.raised ?? 0;
-      const name = spot.open ? openedName(spot) : lookOf(spot, this.g.floor, this.g.room.seed);
-      const image = this.g.add.image(x, y - raised, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : raised ? y - 0.5 : y - 1).setFlipX(turned(spot));
+      const name = spot.open ? openedName(spot) : lookOf(spot, this.g.floor, this.g.room.seed), own = weathered(name, this.g.floor + 1), still = lies(spot.kind);
+      const image = this.g.add.image(x, y - raised + (still ? HEM / DENSITY : 0), still ? quiet(this.g, own, spot.kind, this.g.floor + 1) : own, ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? LYING : raised ? y - 0.5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light && !spot.open && !spot.dark) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
