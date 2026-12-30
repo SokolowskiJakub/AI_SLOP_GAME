@@ -97,9 +97,13 @@ const results = await page.evaluate(() => {
   check('CAPTCHA stops every third enemy of the first wave', asked === 2 && stood === 2, [asked, stood]);
   s.enemies.forEach((q) => { q.dead = true; q.destroy(); }); s.enemies = []; s.spawnWave(); step(1.4);
   check('and nobody later', s.trinkets.boards.length === 0 && s.enemies.length === 3, [s.trinkets.boards.length, s.enemies.length]);
+  p = rig(['fireflies']); s.room.cleared = false; let lit = 0;
+  for (let i = 0; i < 3000; i++) { s.trinkets.killed({ x: 200, cy: 60 }); lit += s.trinkets.flies.length; s.trinkets.flies.splice(0).forEach((f) => f.image.destroy()); }
+  check('about one slain enemy in three leaves a firefly', lit > 880 && lit < 1120, lit);
   p = rig(['fireflies'], [[200, 60, 1], [220, 60, 1], [240, 60, 1], [260, 60, 1], [440, 210]]);
-  s.enemies.slice(0, 4).forEach((q) => q.hurt(9, 0, 0, false)); step(1);
-  check('slain enemies leave fireflies, three at most', s.trinkets.flies.length === 3, s.trinkets.flies.length);
+  const { random } = Math; Math.random = () => 0;
+  s.enemies.slice(0, 4).forEach((q) => q.hurt(9, 0, 0, false)); Math.random = random; step(1);
+  check('even with the best of luck there are three at most', s.trinkets.flies.length === 3, s.trinkets.flies.length);
   orb(170, 127, -90); step(1.2);
   check('a firefly stops a shot', s.trinkets.flies.length === 2 && p.hp === p.maxHp, [s.trinkets.flies.length, p.hp]);
   p = rig(['banana'], [[300, 134]]); input.mx = 1; input.dodgePressed = true; step(0.4); input.mx = 0;

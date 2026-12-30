@@ -450,7 +450,7 @@ The second shelf holds things that follow the hero, lie on the floor or remember
 | Crucible | C | hearts and armor there is no room for turn into coins, 3 at most from one thing |
 | Rune Glove | A, C | after a spell the weapon deals 50% more damage for 4 s; offered only to a hero who has a spell |
 | Crystal Ball | S | shows where the next wave will step out, and everybody comes out dazed for 1.5 s |
-| Jar of Fireflies | A | slain enemies leave fireflies, three at most, and each stops one shot |
+| Jar of Fireflies | A | one slain enemy in three, on average, leaves a firefly that stops one shot; three at most |
 | Pickaxe | C | the attacks of the hero break rocks |
 | Banana Peel | C | a dodge in a fight leaves a peel, once every 4 s; whoever steps on it is stunned for 1.5 s, bosses for a moment |
 | Regenerate Button | C | once on every floor it turns an artifact or a spell into another one |

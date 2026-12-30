@@ -512,7 +512,7 @@ export const pl: Texts = {
     crucible: ['Tygiel', 'Serca i zbroja, na które nie masz miejsca, zmieniają się w monety'],
     runeGlove: ['Rękawica z runami', `Po każdym zaklęciu twoja broń przez ${ART.gloveTime} s zadaje o ${pct(ART.gloveBonus)} więcej obrażeń`],
     crystalBall: ['Kryształowa kula', `Pokazuje, gdzie pojawi się następna fala. Wrogowie przychodzą ogłuszeni na ${dec(ART.ballDaze)} s`],
-    fireflies: ['Słój świetlików', `Każdy pokonany wróg zostawia świetlika, który zatrzyma jeden pocisk. Możesz mieć najwyżej ${ART.firefliesMost}`],
+    fireflies: ['Słój świetlików', `Każdy pokonany wróg ma ${pct(ART.fireflyChance)} szans zostawić świetlika, który zatrzyma jeden pocisk. Możesz mieć najwyżej ${ART.firefliesMost}`],
     pickaxe: ['Kilof', 'Twoje ataki rozbijają skały'],
     banana: ['Skórka od banana', `Unik w walce zostawia skórkę, raz na ${ART.peelEvery} s. Wróg, który na nią wejdzie, jest ogłuszony na ${dec(ART.peelStun)} s`],
     regenerate: ['Przycisk „Regeneruj”', 'Raz na piętro możesz zmienić znaleziony artefakt lub zaklęcie w inne. Niekoniecznie lepsze'],

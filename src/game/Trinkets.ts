@@ -213,7 +213,7 @@ export class Trinkets {
   /** The hero, or somebody on their side, has killed an enemy. */
   killed(e: Foe): void {
     const { g } = this;
-    if (!g.player.has('fireflies') || g.room.cleared || this.flies.length >= ART.firefliesMost) return;
+    if (!g.player.has('fireflies') || g.room.cleared || this.flies.length >= ART.firefliesMost || Math.random() >= ART.fireflyChance) return;
     this.flies.push({ x: e.x, y: e.cy, image: g.add.image(e.x, e.cy, 'firefly', 'f0').setScale(scaleOf('firefly')).setDepth(9011) });
   }
 

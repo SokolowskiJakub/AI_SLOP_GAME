@@ -5,6 +5,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 ## Unreleased
 
 - Going down to the next floor is a scene of its own now: three seconds in the shaft between two floors, where the bricks of one give way to the bricks of the other and the light of the new place comes up from below, green from the Nests, blue from under the Bell and orange from the Foundry. Every hero has their own way down, with everything they wear and carry: the Wanderer runs down the stairs and draws sparks from the wall, under the Executioner the stairs give way, the Warden slides down on a spear driven into the wall, the Sapper does not look for the stairs at all. Any key or a click skips it
+- The Jar of Fireflies is weaker: a slain enemy leaves a firefly with a chance of 33%, not every time
 
 ## v0.9.3: Model Card (30 December 2026)
 

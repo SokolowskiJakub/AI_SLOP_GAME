@@ -115,7 +115,7 @@ export const ART = {
   crucibleMost: 3,
   gloveTime: 4, gloveBonus: 0.5,
   ballDaze: 1.5,
-  firefliesMost: 3, fireflyReach: 26,
+  fireflyChance: 1 / 3, firefliesMost: 3, fireflyReach: 26,
   peelEvery: 4, peelStun: 1.5, peelBoss: 0.4, peelsMost: 4,
   regenerateHold: 0.6,
   chainSlow: 0.08, chainLength: 24, chainDamage: 12, chainAgain: 0.7,

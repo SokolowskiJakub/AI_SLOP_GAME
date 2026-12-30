@@ -516,7 +516,7 @@ export const en = {
     crucible: ['Crucible', 'Hearts and armor you have no room for turn into coins'],
     runeGlove: ['Rune Glove', `After every spell your weapon deals ${pct(ART.gloveBonus)} more damage for ${ART.gloveTime} s`],
     crystalBall: ['Crystal Ball', `Shows where the next wave will appear. Enemies arrive stunned for ${ART.ballDaze} s`],
-    fireflies: ['Jar of Fireflies', `Every enemy you kill leaves a firefly that stops one shot for you. You can have ${ART.firefliesMost} at most`],
+    fireflies: ['Jar of Fireflies', `Every enemy you kill has a ${pct(ART.fireflyChance)} chance to leave a firefly that stops one shot for you. You can have ${ART.firefliesMost} at most`],
     pickaxe: ['Pickaxe', 'Your attacks break rocks'],
     banana: ['Banana Peel', `Dodging in a fight leaves a peel, once every ${ART.peelEvery} s. An enemy that steps on it is stunned for ${ART.peelStun} s`],
     regenerate: ['Regenerate Button', 'Once per floor you can turn an artifact or a spell you find into another one. Not necessarily a better one'],
