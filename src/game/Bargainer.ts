@@ -46,7 +46,7 @@ export class Bargainer {
   sold(id: GiftId, cursed: boolean): void {
     const { witch, cleric } = T.sayings, own = Math.random() < OWN_LINE;
     this.room.uses++;
-    this.g.friend = this.kind;
+    this.g.friend ??= this.kind;
     if (this.kind === 'witch') {
       if (cursed) sfx.curse(); else sfx.bargain();
       sfx.witchlaugh();

@@ -36,7 +36,7 @@
 </p>
 
 <p align="center">
-  <b>10</b> heroes · <b>4</b> bosses · <b>28</b> kinds of enemies · <b>14</b> spells · <b>110</b> artifacts · <b>27</b> weapon transformations · <b>120</b> rooms
+  <b>10</b> heroes · <b>4</b> bosses · <b>28</b> kinds of enemies · <b>14</b> spells · <b>111</b> artifacts · <b>27</b> weapon transformations · <b>120</b> rooms
 </p>
 
 ## About
@@ -49,7 +49,7 @@ Pick a hero, fight room by room through the dark, and build a run out of whateve
 
 - **Ten heroes**, each with a weapon that plays differently
 - **27 weapon transformations** after bosses: a ghost that repeats your attacks, arrows that bounce, a trail of fire, and one for every hero that no other weapon can go through. They add up: see [all the combinations](docs/weapon-combinations.md)
-- **110 artifacts** that combine and never come twice in a run, and the newest five show on your hero
+- **111 artifacts** that combine and never come twice in a run, and the newest five show on your hero
 - **Fourteen spells** that recharge as you clear rooms, from a wall of fire to Ctrl+Z
 - **Four floors**, each with its own look, enemies and boss, built from 120 hand-made rooms
 - **Twenty-eight kinds of enemies**, each with one trick of its own and [a way to spoil it](docs/game-design.md#enemies)

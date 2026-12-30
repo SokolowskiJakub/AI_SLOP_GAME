@@ -28,15 +28,29 @@ export function addGuest(rooms: Room[], arena: Room, kind: GuestId): Dir | null 
   const dir = (['n', 'e', 'w', 's'] as const).find((d) => arena.doors[d] === undefined && isFree(rooms, arena.gx + DIRS[d].dx, arena.gy + DIRS[d].dy));
   if (!dir) return null;
   const centre = (prop: PropKind) => prop === 'witch' || prop === 'holyaltar' || prop === 'cleric';
-  const room = newRoom(rooms.length, arena.gx + DIRS[dir].dx, arena.gy + DIRS[dir].dy, arena.depth + 1, arena.seed + 1);
+  const room = newRoom(rooms.length, arena.gx + DIRS[dir].dx, arena.gy + DIRS[dir].dy, arena.depth + 1, arena.seed + 1 + Object.keys(arena.guests ?? {}).length);
   rooms.push(room);
   crackWalls(rooms);
   const down = dir === 's' || room.cracks.n !== undefined ? 1 : 0;
   Object.assign(room, { kind, theme: 'shrine', mood: 'still', cleared: true, props: LAYOUTS[kind].flatMap(([prop, spots]) => spots.map(([c, r]) => ({ kind: prop, c, r: r + (centre(prop) ? down : 0) }))) });
   room.doors[DIRS[dir].opposite] = arena.id;
   arena.doors[dir] = room.id;
-  arena.guest = { dir, kind };
+  arena.guests = { ...arena.guests, [dir]: kind };
   return dir;
+}
+
+/** The hero has walked into one of two rooms: the gate of the other one closes, and so does every hole that leads there. Tells whose it was. */
+export function shutOther(rooms: Room[], room: Room): GuestId | null {
+  const arena = rooms.find((r) => r.guests), dir = (Object.keys(arena?.guests ?? {}) as Dir[]).find((d) => arena!.doors[d] !== room.id);
+  if (!arena || !dir) return null;
+  const other = rooms[arena.doors[dir]!];
+  arena.shut = dir;
+  for (const [d, { opposite }] of Object.entries(DIRS) as [Dir, (typeof DIRS)[Dir]][]) {
+    const next = rooms[other.cracks[d] ?? other.doors[d] ?? -1];
+    if (!next || next === arena) continue;
+    for (const [here, side] of [[other, d], [next, opposite]] as const) { delete here.cracks[side]; delete here.doors[side]; }
+  }
+  return arena.guests![dir]!;
 }
 
 /** Lays the things on their stands. The Witch wants something for each of them; the Cleric gives away one. free: curses that the hero does not have. */

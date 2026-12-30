@@ -15,7 +15,7 @@ export const ARTIFACT_IDS = [
   'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak',
   // The second shelf: things from the armory, the shop and iron chests
   'thirdHand', 'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
-  'regenerate', 'ironBall', 'retort', 'chefhat', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket', 'captcha', 'trainingData', 'hamster', 'throwingHat',
+  'regenerate', 'ironBall', 'retort', 'chefhat', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket', 'captcha', 'trainingData', 'hamster', 'throwingHat', 'medal',
   // Small ones, which only add a little to the numbers
   'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers',
 ] as const;
@@ -24,21 +24,21 @@ export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 /**
  * Where artifacts come from; one may be in several places. The strongest wait behind a boss and in the armory,
  * the iron chest has the more modest ones. The shop sells all of these and a few things of its own. Spells of the Grimoire are in spells.ts.
- * The Witch and the Cleric have things nobody else has; their numbers and prices are in bargains.ts.
+ * The Witch and the Cleric have things nobody else has, apart from the Medal; their numbers and prices are in bargains.ts.
  */
 export const POOLS = {
   armory: ['whetstone', 'gauntlet', 'hourglass', 'mirror', 'chainmail', 'belt', 'contract', 'glass', 'candle', 'imp', 'hood', 'icicle', 'echo', 'chalice', 'keyring',
     'ember', 'spark', 'split', 'guard', 'urn', 'vengeance', 'feather', 'thirdHand',
-    'bottle', 'slingshot', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'runeGlove', 'fireflies', 'retort', 'chefhat', 'captcha', 'trainingData', 'throwingHat'],
+    'bottle', 'slingshot', 'rabbitfoot', 'monocle', 'bracelet', 'spurs', 'runeGlove', 'fireflies', 'retort', 'chefhat', 'captcha', 'trainingData', 'throwingHat', 'medal'],
   chest: ['fang', 'thorns', 'eye', 'bile', 'breath', 'magnet', 'ironBoots', 'dice', 'whetstone', 'belt', 'chalice', 'urn', 'map', 'note',
     'bottle', 'rabbitfoot', 'bracelet', 'potLid', 'crucible', 'runeGlove', 'pickaxe', 'banana', 'regenerate', 'ironBall', 'retort', 'treasureMap', 'tameMimic', 'trainingData', 'hamster',
     'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers'],
   shop: ['loyalty', 'piggy', 'crystalBall', 'premium', 'pawnTicket'],
   boss: ['crown', 'soulJar', 'glass', 'hood', 'imp', 'mirror', 'hourglass', 'guard', 'spark'],
   witch: ['frog', 'doll', 'drinkme', 'needle', 'ink', 'hour', 'venom', 'sixth', 'moon', 'stone',
-    'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed'],
+    'abyss', 'broom', 'giantbone', 'kiss', 'straw', 'nail', 'signature', 'apple', 'witchfire', 'borrowed', 'medal'],
   cleric: ['holywater', 'rosary', 'halo', 'wings', 'gravelight', 'bread', 'whitecandle', 'indulgence', 'serenity', 'stillness',
-    'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak'],
+    'altarbell', 'alms', 'penance', 'exorcism', 'firstword', 'prayer', 'veil', 'secondchance', 'pilgrim', 'cloak', 'medal'],
 } as const satisfies Record<string, readonly ArtifactId[]>;
 export type PoolId = keyof typeof POOLS;
 /** Everything that may turn up in a hidden room or as a gift, and what the shop has. */

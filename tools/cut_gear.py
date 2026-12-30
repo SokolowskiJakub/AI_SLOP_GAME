@@ -4,7 +4,7 @@ Usage: python tools/cut_gear.py   (after cut_characters.py)
 Input: assets/gfx/sources/wear-1.png to wear-6.png, forge-1.png to forge-6.png, own-2.png, own-3.png and assets/gfx/characters/hero-*.png
 Output in assets/gfx/gear/:
   parts-<weapon>.png  rows of frames laid over the hero: hands and eyes, the weapon, the body that shows when the weapon is gone, then what goes on both feet: iron boots, woollen socks, spurs
-  worn.png            artifacts on the standing hero, one cell each, in the order of WORN
+  worn.png            artifacts on the standing hero, one cell each, in the order of WORN; the last one, the Medal, comes from draw_medal.py, so run it afterwards
   look-<weapon>.png   the transformed weapon: a row per look and four rows of ornaments, a column per stance (two for weapons with two ends); the hand (or the socket of the axe) is in the middle of a cell.
                       One more row for the ornament of the upgrade that only this weapon has, and one more column for the axe: the whole of it, in flight
   bare-axe.png        the frames of the hero whose axe has been thrown, and under them the hands that go over the clothes

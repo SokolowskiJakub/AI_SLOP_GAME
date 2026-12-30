@@ -79,7 +79,9 @@ export interface Room {
   /** This door leads to the boss arena. */
   bossDoor?: Dir;
   /** The gate that has opened in an arena, and who waits behind it. */
-  guest?: { dir: Dir; kind: GuestId };
+  guests?: Partial<Record<Dir, GuestId>>;
+  /** The gate on this side has closed for good, because the hero has walked through the other one. */
+  shut?: Dir;
   theme: ThemeId;
   /** Name of the plan from rooms.ts. */
   plan: string;
@@ -130,9 +132,9 @@ const signOf = ({ kind, theme }: Room): SignId | null => (kind === 'armory' || k
 /** Whether this passage was blown in the wall and never was a door. */
 export const isHole = ({ kind, hole }: Room, dir: Dir): boolean => kind === 'secret' || hole === dir;
 export function doorLook(room: Room, dir: Dir): DoorLook {
-  const { kind, guest, bossDoor, signs } = room;
+  const { kind, guests, bossDoor, signs } = room, guest = guests?.[dir];
   if (isHole(room, dir)) return 'plain';
-  if (guest?.dir === dir) return guest.kind;
+  if (guest) return guest;
   if (isGuest(kind)) return kind;
   return kind === 'final' || bossDoor === dir ? 'boss' : signOf(room) ?? signs[dir] ?? 'plain';
 }
@@ -439,6 +441,11 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   }))).filter(({ gx, gy }) => isFree(rooms, gx, gy)).sort((a, b) => a.close - b.close);
   if (!places.length) return null;
   const { host, gx, gy } = places[0], secret = add(gx, gy, host.depth + 1), id = rng.pick(SECRET_IDS.filter((name) => !avoid.includes(name)));
+  // After the bosses in the middle two gates may grow at once, so their halls need two free sides
+  if (floor > 0 && floor < FLOORS.length - 1) {
+    const final = rooms.find((r) => r.kind === 'final')!;
+    if (Object.values(DIRS).filter(({ dx, dy }) => isFree(rooms, final.gx + dx, final.gy + dy)).length < 2) return null;
+  }
   Object.assign(secret, { kind: 'secret', plan: id, mood: 'forgotten', cleared: true });
   crackWalls(rooms);
   furnishSecret(rng, secret, id, floor);

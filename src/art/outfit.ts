@@ -37,12 +37,12 @@ const WORN: readonly Worn[] = ['crown', 'hood', 'candle', 'eye', 'feather', 'fan
   'secondchance', 'pilgrim', 'cloak',
   'bottle', 'slingshot', 'loyalty', 'rabbitfoot', 'thirdHand', 'monocle', 'bracelet', 'spurs', 'potLid', 'piggy', 'crucible', 'runeGlove', 'crystalBall', 'fireflies', 'pickaxe', 'banana',
   'regenerate', 'ironBall', 'retort', 'chefhat', 'fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers', 'treasureMap', 'premium', 'tameMimic', 'pawnTicket',
-  'captcha', 'trainingData', 'hamster', 'throwingHat', 'pistol', 'quiver', 'inks'];
+  'captcha', 'trainingData', 'hamster', 'throwingHat', 'pistol', 'quiver', 'inks', 'medal'];
 /** From the bottom one to the top one. */
 const ORDER: readonly Worn[] = ['voidStep', 'fireTrail', 'ironBall', 'chainmail', 'trousers', 'cloak', 'cuttingDodge', 'borrowed', 'stone', 'abyss',
   'thorns', 'whetstone', 'ember', 'indulgence', 'contract', 'signature', 'kiss', 'keyring', 'magnet', 'hourglass', 'dice', 'chalice', 'bile', 'belt', 'pistol', 'bread', 'frog', 'doll', 'drinkme', 'ink', 'holywater',
   'treasureMap', 'breakfast', 'slingshot', 'loyalty', 'pawnTicket', 'retort', 'tameMimic', 'trainingData', 'captcha', 'fireflies', 'coffee', 'crystalBall', 'bottle', 'piggy', 'regenerate',
-  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'crucible', 'inks', 'firstword', 'rosary', 'rabbitfoot', 'premium', 'hour', 'venom', 'moon', 'prayer', 'icicle', 'banana', 'guard', 'fang', 'vengeance',
+  'altarbell', 'exorcism', 'gravelight', 'apple', 'penance', 'alms', 'soulJar', 'urn', 'mirror', 'crucible', 'inks', 'firstword', 'rosary', 'rabbitfoot', 'premium', 'hour', 'venom', 'moon', 'medal', 'prayer', 'icicle', 'banana', 'guard', 'fang', 'vengeance',
   'sixth', 'witchfire', 'stillness', 'whitecandle', 'hood', 'veil', 'nail', 'secondchance', 'feather', 'spark', 'straw', 'chefhat', 'throwingHat', 'crown', 'candle', 'carrot', 'glasses', 'monocle', 'eye', 'halo', 'serenity'];
 /** These hang on the back, from the one closest to the body: the hero and the weapon cover them. */
 const ON_BACK: readonly Worn[] = ['quiver', 'potLid', 'crucible', 'hamster', 'wings', 'needle', 'pilgrim', 'pickaxe', 'thirdHand', 'broom', 'giantbone'];

@@ -109,23 +109,35 @@ const results = await page.evaluate((KEY) => {
   p = run(24, 'sword', 1);
   const den = s.dungeon.rooms.find((r) => r.kind === 'final');
   s.enterRoom(den, Object.keys(den.doors)[0]); calm(); s.boss = null;
-  s.clearRoom(); s.growth = { kind: 'cleric', t: -1 }; s.keepRun(); again();
-  check('after a boss its power still waits, and so does the gate', s.boonReady && s.growth?.kind === 'cleric' && !!s.stairs, [s.boonReady, s.growth]);
+  s.clearRoom(); s.growth = { kinds: ['cleric'], t: -1 }; s.keepRun(); again();
+  check('after a boss its power still waits, and so does the gate', s.boonReady && s.growth?.kinds.join() === 'cleric' && !!s.stairs, [s.boonReady, s.growth]);
   step(1.2);
   check('the cards of the boss come', s.choiceKind === 'boss' && s.choice.length >= 3, s.choice);
   s.pick(s.choice.findIndex((id) => id !== undefined)); again(); step(5);
   const there = s.dungeon.rooms.find((r) => r.kind === 'cleric');
-  check('the gate grows after coming back', !!there && !!s.room.guest, s.room.guest);
+  check('the gate grows after coming back', !!there && !!s.room.guests, s.room.guests);
   s.enterRoom(there, Object.keys(there.doors)[0]); step(0.3); const gifts = JSON.stringify(s.room.pickups); again();
   check('the Cleric lays out the same gifts', JSON.stringify(s.room.pickups) === gifts && gifts.length > 40, gifts);
 
   // Before the gate begins to grow the hero may look around elsewhere
   p = run(24, 'sword', 1);
   const nest = s.dungeon.rooms.find((r) => r.kind === 'final'), before = s.dungeon.rooms[Object.values(nest.doors)[0]];
-  before.cleared = true; s.enterRoom(nest, Object.keys(nest.doors)[0]); calm(); s.boss = null; s.clearRoom(); s.boonReady = false; s.growth = { kind: 'witch', t: -1 };
-  s.enterRoom(before, null); step(2); const patient = s.growth?.kind === 'witch' && !before.guest;
+  before.cleared = true; s.enterRoom(nest, Object.keys(nest.doors)[0]); calm(); s.boss = null; s.clearRoom(); s.boonReady = false; s.growth = { kinds: ['witch'], t: -1 };
+  s.enterRoom(before, null); step(2); const patient = s.growth?.kinds.join() === 'witch' && !before.guests;
   s.enterRoom(nest, Object.keys(nest.doors)[0]); step(5);
-  check('a gate waits for a hero who has walked out too soon', patient && nest.guest?.kind === 'witch', [patient, nest.guest]);
+  check('a gate waits for a hero who has walked out too soon', patient && Object.values(nest.guests ?? {}).join() === 'witch', [patient, nest.guests]);
+
+  // The Medal: both gates wait, and the one that has closed stays closed
+  {
+    p = run(24, 'sword', 1); p.takeArtifact('medal');
+    const hall = () => s.dungeon.rooms.find((r) => r.kind === 'final');
+    s.enterRoom(hall(), Object.keys(hall().doors)[0]); calm(); s.boss = null; s.clearRoom(); s.boonReady = false; s.growth = { kinds: ['cleric', 'witch'], t: -1 }; s.keepRun(); again();
+    const waiting = s.growth?.kinds.join(); step(5);
+    const twoGates = Object.values(hall().guests ?? {}).join(), entered = s.dungeon.rooms.find((r) => r.kind === 'witch');
+    s.enterRoom(entered, Object.keys(entered.doors)[0]); step(0.2); again(); const { shut } = hall();
+    s.enterRoom(hall(), null); again(); step(0.2);
+    check('two gates grow after coming back, and the closed one stays closed', waiting === 'cleric,witch' && twoGates === waiting && !!shut && hall().shut === shut && s.grid.solidAt(...{ n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] }[shut]), [waiting, twoGates, shut]);
+  }
 
   // Hidden rooms: what has been paid for is given out, and the prisoner stays with the hero
   let h = hidden('altar'); p = h.p; p.hp = p.maxHp;

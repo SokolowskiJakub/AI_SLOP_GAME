@@ -68,6 +68,7 @@ export const pl: Sayings = {
       apple: 'Klasyka. Gryź powoli.',
       witchfire: 'Woda tylko go rozśmiesza.',
       borrowed: 'Ktoś inny zjawi się na swoim pogrzebie trochę za wcześnie.',
+      medal: 'Moja strona jest ładniejsza. Nie słuchaj, co on opowiada.',
     },
   },
   cleric: {
@@ -131,6 +132,7 @@ export const pl: Sayings = {
       secondchance: 'Szkoda, że nie zostawiłem jednej dla siebie.',
       pilgrim: 'Przeszedł więcej ode mnie. Idź za nim.',
       cloak: 'Uszyła go moja matka. Nikt mnie w nim nie uderzył dwa razy.',
+      medal: 'Druga strona należy do niej. Nie rozmawiamy o tym.',
     },
   },
   shop: {

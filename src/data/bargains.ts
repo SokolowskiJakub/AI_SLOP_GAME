@@ -28,6 +28,7 @@ export type Tariff = { hearts: number } | 'curse';
 export const TARIFFS: Record<(typeof POOLS.witch)[number], Tariff> = {
   frog: { hearts: 1 }, doll: { hearts: 1 }, drinkme: 'curse', needle: { hearts: 1 }, ink: 'curse', hour: { hearts: 1 }, venom: 'curse', sixth: { hearts: 1 }, moon: 'curse', stone: 'curse',
   abyss: { hearts: 1 }, broom: 'curse', giantbone: { hearts: 1 }, kiss: { hearts: 1 }, straw: 'curse', nail: { hearts: 1 }, signature: { hearts: 2 }, apple: 'curse', witchfire: { hearts: 1 }, borrowed: { hearts: 2 },
+  medal: { hearts: 1 },
 };
 /** Whoever sells hearts keeps at least this many halves. */
 export const LAST_HEART = 2;

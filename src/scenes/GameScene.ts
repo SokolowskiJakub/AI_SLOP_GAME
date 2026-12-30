@@ -63,7 +63,7 @@ import type { Way } from './DescentScene';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { Deck } from '../world/deck';
 import { breakThrough, doorLook, generateDungeon, isGuest, isHole, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ExtraId, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
-import { addGuest, stockGuest } from '../world/bargains';
+import { addGuest, shutOther, stockGuest } from '../world/bargains';
 import { castAgain, placeTables } from '../world/rites';
 import { stockShop } from '../world/shop';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
@@ -110,8 +110,8 @@ export type ChoiceKind = 'level' | 'boss' | 'forge' | 'pawn' | 'melt';
 /** How many of their own things the hero sees at once. */
 const PAGE = 4;
 
-/** A new gate that grows in the wall of an arena; t: seconds since it began, below zero before that. */
-interface Growth { kind: GuestId; t: number; dir?: Dir; image?: Phaser.GameObjects.Image }
+/** New gates that grow in the walls of an arena, two only with the Medal; t: seconds since they began, below zero before that. */
+interface Growth { kinds: GuestId[]; t: number; gates?: { kind: GuestId; dir: Dir; image: Phaser.GameObjects.Image }[] }
 
 interface Soul { x: number; y: number; vx: number; vy: number; age: number; xp: number; look: 'soul' | 'soul-big'; image: Phaser.GameObjects.Image }
 /** A soul rises for this long before it flies to the hero; from how much experience on a large one carries it, and how long the flash of a taken one lasts. */
@@ -365,7 +365,7 @@ export class GameScene extends Phaser.Scene {
     writeRun({
       seed, chosen, floor, dungeon, room: room.id, from, withoutArena, withoutPenance, stats, lean, friend, flawless,
       streams: [...streams].map(([name, luck]) => [name, luck.state]), dealt: deck.dealt, plans: seenPlans, toll: [...toll],
-      boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
+      boon: boonReady, guests: growth && !growth.gates ? growth.kinds : [], companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
       told: { bomb: bombSeen, armor: armorSeen },
       table: choice && { kind: this.choiceKind, cards: choice, redraw: this.canRedraw, picks: this.picks },
       hero: player.save(), pacts: pacts.save(), trinkets: trinkets.save(),
@@ -387,7 +387,7 @@ export class GameScene extends Phaser.Scene {
     this.player.load(run.hero);
     this.pacts.load(run.pacts);
     if (run.trinkets) this.trinkets.load(run.trinkets);
-    if (run.guest) this.growth = { kind: run.guest, t: -GUEST.delay };
+    if (run.guests.length) this.growth = { kinds: run.guests, t: -GUEST.delay };
     if (run.companion) this.companion = new Companion(this, 240, 134);
     this.lighting.setFog(FLOORS[floor].look.fog);
     if (run.souls) this.player.gainXp(run.souls);
@@ -553,7 +553,7 @@ export class GameScene extends Phaser.Scene {
     this.host = null;
     this.arena = null;
     // A gate that has begun to grow is there when the hero comes back; one that has not will wait for them
-    if (this.growth?.dir) this.growth = null;
+    if (this.growth?.gates) this.growth = null;
     this.hazards.clear();
     this.foundry.clear();
     // Before the room uses any luck, so that it is the same when the run goes on
@@ -650,8 +650,14 @@ export class GameScene extends Phaser.Scene {
     this.teach(T.shop.hint);
   }
 
+  /** The Medal is of no use once the last gate that could grow has had its chance. */
+  private canUse(id: ArtifactId): boolean {
+    const last = FLOORS.length - 2;
+    return canUse(id, this.player) && (id !== 'medal' || this.floor < last || (this.floor === last && !this.dungeon.rooms.some((r) => r.kind === 'final' && r.cleared)));
+  }
+
   private dealArtifacts(luck: Rng, pool: readonly ArtifactId[], count: number): ArtifactId[] {
-    return this.deck.deal(luck, pool, count, (id) => canUse(id, this.player));
+    return this.deck.deal(luck, pool, count, (id) => this.canUse(id));
   }
 
   /**
@@ -664,7 +670,7 @@ export class GameScene extends Phaser.Scene {
       const kept = (room.goods as T[]).filter(fits);
       room.goods = [...kept, ...this.deck.deal(luck, pool, count - kept.length, fits)];
     };
-    const artifacts = (pool: readonly ArtifactId[], count: number) => fill(pool, count, (id) => canUse(id, p));
+    const artifacts = (pool: readonly ArtifactId[], count: number) => fill(pool, count, (id) => this.canUse(id));
     const spells = (count: number) => fill(SPELL_IDS, count, (id) => !p.spells.includes(id));
     if (room.kind === 'armory') artifacts(POOLS.armory, CHOICES.armory + this.more);
     else if (room.kind === 'shop') artifacts(FOR_SALE, SHOP_ARTIFACTS + (p.has('loyalty') ? ART.loyaltyMore : 0));
@@ -741,7 +747,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hangGates(): void {
-    const { room } = this, open = (dir: Dir) => isGuest(doorLook(room, dir)), dirs = Object.keys(room.doors) as Dir[];
+    const { room } = this, open = (dir: Dir) => isGuest(doorLook(room, dir)) && !this.barred(dir), dirs = Object.keys(room.doors) as Dir[];
     this.gates = dirs.filter((dir) => !open(dir)).map((dir) => this.hangGate(dir));
     for (const dir of dirs) if (open(dir)) this.grid.setDoor(dir, true);
   }
@@ -751,9 +757,11 @@ export class GameScene extends Phaser.Scene {
       const [x, y] = HEAP_AT[dir];
       return { dir, hole: true, bars: this.own(this.add.image(x, y, `heap@${this.floor + 1}`).setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
     }
-    const key = doorKey('gate', dir, doorLook(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
+    // The gates of the Witch and the Cleric have no bars of their own, because they never close, unless both have come
+    const look = doorLook(this.room, dir), key = doorKey('gate', dir, isGuest(look) ? 'plain' : look), { x, y } = doorSpot(dir, key, GATE_FRAMES);
     const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
-    if (!this.lockedDoor(dir)) return { dir, bars, hole: false };
+    if (!this.barred(dir)) return { dir, bars, hole: false };
+    if (!this.lockedDoor(dir)) return { dir, bars: bars.setFrame(`f${GATE_FRAMES - 1}`), hole: false };
     const lock = dir === 'n' || dir === 's' ? 'lock' : 'lock-side';
     return { dir, hole: false, bars: bars.setFrame(`f${GATE_FRAMES - 1}`), padlock: this.own(this.add.image(...GATE_AT[dir], lock).setScale(scaleOf(lock)).setDepth(10)) };
   }
@@ -763,6 +771,9 @@ export class GameScene extends Phaser.Scene {
     const to = this.room.doors[dir];
     return to !== undefined && this.dungeon.rooms[to].locked;
   }
+
+  /** Whether nobody can walk through this door now, whatever happens in the room. */
+  private barred(dir: Dir): boolean { return this.room.shut === dir || this.lockedDoor(dir); }
 
   /** A locked door at hand. */
   private nearestLock(): Dir | undefined {
@@ -793,7 +804,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Slides the bars in all doors; closing they fall fast, opening they go up slowly. A hole in the wall gets filled with rubble. */
-  private slideGates(closing: boolean, gates = this.gates.filter(({ dir }) => !this.lockedDoor(dir))): void {
+  private slideGates(closing: boolean, gates = this.gates.filter(({ dir }) => !this.barred(dir))): void {
     for (const { bars, dir, hole } of gates) {
       if (hole) {
         bars.setVisible(closing);
@@ -817,7 +828,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private openDoors(animated: boolean): void {
-    for (const { dir } of this.gates) if (!this.lockedDoor(dir)) this.grid.setDoor(dir, true);
+    for (const { dir } of this.gates) if (!this.barred(dir)) this.grid.setDoor(dir, true);
     if (animated) this.slideGates(false);
   }
 
@@ -1154,7 +1165,7 @@ export class GameScene extends Phaser.Scene {
     const dir: Dir | null = y < 24 ? 'n' : y > 234 ? 's' : x < 9 ? 'w' : x > 471 ? 'e' : null;
     if (!dir) return;
     const to = this.room.doors[dir];
-    if (to === undefined || this.lockedDoor(dir)) return;
+    if (to === undefined || this.barred(dir)) return;
     this.transitioning = true;
     this.cameras.main.fadeOut(130, 7, 5, 11);
     this.time.delayedCall(145, () => {
@@ -1176,13 +1187,14 @@ export class GameScene extends Phaser.Scene {
   /** The Witch and the Cleric hear about what the hero does. Tells whether it can still change who comes. */
   remember(deed: Deed): boolean {
     this.lean += GUEST.deeds[deed];
-    return !this.friend && this.floor < FLOORS.length - 1;
+    return !this.friend && !this.player.has('medal') && this.floor < FLOORS.length - 1;
   }
 
-  /** After a boss that is neither the first nor the last one, luck decides whether somebody comes. Who it is depends on luck and on the way of playing, until the hero takes something from one of them. */
+  /** After a boss that is neither the first nor the last one, luck decides whether somebody comes. Who it is depends on luck and on the way of playing, until the hero takes something from one of them. With the Medal it is always both. */
   private expectGuest(): void {
     const luck = this.luck('guest'), comes = luck.chance(this.guestChance), witch = luck.chance(witchChance(this.lean));
-    if (comes) this.growth = { kind: this.friend ?? (witch ? 'witch' : 'cleric'), t: -GUEST.delay };
+    const first = this.friend ?? (witch ? 'witch' : 'cleric'), other = first === 'witch' ? 'cleric' : 'witch';
+    if (comes) this.growth = { kinds: this.player.has('medal') ? [first, other] : [first], t: -GUEST.delay };
   }
 
   /** The gate waits until the hero has chosen the power of the boss, and then grows out of the wall. */
@@ -1193,38 +1205,49 @@ export class GameScene extends Phaser.Scene {
     g.t += dt;
     if (g.t < 0) return;
     if (before < 0) {
-      const dir = addGuest(this.dungeon.rooms, room, g.kind);
-      if (!dir) { this.growth = null; return; }
-      const key = doorKey('arch', dir, g.kind), { x, y } = doorSpot(dir, key);
-      Object.assign(g, { dir, image: this.own(this.add.image(x, y, key).setOrigin(0).setScale(1 / DENSITY).setDepth(8)) });
-      if (g.kind === 'witch') sfx.thorngate(); else sfx.whitegate();
-      this.shake('thud');
+      g.gates = g.kinds.flatMap((kind) => {
+        const dir = addGuest(this.dungeon.rooms, room, kind);
+        if (!dir) return [];
+        const key = doorKey('arch', dir, kind), { x, y } = doorSpot(dir, key);
+        if (kind === 'witch') sfx.thorngate(); else sfx.whitegate();
+        return [{ kind, dir, image: this.own(this.add.image(x, y, key).setOrigin(0).setScale(1 / DENSITY).setDepth(8)) }];
+      });
+      if (g.gates.length) this.shake('thud');
     }
-    const q = Math.min(1, g.t / GUEST.growth), { width, height } = g.image!, [x, y] = GATE_AT[g.dir!];
-    g.image!.setCrop(0, height * (1 - q), width, height * q).setAlpha(0.4 + q * 0.6);
-    if (Math.random() < 0.5) this.fx.burst(g.kind === 'witch' ? 'ichor' : 'spark', x + Math.random() * 36 - 18, y + 14 - q * 26 + Math.random() * 8, 1);
-    if (Math.random() < 0.3) this.fx.burst('stone', x + Math.random() * 32 - 16, y + 12, 1);
-    if (q < 1) return;
+    const gates = g.gates!, q = Math.min(1, g.t / GUEST.growth);
+    for (const { kind, dir, image } of gates) {
+      const { width, height } = image, [x, y] = GATE_AT[dir];
+      image.setCrop(0, height * (1 - q), width, height * q).setAlpha(0.4 + q * 0.6);
+      if (Math.random() < 0.5) this.fx.burst(kind === 'witch' ? 'ichor' : 'spark', x + Math.random() * 36 - 18, y + 14 - q * 26 + Math.random() * 8, 1);
+      if (Math.random() < 0.3) this.fx.burst('stone', x + Math.random() * 32 - 16, y + 12, 1);
+    }
+    if (q < 1 && gates.length) return;
     this.growth = null;
-    g.image!.destroy();
+    if (!gates.length) return;
     this.paint();
-    this.grid.setDoor(g.dir!, true);
-    this.fx.burst(g.kind === 'witch' ? 'blood' : 'spark', x, y, 40);
-    this.fx.burst('dust', x, y, 20);
-    this.teach(T.gates[g.kind]);
+    for (const { kind, dir, image } of gates) {
+      image.destroy();
+      this.grid.setDoor(dir, true);
+      this.fx.burst(kind === 'witch' ? 'blood' : 'spark', ...GATE_AT[dir], 40);
+      this.fx.burst('dust', ...GATE_AT[dir], 20);
+    }
+    this.teach(gates.length > 1 ? T.gates.both : T.gates[gates[0].kind]);
   }
 
   private openGuest(room: Room, kind: GuestId): void {
     const free = CURSE_IDS.filter((id) => !this.player.cursed(id));
     stockGuest(this.luck('bargain'), room, kind, this.dealArtifacts(this.luck(`${kind} artifacts`), POOLS[kind], CHOICES[kind]), free);
-    this.teach(T[kind].hint);
+    const other = shutOther(this.dungeon.rooms, room);
+    if (!other) return this.teach(T[kind].hint);
+    sfx.gate();
+    this.events.emit('hint', T.gates.shut[other]);
   }
 
   /** The hero stands in front of something that the Witch or the Cleric has laid out. */
   get browsing(): boolean { return !!this.host && !!this.nearestItem(); }
 
   /** What the first thing taken from either of them means for the rest of the run. */
-  private get warning(): string { return this.host && !this.friend ? `\n${T.gates.either[this.host.kind]}` : ''; }
+  private get warning(): string { return this.host && !this.friend && !this.player.has('medal') && !this.pickups.some((p) => p === this.nearestItem() && isItem(p.spot) && p.spot.id === 'medal') ? `\n${T.gates.either[this.host.kind]}` : ''; }
 
   /** Pays the Witch with hearts or with a curse. She never takes the last heart. */
   private strike(p: Pickup, { hearts, curse }: Cost): void {
@@ -2170,8 +2193,8 @@ export class GameScene extends Phaser.Scene {
     if (this.atEntrance) for (const [x, y] of CONTROLS_LIGHT) L.add(x, y, 'torch', 0.6);
     for (const e of this.enemies) if (!e.dead) e.light(L);
     // Open passages glow faintly, so they can be found in the dark.
-    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], doorLook(this.room, d) === 'plain' ? 'small' : 'torch', 0.8);
-    if (this.growth?.dir) L.add(...GATE_AT[this.growth.dir], 'torch', Math.min(1, this.growth.t));
+    if (this.room.cleared) for (const d of Object.keys(this.room.doors) as Dir[]) L.add(...GATE_AT[d], this.room.shut === d || doorLook(this.room, d) === 'plain' ? 'small' : 'torch', 0.8);
+    for (const { dir } of this.growth?.gates ?? []) L.add(...GATE_AT[dir], 'torch', Math.min(1, this.growth!.t));
     for (const d of Object.keys(this.room.cracks) as Dir[]) if ((this.dust[d] ?? 0) > 0) L.add(...GATE_AT[d], 'torch', this.dust[d]! * 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);

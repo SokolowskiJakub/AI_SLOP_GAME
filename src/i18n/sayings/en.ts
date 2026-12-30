@@ -102,6 +102,7 @@ export const en: Sayings = {
       apple: 'A classic. Chew slowly.',
       witchfire: 'Water only makes it laugh.',
       borrowed: 'Somebody else will be a little early for their funeral.',
+      medal: 'My side is the pretty one. Never mind what he tells you.',
     },
   },
   cleric: {
@@ -165,6 +166,7 @@ export const en: Sayings = {
       secondchance: 'I wish I had kept one for myself.',
       pilgrim: 'It has walked further than I ever did. Follow it.',
       cloak: 'My mother made it. Nobody has ever hit me twice in it.',
+      medal: 'She has the other side. We do not talk about it.',
     },
   },
   shop: {

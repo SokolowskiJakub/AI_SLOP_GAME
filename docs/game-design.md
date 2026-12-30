@@ -220,6 +220,7 @@ After a boss that is neither the first nor the last one, a gate may grow out of 
 - **Whether anybody comes:** a chance of 50%, or 75% when the boss took no health. It is shown among the statistics on the screen
 - **Who comes:** the Witch or the Cleric, 50% each. Blood given at an altar adds 25 points to the Witch, a shrine or a freed prisoner 25 to the Cleric. Penance adds 20 to the Cleric, and blowing up the Iron Maiden before any blood 20 to the Witch. It all adds up, but neither of them ever has less than 10%
 - **Either one or the other:** the first thing the hero takes decides for the rest of the run. From then on every gate belongs to the same guest, and only the chance of a gate is left to luck. Walking in and looking around binds nobody, and a warning stands under the first thing
+- **Both at once:** with Both Sides of the Medal one roll decides about two gates, with the usual chance, and neither the deeds of the hero nor an old friendship matter. The hero walks into one, and the other one closes for good. Bars show it in the hall and a lock on the map. Nobody offers the Medal once no gate can grow any more, and the hall of every boss that may have guests has at least two free sides
 - **The Witch** has three of her twenty things on stands and sells as many as the hero can bear. Some cost one or two hearts for ever, some a curse that luck has picked. The price hangs on the stand. She never takes the last heart
 - **The Cleric** gives away one of three things out of his twenty and asks for nothing. Then his candle goes out
 
@@ -385,11 +386,11 @@ For the heroes of magic, spells and the weapon are one craft: whatever strengthe
 
 ## Artifacts
 
-There are 110, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.
+There are 111, and each appears at most once per run: whatever has been offered once never comes back, taken or not, seen or not. The same goes for spells, transformations and boons. The armory, the shop, the Grimoire and the hidden room get their things when the floor is made, everything else when it is opened (`src/world/deck.ts`). Upgrades of a level-up have several steps, so they do return.
 
 The hero shows the five newest things they carry, and only the newest one on the head. The Guardian Skull and the Glass Blade always show, because they tell the player something. Names and descriptions appear when the hero comes close to a thing.
 
-Seventy of them lie in the dungeon. They come from four places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
+Seventy one of them lie in the dungeon. They come from four places, and each place has its own pool (`POOLS` in `src/data/artifacts.ts`):
 
 - **A, armory:** one out of two, on every floor
 - **C, iron chest:** a quarter of the chests hide one, the more modest kind
@@ -465,6 +466,7 @@ The second shelf holds things that follow the hero, lie on the floor or remember
 | Training Data | A, C | every hit taken adds 10% damage against that kind of enemy, 50% at most |
 | Hamster in a Wheel | C | every 14 s of running in a fight charge the spells a little; offered only to a hero who has a spell |
 | Throwing Hat | A | every 5 s it leaves the head, deals 22 damage to the nearest enemy and comes back |
+| Both Sides of the Medal | A, W, Cl | after a boss the gates of the Witch and of the Cleric open together or not at all; walking through one closes the other |
 
 The last eight are small ones. They never lie in the armory, where the choice is between two, and the shop sells them for 10 to 12 coins:
 
@@ -479,7 +481,7 @@ The last eight are small ones. They never lie in the armory, where the choice is
 | Cold Coffee | C | 30% faster running outside of fights |
 | Brown Trousers | C | 25% faster running for 3 s after a hit |
 
-The Witch and the Cleric have twenty things each that cannot be found anywhere else (pools `witch` and `cleric`, prices and numbers in `src/data/bargains.ts`). Their stands hold three at a time.
+The Witch and the Cleric have twenty things each that cannot be found anywhere else (pools `witch` and `cleric`, prices and numbers in `src/data/bargains.ts`). Their stands hold three at a time. Both of them may also have Both Sides of the Medal, for which the Witch wants a heart.
 
 | From the Witch | Price | Effect |
 |---|---|---|

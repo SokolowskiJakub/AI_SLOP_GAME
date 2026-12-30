@@ -20,7 +20,7 @@ export interface MapCell {
   mark: MapMark | null;
   /** Gives away no more than the mark does, but stays after the reward has been taken. */
   look: MapLook;
-  /** Its door still needs a key. */
+  /** Its door still needs a key, or will never open again. */
   locked: boolean;
   left: Left[];
 }
@@ -48,12 +48,12 @@ function markOf(room: Room): MapMark | null {
  * short: the curse of the Short Context Window: only this room and its neighbours are remembered.
  */
 export function mapCells(rooms: Room[], here: Room, all = false, short = false, told = false): MapCell[] {
-  const known = new Set<number>();
+  const known = new Set<number>(), shut = rooms.flatMap((r) => (r.shut ? [r.doors[r.shut]] : []));
   for (const r of rooms) if (r.visited && (!short || r === here)) { known.add(r.id); Object.values(r.doors).forEach((id) => known.add(id)); }
   return rooms.filter((r) => known.has(r.id) || r.noted || r.treasure || (all && r.kind !== 'secret')).map((room) => {
     // Goods for sale and the prize of the arena are not lying around: the sign of the room is enough
     const outline = !known.has(room.id) && !room.noted && !room.treasure && !(told && all && (room.kind !== 'fight' || room.reward === 'spell')), left = room.visited && !outline ? room.pickups.filter((p) => !p.price && !p.cost && !p.caged).map(leftover) : [];
     if (room.visited && !outline) for (const p of room.props) if (isChest(p.kind) && !p.open && !p.gone) { const kind = p.kind === 'strongbox' ? p.kind : 'chest'; left.unshift({ mark: kind, icon: kind }); }
-    return { room, outline, here: room === here, mark: outline ? null : markOf(room), look: outline || (!known.has(room.id) && markOf(room) === 'treasure') ? 'plain' : lookOf(room), locked: room.locked && !outline, left };
+    return { room, outline, here: room === here, mark: outline ? null : markOf(room), look: outline || (!known.has(room.id) && markOf(room) === 'treasure') ? 'plain' : lookOf(room), locked: (room.locked || shut.includes(room.id)) && !outline, left };
   });
 }

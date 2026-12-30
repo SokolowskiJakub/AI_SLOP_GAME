@@ -79,11 +79,11 @@ export const installArena = (page) => page.evaluate(() => {
     s.dungeon.rooms = [...around, den];
     s.enterRoom(den, null);
     relics.forEach((r) => s.player.takeArtifact(r));
-    s.growth = { kind, t: -0.1 };
+    s.growth = { kinds: [kind], t: -0.1 };
     step(2);
     const room = s.dungeon.rooms.find((r) => r.kind === kind);
     if (inside) { s.enterRoom(room, Object.keys(room.doors)[0]); step(0.5); }
-    return { p: s.player, room, den, dir: den.guest?.dir };
+    return { p: s.player, room, den, dir: Object.keys(den.guests ?? {})[0] };
   };
   const attack = (sec) => { input.attackHeld = true; step(sec); input.attackHeld = false; step(0.05); };
   const cast = (slot, sec) => { input.spellPressed = slot; step(sec); };

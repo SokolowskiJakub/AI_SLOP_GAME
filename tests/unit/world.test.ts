@@ -14,7 +14,7 @@ import { ARTIFACT_IDS, POOLS } from '../../src/data/artifacts';
 import { TRAIT_MAX, TRAITS, traitsOf } from '../../src/data/traits';
 import { CURSE_IDS } from '../../src/data/curses';
 import { arenaWaves } from '../../src/world/arena';
-import { addGuest, stockGuest } from '../../src/world/bargains';
+import { addGuest, shutOther, stockGuest } from '../../src/world/bargains';
 import { Deck } from '../../src/world/deck';
 import { breakThrough, doorLook, generateDungeon, isHole, onStand, placeStands, stockArmory, type Room } from '../../src/world/dungeon';
 import { course, spouts } from '../../src/world/channels';
@@ -241,6 +241,32 @@ describe('dungeon generator', () => {
       });
     }
     expect(more).toBeGreaterThan(5);
+  });
+
+  it('two gates fit into the hall of every boss that has guests, and one closes when the hero walks into the other', () => {
+    let near = 0;
+    for (let seed = 1; seed <= 600; seed++) for (const floor of [1, 2]) {
+      const { rooms } = generateDungeon(seed, floor, [], seed % 2 ? ['arena', 'penance'] : []), hall = rooms.find((r) => r.kind === 'final')!, secret = rooms.find((r) => r.kind === 'secret')!;
+      const sides = (['witch', 'cleric'] as const).map((kind) => addGuest(rooms, hall, kind)!), [mine, other] = seed % 3 ? sides : [sides[1], sides[0]];
+      expect(new Set(sides).size).toBe(2);
+      expect(sides).not.toContain(null);
+      const room = rooms[hall.doors[mine]!], lost = rooms[hall.doors[other]!], whose = lost.kind;
+      expect(lost.seed).not.toBe(room.seed);
+      expect([doorLook(hall, mine), doorLook(hall, other)]).toEqual([room.kind, whose]);
+      const way = (Object.entries(lost.cracks) as [Dir, number][])[0];
+      if (way) { near++; if (seed % 2) breakThrough(rooms, lost, way[0]); }
+      expect(shutOther(rooms, room)).toBe(whose);
+      expect([hall.shut, lost.cracks, Object.keys(lost.doors)]).toEqual([other, {}, [DIRS[other].opposite]]);
+      expect([...Object.values(secret.cracks), ...Object.values(secret.doors)]).not.toContain(lost.id);
+      const cell = (r: Room) => mapCells(rooms, hall).find((c) => c.room === r)!;
+      hall.visited = true;
+      expect([cell(room).locked, cell(lost).locked]).toEqual([false, true]);
+    }
+    expect(near).toBeGreaterThan(5);
+    // With one gate there is nothing to close
+    const { arena, rooms } = court();
+    addGuest(rooms, arena, 'witch');
+    expect([shutOther(rooms, rooms.at(-1)!), arena.shut]).toEqual([null, undefined]);
   });
 
   it('nothing stands behind a cracked wall of a special room', () => {

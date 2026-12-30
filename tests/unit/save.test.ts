@@ -9,7 +9,7 @@ import { DIRS, type Dir } from '../../src/world/grid';
 /** A page with what readRun looks at. */
 const page = (change: (run: any) => void = () => {}): string => {
   const run: any = {
-    format: FORMAT, version: 'v0', floor: 0, room: 0, lean: 0, dungeon: generateDungeon(5), table: null,
+    format: FORMAT, version: 'v0', floor: 0, room: 0, lean: 0, guests: [], dungeon: generateDungeon(5), table: null,
     hero: { weapon: 'axe', numbers: { hp: 3 }, mods: { luck: 1.2 }, artifacts: ['whetstone'], forms: [], curses: [], upgrades: [['vigor', 2]], spells: ['ward', null] },
   };
   change(run);
@@ -52,6 +52,13 @@ describe('saved run', () => {
     expect(lean(undefined, -0.45)).toBe(-0.45);
     // It adds up, but nobody is ever shut out
     expect([0, 0.25, -0.2, -0.45, 3].map((sum) => Math.round(witchChance(sum) * 100))).toEqual([50, 75, 30, 10, 90]);
+  });
+
+  it('knows runs from the time when only one gate could grow', () => {
+    const old = (guest: unknown) => read(page((r) => { delete r.guests; r.guest = guest; r.dungeon.rooms[2].guest = { dir: 'n', kind: 'cleric' }; }));
+    expect([old('witch').guests, old(null).guests]).toEqual([['witch'], []]);
+    expect(old(null).dungeon.rooms[2]).toMatchObject({ guests: { n: 'cleric' } });
+    expect('guest' in old(null).dungeon.rooms[2]).toBe(false);
   });
 
   it('knows the hidden rooms of old runs, which had one cracked wall and a door already inside', () => {

@@ -295,6 +295,9 @@ export const en = {
   gates: {
     witch: 'Thorns have torn the wall open. Somebody behind them is humming',
     cleric: 'A white gate stands where there was a wall. Somebody behind it is praying',
+    /** With the Medal: both of them have come, and then the hero has chosen one. */
+    both: 'Two gates at once, thorns and white stone. You can only walk through one of them',
+    shut: { witch: 'The other gate has closed behind you. The Witch does not like to wait', cleric: 'The other gate has closed behind you. The Cleric understands. He always does' } as Record<GuestId, string>,
     /** Under the first thing the hero may take from one of them. */
     either: { witch: 'After this the Cleric will never open his gate for you', cleric: 'After this the Witch will never open her gate for you' } as Record<GuestId, string>,
   },
@@ -535,6 +538,7 @@ export const en = {
     trainingData: ['Training Data', `Every hit you take teaches you to deal ${pct(ART.trainingStep)} more damage to that kind of enemy, up to ${pct(ART.trainingMost)}`],
     hamster: ['Hamster in a Wheel', `Every ${ART.hamsterRun} s of running in a fight add a charge to your spells`],
     throwingHat: ['Throwing Hat', `Every ${ART.hatEvery} s of a fight it hits the nearest enemy for ${ART.hatDamage} damage and comes back`],
+    medal: ['Both Sides of the Medal', 'After a boss the gates of the Witch and of the Cleric open together or not at all. When you walk through one, the other one closes'],
     fingerless: ['Fingerless Gloves', `+${pct(ART.fingerless)} attack speed`],
     signet: ["Somebody's Signet", `+${pct(ART.signetDamage)} weapon damage and +${pct(ART.signetCrit)} critical hit chance. Nobody has asked for it back`],
     breakfast: ['Second Breakfast', `${ART.breakfastHp / 2} more hearts, both full`],

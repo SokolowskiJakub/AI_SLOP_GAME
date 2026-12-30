@@ -84,7 +84,7 @@ function sparePassages(ctx: Ctx, ways: Dir[]): void {
   ctx.clip('evenodd');
 }
 
-function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean): void {
+function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean, shut: boolean): void {
   const [x, y, w, h] = PASSAGE[dir];
   // The deeper into the passage, the darker; at the edge of the room there is no darkness yet
   const grad = dir === 'n' ? ctx.createLinearGradient(0, y + h, 0, y)
@@ -96,7 +96,7 @@ function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean): void {
   grad.addColorStop(1, 'rgba(10,7,15,0.95)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y, w, h);
-  const shine = THRESHOLD[whose];
+  const shine = shut ? null : THRESHOLD[whose];
   if (shine) {
     // It comes from inside and fades away on the floor of the room
     const [r, g, b, strength] = shine, cx = x + w / 2 + (dir === 'w' ? -4 : dir === 'e' ? 4 : 0), cy = y + (dir === 'n' ? 18 : dir === 's' ? h - 4 : h / 2), glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 40);
@@ -370,7 +370,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   ctx.restore();
 
   if (room.kind === 'final') paintArena(ctx, rng, room, FLOORS[floor].boss);
-  for (const dir of ways) doorway(ctx, dir, doorLook(room, dir), isHole(room, dir));
+  for (const dir of ways) doorway(ctx, dir, doorLook(room, dir), isHole(room, dir), room.shut === dir);
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
   if (room.kind === 'shop') paintShop(ctx, room);

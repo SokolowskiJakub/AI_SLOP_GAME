@@ -26,7 +26,7 @@ const results = await page.evaluate(() => {
   p = setup();
   const come = (floor, unhurt, lean) => {
     const found = { witch: 0, cleric: 0 };
-    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, lean, growth: null, flawless: unhurt }); s.room.seed = seed * 7919; s.expectGuest(); if (s.growth) found[s.growth.kind]++; }
+    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, lean, growth: null, flawless: unhurt }); s.room.seed = seed * 7919; s.expectGuest(); if (s.growth) found[s.growth.kinds[0]]++; }
     s.growth = null;
     return found;
   };
@@ -66,9 +66,9 @@ const results = await page.evaluate(() => {
     check(`every carpet lies in the middle of its gate and goes into it (${dir})`, laid.length === 2 && laid.every(([d, [from, to, inside]]) => Math.abs(from - to) <= 1 && inside), laid);
   }
   let { den } = guest('witch', { inside: false });
-  delete den.doors.n; delete den.guest; s.dungeon.rooms.pop(); s.enterRoom(den, null);
-  s.boonReady = true; s.levelDelay = 0; s.growth = { kind: 'witch', t: -0.7 };
-  step(2); const waited = !den.guest && !!s.choice; s.pick(0); step(0.4); const early = !!den.guest; step(1); const half = den.guest && s.grid.solidAt(...DOOR.n); step(1.5);
+  delete den.doors.n; delete den.guests; s.dungeon.rooms.pop(); s.enterRoom(den, null);
+  s.boonReady = true; s.levelDelay = 0; s.growth = { kinds: ['witch'], t: -0.7 };
+  step(2); const waited = !den.guests && !!s.choice; s.pick(0); step(0.4); const early = !!den.guests; step(1); const half = den.guests && s.grid.solidAt(...DOOR.n); step(1.5);
   check('it waits until the power of the boss is chosen, and opens only when it is whole', waited && !early && half && !s.grid.solidAt(...DOOR.n), [waited, early, half]);
 
   // --- The Witch
@@ -311,6 +311,51 @@ const results = await page.evaluate(() => {
   check('Uninvited Guest', pair === 2 && trio === 3, [pair, trio]);
   p = cursed('laststand', [[120, 134, 1], [300, 134]]); s.waves = []; const together = s.pacts.pace(s.enemies[1]); strike(s.enemies[0]); step(0.1);
   check('Last One Standing', together === 1 && near(s.pacts.pace(s.enemies[0]), 1.4), [together, s.pacts.pace(s.enemies[0])]);
+
+  // --- Both Sides of the Medal: both of them come, and the hero walks into one
+  {
+    /** The hall of the second boss on an ordinary floor, right after the fight, with both gates open. */
+    const both = ({ seed = 5, friend = null, relics = ['medal'] } = {}) => {
+      p = setup(relics); Object.assign(s, { floor: 1, seed, seenPlans: [] }); s.deck.shuffle(); s.startFloor();
+      const hall = s.dungeon.rooms.find((r) => r.kind === 'final'); Object.assign(hall, { cleared: true, waves: [] });
+      s.friend = friend; s.enterRoom(hall, null); p.pendingLevels = 0; s.boonReady = false;
+      for (let i = 1; !s.growth; i++) { hall.seed = i * 7919; s.expectGuest(); }
+      step(0.1); const kinds = [...s.growth.kinds]; hints.length = 0; step(2.5);
+      return { hall, kinds };
+    };
+    const hints = []; s.events.on('hint', (text) => hints.push(text));
+    p = setup(['medal']);
+    const paired = (friend) => { let none = 0, two = 0; for (let i = 1; i <= 600; i++) { Object.assign(s, { floor: 1, lean: 0, friend, growth: null, flawless: false }); s.room.seed = i * 7919; s.expectGuest(); if (!s.growth) none++; else if (new Set(s.growth.kinds).size === 2) two++; } s.growth = null; s.friend = null; return [none, two]; };
+    const single = paired(null), bound = paired('witch');
+    check('with the Medal both come or nobody does, with the chance of one gate, even to a friend of the Witch', [single, bound].every(([none, two]) => none + two === 600 && Math.abs(two / 600 - 0.5) < 0.07), [single, bound]);
+    const said = s.remember('mercy'); p.artifacts.delete('medal'); check('what the hero does cannot change that', !said && s.remember('altar'), said);
+
+    const walks = [0, 1].map((side) => {
+      const { hall, kinds } = both({ seed: 5 + side, friend: side ? 'witch' : null }), sides = Object.keys(hall.guests), [mine, other] = side ? [sides[1], sides[0]] : sides;
+      const open = sides.length === 2 && kinds.length === 2 && sides.every((d) => !s.grid.solidAt(...DOOR[d]));
+      const chosen = hall.guests[mine]; hints.length = 0; leave(mine);
+      const inside = s.room.kind === chosen && s.host?.kind === chosen && hall.shut === other && hints.length === 1, back = Object.keys(s.room.doors)[0];
+      const [thing] = goods(); stand(thing); const text = s.prompt.text; s.friend = null; step(0.05); const unwarned = !/never/.test(s.prompt.text);
+      leave(back); const home = s.room === hall, bars = s.gates.find((g) => g.dir === other), closed = s.grid.solidAt(...DOOR[other]) && bars.bars.frame.name === 'f4' && !bars.padlock && !s.grid.solidAt(...DOOR[mine]);
+      leave(other); const stays = s.room === hall && s.dungeon.rooms.filter((r) => r.visited && (r.kind === 'witch' || r.kind === 'cleric')).length === 1;
+      s.player.keys = 3; s.player.placeAt(...WAY[other]); step(0.1); const lock = s.nearestLock();
+      s.player.placeAt(240, 160); leave(mine); const again = s.room.kind === chosen;
+      return [open, inside, unwarned, home, closed, stays, lock === undefined, again, !!text];
+    });
+    check('both gates open at once, and the other one closes for good when the hero walks into one', walks.flat().every(Boolean), walks);
+    const map2 = game.scene.getScene('hud').map; step(0.1);
+    const cells2 = map2.cells.filter((c) => c.look === 'witch' || c.look === 'cleric');
+    check('on the map the closed one has a lock', cells2.length === 2 && cells2.filter((c) => c.locked).length === 1 && !cells2.find((c) => c.here).locked, cells2.map((c) => [c.look, c.locked]));
+
+    q = guest('witch'); s.friend = null; [a, b] = goods(); Object.assign(a.spot, { id: 'medal', cost: { hearts: 1 } }); stand(a); const calmly = s.prompt.text; stand(b); const sternly = s.prompt.text;
+    check('under the Medal itself there is no warning about the other one', !/never/.test(calmly) && /never/.test(sternly), [calmly, sternly]);
+    stand(a); s.interact(); step(0.1); const bought = s.player.has('medal'), first = s.friend; p = s.player;
+    p.artifacts.delete('medal'); s.floor = 1; s.room.seed = 7; let later4 = null; for (let i = 1; !later4; i++) { s.room.seed = i * 7919; s.growth = null; s.expectGuest(); later4 = s.growth?.kinds.join(); } s.growth = null;
+    check('whoever loses the Medal has the old friend again', bought && first === 'witch' && later4 === 'witch', [bought, first, later4]);
+    p = setup(); Object.assign(s, { floor: 2, seenPlans: [] }); s.deck.shuffle(); s.startFloor(); const final2 = s.dungeon.rooms.find((r) => r.kind === 'final');
+    const offered = [0, 1, 2, 3].map((f) => { s.floor = f; return s.canUse('medal'); }); s.floor = 2; final2.cleared = true;
+    check('nobody offers the Medal when no gate can grow any more', offered.join() === 'true,true,true,false' && !s.canUse('medal'), offered);
+  }
 
   // --- The screen
   const hud = game.scene.getScene('hud');

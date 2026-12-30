@@ -50,8 +50,8 @@ export interface SavedRun {
   flawless: boolean;
   /** The hero still has to choose the power of a boss. */
   boon: boolean;
-  /** Whose gate is about to grow in the arena. */
-  guest: GuestId | null;
+  /** Whose gates are about to grow in the arena. */
+  guests: GuestId[];
   /** The freed prisoner walks with the hero. */
   companion: boolean;
   /** Experience on its way to the hero. */
@@ -104,9 +104,16 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
     const items: readonly ItemId[] = [...ARTIFACT_IDS, ...spells];
     nameCracks(dungeon.rooms);
     // Up to v0.9.3 the deeds of the hero were only counted, and the sign of the result moved the chance by a quarter
-    const old = run as Partial<SavedRun> & { leaning?: number };
+    const old = run as Partial<SavedRun> & { leaning?: number; guest?: GuestId | null };
     old.lean ??= -Math.sign(old.leaning ?? 0) * 0.25 || 0;
     delete old.leaning;
+    // ... and there was never more than one gate
+    old.guests ??= old.guest ? [old.guest] : [];
+    delete old.guest;
+    for (const room of dungeon.rooms as (Room & { guest?: { dir: Dir; kind: GuestId } })[]) {
+      if (room.guest) room.guests = { [room.guest.dir]: room.guest.kind };
+      delete room.guest;
+    }
     for (const room of dungeon.rooms) {
       room.props = room.props.filter(({ kind }) => kind in PROPS);
       room.waves = room.waves.map((wave) => wave.filter((kind) => kind in ENEMIES));

@@ -291,6 +291,8 @@ export const pl: Texts = {
   gates: {
     witch: 'Ciernie rozdarły ścianę. Ktoś za nimi cicho nuci',
     cleric: 'W ścianie stoi biała brama, której tu nie było. Ktoś za nią się modli',
+    both: 'Dwie bramy naraz, z cierni i z białego kamienia. Wejść możesz tylko do jednej',
+    shut: { witch: 'Druga brama zamknęła się za tobą. Wiedźma nie lubi czekać', cleric: 'Druga brama zamknęła się za tobą. Kleryk rozumie. Zawsze rozumie' } as Record<GuestId, string>,
     either: { witch: 'Kleryk już nigdy nie otworzy ci swojej bramy', cleric: 'Wiedźma już nigdy nie otworzy ci swojej bramy' } as Record<GuestId, string>,
   },
   witch: {
@@ -530,6 +532,7 @@ export const pl: Texts = {
     trainingData: ['Dane treningowe', `Każdy otrzymany cios daje +${pct(ART.trainingStep)} obrażeń przeciwko temu rodzajowi wrogów, maksymalnie ${pct(ART.trainingMost)}`],
     hamster: ['Chomik w kołowrotku', `Co ${ART.hamsterRun} s biegu w walce zaklęcia dostają ładunek`],
     throwingHat: ['Kapelusz do rzucania', `W walce co ${ART.hatEvery} s trafia najbliższego wroga, zadaje mu ${ART.hatDamage} obrażenia i wraca`],
+    medal: ['Dwie strony medalu', 'Po bossie bramy Wiedźmy i Kleryka otwierają się razem albo wcale. Gdy wejdziesz do jednej, druga się zamyka'],
     fingerless: ['Rękawiczki bez palców', `+${pct(ART.fingerless)} szybkości ataku`],
     signet: ['Czyjś sygnet', `+${pct(ART.signetDamage)} obrażeń broni i +${pct(ART.signetCrit)} szansy na trafienie krytyczne. Nikt się po niego nie zgłosił`],
     breakfast: ['Drugie śniadanie', `${ART.breakfastHp / 2} serca więcej, oba pełne`],

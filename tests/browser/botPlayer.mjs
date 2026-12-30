@@ -90,7 +90,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         if (!measure && id !== s.room.id && s.player.keys && rooms[id].cleared && rooms[id].props.some((q) => q.kind === 'strongbox' && !q.open)) open.unshift(id);
         if (!rooms[id].cleared || (id !== s.room.id && caged(rooms[id]) && brave()) || (!measure && ['armory', 'shop', 'secret', 'witch', 'cleric', 'vat', 'penance'].includes(rooms[id].kind) && !rooms[id].visited)) { open.push(id); continue; }
         // Locked rooms are worth a key, and nothing important is behind them.
-        for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
+        for (const [d, to] of Object.entries(rooms[id].doors)) if (!(to in from) && rooms[id].shut !== d && (!rooms[to].locked || (!measure && canOpen()))) { from[to] = [id, d]; q.push(to); }
       }
       // After the Witch or the Cleric only the stairs are left, and they are in the arena
       let id = open.find((i) => rooms[i].kind !== 'final') ?? open[0] ?? (s.room.kind === 'final' ? undefined : rooms.find((r) => r.kind === 'final' && r.id in from)?.id);
@@ -135,7 +135,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
         const ware = !measure && s.pickups.filter((k) => k.spot.price && s.priceOf(k.spot.price) <= p.coins && (k.spot.kind === 'heart' ? p.hp < p.maxHp : k.spot.kind === 'armor' ? p.armor < p.maxHp : k.spot.kind !== 'charge')).sort((a, b) => b.spot.price - a.spot.price)[0];
         // From the Witch: anything while there are hearts to spare, and at most two curses
         const deal = !measure && s.pickups.find(({ spot: { cost } }) => cost && (cost.curse ? p.curses.size < 2 : p.maxHp - cost.hearts * 2 >= 8));
-        const behind = !measure && s.stairs && s.room.guest && !s.dungeon.rooms[s.room.doors[s.room.guest.dir]].visited;
+        const behind = !measure && s.stairs && Object.keys(s.room.guests ?? {}).some((d) => d !== s.room.shut && !s.dungeon.rooms[s.room.doors[d]].visited);
         const item = loose || (!measure && (items[0] || deal || ware));
         if (!item && chest && Math.hypot((chest.c + 0.5) * 16 - p.x, (chest.r + 0.5) * 16 - p.y + 3) < 28) { if (chest.kind === 'strongbox' && !canOpen()) s.placeBomb(); else s.interact(); }
         let t = item ? [item.spot.x, item.spot.y - 3] : chest ? [(chest.c + 0.5) * 16, (chest.r + 0.5) * 16] : s.stairs && !behind ? [240, 127] : null;
