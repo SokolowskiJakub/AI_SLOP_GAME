@@ -71,11 +71,30 @@ const results = await page.evaluate(() => {
   // --- Penance
   ({ p, room } = rite('penance', { floor: 1 }));
   p.maxHp = 40; p.hp = 40; p.armor = 0;
-  const costs = [], leaned = [s.leaning];
+  const costs = [], leaned = [s.lean];
   for (let i = 0; i < 4 && s.rite.prompt; i++) { const before = p.hp; s.interact(); costs.push(before - p.hp); step(1.1); }
-  leaned.push(s.leaning);
+  leaned.push(s.lean);
   check('the first two times cost half a heart, the next ones a heart', '1,1,2,2'.startsWith(costs.join()) && costs.length > 1, costs);
-  check('penance is heard above, once', leaned[1] - leaned[0] === 1, leaned);
+  check('penance is heard above, once', Math.abs(leaned[0] - leaned[1] - 0.2) < 1e-9, leaned);
+
+  // --- Blowing her up
+  const hints = []; s.events.on('hint', (text) => hints.push(text));
+  const blast = (off = 0) => { const { x, y } = s.rite.image; hints.length = 0; s.mineBlast(x + off, y, { radius: 10, damage: 0, playerDamage: 0 }); step(0.1); return [s.rite.spot.open === true, Math.round(s.lean * 100), s.pickups.length, new Set(hints).size]; };
+  const start = (more = {}) => { ({ p, room } = rite('penance', { floor: 1 })); p.maxHp = 40; p.hp = 40; Object.assign(s, { lean: 0, friend: null }, more); };
+  start(); const far = blast(90), clean = blast(), twice = blast();
+  check('a bomb next to the Iron Maiden before any blood draws the Witch, and leaves nothing else', !far[0] && far[1] === 0 && clean[0] && clean[1] === 20 && clean[2] === 0 && clean[3] === 1 && twice[1] === 20 && !s.rite.prompt, [far, clean, twice]);
+  const ruin = hints.length; s.enterRoom(s.dungeon.rooms[0], null); s.enterRoom(room, null); step(0.1);
+  check('she stays in pieces', s.rite.spot.open && s.rite.image.frame.name === 'f4' && ruin === 0, s.rite.image.frame.name);
+  start(); s.interact(); step(1.1); const kept = s.pickups.length, fell = s.rite.spot.open, after = blast();
+  check('after the first drop of blood a bomb changes nothing any more', fell || (after[0] && after[1] === -20 && after[2] === kept), [fell, kept, after]);
+  start(); s.interact(); step(0.1); const early = blast();
+  check('whoever has paid gets their thing even if she is blown up at once', early[0] && early[1] === -20 && s.rite.busy <= 0, early);
+  start({ friend: 'cleric' }); const told = [blast(), hints[0]]; start(); s.floor = 3; const deep = [blast(), hints[0]];
+  start(); blast(); const laughs = hints[0];
+  check('she speaks of the Witch only when it still matters', told[1] !== laughs && deep[1] === told[1], [told, deep, laughs]);
+  start(); p.placeAt(s.rite.image.x, s.rite.image.y + 14); p.bombs = 1; s.placeBomb(); p.placeAt(60, 200); step(1.8);
+  check('a real bomb does it too', s.rite.spot.open && Math.abs(s.lean - 0.2) < 1e-9, [s.rite.spot.open, s.lean]);
+
 
   let strays = 0, given = 0;
   for (let seed = 1; seed <= 12; seed++) {

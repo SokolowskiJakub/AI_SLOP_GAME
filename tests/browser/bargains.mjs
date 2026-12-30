@@ -24,18 +24,18 @@ const results = await page.evaluate(() => {
 
   // --- Who comes, and when
   p = setup();
-  const come = (floor, unhurt, leaning) => {
+  const come = (floor, unhurt, lean) => {
     const found = { witch: 0, cleric: 0 };
-    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, leaning, growth: null, flawless: unhurt }); s.room.seed = seed * 7919; s.expectGuest(); if (s.growth) found[s.growth.kind]++; }
+    for (let seed = 1; seed <= 600; seed++) { Object.assign(s, { floor, lean, growth: null, flawless: unhurt }); s.room.seed = seed * 7919; s.expectGuest(); if (s.growth) found[s.growth.kind]++; }
     s.growth = null;
     return found;
   };
-  const usual = come(1, false, 0), clean = come(1, true, 0), bloody = come(1, false, -1), kind = come(1, false, 1), all = (f) => (f.witch + f.cleric) / 600;
+  const usual = come(1, false, 0), clean = come(1, true, 0), bloody = come(1, false, 0.25), kind = come(1, false, -0.25), devout = come(1, false, -2), all = (f) => (f.witch + f.cleric) / 600;
   check('nobody comes after the first and the last boss', all(come(0, true, 0)) === 0 && all(come(3, true, 0)) === 0 && all(come(2, true, 0)) > 0.6);
   check('half of the bosses let somebody in, three quarters when they took no heart', Math.abs(all(usual) - 0.5) < 0.07 && Math.abs(all(clean) - 0.75) < 0.07, [usual, clean]);
-  check('blood draws the Witch, mercy the Cleric, and both can always come', Math.abs(usual.witch - usual.cleric) < 60 && bloody.witch > bloody.cleric * 2 && kind.cleric > kind.witch * 2 && bloody.cleric > 20 && kind.witch > 20, [usual, bloody, kind]);
+  check('blood draws the Witch, mercy the Cleric, and both can always come', Math.abs(usual.witch - usual.cleric) < 60 && bloody.witch > bloody.cleric * 2 && kind.cleric > kind.witch * 2 && bloody.cleric > 20 && kind.witch > 20 && devout.witch > 8 && devout.cleric > devout.witch * 5, [usual, bloody, kind, devout]);
 
-  const sided = ['witch', 'cleric'].map((who) => { s.friend = who; const found = [-1, 0, 1].map((leaning) => come(1, false, leaning)); s.friend = null; return found.every((f) => f[who === 'witch' ? 'cleric' : 'witch'] === 0 && Math.abs(f[who] / 600 - 0.5) < 0.07); });
+  const sided = ['witch', 'cleric'].map((who) => { s.friend = who; const found = [-0.25, 0, 0.25].map((lean) => come(1, false, lean)); s.friend = null; return found.every((f) => f[who === 'witch' ? 'cleric' : 'witch'] === 0 && Math.abs(f[who] / 600 - 0.5) < 0.07); });
   check('whoever has a friend among them never sees the other one, and no gate is lost', sided.every(Boolean), sided);
 
   p = setup(); const shows = (floor) => { s.floor = floor; return Math.round(s.guestChance * 100); }, floors = [0, 1, 2, 3].map(shows);

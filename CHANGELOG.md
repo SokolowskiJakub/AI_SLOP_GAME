@@ -8,6 +8,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - The Jar of Fireflies is weaker: a slain enemy leaves a firefly with a chance of 33%, not every time
 - Every room next to a hidden one has a cracked wall now, special rooms too, and only the hall of the boss is too solid. Each wall needs a blast of its own, but one hole is enough to get in. The cracks can be seen and blown open from the inside as well, and a hole into a locked room saves a key
 - Cracked walls have been drawn anew out of the bricks of their own floor: they come apart along the joints, thin cracks run away from the gap and rubble lies below. A crack at the bottom of a room runs over the floor along the edge
+- The first drop of blood given to the Iron Maiden makes the Cleric 20 points likelier. A bomb next to her before that makes the Witch 20 points likelier, and nothing is left of the Maiden; after the first drop it changes nothing
+- What the hero does for the Witch and the Cleric adds up now. Until now only the last word counted: more blood or more mercy, 25 points either way
 - The map in the pause window keeps its distance from the frame, even on the largest floors
 - The Polish descriptions of artifacts, upgrades, transformations, spells, weapons and curses are written anew, simpler and all in the same way: when it works, what it does, how much, and where it ends
 

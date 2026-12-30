@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { witchChance } from '../../src/data/bargains';
 import { FORMAT, readRun, type SavedRun } from '../../src/core/save';
 import { Rng } from '../../src/core/rng';
 import { Deck } from '../../src/world/deck';
@@ -8,7 +9,7 @@ import { DIRS, type Dir } from '../../src/world/grid';
 /** A page with what readRun looks at. */
 const page = (change: (run: any) => void = () => {}): string => {
   const run: any = {
-    format: FORMAT, version: 'v0', floor: 0, room: 0, dungeon: generateDungeon(5), table: null,
+    format: FORMAT, version: 'v0', floor: 0, room: 0, lean: 0, dungeon: generateDungeon(5), table: null,
     hero: { weapon: 'axe', numbers: { hp: 3 }, mods: { luck: 1.2 }, artifacts: ['whetstone'], forms: [], curses: [], upgrades: [['vigor', 2]], spells: ['ward', null] },
   };
   change(run);
@@ -43,6 +44,14 @@ describe('saved run', () => {
   it('swaps the old pieces of armor for the new ones', () => {
     const run = read(page((r) => { r.dungeon.rooms[0].pickups = ['halfArmor', 'armor', 'twoArmors', 'key'].map((kind) => ({ kind, x: 1, y: 1 })); }));
     expect(run.dungeon.rooms[0].pickups.map((p) => p.kind)).toEqual(['helmet', 'armor', 'fullArmor', 'key']);
+  });
+
+  it('turns the count of deeds into what they add to the chance of the Witch', () => {
+    const lean = (leaning?: number, now?: number) => read(page((r) => { Object.assign(r, { leaning, lean: now }); })).lean;
+    expect([lean(-3), lean(0), lean(2), lean()]).toEqual([0.25, 0, -0.25, 0]);
+    expect(lean(undefined, -0.45)).toBe(-0.45);
+    // It adds up, but nobody is ever shut out
+    expect([0, 0.25, -0.2, -0.45, 3].map((sum) => Math.round(witchChance(sum) * 100))).toEqual([50, 75, 30, 10, 90]);
   });
 
   it('knows the hidden rooms of old runs, which had one cracked wall and a door already inside', () => {

@@ -7,13 +7,21 @@ export type GuestId = 'witch' | 'cleric';
 export const GUEST = {
   /** The chance, and what is added to it when the boss took no heart. */
   chance: 0.5, unhurt: 0.25,
-  /** The chance that it is the Witch, and how much blood given or mercy shown on the way changes it. */
-  witch: 0.5, lean: 0.25,
+  /**
+   * The chance that it is the Witch. What the hero does on the way takes from it or adds to it: blood on an altar, mercy (a shrine or a freed prisoner),
+   * the first drop given to the Iron Maiden, or blowing her up before that. It all adds up, but both can always come with at least the last chance.
+   */
+  witch: 0.5, deeds: { altar: 0.25, mercy: -0.25, penance: -0.2, ruin: 0.2 }, least: 0.1,
   /** Things to choose from. */
   goods: 3,
   /** Seconds between the last choice after the boss and the gate, and how long it takes to grow. */
   delay: 0.7, growth: 1.3,
 };
+
+/** Something that the Witch or the Cleric will remember. */
+export type Deed = keyof typeof GUEST.deeds;
+/** The chance that the Witch comes and not the Cleric; lean: what all the deeds of the hero add up to. */
+export const witchChance = (lean: number): number => Math.min(1 - GUEST.least, Math.max(GUEST.least, GUEST.witch + lean));
 
 /** What a thing of the Witch costs: hearts for ever or a curse. Which curse, luck decides. */
 export type Tariff = { hearts: number } | 'curse';

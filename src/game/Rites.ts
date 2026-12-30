@@ -4,6 +4,7 @@ import { sfx } from '../core/sfx';
 import type { ArtifactId } from '../data/artifacts';
 import { PROPS, type PropKind } from '../data/props';
 import { PENANCE, penanceArtifact, penanceCost, VAT, type Trifle } from '../data/rites';
+import { BREACH_REACH } from '../data/secrets';
 import { T } from '../i18n';
 import type { GameScene } from '../scenes/GameScene';
 import type { PropSpot, Room } from '../world/dungeon';
@@ -37,6 +38,8 @@ export abstract class Rite {
 
   protected abstract get offer(): string;
   abstract use(): void;
+  /** Something has exploded in the room. */
+  blasted(_x: number, _y: number): void {}
   destroy(): void { this.settle(); }
 
   protected wait(time: number, then: () => void): void {
@@ -137,25 +140,42 @@ export class Penance extends Rite {
     const { g, room, image: { x, y } } = this, p = g.player;
     if (!this.able) { sfx.locked(); this.speech.say(T.penance.bare); return; }
     p.hp = Math.max(0, p.hp - this.cost);
-    if (!room.uses++) g.leaning++;
+    const heard = !room.uses++ && g.remember('penance');
     sfx.maiden();
     g.shake('thud');
     g.fx.burst('blood', p.x, p.cy, 24);
     g.fx.burst('blood', x, y - 16, 30);
     g.events.emit('player-hurt');
     if (!p.hp) g.events.emit('hint', T.penance.edge);
+    else if (heard) g.events.emit('hint', T.penance.heard);
     this.wait(PENANCE.busy, () => this.give());
+  }
+
+  private fall(): void {
+    const { g, image: { x, y } } = this;
+    g.props.open(this.spot);
+    this.show();
+    sfx.maidenbreak();
+    g.shake('slam');
+    g.fx.burst('stone', x, y - 14, 40);
+    g.fx.burst('dust', x, y - 14, 30);
+  }
+
+  /** An explosion next to her leaves nothing, not even what she was hiding. The Witch likes that, but only from somebody who has not bled here. */
+  blasted(x: number, y: number): void {
+    const { g, room, spot, image } = this;
+    if (spot.open || Math.hypot(image.x - x, image.y - 8 - y) > BREACH_REACH) return;
+    // Whoever has already paid still gets what they paid for, and she may fall apart from that alone
+    this.settle();
+    if (spot.open) return;
+    this.fall();
+    g.events.emit('hint', !room.uses && g.remember('ruin') ? T.penance.ruined : T.penance.blown);
   }
 
   private give(): void {
     const { g, room: { uses }, image: { x, y } } = this, luck = g.luck('penance'), at = { x, y: y + 22 };
     if (luck.chance(PENANCE.wear * uses)) {
-      g.props.open(this.spot);
-      this.show();
-      sfx.maidenbreak();
-      g.shake('slam');
-      g.fx.burst('stone', x, y - 14, 40);
-      g.fx.burst('dust', x, y - 14, 30);
+      this.fall();
       g.events.emit('hint', T.penance.broken);
       return g.giveArtifact(at.x, at.y, true);
     }

@@ -258,6 +258,10 @@ export const en = {
     nothing: ['Forgiven. That was all', 'You feel lighter. It is the blood', 'She has nothing to add', 'It is the thought that counts'],
     gifts: ['She was saving this for somebody worse', 'Someone before you left in a hurry'],
     broken: 'The Maiden has fallen apart. She had been hiding something',
+    /** The first drop of blood draws the Cleric, and a blast before it the Witch. Any other blast is a waste. */
+    heard: 'The first drop counts. The Cleric will hear about it',
+    ruined: 'Nobody will do penance here any more. Far away the Witch is laughing',
+    blown: 'Nothing is left of the Maiden, or of what she was hiding',
   },
   take: '{use}: take',
   regenerate: 'Hold {use}: turn it into something else',

@@ -16,7 +16,7 @@ import { VERSION } from '../core/version';
 import { playMusic, prepareMusic } from '../core/music';
 import { ENEMIES, LONGEST, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, type EnemyKind } from '../data/balance';
 import type { Culprit } from '../data/culprits';
-import { CLERIC, GUEST, LAST_HEART, type GiftId, type GuestId } from '../data/bargains';
+import { CLERIC, GUEST, LAST_HEART, witchChance, type Deed, type GiftId, type GuestId } from '../data/bargains';
 import { CURSE, CURSE_IDS, sealOf } from '../data/curses';
 import { ART, canSell, canUse, CHOICES, FINE, FOR_SALE, ORDINARY, POOLS, sell, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
@@ -187,8 +187,8 @@ export class GameScene extends Phaser.Scene {
   private withoutArena = 0;
   /** The same for the room of penance. */
   private withoutPenance = 0;
-  /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
-  leaning = 0;
+  /** What the deeds of the hero add to the chance that the Witch comes after a boss, or take from it in favor of the Cleric. */
+  lean = 0;
   /** Whose gift or bargain the hero has taken in this run. The other one never comes again. */
   friend: GuestId | null = null;
   private growth: Growth | null = null;
@@ -259,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     this.rite = null;
     this.arena = null;
     this.host = null;
-    this.leaning = 0;
+    this.lean = 0;
     this.friend = null;
     this.growth = null;
     this.companion = null;
@@ -360,10 +360,10 @@ export class GameScene extends Phaser.Scene {
 
   /** The hero as they are now, at the door of the given room. */
   private write(room: Room, from: Dir | null): void {
-    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, withoutPenance, stats, toll, leaning, friend, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
+    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, withoutPenance, stats, toll, lean, friend, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
     this.saveT = SAVE_EVERY;
     writeRun({
-      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, withoutPenance, stats, leaning, friend, flawless,
+      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, withoutPenance, stats, lean, friend, flawless,
       streams: [...streams].map(([name, luck]) => [name, luck.state]), dealt: deck.dealt, plans: seenPlans, toll: [...toll],
       boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
       told: { bomb: bombSeen, armor: armorSeen },
@@ -374,8 +374,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Goes on with a run that was left. The hero comes into the room once more, by the same door. */
   private resume(run: SavedRun): void {
-    const { seed, chosen, floor, dungeon, withoutArena, withoutPenance = 0, stats, leaning, flawless, told, table } = run;
-    Object.assign(this, { seed, chosen, floor, dungeon, withoutArena, withoutPenance, stats, leaning, flawless });
+    const { seed, chosen, floor, dungeon, withoutArena, withoutPenance = 0, stats, lean, flawless, told, table } = run;
+    Object.assign(this, { seed, chosen, floor, dungeon, withoutArena, withoutPenance, stats, lean, flawless });
     this.streams = new Map(run.streams.map(([name, state]) => [name, new Rng(state)]));
     this.deck.shuffle(run.dealt);
     this.seenPlans = run.plans;
@@ -1173,9 +1173,15 @@ export class GameScene extends Phaser.Scene {
     return GUEST.chance + (flawless ? GUEST.unhurt : 0);
   }
 
+  /** The Witch and the Cleric hear about what the hero does. Tells whether it can still change who comes. */
+  remember(deed: Deed): boolean {
+    this.lean += GUEST.deeds[deed];
+    return !this.friend && this.floor < FLOORS.length - 1;
+  }
+
   /** After a boss that is neither the first nor the last one, luck decides whether somebody comes. Who it is depends on luck and on the way of playing, until the hero takes something from one of them. */
   private expectGuest(): void {
-    const luck = this.luck('guest'), comes = luck.chance(this.guestChance), witch = luck.chance(GUEST.witch - Math.sign(this.leaning) * GUEST.lean);
+    const luck = this.luck('guest'), comes = luck.chance(this.guestChance), witch = luck.chance(witchChance(this.lean));
     if (comes) this.growth = { kind: this.friend ?? (witch ? 'witch' : 'cleric'), t: -GUEST.delay };
   }
 
@@ -1236,8 +1242,9 @@ export class GameScene extends Phaser.Scene {
 
   // --- Hidden rooms --------------------------------------------------------
 
-  /** An explosion close to a cracked wall opens the way to the hidden room, or out of it: gunpowder, a spell that explodes, the Small Cannon, Blast Tips or the Corpse Urn. */
+  /** An explosion close to a cracked wall opens the way to the hidden room, or out of it: gunpowder, a spell that explodes, the Small Cannon, Blast Tips or the Corpse Urn. The Iron Maiden does not survive it either. */
   breach(x: number, y: number): void {
+    this.rite?.blasted(x, y);
     const { room } = this, dir = (Object.keys(room.cracks) as Dir[]).find((d) => Math.hypot(GATE_AT[d][0] - x, GATE_AT[d][1] - y) <= BREACH_REACH);
     if (!dir) return;
     const at = GATE_AT[dir];

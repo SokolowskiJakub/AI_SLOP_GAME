@@ -44,7 +44,7 @@ export interface SavedRun {
   withoutPenance?: number;
   stats: { time: number; kills: number; rooms: number; damage: number };
   toll: [Culprit, number][];
-  leaning: number;
+  lean: number;
   /** Runs from before v0.9.0 do not have it. */
   friend?: GuestId | null;
   flawless: boolean;
@@ -103,6 +103,10 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
     hero.spells = hero.spells.map((id) => (id && spells.includes(id) ? id : null));
     const items: readonly ItemId[] = [...ARTIFACT_IDS, ...spells];
     nameCracks(dungeon.rooms);
+    // Up to v0.9.3 the deeds of the hero were only counted, and the sign of the result moved the chance by a quarter
+    const old = run as Partial<SavedRun> & { leaning?: number };
+    old.lean ??= -Math.sign(old.leaning ?? 0) * 0.25 || 0;
+    delete old.leaning;
     for (const room of dungeon.rooms) {
       room.props = room.props.filter(({ kind }) => kind in PROPS);
       room.waves = room.waves.map((wave) => wave.filter((kind) => kind in ENEMIES));
