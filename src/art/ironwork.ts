@@ -2,96 +2,106 @@ import { Rng } from '../core/rng';
 import type { Room } from '../world/dungeon';
 import { DOOR_TILES, FLOOR, TILE, type Dir } from '../world/grid';
 import type { Ctx } from './canvas';
-import { DENSITY } from './images';
+import { DENSITY, imageOf } from './images';
 
-/** Iron on the floor of the Foundry: rails around the channels, plates over old holes and tracks for the carts. It is only a look. */
+/**
+ * Iron set into the floor of the Foundry: rails around the channels, plates over old holes, drains, and tracks for the carts. It is only a look.
+ * The pieces come from one sheet (tools/cut_foundry_plates.py) and are put together here. Everything is counted in pixels of the picture.
+ */
 
-/** Width of a rail around a channel, in pixels of the picture. */
+/** Width of a rail around a channel. */
 export const RAIL = 12;
 const SIZE = TILE * DENSITY, DOT = 1 / DENSITY;
-/** Cast iron with light from the upper left; rust in it here and there. */
-const IRON = { line: '#130c0e', dark: '#2d2224', body: ['#483a38', '#52433f'], light: '#8a7566', shine: '#a18b79', rust: '#7a4426' };
+const LEFT = FLOOR.c0 * SIZE, TOP = FLOOR.r0 * SIZE, RIGHT = (FLOOR.c1 + 1) * SIZE, BOTTOM = (FLOOR.r1 + 1) * SIZE;
+const SHADOW = 'rgba(5,3,6,0.45)';
+/** Pieces in the strip of rails: two plain ones, one stained by heat and one splashed with metal. Repeating a number raises its chance. */
+const RAILS = [0, 0, 0, 0, 1, 1, 1, 2, 3];
 
-function put(ctx: Ctx, color: string, x: number, y: number, w = 1, h = 1): void {
-  ctx.fillStyle = color;
+/** Turns by a quarter to the right, exact, so that the pixels stay sharp. */
+const TURNS = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]] as const;
+type Part = readonly [x: number, y: number, w: number, h: number];
+
+/** Puts a piece, or a part of it, with its middle in the given place. */
+function put(ctx: Ctx, key: string, cx: number, cy: number, turn = 0, part?: Part): void {
+  const img = imageOf(key), [x, y, w, h] = part ?? [0, 0, img.width, img.height], [a, b, c, d] = TURNS[((turn % 4) + 4) % 4];
+  ctx.save();
+  ctx.transform(a, b, c, d, cx * DOT, cy * DOT);
+  ctx.drawImage(img, x, y, w, h, (-w / 2) * DOT, (-h / 2) * DOT, w * DOT, h * DOT);
+  ctx.restore();
+}
+
+function shade(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+  ctx.fillStyle = SHADOW;
   ctx.fillRect(x * DOT, y * DOT, w * DOT, h * DOT);
 }
 
-function rivet(ctx: Ctx, x: number, y: number): void {
-  put(ctx, '#1a1113', x - 1, y - 1, 5, 5);
-  put(ctx, '#8f7a69', x, y, 3, 3);
-  put(ctx, '#d8c3ad', x, y, 2, 1);
-}
-
-/** An iron rail with joints and rivets around the channels of a room. */
+/** Iron rails with rivets around the channels of a room, and a plate over every corner. */
 export function paintRails(ctx: Ctx, tiles: readonly (readonly [number, number])[], seed: number): void {
-  const taken = new Set(tiles.map(([c, r]) => `${c},${r}`)), rng = new Rng(seed + 311), size = SIZE;
-  const [left, top, right, bottom] = [FLOOR.c0 * size, FLOOR.r0 * size, (FLOOR.c1 + 1) * size, (FLOOR.r1 + 1) * size];
-  const metal = (x: number, y: number) => taken.has(`${Math.floor(x / size)},${Math.floor(y / size)}`);
-  const rail = (x: number, y: number) => x >= left && x < right && y >= top && y < bottom && !metal(x, y) && [-RAIL, 0, RAIL].some((dx) => [-RAIL, 0, RAIL].some((dy) => metal(x + dx, y + dy)));
-  const seen = new Set<string>();
-  for (const [c, r] of tiles) for (let y = r * size - RAIL - 3; y < (r + 1) * size + RAIL + 3; y++) for (let x = c * size - RAIL - 3; x < (c + 1) * size + RAIL + 3; x++) {
-    const key = `${x},${y}`;
-    if (seen.has(key) || metal(x, y) || x < left || x >= right || y < top || y >= bottom) continue;
-    seen.add(key);
-    if (!rail(x, y)) { if (rail(x, y - 3) || rail(x - 2, y)) put(ctx, 'rgba(5,3,6,0.45)', x, y); continue; }
-    const up = rail(x, y - 1), down = rail(x, y + 1), west = rail(x - 1, y), east = rail(x + 1, y);
-    if (!up || !down || !west || !east) { put(ctx, IRON.line, x, y); continue; }
-    // Light falls from the upper left
-    const bright = !rail(x, y - 2) || !rail(x - 2, y), dim = !rail(x, y + 2) || !rail(x + 2, y), flat = rail(x - RAIL, y) && rail(x + RAIL, y);
-    const at = flat ? x % size : y % size, joint = (flat || (rail(x, y - RAIL) && rail(x, y + RAIL))) && (at === 0 || at === 1), n = rng.next();
-    if (joint) { put(ctx, at ? '#7b675a' : IRON.line, x, y); continue; }
-    put(ctx, bright ? (n > 0.8 ? IRON.shine : IRON.light) : dim ? IRON.dark : n > 0.93 ? IRON.rust : IRON.body[n > 0.6 ? 1 : 0], x, y);
+  const taken = new Set(tiles.map(([c, r]) => `${c},${r}`)), rng = new Rng(seed + 311), metal = (c: number, r: number) => taken.has(`${c},${r}`), half = RAIL / 2;
+  const sides: { x: number; y: number; turn: number }[] = [], corners: typeof sides = [];
+  for (const [c, r] of tiles) {
+    // To the left of the metal, above it, to the right and below: the edge with rivets always lies at the metal
+    [[-1, 0], [0, -1], [1, 0], [0, 1]].forEach(([dc, dr], turn) => {
+      if (!metal(c + dc, r + dr)) sides.push({ x: (c + 0.5) * SIZE + dc * (SIZE / 2 + half), y: (r + 0.5) * SIZE + dr * (SIZE / 2 + half), turn });
+    });
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([dc, dr], turn) => {
+      const across = metal(c + dc, r), along = metal(c, r + dr), x = (c + 0.5) * SIZE + (dc * SIZE) / 2, y = (r + 0.5) * SIZE + (dr * SIZE) / 2;
+      if (metal(c + dc, r + dr)) return;
+      if (!across && !along) corners.push({ x: x + dc * half, y: y + dr * half, turn });
+      // The floor reaches into the metal here, so the rails meet on its corner
+      else if (across && along) corners.push({ x: x + dc * half, y: y + dr * half, turn: turn + 2 });
+    });
   }
-  // Two rivets at every joint of a straight rail
-  for (const [c, r] of tiles) for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-    if (metal((c + dc) * size, (r + dr) * size)) continue;
-    const mx = dc ? (dc < 0 ? c * size - RAIL / 2 : (c + 1) * size + RAIL / 2) : 0, my = dr ? (dr < 0 ? r * size - RAIL / 2 : (r + 1) * size + RAIL / 2) : 0;
-    for (const k of [5, size - 5]) {
-      const x = dc ? mx - 1 : c * size + k - 1, y = dr ? my - 1 : r * size + k - 1;
-      if (rail(x, y) && rail(x + 1, y + 1)) rivet(ctx, x, y);
-    }
-  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(LEFT * DOT, TOP * DOT, (RIGHT - LEFT) * DOT, (BOTTOM - TOP) * DOT);
+  for (const [c, r] of tiles) ctx.rect(c * TILE, r * TILE, TILE, TILE);
+  ctx.clip('evenodd');
+  for (const { x, y, turn } of sides) { const [w, h] = turn % 2 ? [SIZE, RAIL] : [RAIL, SIZE]; shade(ctx, x - w / 2 + 2, y - h / 2 + 3, w, h); }
+  for (const { x, y } of corners) shade(ctx, x - half + 2, y - half + 3, RAIL, RAIL);
+  for (const { x, y, turn } of sides) put(ctx, 'rail', x, y, turn, [rng.pick(RAILS) * RAIL, 0, RAIL, SIZE]);
+  for (const { x, y, turn } of corners) put(ctx, 'rail-joint', x, y, turn);
+  ctx.restore();
 }
 
-/** Sizes of the plates, in tiles. */
-const PLATES: readonly (readonly [number, number])[] = [[2, 1], [1, 2], [2, 2], [2, 2], [3, 2], [3, 1]];
+/** What covers the floor and its size in tiles. Repeating a plate raises its chance. */
+const PLATES: readonly (readonly [string, number, number])[] = [
+  ['iron-plate', 2, 2], ['iron-plate', 2, 2], ['iron-plate', 2, 1], ['iron-plate', 1, 2], ['iron-plate-worn', 2, 2], ['iron-plate-worn', 2, 2], ['iron-plate-bell', 3, 2], ['iron-drain', 1, 1], ['iron-drain', 1, 1],
+];
 
-/** A sheet of iron with studs against slipping, worn smooth in places. */
-function plate(ctx: Ctx, rng: Rng, c: number, r: number, w: number, h: number): void {
-  const x0 = c * SIZE + 1, y0 = r * SIZE + 1, pw = w * SIZE - 2, ph = h * SIZE - 2, worn = rng.range(0.25, 0.6);
-  put(ctx, 'rgba(5,3,6,0.5)', x0 + 2, y0 + 2, pw, ph);
-  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
-    const n = rng.next(), edge = Math.min(x, y, pw - 1 - x, ph - 1 - y);
-    if (edge === 0) { put(ctx, IRON.line, x0 + x, y0 + y); continue; }
-    if (edge === 1) { put(ctx, x === 1 || y === 1 ? '#6f5d53' : '#241b1d', x0 + x, y0 + y); continue; }
-    // Studs lie in slanted rows, every other one the other way
-    const u = x % 8, v = y % 8, stud = (x >> 3) + (y >> 3) & 1 ? u === v && u > 1 && u < 6 : u + v === 7 && u > 1 && u < 6;
-    put(ctx, stud && n > worn * 0.6 ? (n > 0.5 ? '#6a5950' : '#5b4b45') : n > 0.965 ? '#6b3c24' : n > 0.55 ? '#3f3331' : '#392d2d', x0 + x, y0 + y);
-  }
-  for (const x of [x0 + 4, x0 + pw - 7]) for (const y of [y0 + 4, y0 + ph - 7]) rivet(ctx, x, y);
+function plate(ctx: Ctx, rng: Rng, key: string, c: number, r: number, w: number, h: number): void {
+  const x = c * SIZE, y = r * SIZE, cx = x + (w * SIZE) / 2, cy = y + (h * SIZE) / 2, half = SIZE / 2, far = SIZE * 2 - half;
+  shade(ctx, x + 2, y + 2, w * SIZE, h * SIZE);
+  // A narrow plate is made of the two edges of a square one
+  if (key === 'iron-plate' && h < 2) for (const [i, from] of [0, far].entries()) put(ctx, key, cx, y + half / 2 + i * half, 0, [0, from, SIZE * 2, half]);
+  else if (key === 'iron-plate' && w < 2) for (const [i, from] of [0, far].entries()) put(ctx, key, x + half / 2 + i * half, cy, 0, [from, 0, half, SIZE * 2]);
+  else put(ctx, key, cx, cy, key === 'iron-plate-worn' ? rng.int(0, 3) : 0);
 }
 
-/** Tracks from wall to wall: sleepers of old wood under two rails. */
-function tracks(ctx: Ctx, rng: Rng, line: number, down: boolean): void {
-  const [from, to] = down ? [FLOOR.r0, FLOOR.r1] : [FLOOR.c0, FLOOR.c1], start = from * SIZE, end = (to + 1) * SIZE, base = line * SIZE;
-  const dot = (color: string, along: number, across: number, w: number, h: number) => (down ? put(ctx, color, base + across, along, h, w) : put(ctx, color, along, base + across, w, h));
-  for (let at = start + 5; at < end - 8; at += 16) {
-    if (rng.chance(0.07)) continue;
-    const off = rng.int(-1, 1), wood = rng.pick(['#3a2a20', '#33251e', '#413024']);
-    dot('#150e0e', at - 1, off, 9, 32);
-    dot(wood, at, 1 + off, 7, 30);
-    dot('#57412f', at, 1 + off, 1, 30);
-    for (let i = 0; i < 4; i++) dot('#261a16', at + rng.int(1, 5), rng.int(2, 26) + off, 1, rng.int(2, 5));
+/** Length of a piece of a track and of the one with a stop, and the side of a turntable. */
+const PIECE = 40, STOP = 38, TABLE = 48;
+
+/** Tracks from wall to wall, with a stop at one of their ends or a turntable on the way. Returns the tiles under the turntable. */
+function tracks(ctx: Ctx, rng: Rng, line: number, down: boolean): [number, number][] {
+  const start = down ? TOP : LEFT, end = down ? BOTTOM : RIGHT, middle = (line + 0.5) * SIZE;
+  const lay = (key: string, at: number, turn: number) => (down ? put(ctx, key, middle, at, turn) : put(ctx, key, at, middle, turn + 3));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(LEFT * DOT, TOP * DOT, (RIGHT - LEFT) * DOT, (BOTTOM - TOP) * DOT);
+  ctx.clip();
+  // Laid from the end with the stop, so that the pieces fit
+  const back = rng.chance(0.5), stop = rng.chance(0.5), place = (from: number) => (back ? end - from : start + from), turn = back ? 2 : 0;
+  if (stop) lay('track-end', place(STOP / 2), turn);
+  for (let at = stop ? STOP : 0; at < end - start; at += PIECE) lay(rng.chance(0.14) ? 'track-bent' : 'track', place(at + PIECE / 2), turn);
+  const table: [number, number][] = [];
+  if (rng.chance(0.5)) {
+    const tile = rng.int(Math.round((start / SIZE) + 3), Math.round(end / SIZE) - 4), at = (tile + 0.5) * SIZE, [x, y] = down ? [middle, at] : [at, middle];
+    shade(ctx, x - TABLE / 2 + 2, y - TABLE / 2 + 2, TABLE, TABLE);
+    put(ctx, 'turntable', x, y);
+    for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) table.push(down ? [line + dc, tile + dr] : [tile + dc, line + dr]);
   }
-  for (const across of [6, 22]) {
-    dot('rgba(5,3,6,0.5)', start, across + 5, end - start, 2);
-    dot(IRON.line, start, across, end - start, 5);
-    dot('#5f5049', start, across + 1, end - start, 3);
-    dot('#a08b7b', start, across + 1, end - start, 1);
-    for (let at = start; at < end; at++) if (rng.chance(0.12)) dot(rng.chance(0.4) ? IRON.rust : '#7d6b60', at, across + rng.int(1, 3), rng.int(1, 3), 1);
-    for (let at = start + 64; at < end; at += 64) dot(IRON.line, at, across, 1, 5);
-  }
+  ctx.restore();
+  return table;
 }
 
 /** Plates and tracks between the things in a room, never across a channel, a pit, a vent or a doorway. */
@@ -106,14 +116,14 @@ export function paintIronFloor(ctx: Ctx, room: Room): void {
   });
   if (lines.length && rng.chance(0.55)) {
     const { line, down } = rng.pick(lines);
-    tracks(ctx, rng, line, down);
+    for (const [c, r] of tracks(ctx, rng, line, down)) taken.add(key(c, r));
     for (let i = 0; i < 30; i++) taken.add(down ? key(line, i) : key(i, line));
   }
   for (const dir of Object.keys(room.doors) as Dir[]) for (const [c, r] of DOOR_TILES[dir]) taken.add(key(c, r));
   for (let tries = 0, left = rng.int(3, 6); tries < 40 && left; tries++) {
-    const [w, h] = rng.pick(PLATES), c = rng.int(FLOOR.c0, FLOOR.c1 - w + 1), r = rng.int(FLOOR.r0, FLOOR.r1 - h + 1), tiles = Array.from({ length: w * h }, (_, i) => [c + (i % w), r + Math.floor(i / w)] as const);
+    const [name, w, h] = rng.pick(PLATES), c = rng.int(FLOOR.c0, FLOOR.c1 - w + 1), r = rng.int(FLOOR.r0, FLOOR.r1 - h + 1), tiles = Array.from({ length: w * h }, (_, i) => [c + (i % w), r + Math.floor(i / w)] as const);
     if (!tiles.every(([x, y]) => free(x, y))) continue;
-    plate(ctx, rng, c, r, w, h);
+    plate(ctx, rng, name, c, r, w, h);
     for (const [x, y] of tiles) for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) taken.add(key(x + dc, y + dr));
     left--;
   }

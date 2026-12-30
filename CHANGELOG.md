@@ -6,6 +6,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 - The hammer of the Bellfounder no longer rings like a bell. When he lands, cracks run towards the hero, and then a wave tears the slabs out of the floor in a cone that gets wider up to the wall. A step to the side is enough, and so is a dodge through its front. In a rage there are three narrow waves with room between them
 - More things have been left on the floor of the Foundry, all drawn anew: chains with hooks, tongs, hammers, gloves and aprons with burnt holes, spilled bars, bronze that somebody has stepped into, small bells and shards of bigger ones, cogwheels, planks, sketches of bells, a bucket on its side and a hand that has not let go of its hammer
+- The iron in the floor of the Foundry is drawn anew too: plates with studs, cracked ones and one with a worn bell, drains with a glow deep below, cart tracks with bent rails, stops and turntables, and riveted rails along the channels, stained by heat and splashed with metal
 
 ## v0.9.1: Hires Fix (30 December 2026)
 
