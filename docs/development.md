@@ -129,7 +129,7 @@ All files have the same peak but not the same loudness: a low thump at full volu
 
 **A room where something is given up:** its furniture is in `src/world/rites.ts`, the numbers in `src/data/rites.ts`, and what happens there in `src/game/Rites.ts`, one class on the base `Rite` for each. Such rooms are asked for in `GameScene.startFloor` as `extras` of the dungeon.
 
-**Things by the walls:** `lineWalls` in `dungeon.ts` places them so that no floor is ever cut off: everything around them has to be free, and doors stay clear. Those listed in `HIGH` stand only by the north wall, where they cannot hide anybody.
+**Things by the walls:** `lineWalls` in `dungeon.ts` places them so that no floor is ever cut off: everything around them has to be free, and doors stay clear. Those listed in `HIGH` stand only by the north wall, where they cannot hide anybody. A torch behind such a thing would seem to burn on its head, so `torchSpots` in `src/world/lining.ts` hangs it beside; a new drawing that reaches up to the torches has to be listed there, in `HIGH` or in `REACHING`.
 
 **New animal:** a strip of four frames in `assets/gfx/life/`, a name in `CritterKind` and `animals` in `floors.ts`, and a class in `src/game/Critters.ts` with two methods: `arrive` finds it a place, `live` moves it. An animal is only a picture: it is not in the grid, has no health, and has to run away from a fight or look like nothing dangerous. Animals of the rooms of the Witch and the Cleric are in `GUESTS` there, and the spiders of hidden rooms in `SPIDERS`. A check goes to `tests/browser/life.mjs`.
 
