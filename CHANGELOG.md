@@ -2,7 +2,7 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
-## Unreleased
+## v0.9.3: Model Card (30 December 2026)
 
 - The board at the campfire that describes a hero is new: a hooded skull holds a lantern over it, the name is written on a ribbon in the colour of the school, hearts lie in an iron tray, the weapon hangs in a niche between two candles with its description next to it, and cut gems compare the heroes. A small bell under the board swings when another hero is chosen
 - Blast Tips open cracked walls, and so does an enemy that the Corpse Urn blows up next to one
