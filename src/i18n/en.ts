@@ -21,7 +21,7 @@ import { en as sayings } from './sayings/en';
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 /** The cost of a spell in rooms. */
 const cost = (id: SpellId): string => `Recharge: ${SPELLS[id].rooms} ${SPELLS[id].rooms === 1 ? 'room' : 'rooms'}`;
-const FLOORS = ['The Crypts', 'The Nests', 'Under the Bell'];
+const FLOORS = ['The Crypts', 'The Nests', 'Under the Bell', 'The Foundry'];
 
 /** Every text of the game. Other languages have exactly the same shape. */
 export const en = {
@@ -110,14 +110,16 @@ export const en = {
     sameAgain: 'There is nothing left to turn it into',
     quiver: 'The quiver is empty. A dodge calls the arrows back',
     axe: 'The axe stays where it hit. Walk over it to pick it up',
+    mould: 'You are inside a mould. Strike until it breaks',
   },
   stairsOpen: 'The way down is open',
-  floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
+  floorName: (floor: number): string => `${['I', 'II', 'III', 'IV'][floor]}. ${FLOORS[floor]}`,
   floor: 'Floor',
   bosses: {
     ringer: ['The Bell Ringer', 'Dead for a hundred years and still ringing'],
     matron: ['The Ghoul Mother', 'A rock will stop her charge, but only once'],
     sleeper: ['The Sleeper', 'The bell was ringing for him'],
+    founder: ['The Bellfounder', 'Red-hot bronze does not like cold water'],
   } as Record<BossId, [string, string]>,
   descend: '{use}: go deeper',
   leave: '{use}: return to the surface',
@@ -152,8 +154,8 @@ export const en = {
       const name = en.heroNames[hero][0], low = `t${name.slice(1)}`;
       const start = [`The bell rang, and ${low} went down to meet it.`, `On the night of the bell ${low} took the stairs and did not look back.`, `Nobody asked for it, and ${low} went down all the same.`][Math.floor(ink * 3) % 3];
       const fallen = kills === 0 ? 'Down there nobody even noticed.' : kills === 1 ? 'One creature fell on the way.' : `${kills} creatures fell on the way.`;
-      if (won) return `${start} ${fallen} The Sleeper closed his eyes, the bell fell silent, and at dawn ${low} walked out into the light.`;
-      const place = share >= 1 ? ['At the very end of the Crypts', 'In the heart of the Nests', 'Under the bell itself'][floor] : `${['In the Crypts', 'In the Nests', 'Under the Bell'][floor]}, behind door number ${rooms + 1}`;
+      if (won) return `${start} ${fallen} ${floor < 3 ? 'The Sleeper closed his eyes, the bell fell silent' : 'The Bellfounder fell to pieces, the fires went out'}, and at dawn ${low} walked out into the light.`;
+      const place = share >= 1 ? ['At the very end of the Crypts', 'In the heart of the Nests', 'Under the bell itself', 'By the great furnace of the Foundry'][floor] : `${['In the Crypts', 'In the Nests', 'Under the Bell', 'In the Foundry'][floor]}, behind door number ${rooms + 1}`;
       return `${start} ${fallen} ${place}, ${killer ? en.chronicle.culprits[killer][1] : 'the darkness closed in'}.`;
     },
     wonNotes: ['The wells are filling again. For how long?', 'The water tastes a little of training data.', 'Somebody will have to write a sequel.'],
@@ -179,15 +181,26 @@ export const en = {
       tombmoth: ['Tomb Moth', 'a moth came to the light', 'It only wanted the lamp.'],
       jellyfish: ['Jellyfish', 'the water in the air began to crackle', 'A shocking result.'],
       anchorman: ['Anchorman', 'an anchor pulled on its chain', 'And now, the news from the bottom.'],
+      bellowsman: ['Bellows-man', 'hot air came out of the pipes', 'Mostly hot air. It was enough.'],
+      casting: ['Glowing Casting', 'a casting did not wait until it was cold', 'Works both hot and cold. Dishwasher safe.'],
+      fallingbell: ['Falling Bell', 'a bell came down from the ceiling', 'It rang once. For the hero.'],
+      grinder: ['Grinder', 'sparks flew the wrong way', 'Protective glasses were available at the entrance.'],
+      smith: ['Smith', 'a smith put the last touches', 'Strike while the hero is hot.'],
+      meltpot: ['Crucible', 'a pot boiled over', 'A watched pot never boils. Nobody was watching.'],
+      apprentice: ['Slag Apprentice', 'the slag learned to run', 'Unpaid. Unstable. Very motivated.'],
+      armless: ['Armless Casting', 'a casting without arms used its head', 'Failed quality control. Passed the interview.'],
+      headless: ['Headless Casting', 'two bronze hands closed', 'It did not think it through. It could not.'],
       shade: ['Shadow from the Mirror', 'the shadow from the mirror won', 'Beaten by a copy. Artists know the feeling.'],
       ringer: ['The Bell Ringer', 'the Bell Ringer struck the hour', 'He had been practising for a hundred years.'],
       matron: ['The Ghoul Mother', 'the Ghoul Mother fed her young', 'A family dinner. You were invited.'],
       sleeper: ['The Sleeper', 'the Sleeper opened an eye', 'You should have let him sleep.'],
+      founder: ['The Bellfounder', 'the Bellfounder tried out a new mould', 'It fitted perfectly. That was the problem.'],
       spikes: ['Spikes', 'the floor was more than a floor', 'The spikes did not even try.'],
       keg: ['Powder Keg', 'a powder keg ended the argument', 'Read the label next time.'],
       bomb: ['Own Bomb', 'a bomb went off, a home-made one', 'User error.'],
       tips: ['Blast Tips', 'a shot exploded much too close', 'Works as designed.'],
       trail: ['Fire Trail', 'the fire of the last dodge caught up', 'A dodge too hot to handle.'],
+      metal: ['Molten Metal', 'the channel was not as empty as it looked', 'The floor is lava. Finally, literally.'],
     } as Record<Culprit, [string, string, string]>,
   },
   seed: {
@@ -227,6 +240,24 @@ export const en = {
     won: 'Victory',
     prize: 'The bars are down. The prize is yours',
   },
+  vat: {
+    hint: 'The melting vat. One of your things goes in, and something else comes out',
+    melt: '{use}: throw an artifact in',
+    empty: 'You have nothing to throw in',
+    title: 'What goes into the vat?',
+    about: 'It melts for good, and then you choose one of the new things. Choose: {pick}',
+    done: 'Good as new. Better, it is new. You can take only one',
+  },
+  penance: {
+    hint: 'The Iron Maiden. She forgives everything and keeps the blood',
+    pay: (halves: number) => `{use}: do penance for ${halves === 1 ? 'half a heart' : 'a heart'}`,
+    weak: 'She does not take the last of your blood',
+    bare: 'Come back with more blood. Or with some armor to hold you together',
+    edge: 'Only your armor keeps you on your feet now',
+    nothing: ['Forgiven. That was all', 'You feel lighter. It is the blood', 'She has nothing to add', 'It is the thought that counts'],
+    gifts: ['She was saving this for somebody worse', 'Someone before you left in a hurry'],
+    broken: 'The Maiden has fallen apart. She had been hiding something',
+  },
   take: '{use}: take',
   regenerate: 'Hold {use}: turn it into something else',
   dig: '{use}: dig',
@@ -253,6 +284,7 @@ export const en = {
     pawnTitle: 'What will you leave here?',
     pawnHint: (price: number) => `Every thing is worth ${price} coins, and the shop does not give it back. Choose: {pick}`,
     keep: '{Esc}: keep everything',
+    more: '{F}: show other things',
   },
   /** A new gate in the wall of an arena. */
   gates: {
@@ -352,7 +384,7 @@ export const en = {
   swapSpell: '{spell1} or {spell2}: replace that spell',
   swapThree: '{spell1}, {spell2} or {spell3}: replace that spell',
   mapTitle: 'Map',
-  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', arena: 'Blood Arena', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', treasure: 'treasure', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
+  legend: { start: 'entrance', final: 'boss', armory: 'armory', shop: 'shop', arena: 'Blood Arena', vat: 'melting vat', penance: 'penance', witch: 'Witch', cleric: 'Cleric', lock: 'locked', secret: 'hidden', treasure: 'treasure', artifact: 'artifact', spell: 'Grimoire', chest: 'chest', strongbox: 'iron chest', unknown: 'unknown' },
   gearTitle: 'Weapon and spells',
   statsTitle: 'Stats',
   heroStats: {

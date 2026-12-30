@@ -10,11 +10,19 @@ const C = ENEMIES.boneroller, BALL = C.ball;
 /** Half of the box that hits walls, and how soon after one swing the next one can bat it. */
 const HALF = 6, AGAIN = 0.35;
 
-/** A ball of bones rolling over the floor. It bounces off walls and does not care whom it runs over, unless the hero has batted it away. */
+/** What may roll: the ball of a beetle or the stone of a dead Grinder. */
+const ROLLERS = {
+  boneball: { by: 'boneroller', damage: C.damage, hits: BALL.damage, bounces: BALL.bounces, burst: 'bone', rubble: 'bone-rubble' },
+  grindstone: { by: 'grinder', damage: ENEMIES.grinder.damage, hits: ENEMIES.grinder.stone, bounces: 1, burst: 'stone', rubble: 'grindstone-rubble' },
+} as const;
+export type Roller = keyof typeof ROLLERS;
+
+/** Something round rolling over the floor. It bounces off walls and does not care whom it runs over, unless the hero has batted it away. */
 export class BoneBall {
   private age = 0;
   private turn = Math.random() * 6;
-  private left: number = BALL.bounces;
+  private left: number;
+  private what: (typeof ROLLERS)[Roller];
   private speed: number = BALL.speed;
   /** The hero has sent it on its way, so it does them no harm. */
   batted = false;
@@ -24,9 +32,11 @@ export class BoneBall {
   private shadow: Phaser.GameObjects.Image;
   private quiet = sfx.boneroll();
 
-  constructor(private g: GameScene, public x: number, public y: number, private dir: number, readonly owner: Foe) {
+  constructor(private g: GameScene, public x: number, public y: number, private dir: number, readonly owner: Foe, look: Roller = 'boneball') {
+    this.what = ROLLERS[look];
+    this.left = this.what.bounces;
     this.shadow = g.add.image(x, y, 'shadow').setDepth(6).setScale(1.2);
-    this.image = g.add.image(x, y, 'boneball').setScale(scaleOf('boneball'));
+    this.image = g.add.image(x, y, look).setScale(scaleOf(look));
   }
 
   private get cy(): number { return this.y - BALL.radius; }
@@ -52,16 +62,16 @@ export class BoneBall {
       this.dir = Math.atan2(end ? -dy : dy, side ? -dx : dx);
       this.struck.clear();
       sfx.thud('foes');
-      g.fx.burst('bone', this.x, this.cy, 5);
+      g.fx.burst(this.what.burst, this.x, this.cy, 5);
       return true;
     }
     this.x += dx;
     this.y += dy;
-    if (!this.batted && !p.dead && Math.hypot(p.x - this.x, p.cy - this.cy) < BALL.radius + 5 - p.slack && p.hurt(C.damage, this.x, this.y, 'boneroller')) return this.burst();
+    if (!this.batted && !p.dead && Math.hypot(p.x - this.x, p.cy - this.cy) < BALL.radius + 5 - p.slack && p.hurt(this.what.damage, this.x, this.y, this.what.by)) return this.burst();
     for (const e of g.enemies) {
       if (!e.vulnerable || this.struck.has(e) || (e === this.owner && this.age < BALL.safe) || Math.hypot(e.x - this.x, e.cy - this.cy) > BALL.radius + e.radius) continue;
       this.struck.add(e);
-      e.hurt(BALL.damage * (this.batted ? BALL.batted : 1), this.dir, 150, true);
+      e.hurt(this.what.hits * (this.batted ? BALL.batted : 1), this.dir, 150, true);
       if (e.kind === 'boneroller') e.daze(C.stun);
     }
     return true;
@@ -83,8 +93,8 @@ export class BoneBall {
 
   private burst(): false {
     sfx.boneburst();
-    this.g.fx.burst('bone', this.x, this.cy, 26);
-    this.g.litter('bone-rubble', this.x, this.y + 2, 5);
+    this.g.fx.burst(this.what.burst, this.x, this.cy, 26);
+    this.g.litter(this.what.rubble, this.x, this.y + 2, 5);
     this.destroy();
     return false;
   }

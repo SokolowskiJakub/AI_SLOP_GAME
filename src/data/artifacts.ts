@@ -43,6 +43,8 @@ export const POOLS = {
 export type PoolId = keyof typeof POOLS;
 /** Everything that may turn up in a hidden room or as a gift, and what the shop has. */
 export const ORDINARY: readonly ArtifactId[] = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.chest])];
+/** The better things: what comes out of the melting vat, and what the Iron Maiden keeps to the end. */
+export const FINE: readonly ArtifactId[] = [...new Set<ArtifactId>([...POOLS.armory, ...POOLS.boss])];
 export const FOR_SALE: readonly ArtifactId[] = [...ORDINARY, ...POOLS.shop];
 /** Weaker than the rest, so the shop asks less for them, and the armory does not have them. */
 export const SMALL: readonly ArtifactId[] = ['fingerless', 'signet', 'breakfast', 'socks', 'glasses', 'carrot', 'coffee', 'trousers'];
@@ -121,7 +123,7 @@ export const ART = {
   treasureDraws: 2, treasureArtifact: 0.2,
   premiumFee: 1, premiumPower: 0.3,
   mimicDamage: 9, mimicPerFloor: 3, mimicEvery: 1.1, mimicSpeed: 78,
-  pawnPrice: 8, pawnCards: 4,
+  pawnPrice: 8,
   /** One in this many enemies of the first wave. */
   captchaEvery: 3, captchaTime: 3,
   trainingStep: 0.1, trainingMost: 0.5,
@@ -183,7 +185,7 @@ const ON_SALE: Partial<Record<ArtifactId, (p: Player) => void>> = {
   glasses: (p) => { p.mods.spellPower -= ART.glassesPower; },
   carrot: (p) => { p.mods.vision -= ART.carrotVision; p.mods.reach -= ART.carrotReach; },
 };
-/** What the keeper of the shop buys back. A hand with a spell in it is too much for him, and gifts of the Witch and the Cleric he would rather not touch. */
+/** What the keeper of the shop buys back and the melting vat takes. A hand with a spell in it is too much for him, and gifts of the Witch and the Cleric he would rather not touch. */
 export const canSell = (id: ArtifactId): boolean => id !== 'thirdHand' && id !== 'pawnTicket' && ([...FOR_SALE, ...POOLS.boss] as ArtifactId[]).includes(id);
 export function sell(id: ArtifactId, p: Player): void {
   p.artifacts.delete(id);

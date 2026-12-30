@@ -7,11 +7,11 @@ import { FLOOR, TILE } from '../world/grid';
 /** Seconds between two rings on the water under someone who walks. */
 const STEP = 0.24;
 const CRUMBLE = [2.5, 6] as const, GRAINS = 26;
-const DROPS = 0.5, SPORES = 0.22, DUST = 0.3, FLIES = 0.35, FIREFLIES = 1.6, BUBBLES = 1.1;
+const DROPS = 0.5, SPORES = 0.22, DUST = 0.3, FLIES = 0.35, FIREFLIES = 1.6, BUBBLES = 1.1, ASH = 0.22, CINDERS = 0.5;
 /** What flies are after. */
 const ROTTEN: readonly PropKind[] = ['eggs', 'cocoon', 'pod', 'boneheap'];
 
-/** Small movement in every room: dust in the Crypts, spores, flies and fireflies in the Nests, rings and bubbles on the water under the Bell. */
+/** Small movement in every room: dust in the Crypts, spores, flies and fireflies in the Nests, rings and bubbles on the water under the Bell, ash and cinders in the Foundry. */
 export class Ambience {
   private last = new WeakMap<object, { x: number; y: number; t: number }>();
   private wait = 0;
@@ -41,6 +41,11 @@ export class Ambience {
       if (this.third < 0) { this.third = FIREFLIES; this.firefly(x, y); }
       return;
     }
+    if (this.g.floor === 3) {
+      if (this.wait < 0) { this.wait = ASH; this.speck(x, y, 0x9a8c82); }
+      if (this.second < 0) { this.second = CINDERS; this.cinder(x, y); }
+      return;
+    }
     if (this.second < 0) { this.second = BUBBLES; if (inWater(x, y)) this.bubbles(x, y); }
     // Water drips from the ceiling
     if (this.wait < 0) { this.wait = DROPS; if (inWater(x, y)) this.ripple(x, y, 0.7); }
@@ -66,9 +71,16 @@ export class Ambience {
     this.fade(dot, { x: x + Math.random() * 30 - 15, y: y - 14 - Math.random() * 14, duration: 2700 });
   }
 
-  /** Dust falls slowly from the vault. */
-  private speck(x: number, y: number): void {
-    const dot = this.g.add.image(x, y - 12, 'px').setDepth(8985).setTint(0xc9bda4).setScale(0.5).setAlpha(0);
+  /** A spark carried up by hot air; it glows even in the dark. */
+  private cinder(x: number, y: number): void {
+    const dot = this.g.add.image(x, y, 'px').setDepth(9004).setTint(Math.random() < 0.5 ? 0xffa04a : 0xff6a2a).setBlendMode('ADD').setScale(0.5).setAlpha(0);
+    this.g.tweens.add({ targets: dot, alpha: 0.7, duration: 350, yoyo: true, hold: 900 });
+    this.fade(dot, { x: x + Math.random() * 24 - 12, y: y - 26 - Math.random() * 22, duration: 1600 });
+  }
+
+  /** Dust falls slowly from the vault, or ash. */
+  private speck(x: number, y: number, tint = 0xc9bda4): void {
+    const dot = this.g.add.image(x, y - 12, 'px').setDepth(8985).setTint(tint).setScale(0.5).setAlpha(0);
     this.g.tweens.add({ targets: dot, alpha: 0.5, duration: 1200, yoyo: true, hold: 800 });
     this.fade(dot, { x: x + Math.random() * 16 - 8, y: y + 8 + Math.random() * 10, duration: 3200 });
   }

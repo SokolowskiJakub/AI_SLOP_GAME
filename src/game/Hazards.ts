@@ -5,10 +5,13 @@ import { ENEMIES } from '../data/balance';
 import type { Culprit } from '../data/culprits';
 import { FORM } from '../data/transformations';
 import type { GameScene } from '../scenes/GameScene';
+import type { Decal } from '../world/dungeon';
 import type { Foe } from './Foe';
-import { BoneBall } from './foes/BoneBall';
+import { BoneBall, type Roller } from './foes/BoneBall';
+import type { Burst } from './Fx';
 import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
+import { Mould } from './Mould';
 
 /** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
 interface Ring { by: Culprit; x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
@@ -34,6 +37,8 @@ interface Flame { by: Culprit; x: number; y: number; age: number; image: Phaser.
 
 /** Colour of bile puddles. */
 export const BILE = 0xa6c062;
+/** Colour of molten metal. */
+export const METAL = 0xff9a3a;
 /** Colour of silence. */
 const HUSH = 0x9fe8c4;
 /** Colour of rifts in the floor. */
@@ -41,6 +46,11 @@ export const RIFT = 0xc79bf0;
 const EDGE = 6;
 /** Radius of the drawn crack in world pixels, and how long it stays after the eruption. */
 const CRACK = 19, HEAL = 500;
+/** What can be thrown and spilled: the blob in flight, the splash, the puddle and what is left of it. */
+const SPILLS: Record<number, { glob: string; frames: number; splash?: string; puddle: string; burst: Burst; decal: Decal['kind'] }> = {
+  [BILE]: { glob: 'bile-glob', frames: 4, splash: 'bile-splash', puddle: 'bile-puddle', burst: 'ichor', decal: 'ichor' },
+  [METAL]: { glob: 'metal-drop', frames: 1, puddle: 'metal-puddle', burst: 'metal', decal: 'scorch' },
+};
 /** Frames per second of the bile: in flight and bubbling on the floor. */
 const WOBBLE = 11, BUBBLE = 3.5;
 
@@ -52,6 +62,7 @@ export class Hazards {
   flames: Flame[] = [];
   hushes: Hush[] = [];
   balls: BoneBall[] = [];
+  moulds: Mould[] = [];
   /** Sounds are muffled, because the hero stands in silence. */
   private deaf = false;
   /** The eye of the last arena while it is open. */
@@ -73,10 +84,12 @@ export class Hazards {
     for (const f of this.flames) f.image.destroy();
     for (const h of this.hushes) h.image.destroy();
     for (const b of this.balls) b.destroy();
+    for (const m of this.moulds) m.destroy();
     this.webs = [];
     this.flames = [];
     this.hushes = [];
     this.balls = [];
+    this.moulds = [];
     this.listen(false);
     this.rings = [];
     this.zones = [];
@@ -94,12 +107,15 @@ export class Hazards {
     this.gaze = new Gaze(this.g, time, rays);
   }
 
+  /** The Bellfounder closes a mould around whoever stands here. */
+  mould(by: Culprit, x: number, y: number): void { this.moulds.push(new Mould(this.g, by, x, y)); }
+
   /** crack: the floor breaks open there and crystals shoot out; corpse: something that swells and bursts there; from: the mouth that spits the bile, which then flies there in an arc. */
   zone(by: Culprit, x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from, crack }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number }; crack?: boolean } = {}): void {
     const z: Zone = { by, x, y, radius, delay, damage, linger, color, corpse, age: 0 };
     if (from) z.glob = {
       ...from, arc: 18 + Math.hypot(x - from.x, y - from.y) * 0.22,
-      image: this.g.add.image(from.x, from.y, 'bile-glob', 'f0').setDepth(9004).setScale((scaleOf('bile-glob') * radius) / 18),
+      image: this.g.add.image(from.x, from.y, SPILLS[color].glob, SPILLS[color].frames > 1 ? 'f0' : undefined).setDepth(9004).setScale((scaleOf(SPILLS[color].glob) * radius) / 18),
       shadow: this.g.add.image(from.x, from.y, 'item-shadow').setDepth(6),
     };
     if (crack) z.crack = this.g.add.image(x, y, 'rift-crack', 'f0').setDepth(5).setScale((scaleOf('rift-crack') * radius) / CRACK).setFlipX(Math.random() < 0.5).setFlipY(Math.random() < 0.5);
@@ -144,8 +160,8 @@ export class Hazards {
     muffle(deaf);
   }
 
-  /** A beetle sets its ball rolling. */
-  roll(x: number, y: number, angle: number, owner: Foe): void { this.balls.push(new BoneBall(this.g, x, y, angle, owner)); }
+  /** A beetle sets its ball rolling, or the stone of a Grinder comes off. */
+  roll(x: number, y: number, angle: number, owner: Foe, look?: Roller): void { this.balls.push(new BoneBall(this.g, x, y, angle, owner, look)); }
 
   /** A swing of the hero sends the balls it reaches the way they aim. */
   bat(inside: (x: number, y: number, radius: number) => boolean, aim: number): void {
@@ -199,9 +215,11 @@ export class Hazards {
   private fly(z: Zone, { x, y, arc, image, shadow }: Glob, q: number): void {
     const at = (k: number) => [x + (z.x - x) * k, y + (z.y - y) * k - 4 * arc * k * (1 - k)];
     const [gx, gy] = at(q), [nx, ny] = at(q + 0.02);
-    image.setPosition(gx, gy).setRotation(Math.atan2(ny - gy, nx - gx)).setFrame(`f${Math.floor(z.age * WOBBLE) % 4}`);
+    image.setPosition(gx, gy).setRotation(Math.atan2(ny - gy, nx - gx));
+    const { frames, burst } = SPILLS[z.color];
+    if (frames > 1) image.setFrame(`f${Math.floor(z.age * WOBBLE) % frames}`);
     shadow.setPosition(gx, y + 13 + (z.y - y - 13) * q).setScale(0.45 + 0.45 * Math.abs(2 * q - 1)).setAlpha(0.45 + 0.4 * q);
-    if (Math.random() < 0.3) this.g.fx.burst('ichor', gx, gy, 1);
+    if (Math.random() < 0.3) this.g.fx.burst(burst, gx, gy, 1);
   }
 
   /** Crystals shoot out of the crack, which then closes. */
@@ -218,6 +236,7 @@ export class Hazards {
     this.updateFlames(dt);
     this.updateHushes(dt);
     this.balls = this.balls.filter((b) => b.update(dt));
+    this.moulds = this.moulds.filter((m) => m.update(dt));
     if (this.gaze && !this.gaze.update(dt)) { this.gaze.destroy(); this.gaze = null; }
     for (const r of this.rings) {
       if (r.wait > 0) {
@@ -241,11 +260,12 @@ export class Hazards {
         this.drop(z);
         if (z.crack) sfx.rift(); else sfx.blast();
         if (z.crack) this.erupt(z, z.crack);
-        if (z.color === BILE) this.g.fx.play('bile-splash', z.x, z.y + z.radius * 0.45, 4, 0.34, { scale: (z.radius * 2.3) / 44, originY: 1, depth: z.y + z.radius * 0.45 });
-        this.g.fx.burst(z.color === BILE ? 'ichor' : 'violet', z.x, z.y, z.corpse ? 40 : 18);
+        const spill = SPILLS[z.color];
+        if (spill?.splash) this.g.fx.play(spill.splash, z.x, z.y + z.radius * 0.45, 4, 0.34, { scale: (z.radius * 2.3) / 44, originY: 1, depth: z.y + z.radius * 0.45 });
+        this.g.fx.burst(spill?.burst ?? 'violet', z.x, z.y, z.corpse ? 40 : 18);
         if (inside) p.hurt(z.damage, z.x, z.y, z.by);
-        if (z.linger) z.puddle = this.g.add.image(z.x, z.y, 'bile-puddle', 'f0').setDepth(5).setAlpha(0).setFlipX(Math.random() < 0.5);
-        if (z.color === BILE) this.g.leaveDecal({ x: z.x, y: z.y, kind: 'ichor', seed: Math.floor(Math.random() * 1e9) });
+        if (z.linger) z.puddle = this.g.add.image(z.x, z.y, spill?.puddle ?? 'bile-puddle', 'f0').setDepth(5).setAlpha(0).setFlipX(Math.random() < 0.5);
+        if (spill) this.g.leaveDecal({ x: z.x, y: z.y, kind: spill.decal, seed: Math.floor(Math.random() * 1e9) });
       } else if (z.age > z.delay && inside && z.age < z.delay + z.linger - 0.3 && !p.has('ironBoots')) p.hurt(z.damage, z.x, z.y, z.by);
     }
     this.zones = this.zones.filter((z) => {
@@ -258,6 +278,7 @@ export class Hazards {
   draw(over: Phaser.GameObjects.Graphics, time: number): void {
     this.ground.clear();
     this.gaze?.draw(over, time);
+    for (const m of this.moulds) m.draw(over);
     for (const z of this.zones) {
       const left = z.delay + z.linger - z.age;
       if (z.age >= z.delay) {
@@ -299,5 +320,6 @@ export class Hazards {
     for (const f of this.flames) L.add(f.x, f.y - 4, 'small', 0.8);
     for (const h of this.hushes) L.add(h.x, h.y, 'small', 0.7);
     for (const b of this.balls) b.light(L);
+    for (const m of this.moulds) m.light(L);
   }
 }

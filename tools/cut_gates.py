@@ -1,7 +1,8 @@
-"""Cuts the gates of the special rooms and the worn doorstep out of a Gemini sheet (5x4 grid on pink).
+"""Cuts the gates of the special rooms and the worn doorstep out of two Gemini sheets (5x4 grids on pink).
 
 Usage: python tools/cut_gates.py
-Input: assets/gfx/sources/arena.png, rows 1 and 2   Output: assets/gfx/dungeon/{arch,gate}-{grimoire,armory,shop,arena}-{n,s,w,e}.png and step.png
+Input: assets/gfx/sources/arena.png, rows 1 and 2, and rooms-2.png, row 1
+Output: assets/gfx/dungeon/{arch,gate}-{grimoire,armory,shop,arena,vat,penance}-{n,s,w,e}.png and step.png
 The north wall shows the drawn arch with its door. The other walls are seen from above: they get the top of the arch in the same material
 and the sign of the room, which always stands upright. Needs Pillow (pip install pillow).
 """
@@ -18,12 +19,15 @@ COLS, ROWS = 5, 4
 SCALE = 0.257
 # For every gate: the cells of its arch and door, the part of the posts that is left out, because the wall is low, and its sign:
 # the box around it as parts of the arch, its shape and its width in drawing pixels. low: how far down the sign has to hang on the
-# north wall, because the bar at the top of the screen covers whatever sticks out above the wall.
+# north wall, because the bar at the top of the screen covers whatever sticks out above the wall. sheet, scale: when they are not the
+# usual ones. panel: the part of the picture with the door itself, as shares of it.
 GATES = {
     'grimoire': {'arch': 0, 'door': 5, 'posts': (0.64, 0.79), 'sign': ((0.32, 0, 0.68, 0.25), 'box', 25), 'low': 8},
     'armory': {'arch': 1, 'door': 6, 'posts': (0.62, 0.83), 'sign': ((0.355, 0.10, 0.645, 0.395), 'disc', 23)},
     'shop': {'arch': 2, 'door': 7, 'posts': (0.53, 0.66), 'sign': ((0.41, 0, 0.59, 0.225), 'disc', 19), 'low': 11},
     'arena': {'arch': 3, 'door': 8, 'posts': (0.60, 0.80), 'sign': ((0.39, 0, 0.61, 0.405), 'helmet', 19)},
+    'vat': {'sheet': 'rooms-2', 'scale': 0.295, 'arch': 0, 'door': 2, 'posts': (0.56, 0.82), 'sign': ((0.345, 0, 0.665, 0.31), 'disc', 27), 'low': 9, 'panel': (0.215, 0.19, 0.785, 0.965)},
+    'penance': {'sheet': 'rooms-2', 'scale': 0.327, 'arch': 1, 'door': 3, 'posts': (0.55, 0.875), 'sign': ((0.41, 0, 0.585, 0.285), 'box', 19), 'low': 9, 'panel': (0.27, 0.27, 0.73, 0.99)},
 }
 STEP, STEP_BOX, STEP_WIDE = 4, (0.2, 0.17, 0.8, 0.82), 29
 BLACK = {'light': (112, 114, 128), 'mid': (66, 68, 82), 'dark': (36, 36, 48), 'stud': (160, 164, 178), 'rust': (112, 42, 36)}
@@ -118,6 +122,31 @@ def bloody(q, turn, dx):
     return tuple(round(v * lit) for v in ((124, 116, 132) if q > 0.82 or at % 1 > 0.86 else (84, 78, 94)))
 
 
+def coppered(q, turn, dx):
+    """Riveted copper plates that have gone green in places, with a pipe along the outside."""
+    at, lit = turn / math.pi * 8, 1.12 if dx < 0 else 0.92
+    if q > 0.8:
+        return (224, 150, 96) if q > 0.92 else (60, 30, 26) if q < 0.84 else tuple(round(v * lit) for v in (168, 96, 58))
+    if at % 1 < 0.09 or q < 0.1:
+        return 62, 32, 28
+    if min(abs(at % 1 - 0.24), abs(at % 1 - 0.85)) < 0.055 and (0.2 < q < 0.32 or 0.6 < q < 0.72):
+        return 236, 178, 122
+    if math.sin(turn * 19 + 2) * math.sin(q * 8 + turn * 7) > 0.7:
+        return 82, 132, 106
+    return tuple(round(v * lit) for v in (158, 92, 58))
+
+
+def thorny(q, turn, dx):
+    """Dark stones wrapped in two wires with thorns."""
+    at, lit = turn / math.pi * 8, 1.1 if dx < 0 else 0.92
+    wave = 0.3 * math.sin(turn * 9)
+    if min(abs(q - 0.5 - wave), abs(q - 0.5 + wave)) < 0.075:
+        return 132, 134, 148
+    if min(abs(q - 0.5 - wave), abs(q - 0.5 + wave)) < 0.13 or at % 1 < 0.1 or q < 0.09:
+        return 24, 21, 28
+    return tuple(round(v * lit) for v in ((96, 88, 92) if q > 0.86 else (68, 62, 66)))
+
+
 def spiked(img, out=7):
     """Iron spikes on the outside of an arch seen from above."""
     big = Image.new('RGBA', (img.width, img.height + out))
@@ -187,14 +216,16 @@ def boards(w, h, tones, bands, seed):
 
 
 def main():
-    sheet = Image.open(GFX / 'sources/arena.png').convert('RGB')
+    sheets = {name: Image.open(GFX / f'sources/{name}.png').convert('RGB') for name in ('arena', 'rooms-2')}
     looks = {
         'grimoire': (carved, ((104, 58, 38), (150, 96, 52))), 'armory': (plated, ((96, 104, 114), (142, 150, 160))),
         'shop': (nailed, ((126, 80, 50), (96, 58, 38))), 'arena': (bloody, None),
+        'vat': (coppered, ((150, 88, 56), (104, 108, 118))), 'penance': (thorny, ((74, 66, 66), (62, 62, 72))),
     }
     for number, (name, g) in enumerate(GATES.items()):
+        sheet, scale = sheets[g.get('sheet', 'arena')], g.get('scale', SCALE)
         drawn = cut(sheet, g['arch'], COLS, ROWS, limit=40)
-        north = outlined(shrink(without(drawn, *g['posts']), SCALE, 36))
+        north = outlined(shrink(without(drawn, *g['posts']), scale, 36))
         north = north.crop((0, 0, north.width, north.height - 1))
         # The passage in the drawing is already empty; opening() expects a dark one
         filled = Image.new('RGBA', north.size)
@@ -207,7 +238,10 @@ def main():
             door = cut(sheet, g['door'], COLS, ROWS, limit=40)
             if name == 'shop':  # the awning cuts off the round top of this one
                 door = door.crop((round(door.width * 0.1), round(door.height * 0.3), round(door.width * 0.9), door.height))
-            bars = leaves(filled, shrink(door, SCALE, 28))
+            if 'panel' in g:
+                a, b, c, d = g['panel']
+                door = door.crop((round(door.width * a), round(door.height * b), round(door.width * c), round(door.height * d)))
+            bars = leaves(filled, shrink(door, scale, 28))
         mark = sign(drawn, *g['sign'])
         if 'low' in g:
             at = ((north.width - mark.width) // 2, g['low'])
@@ -243,7 +277,7 @@ def main():
             save(frame, f'arch-{name}-{d}')
 
     # Only the flat stones between the two blocks of the doorstep, seen from above
-    slab = cut(sheet, STEP, COLS, ROWS, limit=40)
+    slab = cut(sheets['arena'], STEP, COLS, ROWS, limit=40)
     w, h = slab.size
     slab = slab.crop((round(STEP_BOX[0] * w), round(STEP_BOX[1] * h), round(STEP_BOX[2] * w), round(STEP_BOX[3] * h)))
     save(shrink(slab, STEP_WIDE * DENSITY / slab.width, 14), 'step')

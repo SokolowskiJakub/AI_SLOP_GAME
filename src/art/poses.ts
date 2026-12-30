@@ -11,7 +11,7 @@ export const STEPS = 8;
 const HERO_STEP = 4, FOE_STEP = 6;
 /** Frames of a hero's death. */
 export const DEATH_FRAMES = 8;
-const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman'];
+const WALKERS: readonly EnemyKind[] = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman', 'bellowsman', 'casting', 'smith'];
 export const walksUpright = (kind: EnemyKind): boolean => WALKERS.includes(kind);
 
 /** Those who beat their wings: up, level, down, level. */
@@ -26,7 +26,8 @@ export const framesOf = (name: string): number => {
   if (name.startsWith('death-')) return DEATH_FRAMES;
   // The mimic also has itself waking up, with its jaws wide open and dead
   if (name.startsWith('mimic')) return FOE_STEP + 3;
-  return WALKERS.some((kind) => name === kind || name === `${kind}-eyes`) ? FOE_STEP + STEPS : FOE_STEP;
+  // Those made of metal also have a drawing of themselves when they are cold
+  return WALKERS.some((kind) => kind === name.replace(/(-cold)?(-eyes)?$/, '')) ? FOE_STEP + STEPS : FOE_STEP;
 };
 
 const wrap = (step: number): number => ((Math.floor(step) % STEPS) + STEPS) % STEPS;

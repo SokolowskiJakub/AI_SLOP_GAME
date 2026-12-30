@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
-import { torchSpots } from '../art/decay';
+import { torchSpots } from '../world/lining';
 import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
 import { actionOf, codeOf, codesOf } from '../core/bindings';
@@ -17,12 +17,13 @@ import { ENEMIES, LONGEST, MAX_ATTACKERS, SHAKES, SHAKE_REST, SPAWN_WARNING, typ
 import type { Culprit } from '../data/culprits';
 import { CLERIC, GUEST, LAST_HEART, type GiftId, type GuestId } from '../data/bargains';
 import { CURSE, CURSE_IDS, sealOf } from '../data/curses';
-import { ART, canUse, CHOICES, FOR_SALE, ORDINARY, POOLS, sell, type ArtifactId } from '../data/artifacts';
+import { ART, canSell, canUse, CHOICES, FINE, FOR_SALE, ORDINARY, POOLS, sell, type ArtifactId } from '../data/artifacts';
 import { FLOORS } from '../data/floors';
 import { BLOWN_DRAWS, BOSS_DRAWS, CHEST_DRAWS, CLEAR_SECOND, GAINS, IRON_ARTIFACT, IRON_DRAWS, LOOSE_ART, MIMIC_DRAWS, POOL, RICH_POOL, spoils, type Loose } from '../data/loot';
 import { BOMB, KEG, MOODS } from '../data/props';
 import type { TrackId } from '../data/scores';
 import { ARENA } from '../data/arena';
+import { PENANCE, penanceChance, VAT } from '../data/rites';
 import { SHOP_ARTIFACTS, type Ware } from '../data/shop';
 import { BREACH_REACH, JAR_FOE, type SecretId } from '../data/secrets';
 import { SPELL_CHOICES, SPELL_IDS, SPELL_SLOTS, SPELLS, type SpellId } from '../data/spells';
@@ -40,6 +41,8 @@ import { Conjured } from '../game/Conjured';
 import type { Foe } from '../game/Foe';
 import type { Run } from '../core/chronicle';
 import { LastMoments, type Torch } from '../game/LastMoments';
+import { Founder } from '../game/Founder';
+import { Foundry } from '../game/Foundry';
 import { Fx } from '../game/Fx';
 import { Hazards } from '../game/Hazards';
 import { Lighting } from '../game/Lighting';
@@ -49,6 +52,7 @@ import { Pacts } from '../game/Pacts';
 import { Trinkets } from '../game/Trinkets';
 import { Player, type PlayerInput } from '../game/Player';
 import { Props } from '../game/Props';
+import { Penance, Vat, type Rite } from '../game/Rites';
 import { Arena } from '../game/Arena';
 import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
@@ -56,8 +60,9 @@ import { Shots } from '../game/Shots';
 import { keyed } from '../ui/keyText';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { Deck } from '../world/deck';
-import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
+import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ExtraId, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
 import { addGuest, stockGuest } from '../world/bargains';
+import { castAgain, placeTables } from '../world/rites';
 import { stockShop } from '../world/shop';
 import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 
@@ -95,8 +100,11 @@ const LOCK_REACH = 24;
 const describe = (kind: Reward, id: ItemId, weapon: WeaponId): [string, string] =>
   kind === 'artifact' ? artifactText(id as ArtifactId, weapon) : T.spells[id as SpellId];
 
-/** What the cards are for: a new level, the power of a fallen boss or a visit to the forgotten forge. */
-export type ChoiceKind = 'level' | 'boss' | 'forge' | 'pawn';
+/** What the cards are for: a new level, the power of a fallen boss, a visit to the forgotten forge, or something of the hero's own to sell or to melt. */
+export type ChoiceKind = 'level' | 'boss' | 'forge' | 'pawn' | 'melt';
+
+/** How many of their own things the hero sees at once. */
+const PAGE = 4;
 
 /** A new gate that grows in the wall of an arena; t: seconds since it began, below zero before that. */
 interface Growth { kind: GuestId; t: number; dir?: Dir; image?: Phaser.GameObjects.Image }
@@ -117,6 +125,7 @@ export class GameScene extends Phaser.Scene {
   enemies: Foe[] = [];
   boss: Boss | null = null;
   hazards!: Hazards;
+  foundry!: Foundry;
   /** Floor number counted from zero. */
   floor = 0;
   shots!: Shots;
@@ -166,8 +175,12 @@ export class GameScene extends Phaser.Scene {
   /** The Witch or the Cleric, while the hero is in their room. */
   private host: Bargainer | null = null;
   arena: Arena | null = null;
+  /** The melting vat or the Iron Maiden. */
+  rite: Rite | null = null;
   /** How many floors in a row had no arena. */
   private withoutArena = 0;
+  /** The same for the room of penance. */
+  private withoutPenance = 0;
   /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
   leaning = 0;
   /** Whose gift or bargain the hero has taken in this run. The other one never comes again. */
@@ -192,6 +205,7 @@ export class GameScene extends Phaser.Scene {
   private vision = 0;
   /** The first bomb and the first piece of armor of a run come with an explanation. */
   private bombSeen = false;
+  private mouldSeen = false;
   private armorSeen = false;
   private taught = new Set<string>();
   private stairs: Phaser.GameObjects.Image | null = null;
@@ -245,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     this.seenPlans = [];
     this.levelDelay = 0;
     this.vision = 0;
-    this.bombSeen = false;
+    this.bombSeen = this.mouldSeen = false;
     this.armorSeen = false;
     this.stairs = null;
     this.stats = { time: 0, kills: 0, rooms: 0, damage: 0 };
@@ -263,7 +277,7 @@ export class GameScene extends Phaser.Scene {
     this.chosen = data.chosen ?? false;
     this.streams = new Map();
     this.deck.shuffle();
-    this.withoutArena = 0;
+    this.withoutArena = this.withoutPenance = 0;
     this.flow = new FlowField();
 
     const cam = this.cameras.main;
@@ -286,6 +300,7 @@ export class GameScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.props = new Props(this);
     this.hazards = new Hazards(this);
+    this.foundry = new Foundry(this);
     this.pacts = new Pacts(this);
     this.conjured = new Conjured(this);
     this.trinkets = new Trinkets(this);
@@ -329,15 +344,16 @@ export class GameScene extends Phaser.Scene {
   /** The player goes back to the menu. What has been paid for in a hidden room is given out first. */
   leaveRun(): void {
     this.secret?.settle();
+    this.rite?.settle();
     this.keepRun();
   }
 
   /** The hero as they are now, at the door of the given room. */
   private write(room: Room, from: Dir | null): void {
-    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, friend, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
+    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, withoutPenance, stats, toll, leaning, friend, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
     this.saveT = SAVE_EVERY;
     writeRun({
-      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, stats, leaning, friend, flawless,
+      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, withoutPenance, stats, leaning, friend, flawless,
       streams: [...streams].map(([name, luck]) => [name, luck.state]), dealt: deck.dealt, plans: seenPlans, toll: [...toll],
       boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
       told: { bomb: bombSeen, armor: armorSeen },
@@ -348,8 +364,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Goes on with a run that was left. The hero comes into the room once more, by the same door. */
   private resume(run: SavedRun): void {
-    const { seed, chosen, floor, dungeon, withoutArena, stats, leaning, flawless, told, table } = run;
-    Object.assign(this, { seed, chosen, floor, dungeon, withoutArena, stats, leaning, flawless });
+    const { seed, chosen, floor, dungeon, withoutArena, withoutPenance = 0, stats, leaning, flawless, told, table } = run;
+    Object.assign(this, { seed, chosen, floor, dungeon, withoutArena, withoutPenance, stats, leaning, flawless });
     this.streams = new Map(run.streams.map(([name, state]) => [name, new Rng(state)]));
     this.deck.shuffle(run.dealt);
     this.seenPlans = run.plans;
@@ -408,7 +424,10 @@ export class GameScene extends Phaser.Scene {
     this.flawless = false;
     const arena = this.luck('arena', this.seed).chance(ARENA.chance + ARENA.more * this.withoutArena);
     this.withoutArena = arena ? 0 : this.withoutArena + 1;
-    this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans, arena);
+    const penance = this.luck('penance', this.seed).chance(penanceChance(this.floor, this.withoutPenance));
+    if (this.floor >= PENANCE.from) this.withoutPenance = penance ? 0 : this.withoutPenance + 1;
+    const extras: ExtraId[] = [...(arena ? ['arena' as const] : []), ...(this.floor === VAT.floor ? ['vat' as const] : []), ...(penance ? ['penance' as const] : [])];
+    this.dungeon = generateDungeon(this.seed + this.floor * 7919, this.floor, this.seenPlans, extras);
     this.seenPlans.push(...this.dungeon.rooms.map((r) => r.plan).filter(Boolean));
     this.dungeon.rooms.forEach((r) => this.stock(r));
     this.enterRoom(this.dungeon.rooms[0], null);
@@ -507,9 +526,12 @@ export class GameScene extends Phaser.Scene {
     this.host?.destroy();
     this.host = null;
     this.arena = null;
+    this.rite?.destroy();
+    this.rite = null;
     // A gate that has begun to grow is there when the hero comes back; one that has not will wait for them
     if (this.growth?.dir) this.growth = null;
     this.hazards.clear();
+    this.foundry.clear();
     // Before the room uses any luck, so that it is the same when the run goes on
     this.write(room, from);
 
@@ -521,6 +543,8 @@ export class GameScene extends Phaser.Scene {
       if (room.kind === 'armory') this.openArmory(room);
       if (room.kind === 'shop') this.openShop(room);
       if (room.kind === 'arena') this.openArena(room);
+      if (room.kind === 'vat') { placeTables(room, VAT.choices + this.more); this.events.emit('hint', T.vat.hint); }
+      if (room.kind === 'penance') this.events.emit('hint', T.penance.hint);
       if (room.kind === 'secret') this.openSecret(room);
       if (isGuest(room.kind)) this.openGuest(room, room.kind);
       if (room.theme === 'grimoire') {
@@ -531,12 +555,15 @@ export class GameScene extends Phaser.Scene {
     this.grid = new Grid([]);
     for (const [c, r] of room.pits) this.grid.dig(c, r);
     this.paint();
+    this.foundry.build();
 
     this.props.build(room.props);
     const keeper = this.props.imageOf('keeper');
     if (keeper) this.shop = new Shop(this, keeper.spot, keeper.image);
     if (room.kind === 'secret') this.secret = new Secret(this, room);
     if (room.kind === 'arena') this.arena = new Arena(this, room);
+    if (room.kind === 'vat') this.rite = new Vat(this, room);
+    if (room.kind === 'penance') this.rite = new Penance(this, room);
     if (isGuest(room.kind)) this.host = new Bargainer(this, room, room.kind, this.props.imageOf(room.kind)!.image);
     for (const { x, y } of room.sleepers) this.enemies.push(new Enemy(this, 'ghoul', x, y, true));
     // In a dark room the torches are out, in a misty one every other torch burns.
@@ -618,6 +645,7 @@ export class GameScene extends Phaser.Scene {
     if (room.kind === 'armory') artifacts(POOLS.armory, CHOICES.armory + this.more);
     else if (room.kind === 'shop') artifacts(FOR_SALE, SHOP_ARTIFACTS + (p.has('loyalty') ? ART.loyaltyMore : 0));
     else if (room.kind === 'arena') artifacts(POOLS.armory, 1);
+    else if (room.kind === 'vat') artifacts(FINE, VAT.choices + this.more);
     else if (room.reward === 'spell') spells(SPELL_CHOICES + this.more);
     else if (room.plan === 'book') spells(1);
     else if (room.plan === 'remains' || room.plan === 'lair') artifacts(ORDINARY, 1);
@@ -669,8 +697,8 @@ export class GameScene extends Phaser.Scene {
 
   /** The boss waits at the centre of the arena, or a bit further away when the hero enters from the top or bottom. */
   private wakeBoss(entry: { x: number; y: number }): void {
-    const id = FLOORS[this.floor].boss;
-    this.boss = new Boss(this, id, 240, entry.x === 240 ? (entry.y < 134 ? 178 : 92) : 134);
+    const id = FLOORS[this.floor].boss, y = entry.x === 240 ? (entry.y < 134 ? 178 : 92) : 134;
+    this.boss = id === 'founder' ? new Founder(this, 240, y) : new Boss(this, id, 240, y);
     this.enemies.push(this.boss);
     this.events.emit('banner', T.bosses[id][0]);
     this.events.emit('hint', T.bosses[id][1]);
@@ -828,6 +856,15 @@ export class GameScene extends Phaser.Scene {
     sfx.spawn();
   }
 
+  /** Somebody gets up at this place. */
+  rise(kind: EnemyKind, x: number, y: number): void { this.summon([kind], [this.footingNear(x, y)]); }
+
+  /** The first mould that catches the hero says how to get out. */
+  explainMould(): void {
+    if (!this.mouldSeen) this.events.emit('hint', T.hints.mould);
+    this.mouldSeen = true;
+  }
+
   /** Eggs on the floor that an enemy crawls out of after a moment. */
   hatch(kind: EnemyKind, x: number, y: number, delay: number): void {
     const egg = this.add.image(x, y + 3, 'eggs').setOrigin(0.5, 1).setScale(scaleOf('eggs') * 0.45).setDepth(y);
@@ -840,6 +877,15 @@ export class GameScene extends Phaser.Scene {
     const rune = this.add.image(x, y - 1, 'rune').setDepth(9002).setTint(0x7fd08a).setAlpha(0).setScale(0.4);
     this.tweens.add({ targets: rune, alpha: 0.8, scale: 0.8, duration: CURSE.restlessTime * 800 });
     this.pending.push({ kind, x, y, t: CURSE.restlessTime, rune, risen: true });
+  }
+
+  /** How much harder a blow of this enemy is because of a Smith. His work lasts for one blow. */
+  spendForge(by: Culprit, x: number, y: number): number {
+    const away = (e: Foe) => Math.hypot(e.x - x, e.y - y), [e] = this.enemies.filter((q) => q.forged && !q.dead && q.kind === by).sort((a, b) => away(a) - away(b));
+    if (!e) return 0;
+    e.forged = false;
+    this.fx.burst('metal', this.player.x, this.player.cy, 14);
+    return ENEMIES.smith.forge.damage;
   }
 
   /** An enemy of any kind; it is not in the room yet. */
@@ -1018,9 +1064,9 @@ export class GameScene extends Phaser.Scene {
     if (ids.length > 1) this.events.emit('hint', T.chooseOne);
   }
 
-  /** One random artifact on the floor. When there are none left, supplies. */
-  giveArtifact(x: number, y: number): void {
-    const [id] = this.dealArtifacts(this.luck('gift'), ORDINARY, 1);
+  /** One random artifact on the floor, fine: one of the better ones. When there are none left, supplies. */
+  giveArtifact(x: number, y: number, fine = false): void {
+    const [id] = this.dealArtifacts(this.luck('gift'), fine ? FINE : ORDINARY, 1);
     if (!id) { this.dropLoose('heart', x - 12, y); this.dropLoose('armor', x + 12, y); return; }
     const spot: PickupSpot = { kind: 'artifact', id, offer: false, ...this.freeSpot(x, y) };
     this.room.pickups.push(spot);
@@ -1266,7 +1312,7 @@ export class GameScene extends Phaser.Scene {
   /** The Bloody Note: one special room of this floor that the hero has not seen yet appears on the map. */
   readNote(): void {
     const { rooms } = this.dungeon, seen = new Set(rooms.filter((r) => r.visited).flatMap((r) => [r.id, ...Object.values(r.doors)]));
-    const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || r.kind === 'armory' || r.kind === 'shop' || r.kind === 'arena' || r.kind === 'secret'));
+    const hidden = rooms.filter((r) => !seen.has(r.id) && (r.reward || (r.kind !== 'fight' && r.kind !== 'final')));
     if (hidden.length && !rooms.some((r) => r.noted)) this.luck('note', this.dungeon.seed).pick(hidden).noted = true;
   }
 
@@ -1485,7 +1531,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Second Chance: other cards instead of these. */
   redraw(): void {
-    if (!this.choice || !this.canRedraw || this.choiceKind === 'forge' || this.choiceKind === 'pawn') return;
+    if (!this.choice || !this.canRedraw || this.choiceKind === 'forge') return;
+    if (this.choiceKind === 'pawn' || this.choiceKind === 'melt') return this.turnPage(this.choiceKind);
     this.canRedraw = false;
     sfx.pageturn();
     this.drawCards(this.choiceKind, this.choice);
@@ -1516,6 +1563,7 @@ export class GameScene extends Phaser.Scene {
     this.choice = null;
     this.levelDelay = 0.35;
     if (this.choiceKind === 'pawn') return this.pawn(id as ArtifactId);
+    if (this.choiceKind === 'melt') return this.melted(id as ArtifactId);
     if (isUpgrade(id)) this.player.takeUpgrade(id);
     else if (isForm(id)) this.player.transform(id);
     else this.player.takeArtifact(id);
@@ -1526,13 +1574,40 @@ export class GameScene extends Phaser.Scene {
     this.releaseInput();
   }
 
-  /** Pawn Ticket: the keeper of the shop looks at what the hero has. */
-  private offerPawn(): void {
-    this.choiceKind = 'pawn';
-    this.canRedraw = false;
+  /** What the hero can give up, the newest things first: to the keeper of the shop with the Pawn Ticket, or to the melting vat. */
+  partable(kind: 'pawn' | 'melt'): ArtifactId[] {
+    return kind === 'pawn' ? this.trinkets.pawnable : [...this.player.artifacts].filter(canSell).reverse();
+  }
+
+  /** Lays the first of these things on the table. */
+  offerOwn(kind: 'pawn' | 'melt'): void {
+    this.choiceKind = kind;
+    this.choice = null;
     this.picks = 1;
-    this.choice = this.trinkets.pawnable;
+    this.turnPage(kind);
+  }
+
+  /** The next few things, and after the last ones the first again. */
+  private turnPage(kind: 'pawn' | 'melt'): void {
+    const all = this.partable(kind), next = this.choice ? all.indexOf(this.choice[0] as ArtifactId) + PAGE : 0, from = next < all.length ? next : 0;
+    this.canRedraw = all.length > PAGE;
+    this.choice = all.slice(from, from + PAGE);
     sfx.pageturn();
+  }
+
+  /** Into the vat. What comes out is already waiting on the tables, so a run that is left in the meantime loses nothing. */
+  private melted(id: ArtifactId): void {
+    const { room } = this, spots = room.pickups.length;
+    sell(id, this.player);
+    castAgain(room, this.stock(room) as ArtifactId[]);
+    const cast = room.pickups.slice(spots);
+    (this.rite as Vat).melt(id, () => {
+      if (!cast.length) { this.dropLoose('heart', 228, 178); this.dropLoose('armor', 252, 178); }
+      for (const spot of cast) { this.showPickup(spot); this.fx.burst('metal', spot.x, spot.y - 20, 24); }
+      if (cast.length) this.events.emit('hint', T.vat.done);
+    });
+    this.keepRun();
+    this.releaseInput();
   }
 
   private pawn(id: ArtifactId): void {
@@ -1546,9 +1621,9 @@ export class GameScene extends Phaser.Scene {
     this.releaseInput();
   }
 
-  /** Nothing from the table; only at the counter of the shop. */
+  /** Nothing from the table; only where the hero gives something up. */
   decline(): void {
-    if (this.choiceKind !== 'pawn' || !this.choice) return;
+    if ((this.choiceKind !== 'pawn' && this.choiceKind !== 'melt') || !this.choice) return;
     this.choice = null;
     sfx.choose();
     this.releaseInput();
@@ -1699,7 +1774,7 @@ export class GameScene extends Phaser.Scene {
   private regenerate(p: Pickup): void {
     const { spot } = p, { room } = this, luck = this.luck('regenerate', this.dungeon.seed);
     if (!isItem(spot)) return;
-    const pool = room.kind === 'shop' ? FOR_SALE : room.kind === 'armory' || room.kind === 'arena' ? POOLS.armory : spot.offer ? POOLS.chest : ORDINARY;
+    const pool = room.kind === 'shop' ? FOR_SALE : room.kind === 'armory' || room.kind === 'arena' ? POOLS.armory : room.kind === 'vat' ? FINE : spot.offer ? POOLS.chest : ORDINARY;
     const [id] = spot.kind === 'spell' ? this.deck.deal(luck, SPELL_IDS, 1, (s) => !this.player.spells.includes(s)) : this.dealArtifacts(luck, pool, 1);
     if (!id) { sfx.locked(); this.events.emit('hint', T.hints.sameAgain); return; }
     this.trinkets.regenerated();
@@ -1735,7 +1810,7 @@ export class GameScene extends Phaser.Scene {
   /** Music that fits the moment; nothing after the end of a run. */
   get track(): TrackId | null {
     if (this.finished) return null;
-    return this.boss ? FLOORS[this.floor].boss : (['floor1', 'floor2', 'floor3'] as const)[this.floor];
+    return this.boss ? FLOORS[this.floor].boss : (['floor1', 'floor2', 'floor3', 'floor4'] as const)[this.floor];
   }
 
   update(_time: number, deltaMs: number): void {
@@ -1792,6 +1867,7 @@ export class GameScene extends Phaser.Scene {
     this.updateBlasts(dt);
     this.updateBombs(dt);
     this.hazards.update(dt);
+    this.foundry.update(dt);
     this.props.update(dt);
     this.ambience.update(dt);
     this.critters.update(dt);
@@ -1802,6 +1878,7 @@ export class GameScene extends Phaser.Scene {
     this.secret?.update(dt);
     this.host?.update(dt);
     this.arena?.update(dt);
+    this.rite?.update(dt);
     this.crumble(dt);
     if (!this.finished) {
       this.levelDelay -= dt;
@@ -1940,7 +2017,7 @@ export class GameScene extends Phaser.Scene {
       this.gain(p.spot.kind);
       this.removePickup(p, 'spark');
     }
-    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt ?? this.shop?.prompt ?? this.trinkets.prompt;
+    const near = this.nearestItem(), chest = near ? null : this.nearestChest(), lock = near || chest ? undefined : this.nearestLock(), thing = near || chest || lock ? null : this.secret?.prompt ?? this.arena?.prompt ?? this.rite?.prompt ?? this.shop?.prompt ?? this.trinkets.prompt;
     this.prompt.setVisible(!!near || !!chest || !!lock || !!thing || this.onStairs);
     const wayIn = me.has('keyring') ? T.chest.open : me.keys ? T.chest.unlock : T.chest.locked;
     const say = (x: number, y: number, text: string) => this.prompt.setPosition(x, y).setText(keyed(text));
@@ -1962,7 +2039,8 @@ export class GameScene extends Phaser.Scene {
       else if (lock) this.unlock(lock);
       else if (this.secret?.prompt) this.secret.use();
       else if (this.arena?.prompt) this.arena.ring();
-      else if (this.shop?.prompt) this.offerPawn();
+      else if (this.rite?.prompt) this.rite.use();
+      else if (this.shop?.prompt) this.offerOwn('pawn');
       else if (this.trinkets.prompt) this.trinkets.dig();
       else if (this.onStairs && !this.finished && !this.transitioning) this.takeStairs();
       return;
@@ -2047,6 +2125,7 @@ export class GameScene extends Phaser.Scene {
     if (this.room.crack && this.dust > 0) L.add(...GATE_AT[this.room.crack.dir], 'torch', this.dust * 0.8);
     if (this.boss) L.add(this.boss.x, this.boss.cy, 'torch', 0.95);
     this.hazards.light(L);
+    this.foundry.light(L);
     this.pacts.light(L, t);
     this.conjured.light(L, t);
     this.trinkets.light(L);
@@ -2070,6 +2149,7 @@ export class GameScene extends Phaser.Scene {
       const { spot } = this.pondered.p, y = spot.y - floatOf(spot), end = -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.pondered.t / ART.regenerateHold);
       this.overlay.lineStyle(4, 0x07050b, 0.9).strokeCircle(spot.x, y, 13).lineStyle(2, 0xf0776a, 1).beginPath().arc(spot.x, y, 13, -Math.PI / 2, end).strokePath();
     }
+    this.foundry.draw(this.overlay);
     this.hazards.draw(this.overlay, t);
     this.pacts.draw(this.overlay, t);
     for (const e of this.enemies) if (!e.dead) e.drawOverlay(this.overlay);

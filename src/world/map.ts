@@ -1,9 +1,9 @@
 import { GAINS, LOOSE_ART, type Loose } from '../data/loot';
 import { isChest } from '../data/props';
-import { isGuest, isItem, type PickupSpot, type Room } from './dungeon';
+import { isItem, type PickupSpot, type Room } from './dungeon';
 
 /** Map glyph; the drawings are in MAP_GLYPHS in art/sprites.ts. */
-export type MapMark = 'start' | 'final' | 'stairs' | 'armory' | 'shop' | 'arena' | 'witch' | 'cleric' | 'lock' | 'secret' | 'treasure' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb' | 'coin';
+export type MapMark = 'start' | 'final' | 'stairs' | 'armory' | 'shop' | 'arena' | 'vat' | 'penance' | 'witch' | 'cleric' | 'lock' | 'secret' | 'treasure' | 'artifact' | 'spell' | 'chest' | 'strongbox' | 'heart' | 'armor' | 'key' | 'bomb' | 'coin';
 
 /** A thing left in a room: a glyph on the small map and a drawing on the large one. */
 export interface Left { mark: MapMark; icon: string }
@@ -29,8 +29,8 @@ const leftover = (s: PickupSpot): Left => (isItem(s) ? { mark: s.kind, icon: s.i
 function markOf(room: Room): MapMark | null {
   if (room.treasure && !room.treasure.dug) return 'treasure';
   if (room.kind === 'start') return 'start';
-  if (room.kind === 'armory' || room.kind === 'shop' || room.kind === 'arena' || room.kind === 'secret' || isGuest(room.kind)) return room.kind;
   if (room.kind === 'final') return room.cleared ? 'stairs' : 'final';
+  if (room.kind !== 'fight') return room.kind;
   return room.cleared ? null : room.reward;
 }
 

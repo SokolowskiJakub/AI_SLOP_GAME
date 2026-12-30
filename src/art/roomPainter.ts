@@ -19,12 +19,14 @@ function slab(ctx: Ctx, rng: Rng, x: number, y: number): void {
   ctx.drawImage(imageOf(`floor-${floorNo}`), rng.int(0, 2) * side, rng.int(0, 2) * side, side, side, x, y, TILE, TILE);
 }
 
-/** Three rows of bricks; every section starts at another row of the texture, so skulls and cracks do not form a pattern. */
+/** Height of the face of the north wall: three rows of bricks. */
+const FACE = 18;
+/** Three rows of bricks; every section starts in the upper or in the lower half of the texture, so skulls and cracks do not form a pattern. */
 function bricks(ctx: Ctx, rng: Rng, x0: number, y: number, width: number): void {
   const img = imageOf(`wall-${floorNo}`), size = img.width / DENSITY, h = size / 2;
   for (let x = 0; x < width; x += size) {
     const w = Math.min(size, width - x);
-    ctx.drawImage(img, 0, rng.int(0, 1) * h * DENSITY, w * DENSITY, h * DENSITY, x0 + x, y, w, h);
+    ctx.drawImage(img, 0, rng.int(0, 1) * h * DENSITY, w * DENSITY, FACE * DENSITY, x0 + x, y, w, FACE);
   }
 }
 
@@ -61,7 +63,7 @@ function paintCrack(ctx: Ctx, room: Room, dir: Dir): void {
 /** What shines out of a passage. */
 const THRESHOLD: Record<DoorLook, [r: number, g: number, b: number, strength: number] | null> = {
   plain: null, boss: [194, 58, 58, 0.34], witch: [214, 52, 66, 0.4], cleric: [255, 236, 196, 0.42],
-  grimoire: [255, 206, 120, 0.3], armory: [150, 186, 226, 0.26], shop: [255, 186, 84, 0.32], arena: [214, 64, 40, 0.34],
+  grimoire: [255, 206, 120, 0.3], armory: [150, 186, 226, 0.26], shop: [255, 186, 84, 0.32], arena: [214, 64, 40, 0.34], vat: [255, 146, 58, 0.4], penance: [168, 44, 58, 0.36],
 };
 /** The passages in the walls. */
 const PASSAGE: Record<Dir, [x: number, y: number, w: number, h: number]> = { n: [224, 0, 32, 32], s: [224, ROOM_H - TILE, 32, 16], w: [0, 112, 16, 32], e: [ROOM_W - TILE, 112, 16, 32] };
@@ -133,6 +135,34 @@ function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean): void {
   }
   const key = hole ? `hole-${dir}` : doorKey('arch', dir, whose), img = hole ? inBricks(key, floorNo) : imageOf(key), at = doorSpot(dir, key);
   ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
+}
+
+/** A picture on the floor, placed by its middle. */
+function lay(ctx: Ctx, key: string, x: number, y: number, alpha = 1): void {
+  ctx.globalAlpha = alpha;
+  stamp(ctx, key, x, y + imageOf(key).height / DENSITY / 2);
+  ctx.globalAlpha = 1;
+}
+
+/** What the rats have done with the place: a rug before the counter, a way down to the cellar, and their own supper on the wall. */
+function paintShop(ctx: Ctx, room: Room): void {
+  const open = room.doors.n !== undefined;
+  lay(ctx, 'shop-rug', 240, 138);
+  lay(ctx, 'trapdoor', 52, 98);
+  lay(ctx, 'pawprints', 112, 122, 0.8);
+  lay(ctx, 'spilledcoins', 312, 128);
+  stamp(ctx, 'bottleshelf', 156, 2 * TILE - 1);
+  // With a door in this wall the sign hangs where the supper would
+  if (!open) stamp(ctx, 'garland', 322, 2 * TILE + 5);
+  stamp(ctx, 'sign-shop', open ? 324 : 240, 2 * TILE + 1);
+}
+
+/** The thorns around the Iron Maiden, and the days that somebody has counted on the wall. */
+function paintPenance(ctx: Ctx, rng: Rng, room: Room): void {
+  const { c, r } = room.props.find((p) => p.kind === 'maiden')!;
+  paintBlood(ctx, rng);
+  lay(ctx, 'penance-circle', (c + 1) * TILE, (r + 1) * TILE - 2);
+  for (const x of [72, 208, 290, 408]) if (room.doors.n === undefined || Math.abs(x - 240) > 40) lay(ctx, 'tallymarks', x, 2 * TILE - 9, 0.75);
 }
 
 /** Chalk and dried blood around the cauldron of the Witch. */
@@ -238,7 +268,7 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
   ctx.drawImage(emblem, cx - size / 2, cy - size / 2, size, size);
   ctx.globalAlpha = 1;
 
-  for (const x of [56, 136, 344, 424]) stamp(ctx, `banner-${boss}`, x, 2 * TILE + 2);
+  for (const x of boss === 'founder' ? [144, 336] : [56, 136, 344, 424]) stamp(ctx, `banner-${boss}`, x, 2 * TILE + 2);
 }
 
 export function paintDecal(ctx: Ctx, d: Decal): void {
@@ -290,6 +320,20 @@ export function paintPits(ctx: Ctx, room: Room): void {
   }
 }
 
+/** The bottom of the channels for molten metal, scorched and darker than the slabs around it. */
+function paintChannels(ctx: Ctx, tiles: readonly (readonly [number, number])[]): void {
+  const img = imageOf('channel'), side = TILE * DENSITY, across = img.width / side, taken = new Set(tiles.map(([c, r]) => `${c},${r}`));
+  for (const [c, r] of tiles) {
+    const x = c * TILE, y = r * TILE, free = (dc: number, dr: number) => !taken.has(`${c + dc},${r + dr}`);
+    ctx.drawImage(img, (c % across) * side, (r % across) * side, side, side, x, y, TILE, TILE);
+    // A bank of stone around it, with light on the edge
+    if (free(0, -1)) { rect(ctx, '#7d6f62', x, y - 1, TILE, 1); }
+    if (free(0, 1)) { rect(ctx, '#7d6f62', x, y + TILE, TILE, 1); rect(ctx, '#2a221f', x, y + TILE + 1, TILE, 1); }
+    if (free(-1, 0)) rect(ctx, '#6a5d52', x - 1, y, 1, TILE);
+    if (free(1, 0)) rect(ctx, '#6a5d52', x + TILE, y, 1, TILE);
+  }
+}
+
 /** Paints the whole room: floor, walls, passages and traces of fighting. The canvas has DENSITY pixels per world pixel. */
 export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   look = FLOORS[floor].look;
@@ -309,7 +353,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   ctx.save();
   sparePassages(ctx, ways);
   if (room.doors.n !== undefined) rect(ctx, VOID, PASSAGE.n[0], 0, PASSAGE.n[2], PASSAGE.n[3]);
-  bricks(ctx, rng, x0, y0 - 18, x1 - x0);
+  bricks(ctx, rng, x0, y0 - FACE, x1 - x0);
   rect(ctx, '#241d2d', x0, y0 - 2, x1 - x0, 2);
   // Shadow under the walls
   rect(ctx, 'rgba(8,5,12,0.45)', x0, y0, x1 - x0, 4);
@@ -334,7 +378,8 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
   for (const dir of ways) doorway(ctx, dir, doorLook(room, dir), room.hole === dir);
 
   if (room.kind === 'armory') for (const x of [112, 368]) stamp(ctx, 'banner-armory', x, 2 * TILE + 1);
-  if (room.kind === 'shop') stamp(ctx, 'sign-shop', room.doors.n === undefined ? 240 : 292, 2 * TILE + 1);
+  if (room.kind === 'shop') paintShop(ctx, room);
+  if (room.kind === 'penance') paintPenance(ctx, rng, room);
   if (room.theme === 'grimoire') {
     for (const x of [144, 336]) stamp(ctx, 'banner-grimoire', x, 2 * TILE + 1);
     stamp(ctx, 'carpet', 240, 192);
@@ -350,6 +395,7 @@ export function paintRoom(ctx: Ctx, room: Room, floor: number): void {
     ctx.beginPath(); ctx.ellipse(240, 132, 46, 26, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(240, 132, 32, 18, 0, 0, 7); ctx.fill();
   }
+  if (room.channels?.length) paintChannels(ctx, room.channels);
   paintWallDamage(ctx, room, floorNo);
   if (room.crack) paintCrack(ctx, room, room.crack.dir);
   for (const d of room.decals) paintDecal(ctx, d);

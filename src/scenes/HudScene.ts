@@ -270,7 +270,7 @@ export class HudScene extends Phaser.Scene {
 
   private showChoice(): void {
     this.hideMessages();
-    const { root, point } = choiceWindow(this, this.g, (i) => this.choose(i), () => (this.g.canRedraw ? this.redraw() : this.decline()), (i) => this.pointAt(i));
+    const { root, point } = choiceWindow(this, this.g, (i) => this.choose(i), () => this.redraw(), () => this.decline(), (i) => this.pointAt(i));
     root.setAlpha(0);
     this.tweens.add({ targets: root, alpha: 1, duration: 200 });
     this.choicePanel = root;

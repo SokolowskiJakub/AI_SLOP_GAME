@@ -1,15 +1,17 @@
 import type Phaser from 'phaser';
 import { Rng } from '../core/rng';
 import { FLOORS } from '../data/floors';
+import { spouts } from '../world/channels';
 import { isGuest, type Room } from '../world/dungeon';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
+import { northWay, torchSpots } from '../world/lining';
 import { DENSITY, imageOf } from './images';
 
 type Ctx = CanvasRenderingContext2D;
 type Color = [number, number, number];
 
 /**
- * The state of the lower floors: moss, slime and webs in the Nests, water, algae and holes in the walls under the Bell.
+ * The state of the lower floors: moss, slime and webs in the Nests, water, algae and holes in the walls under the Bell, soot, ash and rust in the Foundry.
  * It is only a look: nothing here blocks the way, slows down or hurts.
  */
 
@@ -87,6 +89,18 @@ function water(ctx: Ctx, rng: Rng): void {
   });
 }
 
+/** Soot in the corners of the slabs, ash blown into drifts, and flakes that have flown off the anvils. */
+function soot(ctx: Ctx, rng: Rng): void {
+  const big = noise(rng, 84), small = noise(rng, 17), grain = noise(rng, 2), drift = noise(rng, 46, 2.4);
+  cover(ctx, (x, y) => {
+    const dark = big(x, y) * 0.68 + small(x, y) * 0.32, g = grain(x, y);
+    if (dark > 0.55 && g > 0.5 - (dark - 0.55) * 5) return [[12, 9, 10], Math.min(0.5, 0.2 + (dark - 0.55) * 3)];
+    const ash = drift(x, y) * 0.74 + small(x, y) * 0.26;
+    if (ash > 0.6 && g > 0.74 - (ash - 0.6) * 4) return g > 0.8 ? [[136, 124, 114], 0.42] : [[100, 90, 84], 0.36];
+    return g > 0.94 ? [[158, 82, 40], 0.5] : null;
+  });
+}
+
 /** Nothing grows in the rooms of those who still look after them. */
 const isTidy = ({ theme, kind }: Room): boolean => theme === 'grimoire' || kind === 'cleric';
 
@@ -98,28 +112,35 @@ export function paintGround(ctx: Ctx, room: Room, floorNo: number): void {
   // The ring of an arena has to stay readable, and books do not like water
   if (floorNo === 1 || room.kind === 'final' || isTidy(room)) return;
   const rng = new Rng(room.seed + 77);
-  if (floorNo === 2) moss(ctx, rng); else water(ctx, rng);
+  [moss, water, soot][floorNo - 2](ctx, rng);
 }
 
-/** A door in the north wall, or the crack where one will be blown open. */
-const northWay = (room: Room): boolean => room.doors.n !== undefined || room.crack?.dir === 'n';
+/** The middles of the furnace doors in the north wall: only in the Foundry, away from torches, lions and the door. */
+export function furnaceDoors(room: Room, floorNo: number): number[] {
+  if (floorNo !== 4 || room.kind === 'secret' || isGuest(room.kind) || isTidy(room) || room.kind === 'armory' || room.kind === 'shop' || room.kind === 'vat' || room.kind === 'penance') return [];
+  // Two of them in the hall of the Bellfounder, unless the door is there
+  if (room.kind === 'final') return room.doors.n === undefined ? [208, 272] : [];
+  const rng = new Rng(room.seed + 98), taken = [...torchSpots(room).map((x) => [x, 19]), ...spouts(room.channels).map((x) => [x, 24]), ...(northWay(room) ? [[ROOM_W / 2, 42]] : [])], out: number[] = [];
+  for (let tries = 0, count = rng.int(1, 2); tries < 30 && out.length < count; tries++) {
+    const x = Math.round(rng.range(X0 + 14, X0 + W - 14));
+    if (taken.some(([at, half]) => Math.abs(at - x) < half)) continue;
+    taken.push([x, 60]);
+    out.push(x);
+  }
+  return out;
+}
 
-/** The middles of the torches on the north wall. */
-export const torchSpots = (room: Room): number[] =>
-  // Nobody has lit a torch in a hidden room for ages; the Witch and the Cleric have lights of their own.
-  room.kind === 'secret' || isGuest(room.kind) ? [] :
-  // Bookcases cover the wall of the Grimoire; candelabra stand between them.
-  room.theme === 'grimoire' ? (room.doors.n === undefined ? [216, 264] : []) : room.kind === 'final' ? [104, 184, 296, 376] : room.kind === 'armory' || room.kind === 'shop' ? [88, 136, 344, 392] : northWay(room) ? [88, 190, 290, 392] : [88, 240, 392];
-
-/** Vines and webs, or holes and algae on the north wall, away from torches and the door. */
+/** Vines and webs, or holes and algae, or furnaces on the north wall, away from torches and the door. */
 export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
   // On the first floor only the walls of hidden rooms are in such a state
   const secret = room.kind === 'secret';
-  if ((floorNo === 1 && !secret) || room.kind === 'final' || isTidy(room)) return;
+  if (floorNo === 4) for (const x of furnaceDoors(room, floorNo)) furnace(ctx, x);
+  if ((floorNo === 1 && !secret) || room.kind === 'final' || isTidy(room) || (floorNo === 4 && !secret)) return;
   const rng = new Rng(room.seed + 99), top = Y0 - 18, taken: [number, number][] = torchSpots(room).map((x) => [x, 8]);
   if (northWay(room)) taken.push([ROOM_W / 2, 31]);
   const hang = (key: string, count: number, y: number, trim = 0) => {
-    const img = imageOf(key), w = img.width / DENSITY, h = img.height / DENSITY;
+    // Nobody has drawn a hole in the walls of the Foundry, so it is one from the Crypts in its bricks
+    const img = key === 'breach-4' ? inBricks('breach-1', floorNo) : imageOf(key), w = img.width / DENSITY, h = img.height / DENSITY;
     for (let tries = count * 6; tries > 0 && count > 0; tries--) {
       const x = Math.round(rng.range(X0 + w / 2, X0 + W - w / 2));
       if (taken.some(([tx, half]) => Math.abs(tx - x) < half + w / 2 - 2)) continue;
@@ -146,6 +167,21 @@ export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
   ctx.scale(-1, 1);
   ctx.drawImage(web, 0, 0, w, h);
   ctx.restore();
+}
+
+/** A furnace behind an iron door, soot over it and its light on the floor. */
+function furnace(ctx: Ctx, x: number): void {
+  const img = imageOf('furnacedoor'), w = img.width / DENSITY, h = img.height / DENSITY, top = Y0 - 18, glow = ctx.createRadialGradient(x + 3, Y0 + 4, 2, x + 3, Y0 + 4, 34);
+  const smoke = ctx.createLinearGradient(0, top, 0, top + 9);
+  smoke.addColorStop(0, 'rgba(8,6,8,0.75)');
+  smoke.addColorStop(1, 'rgba(8,6,8,0)');
+  ctx.fillStyle = smoke;
+  ctx.fillRect(x - 13, top, 26, 9);
+  ctx.drawImage(img, x - w / 2, Y0 + 1 - h, w, h);
+  glow.addColorStop(0, 'rgba(255,140,50,0.34)');
+  glow.addColorStop(1, 'rgba(255,140,50,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 32, Y0, 70, 40);
 }
 
 const masonry = new Map<string, HTMLCanvasElement>();
@@ -175,7 +211,7 @@ export function inBricks(key: string, floorNo: number): HTMLCanvasElement {
   const lightOf = (i: number) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
   for (let i = 0; i < px.length; i += 4) if (px[i + 3] && lightOf(i) > 32) { light += lightOf(i); n++; }
   const mean = light / n, rng = new Rng(900 + floorNo), patch = noise(rng, 7), grain = noise(rng, 2);
-  const green: Color[] | undefined = floorNo === 2 ? [[54, 74, 34], [84, 108, 46], [126, 150, 66]] : floorNo === 3 ? [[26, 52, 50], [44, 82, 70], [78, 116, 92]] : undefined;
+  const green: Color[] | undefined = floorNo === 2 ? [[54, 74, 34], [84, 108, 46], [126, 150, 66]] : floorNo === 3 ? [[26, 52, 50], [44, 82, 70], [78, 116, 92]] : floorNo === 4 ? [[30, 24, 24], [66, 46, 36], [116, 70, 40]] : undefined;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4;
     if (!px[i + 3]) continue;
@@ -198,10 +234,10 @@ const WEATHERED = ['pillar', 'broken', 'statue', 'sarcophagus', 'shelf', 'altar'
 /** The texture of a furnishing on the given floor. */
 export const weathered = (key: string, floorNo: number): string => (floorNo > 1 && WEATHERED.includes(key) ? `${key}@${floorNo}` : key);
 
-/** Moss grows over everything in the Nests, water has stood under the Bell for ages. */
+/** Moss grows over everything in the Nests, water has stood under the Bell for ages, and soot settles on everything in the Foundry. */
 export function addWeathered(scene: Phaser.Scene): void {
   FLOORS.forEach((_, i) => scene.textures.addCanvas(`heap@${i + 1}`, inBricks('heap', i + 1)));
-  for (const floorNo of [2, 3])
+  for (const floorNo of [2, 3, 4])
     WEATHERED.forEach((key, n) => {
       const img = imageOf(key), { width: w, height: h } = img, tex = scene.textures.createCanvas(weathered(key, floorNo), w, h)!, ctx = tex.context;
       ctx.drawImage(img, 0, 0);
@@ -221,6 +257,12 @@ export function addWeathered(scene: Phaser.Scene): void {
             px[i] *= 0.84; px[i + 1] *= 0.9; px[i + 2] *= 0.68;
             const tuft = under < 3 + p * 9 && p > 0.38, creeping = p > 0.66 || (y > h - 7 && p > 0.42);
             if (tuft || creeping) set(g > 0.62 ? [126, 150, 66] : g > 0.35 ? [84, 108, 46] : [54, 74, 34], tuft ? 0.85 : 0.6);
+          } else if (floorNo === 4) {
+            px[i] *= 0.9; px[i + 1] *= 0.8; px[i + 2] *= 0.74;
+            // Ash on top, rust in patches, soot from below
+            if (under < 2 + p * 4 && p > 0.42) set(g > 0.55 ? [128, 118, 110] : [92, 84, 80], 0.55);
+            else if (p > 0.64) set(g > 0.55 ? [150, 82, 42] : [104, 58, 34], 0.45);
+            if (y > h - 9 + p * 5) set([20, 15, 16], 0.5);
           } else {
             px[i] *= 0.7; px[i + 1] *= 0.84; px[i + 2] *= 0.98;
             const line = tide + Math.round(p * 3);

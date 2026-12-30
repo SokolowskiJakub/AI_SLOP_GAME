@@ -3,7 +3,7 @@ import type { BossId } from './bosses';
 import type { Mood, PropKind, ThemeId } from './props';
 
 /** Small animals in the background; see game/Critters.ts. */
-export type CritterKind = 'rat' | 'moth' | 'bat' | 'beetle' | 'fish' | 'crab' | 'frog' | 'spider';
+export type CritterKind = 'rat' | 'moth' | 'bat' | 'beetle' | 'fish' | 'crab' | 'frog' | 'spider' | 'salamander';
 
 /** Colours of a dungeon floor; the floor and wall textures are in assets/gfx/dungeon. */
 export interface FloorLook {
@@ -60,6 +60,11 @@ export const FLOORS: FloorDef[] = [
     boss: 'sleeper', grimoire: 0.6, rooms: [8, 13], own: 'flood', decay: 0.7, ruins: ['broken'], litter: ['weeds', 'weeds', 'kelp', 'kelp', 'debris', 'debris', 'chains', 'shards', 'drowned', 'shells', 'corals', 'handbell'], scattered: [6, 10], along: ['statue', 'statue', 'broken', 'broken', 'sunkangel', 'sunkangel', 'stonehand', 'stonehand', 'rubble'], animals: { fish: [2, 5], crab: [1, 2], rat: [0, 2] }, budget: 8, moods: ['lit', 'dark', 'dark', 'dark', 'misty'],
     early: ['cultist', 'ghoul', 'knight', 'drowner', 'toller', 'jellyfish'], late: ['cultist', 'ghoul', 'spitter', 'knight', 'knight', 'drowner', 'drowner', 'toller', 'toller', 'prism', 'prism', 'jellyfish', 'jellyfish', 'anchorman', 'anchorman'], helpers: { from: ['skeleton', 'cultist', 'knight', 'drowner', 'toller'], budgets: [5, 7] },
     look: { rim: '#3e435a', accent: ['#c79bf0', '#7a49ad', '#43295f'], fog: '#17384c' },
+  },
+  {
+    boss: 'founder', grimoire: 0.6, rooms: [9, 14], own: 'foundry', decay: 0.45, ruins: ['broken'], litter: ['brokenmould', 'brokenmould', 'chains', 'chains', 'chainhook', 'bones', 'brokenblade'], scattered: [3, 6], along: ['statue', 'statue', 'broken', 'coalheap', 'coalheap', 'coalbarrow', 'coalbarrow', 'ingots', 'ingots', 'toolrack', 'toolrack', 'workbench', 'smelter', 'gear', 'gear', 'crackedbell'], animals: { salamander: [1, 3], rat: [0, 2], moth: [0, 2] }, budget: 12, moods: ['lit', 'lit', 'dark', 'dark', 'misty'],
+    early: ['knight', 'ghoul', 'grinder', 'casting', 'bellowsman', 'apprentice', 'armless'], late: ['knight', 'ghoul', 'grinder', 'grinder', 'casting', 'casting', 'bellowsman', 'bellowsman', 'fallingbell', 'fallingbell', 'smith', 'smith', 'meltpot', 'meltpot', 'apprentice', 'armless', 'headless'], helpers: { from: ['apprentice', 'armless', 'headless'], budgets: [5, 8] },
+    look: { rim: '#5a4a3c', accent: ['#ffb45a', '#b5652a', '#5f3218'], fog: '#3a2c22' },
   },
 ];
 

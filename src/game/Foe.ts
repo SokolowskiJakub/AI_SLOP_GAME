@@ -70,6 +70,8 @@ export abstract class Foe {
   fresh = true;
   /** Stood up again after death, so it will not do that twice. */
   risen = false;
+  /** A smith has worked on it: its next blow is harder. */
+  forged = false;
   protected burnT = 0; protected poisonT = 0; protected bleedT = 0; protected openT = 0;
   private statusT: number = ART.statusTick;
   /** Seconds left in which nothing throws it off balance: while it staggers and for a while after. */
@@ -134,6 +136,12 @@ export abstract class Foe {
   ignite(): void { this.burnT = ART.emberTime; }
   poison(): void { this.poisonT = ART.bileTime; }
   bleed(): void { this.bleedT = ART.bleedTime; }
+  /** Hot air or molten metal; only whoever is made of metal cares about the heat. */
+  heat(): void {}
+  /** Does not touch the floor. */
+  get afloat(): boolean { return false; }
+  /** Molten metal does it no harm. */
+  get fireproof(): boolean { return false; }
   /** Off guard for a moment, open to a dagger. */
   expose(time: number): void { this.openT = Math.max(this.openT, time); }
 
@@ -220,6 +228,11 @@ export abstract class Foe {
     return Math.atan2(this.prey.cy - this.cy, this.prey.x - this.x);
   }
 
+  /** Turns towards the hero, but no faster than this many radians per second. */
+  protected turnTo(dt: number, speed: number): void {
+    this.dir += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(this.angleToPlayer() - this.dir), -speed * dt, speed * dt);
+  }
+
   /** Moves with collisions. Also used when others push: a narrower box would press wide enemies into rocks. */
   step(dx: number, dy: number): boolean {
     const b = { x: this.x, y: this.y - 3 };
@@ -244,8 +257,15 @@ export abstract class Foe {
   }
 
   protected walk(dt: number, angle: number, speed: number): boolean {
+    if (this.shuns(angle)) return false;
     this.moving = true;
     return this.step(Math.cos(angle) * speed * dt, Math.sin(angle) * speed * dt);
+  }
+
+  /** Nobody steps into bright metal of their own will. A charge does not stop for it, and whoever is already in it runs on. */
+  private shuns(angle: number): boolean {
+    const { foundry } = this.g, ahead = this.body.half + 3;
+    return this.state !== 'strike' && !this.afloat && !this.fireproof && !foundry.scalds(this.x, this.y - 2) && foundry.scalds(this.x + Math.cos(angle) * ahead, this.y - 2 + Math.sin(angle) * ahead);
   }
 
   /** sly: slips past a shield; critical: a lucky blow, already counted in the damage. */
@@ -308,6 +328,9 @@ export abstract class Foe {
     const { player } = this.g;
     return this.barT > 0 || this.eyes.alpha > 0.1 || Math.hypot(this.x - player.x, this.cy - player.cy) < player.visionRadius;
   }
+
+  /** Pushed by something that is not a blow. */
+  shove(dx: number, dy: number): void { if (!this.dead && !this.asleep) this.step(dx * this.body.weight, dy * this.body.weight); }
 
   /** An enemy in the dark gives itself away only when it winds up or is trapped in ice. */
   light(L: Lighting): void { if (this.state === 'windup' || this.frozen) L.add(this.x, this.cy, 'small', 0.6); }

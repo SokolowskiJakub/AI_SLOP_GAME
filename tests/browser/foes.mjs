@@ -312,19 +312,78 @@ const results = await page.evaluate(() => {
   check('an anchor that misses holds him for a while', e.anchor?.now === 'stuck' && p.hp === 20, e.anchor?.now);
   const spot = e.x; step(0.6); check('he cannot walk before it is back', e.x === spot, [spot, e.x]);
 
+  // --- The Foundry ---
+  meet('bellowsman', 170); until(() => e.state === 'windup'); check('the bellows-man breathes in before he blows', p.x === 100 && e.sprite.frame.name === 'f0' || e.pose === 3, e.pose);
+  until(() => e.state === 'strike'); step(0.7);
+  check('his breath pushes the hero away without harm', p.x < 72 && p.hp === 20, [p.x, p.hp]);
+  until(() => e.state === 'recover'); const full = lost(e); e.hurt(10, 0, 0, false);
+  check('out of breath he takes more', near(lost(e) - full, 14), lost(e) - full);
+  meet('bellowsman', 126); until(() => e.state === 'strike'); step(0.1); check('close to the pipes it burns', p.hp === 19, p.hp);
+  meet('bellowsman', 170, 134, [[140, 134, 1000, 'casting']]); s.enemies[1].hot = false; until(() => e.state === 'strike'); step(0.2);
+  check('hot air makes a cold casting glow again', s.enemies[1].hot);
+
+  meet('casting', 125); Object.assign(e, { hot: true, left: 99 }); const soft = lost(e); e.hurt(10, 0, 0, false); const warm = lost(e) - soft;
+  e.glow(false); e.hurt(10, 0, 0, false); const hard = lost(e) - soft - warm; e.hurt(10, 0, 0, true);
+  check('a casting is soft while it glows and hard when it is cold', near(warm, 12.5) && near(hard, 3.5) && near(lost(e) - soft - warm - hard, 7), [warm, hard, lost(e)]);
+  meet('casting', 125); Object.assign(e, { hot: true, left: 99 }); until(() => e.state === 'strike'); step(0.05);
+  check('a glowing one strikes quickly and sets the floor on fire', p.hp === 19 && s.hazards.flames.length === 1, [p.hp, s.hazards.flames.length]);
+  meet('casting', 125); Object.assign(e, { hot: false, left: 99 }); until(() => e.state === 'strike'); step(0.05);
+  check('a cold one strikes hard', p.hp === 18 && !s.hazards.flames.length, p.hp);
+  meet('casting', 300); Object.assign(e, { hot: true, left: 0.1 }); step(0.2); const half = [e.hot, e.sprite.frame.name]; step(0.5);
+  check('it changes in front of the eyes of the hero', half[0] && half[1] === 'f1' && !e.hot && e.sprite.texture.key === 'casting-cold' && e.eyes.texture.key === 'casting-cold-eyes', [half, e.sprite.texture.key]);
+  e.ignite(); const lit = e.hot; e.freeze(0.2); check('fire makes it glow and ice puts it out', lit && !e.hot && !e.burnT, [lit, e.hot]);
+
+  meet('fallingbell', 160); e.cooldown = 0.6; step(0.1); e.hurt(50, 0, 0, true); s.freezeRoom(0);
+  meet('fallingbell', 160); e.cooldown = 0.6; step(0.1); e.hurt(50, 0, 0, true);
+  check('a bell up there cannot be hit', !e.vulnerable && !e.solid && lost(e) === 0 && e.sprite.alpha < 0.05 && e.shadow.visible, [lost(e), e.sprite.alpha]);
+  until(() => e.state === 'recover'); step(0.1);
+  check('it falls on the hero and holds them', p.hp === 19 && e.grip !== null && e.vulnerable, [p.hp, e.grip]);
+  input.mx = 1; step(0.4); const caught = Math.abs(p.x - e.x); attack(0.3); step(0.4); input.mx = 0;
+  check('a blow rings it and sets the hero free', caught < 2 && e.state === 'stun' && Math.abs(p.x - e.x) > 10, [caught, e.state, p.x - e.x]);
+  until(() => e.state === 'move' && e.up === 1); check('then it goes up again', !e.vulnerable);
+  meet('fallingbell', 130, 134, [[150, 160]]); until(() => e.state === 'windup'); step(0.45); p.placeAt(100, 200); until(() => e.state === 'recover'); step(0.05);
+  check('it misses a hero who runs away from its shadow', p.hp === 20 && e.grip === null, p.hp);
+  e.hurt(5, 0, 0, false); step(0.05); check('its sound stuns the others', s.enemies[1].state === 'stun', s.enemies[1].state);
+  meet('fallingbell', 300); step(0.1); e.freeze(1); check('ice brings it down', e.vulnerable && !e.up);
+
+  meet('grinder', 150); until(() => e.state === 'strike'); step(0.3); check('sparks of a grinder hurt', p.hp === 19, p.hp);
+  p.placeAt(e.x + 30, e.y); p.hp = 20; step(0.25); check('whoever gets behind him is safe for a while', p.hp === 20, p.hp);
+  until(() => e.state === 'recover'); const jam = lost(e); e.hurt(10, 0, 0, false);
+  check('then his stone jams, and he takes more', e.pose === 5 && near(lost(e) - jam, 13), [e.pose, lost(e) - jam]);
+  p.placeAt(400, 200); e.hp = 1; e.hurt(9, 0, 0, false); check('his stone rolls away on its own', s.hazards.balls.length === 1 && s.hazards.balls[0].image.texture.key === 'grindstone');
+
+  meet('smith', 200, 134, [[185, 134]]); const pal = s.enemies[1]; p.placeAt(60, 60); check('the smith works on the others', until(() => pal.forged, 900), pal.forged);
+  step(0.05); const sign = pal.badge?.visible; p.placeAt(pal.x, pal.y); p.hurt(1, pal.x, pal.y, 'skeleton'); step(0.3);
+  check('the next blow of whoever he has worked on is harder, and only that one', sign && p.hp === 18 && !pal.forged && !pal.badge.visible, [sign, p.hp, pal.forged]);
+  pal.hp = 1; pal.hurt(9, 0, 0, false); check('alone he hides behind the anvil, then fights', until(() => e.busy === 'fear', 300) && until(() => e.state === 'windup', 600), e.state);
+
+  meet('meltpot', 180); until(() => s.hazards.active.length); e.act = () => {}; const drops = s.hazards.active.length; step(1.3);
+  check('a crucible spits three drops around the hero', drops === 3 && p.hp === 19 && s.hazards.active.every((z) => z.puddle?.texture.key === 'metal-puddle'), [drops, p.hp]);
+  meet('meltpot', 300); e.hp = 1; e.hurt(9, 0, 0, false); check('killed, it spills the rest', s.hazards.active.length === 1);
+
+  meet('apprentice', 150); until(() => e.state === 'strike'); step(0.35); check('a slag apprentice leaps', p.hp === 19, p.hp);
+  p.hurt = () => false; until(() => !e.hot, 900); delete p.hurt; const crisp = lost(e); e.hurt(10, 0, 0, false);
+  check('it cools down, and then it is brittle', !e.hot && near(lost(e) - crisp, 16) && e.sprite.texture.key === 'apprentice-cold', lost(e) - crisp);
+  meet('armless', 140); until(() => e.state === 'strike'); step(0.3); check('a casting without arms strikes with its head', p.hp === 19, p.hp);
+  meet('headless', 160); e.cooldown = 99; step(0.5); p.placeAt(160, 60); const heard = e.steps[0].x; step(0.3);
+  check('one without a head goes where the hero was', heard === 100 && e.steps[0].x === 100, [heard, e.steps[0]]);
+  meet('headless', 116); until(() => e.grip !== null); input.mx = -1; step(0.5); input.mx = 0;
+  check('it holds whoever it catches', p.hp === 19 && Math.hypot(p.x - e.x, p.y - e.y) < 18, [p.hp, p.x - e.x]);
+  Object.assign(input, { mx: -1, dodgePressed: true }); step(0.25); input.mx = 0; check('until they dodge', e.grip === null && e.x - p.x > 25, e.x - p.x);
+
   // Everybody falls with the boss, also those whom nothing can reach at that moment
   meet('drowner', 200); s.enemies[0].crumble();
   check('whoever hides under the floor falls with the boss too', s.enemies[0].dead);
 
   // Drawings: six poses each and a walk for those on two legs, eyes over the darkness that follow the figure
-  const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'flyingbook', 'librarian', 'mourner', 'lamplighter', 'boneroller', 'tombmoth', 'jellyfish', 'anchorman'];
+  const kinds = ['skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'flyingbook', 'librarian', 'mourner', 'lamplighter', 'boneroller', 'tombmoth', 'jellyfish', 'anchorman', 'bellowsman', 'casting', 'grinder', 'smith', 'meltpot', 'apprentice', 'armless', 'headless'];
   // Cultist Eye keeps the eyes visible at any distance
   setup({ relics: ['eye'], dummies: kinds.map((kind, i) => [150 + (i % 7) * 40, 80 + Math.floor(i / 7) * 60, 1000, kind]) });
   step(0.1);
   const bad = [];
   for (const f of s.enemies) {
     const names = f.sprite.texture.getFrameNames();
-    const legs = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman'].includes(f.kind);
+    const legs = ['skeleton', 'cultist', 'spitter', 'knight', 'host', 'toller', 'lamplighter', 'anchorman', 'bellowsman', 'casting', 'smith'].includes(f.kind);
     if (names.length !== (legs ? 14 : 6)) bad.push(`${f.kind} ${names.length} frames`);
     for (const [state, pose] of [['windup', 'f3'], ['strike', 'f4'], ['stun', 'f5'], ['move', 'f0']]) {
       f.anim = 0; f.enter(state, 9); f.moving = false; f.draw(0); f.drawOverlay(s.overlay);

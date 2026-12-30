@@ -5,9 +5,10 @@ import type { BossId } from './bosses';
 export const CULPRITS = [
   'skeleton', 'cultist', 'ghoul', 'spitter', 'knight', 'skitter', 'host', 'weaver', 'drowner', 'toller', 'prism', 'mimic', 'shade',
   'flyingbook', 'librarian', 'mourner', 'lamplighter', 'boneroller', 'tombmoth', 'jellyfish', 'anchorman',
-  'ringer', 'matron', 'sleeper',
-  'spikes', 'keg', 'bomb', 'tips', 'trail',
-] as const satisfies readonly (EnemyKind | BossId | 'shade' | 'spikes' | 'keg' | 'bomb' | 'tips' | 'trail')[];
+  'bellowsman', 'casting', 'fallingbell', 'grinder', 'smith', 'meltpot', 'apprentice', 'armless', 'headless',
+  'ringer', 'matron', 'sleeper', 'founder',
+  'spikes', 'keg', 'bomb', 'tips', 'trail', 'metal',
+] as const satisfies readonly (EnemyKind | BossId | 'shade' | 'spikes' | 'keg' | 'bomb' | 'tips' | 'trail' | 'metal')[];
 export type Culprit = (typeof CULPRITS)[number];
 const TRAPS: readonly Culprit[] = ['spikes', 'keg', 'bomb', 'tips', 'trail'];
 /** Not somebody but something: nobody can strike back at it. */

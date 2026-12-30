@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { make, sheet, type Ctx } from './canvas';
 import { OUTLINE, PAL } from './palette';
 import { addWeathered } from './decay';
-import { addImages } from './images';
+import { addImages, imageOf } from './images';
 import { ALERT, MAP_GLYPHS } from './sprites';
 
 /** Draws one outlined frame into the context. */
@@ -193,6 +193,23 @@ function fog(scene: Phaser.Scene): void {
   });
 }
 
+/** A puddle of molten metal with a crust along its edge, cut out of the texture of metal. */
+function metal(scene: Phaser.Scene): void {
+  const w = 72, h = 48;
+  sheet(scene, 'metal-puddle', w, h, 2, (ctx, i) => {
+    const edge = (x: number, y: number) => {
+      const dx = (x + 0.5 - w / 2) / (w / 2 - 1), dy = (y + 0.5 - h / 2) / (h / 2 - 1), a = Math.atan2(dy, dx);
+      return Math.hypot(dx, dy) - (0.9 + 0.055 * Math.sin(a * 5 + 1) + 0.045 * Math.sin(a * 9 + 2 + i));
+    };
+    ctx.drawImage(imageOf('metal'), i * 17, i * 29, w, h - i * 10, 0, 0, w, h);
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+      const d = edge(x, y);
+      if (d > 0) ctx.clearRect(x, y, 2, 2);
+      else if (d > -0.17) { ctx.fillStyle = d > -0.09 ? '#1d1417' : '#7a2c18'; ctx.fillRect(x, y, 2, 2); }
+    }
+  });
+}
+
 export function createTextures(scene: Phaser.Scene): void {
   addImages(scene);
   addWeathered(scene);
@@ -202,5 +219,6 @@ export function createTextures(scene: Phaser.Scene): void {
   slash(scene, 'slash-wide', 1.85);
   slash(scene, 'slash-small', 0.95);
   props(scene);
+  metal(scene);
   fog(scene);
 }

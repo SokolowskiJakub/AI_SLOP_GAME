@@ -35,7 +35,15 @@ export type PropKind =
   // The lair of the Ghoul Mother
   | 'boneheap' | 'beastheap' | 'ribcage' | 'fallen' | 'giantskull' | 'skulls' | 'sporeskull' | 'ribs' | 'oldboot' | 'spine' | 'gnawed' | 'bonenest'
   // Under the Bell
-  | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned' | 'sunkangel' | 'stonehand' | 'kelp' | 'shells' | 'corals' | 'handbell';
+  | 'wreck' | 'crystal' | 'weeds' | 'debris' | 'chains' | 'shards' | 'drowned' | 'sunkangel' | 'stonehand' | 'kelp' | 'shells' | 'corals' | 'handbell'
+  // The Foundry
+  | 'smelter' | 'claymould' | 'crackedbell' | 'coalheap' | 'coalbarrow' | 'ingots' | 'toolrack' | 'workbench' | 'gear' | 'chainhook' | 'waterbutt' | 'brokenmould'
+  // The hall of the Bellfounder
+  | 'trough' | 'bellrack' | 'bellheap'
+  // The melting vat and the room of penance
+  | 'vat' | 'vattable' | 'maiden' | 'thorncandles' | 'bloodbowl' | 'irons' | 'handbanner'
+  // What the rats have dragged into their shop
+  | 'shopcrates' | 'grainsacks' | 'swordbarrel' | 'cheesetable' | 'coinscales' | 'coatrack' | 'drawerbed' | 'noticeboard' | 'coinjar' | 'shoplantern';
 
 export interface PropDef {
   /** Width in tiles. */
@@ -50,6 +58,8 @@ export interface PropDef {
   mined?: boolean;
   /** Throws a shadow in the light of the hero's lamp. */
   tall?: boolean;
+  /** Stands on something else or hangs on the wall: this many world pixels above the floor. */
+  raised?: number;
   /** Stands up although it does not block the way: the hero can walk behind it. */
   upright?: boolean;
   /** Glows in the dark. */
@@ -215,6 +225,38 @@ export const PROPS: Record<PropKind, PropDef> = {
   shells: { w: 1, solid: false, upright: true },
   corals: { w: 1, solid: false, upright: true, light: 'small', glow: 0x5fb8e8 },
   handbell: { w: 1, solid: false, upright: true },
+  smelter: { w: 2, solid: true, tall: true, light: 'torch', glow: 0xff7a2e, flame: 14 },
+  claymould: { w: 2, solid: true, breaks: true, empty: true },
+  crackedbell: { w: 2, solid: true },
+  coalheap: { w: 2, solid: true, breaks: true },
+  coalbarrow: { w: 2, solid: true, breaks: true },
+  ingots: { w: 2, solid: true },
+  toolrack: { w: 2, solid: true, tall: true },
+  workbench: { w: 2, solid: true },
+  gear: { w: 1, solid: true },
+  chainhook: { w: 1, solid: false, upright: true },
+  waterbutt: { w: 1, solid: true, breaks: true },
+  brokenmould: { w: 1, solid: false, upright: true },
+  trough: { w: 4, solid: true },
+  bellrack: { w: 4, solid: true, tall: true },
+  bellheap: { w: 2, solid: true },
+  vat: { w: 3, solid: true, tall: true, light: 'torch', glow: 0xff8a3a, flame: 26 },
+  vattable: { w: 2, solid: true },
+  maiden: { w: 2, solid: true, tall: true },
+  thorncandles: { w: 1, solid: true, light: 'torch', glow: 0xe07a4a, flame: 32 },
+  bloodbowl: { w: 1, solid: true },
+  irons: { w: 2, solid: false },
+  handbanner: { w: 1, solid: true, tall: true },
+  shopcrates: { w: 2, solid: true },
+  grainsacks: { w: 2, solid: true },
+  swordbarrel: { w: 1, solid: true },
+  cheesetable: { w: 2, solid: true },
+  coinscales: { w: 2, solid: false, upright: true, raised: 17 },
+  coatrack: { w: 1, solid: true, tall: true },
+  drawerbed: { w: 2, solid: true },
+  noticeboard: { w: 2, solid: true, tall: true },
+  coinjar: { w: 1, solid: false, upright: true, raised: 17 },
+  shoplantern: { w: 1, solid: false, upright: true, raised: 15, light: 'torch', flame: 22 },
 };
 
 /**
@@ -222,20 +264,24 @@ export const PROPS: Record<PropKind, PropDef> = {
  * A whole statue throws a shadow and is cover from the Gaze, so the ruined ones are among the broken pillars.
  */
 export const LOOKS: Partial<Record<PropKind, readonly (readonly string[])[]>> = {
+  pillar: [['pillar'], ['pillar'], ['pillar'], ['ironpillar', 'ironpillar', 'pillar']],
   statue: [
     ['statue', 'statue-angel', 'statue-kneeling', 'statue-king', 'statue-veiled'],
     ['statue', 'statue-webbed', 'statue-rooted', 'statue-mushrooms', 'statue-eggs', 'statue-idol'],
     ['statue', 'statue-ringer', 'statue-deaf', 'statue-crystals'],
+    ['statue-founder', 'statue-bellmaid', 'statue-bellhead'],
   ],
   broken: [
     ['broken', 'broken', 'ruin-angel', 'ruin-knight', 'ruin-king', 'ruin-ivy'],
     ['broken', 'broken', 'ruin-mushroom', 'ruin-nest'],
     ['broken', 'broken', 'ruin-crystals', 'ruin-sunk', 'ruin-feet'],
+    ['broken', 'broken', 'ruin-hammer', 'ruin-melted'],
   ],
   rock: [
     ['rock', 'rock-2', 'rock-3', 'rock-ivy', 'rock-cobweb', 'rock-skull'],
     ['rock', 'rock-2', 'rock-3', 'rock-moss', 'rock-roots', 'rock-slime', 'rock-mushrooms'],
     ['rock', 'rock-2', 'rock-3', 'rock-barnacles', 'rock-algae', 'rock-chained'],
+    ['rock', 'rock-2', 'rock-3', 'rock-slag', 'rock-slag', 'rock-rust', 'rock-rust'],
   ],
   // Crystals in a rock that can be blown up would promise loot, so these stones only lie around.
   rubble: [['rubble'], ['rubble'], ['rubble', 'rock-shards']],
@@ -259,7 +305,9 @@ export type ThemeId = 'hall' | 'store' | 'library' | 'grimoire' | 'crypt' | 'shr
   // The Nests
   | 'nest' | 'grove' | 'burrow' | 'overgrown'
   // Under the Bell
-  | 'flood' | 'cavern' | 'chapel' | 'hold';
+  | 'flood' | 'cavern' | 'chapel' | 'hold'
+  // The Foundry
+  | 'foundry' | 'smithy' | 'mouldyard' | 'belfry' | 'boilers';
 export const THEMES: Record<ThemeId, Theme> = {
   hall: { breakable: ['barrel', 'jar'], floor: ['bones'] },
   store: { breakable: ['barrel', 'crate', 'crate'], floor: ['candles'] },
@@ -276,6 +324,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   cavern: { breakable: ['barrel', 'jar'], floor: ['shards', 'shards', 'corals', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
   chapel: { breakable: ['jar', 'jar', 'crate'], floor: ['weeds', 'handbell', 'kelp'], landmark: 'sunkangel', growth: 'crystal', idol: 'stonehand' },
   hold: { breakable: ['barrel', 'crate', 'crate'], floor: ['chains', 'debris', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
+  foundry: { breakable: ['barrel', 'crate', 'waterbutt'], floor: ['brokenmould', 'chains'], landmark: 'smelter', growth: 'chainhook', idol: 'gear' },
+  smithy: { breakable: ['waterbutt', 'waterbutt', 'crate'], floor: ['chains', 'brokenblade', 'brokenaxe'], landmark: 'workbench', growth: 'gear', idol: 'chainhook' },
+  mouldyard: { breakable: ['jar', 'jar', 'waterbutt'], floor: ['brokenmould', 'brokenmould', 'bones'], landmark: 'claymould', growth: 'chainhook', idol: 'gear' },
+  belfry: { breakable: ['crate', 'crate', 'barrel'], floor: ['chains', 'candles'], landmark: 'crackedbell', growth: 'chainhook', idol: 'statue' },
+  boilers: { breakable: ['barrel', 'waterbutt'], floor: ['chains', 'bones'], landmark: 'coalheap', growth: 'gear', idol: 'chainhook' },
 };
 /** Things that open like a chest. */
 export const isChest = (kind: PropKind): boolean => kind === 'chest' || kind === 'strongbox' || kind === 'oddchest';

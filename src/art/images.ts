@@ -13,13 +13,17 @@ const FRAMES: Record<string, number> = {
   'bile-spray.png': 2, 'bile-glob.png': 4, 'bile-splash.png': 4, 'bile-puddle.png': 2,
   'web-ball.png': 3, 'web-net.png': 3, 'crystal-star.png': 3, 'crystal-burst.png': 3,
   'gaze-eye.png': 3, 'gaze-beam.png': 4, 'gaze-hit.png': 4, 'rift-crack.png': 4, 'rift-burst.png': 4, 'fire.webp': 4,
+  'vat.png': 4, 'maiden.png': 5, 'trough.png': 3,
+  'founder.png': 16, 'founder-eyes.png': 16, 'vent.png': 4, 'steam.png': 4,
   'flame-wall.png': 4, 'stone-eye.png': 4, 'tame-mimic.png': 4, 'spell-rat.png': 4, 'captcha-board.png': 4, 'staff-ray.png': 8, 'iron-ball.png': 4, 'crit-star.png': 2, 'firefly.png': 2,
 };
+/** Drawings with their frames in more than one row. */
+const ROWS: Record<string, number> = { 'founder.png': 2, 'founder-eyes.png': 2 };
 /** Folders where a file may have the same name as one somewhere else: rat.png is a guard of the shop and an animal in the background. */
 const PREFIXED = ['menu', 'gear', 'life'];
 /** Frames of the bars in a door, from raised to closed. */
 export const GATE_FRAMES = 5;
-const images = new Map<string, { img: HTMLImageElement; frames: number }>();
+const images = new Map<string, { img: HTMLImageElement; frames: number; rows: number }>();
 
 /** Decodes the images before the game starts, so textures can be created synchronously later. */
 export async function loadImages(): Promise<void> {
@@ -28,17 +32,17 @@ export async function loadImages(): Promise<void> {
     img.src = src;
     await img.decode();
     const [folder, file] = path.split('/').slice(-2), name = file.replace(/\.\w+$/, '');
-    images.set(PREFIXED.includes(folder) ? `${folder}-${name}` : name, { img, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : folder === 'characters' ? framesOf(name) : FRAMES[folder] ?? 1) });
+    images.set(PREFIXED.includes(folder) ? `${folder}-${name}` : name, { img, rows: ROWS[file] ?? 1, frames: FRAMES[file] ?? (file.startsWith('gate') ? GATE_FRAMES : folder === 'characters' ? framesOf(name) : FRAMES[folder] ?? 1) });
   }));
 }
 
 export function addImages(scene: Phaser.Scene): void {
-  for (const [key, { img, frames }] of images) {
+  for (const [key, { img, frames, rows }] of images) {
     // Parts of the heroes, which outfit.ts puts together
     if (key.startsWith('gear-')) continue;
-    const texture = scene.textures.addImage(key, img)!, w = img.width / frames;
+    const texture = scene.textures.addImage(key, img)!, across = frames / rows, w = img.width / across, h = img.height / rows;
     if (key.startsWith('menu-')) texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    if (frames > 1) for (let i = 0; i < frames; i++) texture.add(`f${i}`, 0, i * w, 0, w, img.height);
+    if (frames > 1) for (let i = 0; i < frames; i++) texture.add(`f${i}`, 0, (i % across) * w, Math.floor(i / across) * h, w, h);
   }
 }
 
@@ -47,7 +51,7 @@ const boxes = new Map<string, { x: number; y: number; w: number; h: number }>();
 export function boxOf(key: string): { x: number; y: number; w: number; h: number } {
   const known = boxes.get(key);
   if (known) return known;
-  const { img, frames } = images.get(key)!, w = img.width / frames, h = img.height, c = document.createElement('canvas');
+  const { img, frames, rows } = images.get(key)!, w = (img.width * rows) / frames, h = img.height / rows, c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;

@@ -30,11 +30,13 @@ interface Prop {
 
 const FIRE = 0xd0702f;
 /** What flies out of broken things other than wood. */
-const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor' };
+const SPLINTERS: Partial<Record<PropKind, Burst>> = { jar: 'clay', cocoon: 'bone', eggs: 'ichor', books: 'paper', bookpile: 'paper', geode: 'soul', urns: 'stone', pod: 'ichor', claymould: 'clay', coalheap: 'stone', coalbarrow: 'stone' };
 /** Things with more than one drawing in a strip. */
-const ANIMATED: readonly PropKind[] = ['keeper', 'warbell', 'gambler', 'obelisk', 'prisoner', 'witch', 'cleric'];
-/** Used things: most have a drawing of their own, some only stop glowing. */
-const openedName = ({ kind, blown }: PropSpot): string => (kind === 'obelisk' ? kind : `${closedName(kind)}-${blown ? 'blown' : 'open'}`);
+const ANIMATED: readonly PropKind[] = ['keeper', 'warbell', 'gambler', 'obelisk', 'prisoner', 'witch', 'cleric', 'trough', 'vat', 'maiden'];
+/** Used things that keep their drawing: they only stop glowing, or show another frame of it. */
+const UNCHANGED: readonly PropKind[] = ['obelisk', 'vat', 'maiden'];
+/** Used things: most have a drawing of their own. */
+const openedName = ({ kind, blown }: PropSpot): string => (UNCHANGED.includes(kind) ? kind : `${closedName(kind)}-${blown ? 'blown' : 'open'}`);
 /** Among the odd chests there is a mimic, and until it blinks nobody can tell it from a plain one. */
 const closedName = (kind: PropKind): string => (kind === 'oddchest' ? 'chest' : kind);
 /** For this many milliseconds light falls out from under the lid of a chest before it opens. */
@@ -65,9 +67,9 @@ export class Props {
       if (spot.gone) continue;
       const def = PROPS[spot.kind];
       const x = (spot.c + def.w / 2) * TILE, y = (spot.r + 1) * TILE;
-      const flat = !def.solid && !def.upright;
+      const flat = !def.solid && !def.upright, raised = def.raised ?? 0;
       const name = spot.open ? openedName(spot) : lookOf(spot, this.g.floor, this.g.room.seed);
-      const image = this.g.add.image(x, y, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : y - 1).setFlipX(turned(spot));
+      const image = this.g.add.image(x, y - raised, weathered(name, this.g.floor + 1), ANIMATED.includes(name as PropKind) ? 'f0' : undefined).setOrigin(0.5, 1).setScale(1 / DENSITY).setDepth(flat ? 5 : raised ? y - 0.5 : y - 1).setFlipX(turned(spot));
       const p: Prop = { spot, x, y: y - TILE / 2, image, phase: Math.random() * 10, cycle: 0 };
       if (def.light && !spot.open && !spot.dark) p.glow = this.g.add.image(x, y - (def.flame ?? 10), 'glow').setTint(def.glow ?? FIRE).setBlendMode(Phaser.BlendModes.ADD).setDepth(9005).setScale(def.light === 'torch' ? 1 : 0.5);
       if (def.solid) for (let i = 0; i < def.w; i++) this.g.grid.set(spot.c + i, spot.r, true);
@@ -90,6 +92,8 @@ export class Props {
   imageOf(kind: PropKind): { spot: PropSpot; image: Phaser.GameObjects.Image } | undefined {
     return this.list.find((p) => p.spot.kind === kind);
   }
+
+  imagesOf(kind: PropKind): Phaser.GameObjects.Image[] { return this.list.filter((p) => p.spot.kind === kind).map((p) => p.image); }
 
   picture(spot: PropSpot): Phaser.GameObjects.Image | undefined {
     return this.list.find((p) => p.spot === spot)?.image;

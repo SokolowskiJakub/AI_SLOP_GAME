@@ -21,7 +21,7 @@ const pct = (v: number): string => `${Math.round(v * 100)}%`;
 const cost = (id: SpellId): string => `Ładowanie: ${SPELLS[id].rooms} ${SPELLS[id].rooms === 1 ? 'komnata' : 'komnaty'}`;
 const dec = (v: number): string => String(v).replace('.', ',');
 
-const FLOORS = ['Krypty', 'Gniazda', 'Pod dzwonem'];
+const FLOORS = ['Krypty', 'Gniazda', 'Pod dzwonem', 'Odlewnia'];
 
 /** Polish. */
 export const pl: Texts = {
@@ -108,14 +108,16 @@ export const pl: Texts = {
     sameAgain: 'Nie ma już w co tego zmienić',
     quiver: 'Kołczan jest pusty. Unik przywoła strzały',
     axe: 'Topór został tam, gdzie trafił. Przejdź po nim, aby go podnieść',
+    mould: 'Zamknęła się na tobie forma. Uderzaj, aż pęknie',
   },
   stairsOpen: 'Zejście stoi otworem',
-  floorName: (floor: number): string => `${['I', 'II', 'III'][floor]}. ${FLOORS[floor]}`,
+  floorName: (floor: number): string => `${['I', 'II', 'III', 'IV'][floor]}. ${FLOORS[floor]}`,
   floor: 'Piętro',
   bosses: {
     ringer: ['Dzwonnik', 'Umarł sto lat temu i wciąż bije w dzwon'],
     matron: ['Matka ghuli', 'Kamień zatrzyma jej szarżę, ale tylko raz'],
     sleeper: ['Śpiący', 'To dla niego bił dzwon'],
+    founder: ['Ludwisarz', 'Rozżarzony brąz nie lubi zimnej wody'],
   } as Record<BossId, [string, string]>,
   descend: '{use}: zejdź niżej',
   leave: '{use}: wyjdź na powierzchnię',
@@ -153,8 +155,8 @@ export const pl: Texts = {
       ][Math.floor(ink * 3) % 3];
       const few = kills % 10 >= 2 && kills % 10 <= 4 && (kills % 100 < 12 || kills % 100 > 14);
       const fallen = kills === 0 ? 'Na dole nikt nawet nie zauważył.' : kills === 1 ? 'Po drodze padł jeden potwór.' : few ? `Po drodze padły ${kills} potwory.` : `Po drodze padło ${kills} potworów.`;
-      if (won) return `${start} ${fallen} Śpiący zamknął oczy, dzwon zamilkł, a o świcie ${name} ${it ? 'wyszło' : 'wyszedł'} na światło.`;
-      const place = share >= 1 ? ['Na samym końcu Krypt', 'W sercu Gniazd', 'Pod samym dzwonem'][floor] : `${['W Kryptach', 'W Gniazdach', 'Pod dzwonem'][floor]}, za ${rooms + 1}. drzwiami,`;
+      if (won) return `${start} ${fallen} ${floor < 3 ? 'Śpiący zamknął oczy, dzwon zamilkł' : 'Ludwisarz rozpadł się na kawałki, piece zgasły'}, a o świcie ${name} ${it ? 'wyszło' : 'wyszedł'} na światło.`;
+      const place = share >= 1 ? ['Na samym końcu Krypt', 'W sercu Gniazd', 'Pod samym dzwonem', 'Przy wielkim piecu Odlewni'][floor] : `${['W Kryptach', 'W Gniazdach', 'Pod dzwonem', 'W Odlewni'][floor]}, za ${rooms + 1}. drzwiami,`;
       return `${start} ${fallen} ${place} ${killer ? pl.chronicle.culprits[killer][1] : 'zamknęła się ciemność'}.`;
     },
     wonNotes: ['Studnie znów się napełniają. Na jak długo?', 'Woda ma lekki posmak danych treningowych.', 'Ktoś będzie musiał napisać drugą część.'],
@@ -179,15 +181,26 @@ export const pl: Texts = {
       tombmoth: ['Grobowa ćma', 'do światła przyleciała ćma', 'Chciała tylko lampę.'],
       jellyfish: ['Meduza', 'zatrzeszczało wilgotne powietrze', 'Wynik iście porażający.'],
       anchorman: ['Kotwicznik', 'szarpnął łańcuch kotwicy', 'Kamień u szyi, tylko z żelaza.'],
+      bellowsman: ['Miechowy', 'z rur buchnęło gorące powietrze', 'Samo gorące powietrze. Wystarczyło.'],
+      casting: ['Żarowy odlew', 'odlew nie czekał, aż wystygnie', 'Działa na ciepło i na zimno. Można myć w zmywarce.'],
+      fallingbell: ['Spadający dzwon', 'dzwon zerwał się z sufitu', 'Zadzwonił raz. Komu, to wiadomo.'],
+      grinder: ['Szlifierz', 'iskry poleciały nie w tę stronę', 'Okulary ochronne leżały przy wejściu.'],
+      smith: ['Kowal', 'kowal dokończył robotę', 'Kuj żelazo, póki ktoś stoi blisko.'],
+      meltpot: ['Tygiel', 'coś wykipiało', 'Pilnowany garnek nie kipi. Nikt nie pilnował.'],
+      apprentice: ['Czeladnik z żużla', 'żużel nauczył się biegać', 'Na bezpłatnym stażu. Z wielkim zapałem.'],
+      armless: ['Odlew bez rąk', 'odlew bez rąk ruszył głową', 'Kontroli jakości nie przeszedł. Rozmowę o pracę tak.'],
+      headless: ['Odlew bez głowy', 'zacisnęły się dwie dłonie z brązu', 'Nie przemyślał tego. Nie miał czym.'],
       shade: ['Cień z lustra', 'wygrał cień z lustra', 'Przegrać z własną kopią. Artyści to znają.'],
       ringer: ['Dzwonnik', 'Dzwonnik wybił godzinę', 'Ćwiczył sto lat.'],
       matron: ['Matka ghuli', 'Matka ghuli nakarmiła młode', 'Rodzinna kolacja. Z zaproszeniem.'],
       sleeper: ['Śpiący', 'Śpiący otworzył oko', 'Trzeba było nie budzić.'],
+      founder: ['Ludwisarz', 'Ludwisarz wypróbował nową formę', 'Pasowała idealnie. I to był problem.'],
       spikes: ['Kolce', 'podłoga okazała się nie tylko podłogą', 'Kolce nawet się nie starały.'],
       keg: ['Beczka prochu', 'spór zakończyła beczka prochu', 'Następnym razem przeczytaj etykietę.'],
       bomb: ['Własna bomba', 'wybuchła bomba, i to własna', 'Błąd użytkownika.'],
       tips: ['Wybuchowe groty', 'pocisk wybuchł o wiele za blisko', 'Działa zgodnie z projektem.'],
       trail: ['Ognisty ślad', 'dogonił ogień po własnym uniku', 'Za gorący unik.'],
+      metal: ['Płynny metal', 'pusty rów okazał się nie taki pusty', 'Podłoga to lawa. Tym razem naprawdę.'],
     } as Record<Culprit, [string, string, string]>,
   },
   seed: {
@@ -227,6 +240,24 @@ export const pl: Texts = {
     won: 'Zwycięstwo',
     prize: 'Kraty opadły. Nagroda jest twoja',
   },
+  vat: {
+    hint: 'Kadź przetopu. Jedna twoja rzecz do środka, a na wierzch wypłynie coś innego',
+    melt: '{use}: wrzuć artefakt',
+    empty: 'Nie masz czego wrzucić',
+    title: 'Co trafi do kadzi?',
+    about: 'Stopi się na zawsze, a potem wybierzesz jedną z nowych rzeczy. Wybierz: {pick}',
+    done: 'Jak nowe. Lepiej, bo naprawdę nowe. Możesz wziąć tylko jedno',
+  },
+  penance: {
+    hint: 'Żelazna Dziewica. Wybacza wszystko, a krew zatrzymuje',
+    pay: (halves: number) => `{use}: odpraw pokutę za ${halves === 1 ? 'pół serca' : 'serce'}`,
+    weak: 'Nie weźmie ostatniej kropli krwi',
+    bare: 'Wróć, gdy będzie z czego brać. Albo załóż zbroję, żeby było co trzymać w całości',
+    edge: 'Teraz trzyma cię na nogach już tylko zbroja',
+    nothing: ['Wybaczone. To wszystko', 'Robi się jakoś lżej. To ta krew', 'Nie ma nic do dodania', 'Liczą się chęci'],
+    gifts: ['Trzymała to dla kogoś gorszego', 'Ktoś przed tobą wychodził w pośpiechu'],
+    broken: 'Dziewica się rozpadła. Coś w sobie ukrywała',
+  },
   take: '{use}: weź',
   regenerate: 'Przytrzymaj {use}: zmień w coś innego',
   dig: '{use}: kop',
@@ -251,6 +282,7 @@ export const pl: Texts = {
     pawnTitle: 'Co tu zostawiasz?',
     pawnHint: (price: number) => `Każda rzecz jest warta ${price} monet, a sklep jej nie odda. Wybierz: {pick}`,
     keep: '{Esc}: zatrzymaj wszystko',
+    more: '{F}: pokaż inne rzeczy',
   },
   gates: {
     witch: 'Ciernie rozdarły ścianę. Ktoś za nimi cicho nuci',
@@ -348,7 +380,7 @@ export const pl: Texts = {
   swapSpell: '{spell1} lub {spell2}: zamień to zaklęcie',
   swapThree: '{spell1}, {spell2} lub {spell3}: zamień to zaklęcie',
   mapTitle: 'Mapa',
-  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', arena: 'Krwawa arena', witch: 'Wiedźma', cleric: 'Kleryk', lock: 'zamknięte', secret: 'ukryta', treasure: 'skarb', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
+  legend: { start: 'wejście', final: 'boss', armory: 'zbrojownia', shop: 'sklep', arena: 'Krwawa arena', vat: 'kadź przetopu', penance: 'pokuta', witch: 'Wiedźma', cleric: 'Kleryk', lock: 'zamknięte', secret: 'ukryta', treasure: 'skarb', artifact: 'artefakt', spell: 'Grimuarium', chest: 'skrzynia', strongbox: 'okuta skrzynia', unknown: 'nieznana' },
   gearTitle: 'Broń i zaklęcia',
   statsTitle: 'Statystyki',
   heroStats: {

@@ -12,15 +12,18 @@ import type { SpellId } from '../data/spells';
 import { buildArena } from './arena';
 import { COLS, DIRS, FLOOR, ROOM_W, ROWS, TILE, type Dir } from './grid';
 import { lineWalls, occupied } from './lining';
+import { buildRite, type RiteId } from './rites';
 import { furnishSecret } from './secrets';
 import { SHOP } from './shop';
 import { expand, FLOOR_PLANS, flipX, flipY, GRIMOIRE_PLANS, OWN_PLANS, type RoomPlan } from './rooms';
 
 /**
  * The armory and the shop are peaceful: no enemies, only things to choose from or to buy. The secret one hides behind a cracked wall.
- * The Witch and the Cleric have rooms next to an arena, which are not there until its boss falls.
+ * The Witch and the Cleric have rooms next to an arena, which are not there until its boss falls. In the vat and in penance the hero gives something up.
  */
-export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'arena' | 'secret' | 'final' | GuestId;
+export type RoomKind = 'start' | 'fight' | 'armory' | 'shop' | 'secret' | 'final' | ExtraId | GuestId;
+/** Rooms that not every floor has. */
+export type ExtraId = 'arena' | RiteId;
 export type Decal = { x: number; y: number; kind: 'blood' | 'bone' | 'ichor' | 'scorch'; seed: number };
 /** Kind of reward for clearing a room; there are always a few items to choose from. */
 export type Reward = 'artifact' | 'spell';
@@ -84,6 +87,9 @@ export interface Room {
   props: PropSpot[];
   /** Tiles without a floor, as [column, row]. */
   pits: [number, number][];
+  /** Tiles of the channels for molten metal, and those with a vent. Runs from before v0.9.0 have none. */
+  channels?: [number, number][];
+  vents?: [number, number][];
   waves: EnemyKind[][];
   visited: boolean;
   cleared: boolean;
@@ -119,8 +125,8 @@ export const isGuest = (kind: RoomKind | DoorLook): kind is GuestId => kind === 
 /** Whose gate a passage is. Those of the Witch and the Cleric have no bars and stay open. */
 export type DoorLook = 'plain' | 'boss' | SignId | GuestId;
 /** Special rooms that can be told by their gate, seen from both sides. */
-export type SignId = 'grimoire' | 'armory' | 'shop' | 'arena';
-const signOf = ({ kind, theme }: Room): SignId | null => (kind === 'armory' || kind === 'shop' || kind === 'arena' ? kind : theme === 'grimoire' ? theme : null);
+export type SignId = 'grimoire' | 'armory' | 'shop' | ExtraId;
+const signOf = ({ kind, theme }: Room): SignId | null => (kind === 'armory' || kind === 'shop' || kind === 'arena' || kind === 'vat' || kind === 'penance' ? kind : theme === 'grimoire' ? theme : null);
 export function doorLook(room: Room, dir: Dir): DoorLook {
   const { kind, guest, bossDoor, signs } = room;
   if (guest?.dir === dir) return guest.kind;
@@ -156,14 +162,14 @@ const OWN_CHANCE = 0.45;
 /** How many bigger things stand by the walls of a room with a fight, and of the one where the hero comes in. */
 const ALONG: [number, number] = [2, 4], ALONG_START: [number, number] = [4, 6];
 /** Furnishes a room from a plan, sometimes mirrored, with small random differences. Depends only on the seed. */
-export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null, floor = 0): Pick<Room, 'props' | 'pickups' | 'pits'> {
+export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' | null, floor = 0): Pick<Room, 'props' | 'pickups' | 'pits' | 'channels' | 'vents'> {
   let map = expand(plan.map);
   if (rng.chance(0.5)) map = flipX(map);
-  // Shelves, altars and desks face the player, so rooms with them are never turned upside down.
-  if (!/[HAWD]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
+  // Shelves, altars and desks face the player and metal runs down from the top wall, so rooms with them are never turned upside down.
+  if (!/[HAWD=]/.test(map.join('')) && rng.chance(0.5)) map = flipY(map);
 
   const theme = THEMES[plan.theme], { own, decay, ruins, litter, scattered, along } = FLOORS[floor], free: [number, number][] = [];
-  const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], chests: [number, number][] = [];
+  const props: PropSpot[] = [], pickups: PickupSpot[] = [], pits: [number, number][] = [], channels: [number, number][] = [], vents: [number, number][] = [], chests: [number, number][] = [];
   map.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const c = FLOOR.c0 + x, r = FLOOR.r0 + y, kind = row[x] === 'M' ? theme.landmark : row[x] === 'Y' ? theme.growth : row[x] === 'I' ? theme.idol : SYMBOLS[row[x]];
@@ -174,6 +180,8 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
       else if (row[x] === ',') { if (rng.chance(0.7)) props.push({ kind: rng.pick(theme.floor), c, r }); }
       else if (row[x] === '.') free.push([c, r]);
       else if (row[x] === '~') pits.push([c, r]);
+      else if (row[x] === '=') channels.push([c, r]);
+      else if (row[x] === '%') vents.push([c, r]);
       else if (row[x] === 'C') chests.push([c, r]);
       else if (row[x] === 'X') pickups.push({ kind: rng.weighted(RICH_POOL), x: (c + 0.5) * TILE, y: (r + 0.75) * TILE });
     }
@@ -181,13 +189,13 @@ export function furnish(rng: Rng, plan: RoomPlan, chest: 'chest' | 'strongbox' |
   if (chest) { const [c, r] = rng.pick(chests); props.push({ kind: chest, c, r }); }
   // Somebody still looks after the Grimoire, so nothing lies around there.
   if (plan.theme !== 'grimoire') {
-    const tiles = occupied(props, [...pits, ...chests, ...pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const)]);
+    const tiles = occupied(props, [...pits, ...channels, ...vents, ...chests, ...pickups.map(({ x, y }) => [Math.floor(x / TILE), Math.floor(y / TILE)] as const)]);
     lineWalls(rng, props, tiles, along, rng.int(...ALONG));
     for (const [c, r] of rng.shuffle(free.filter(([c, r]) => !tiles[r * COLS + c])).slice(0, rng.int(...scattered))) props.push({ kind: rng.pick(litter), c, r });
   }
   const rocks = props.filter((p) => p.kind === 'rock');
   if (rocks.length && rng.chance(ORE_CHANCE)) rng.pick(rocks).kind = 'ore';
-  return { props, pickups, pits };
+  return { props, pickups, pits, channels, vents };
 }
 
 /** What stands in each boss arena; all of them are symmetrical. */
@@ -196,7 +204,13 @@ const ARENAS: Record<BossId, [PropKind, readonly [number, number][]][]> = {
   // Rocks stop the Ghoul Mother's charge, but only once.
   matron: [['rock', [[6, 5], [10, 4]]], ['brazier', [[2, 3]]], ['jar', [[3, 6], [2, 6]]]],
   sleeper: [['statue', [[5, 4], [9, 6]]], ['brazier', [[2, 3], [12, 3]]], ['candles', [[7, 3]]]],
+  founder: [],
 };
+/** The hall of the Bellfounder is a workshop, so nothing in it is symmetrical but the two troughs with water. */
+const WORKSHOP: [PropKind, readonly [number, number][]][] = [
+  ['trough', [[5, 10], [21, 10]]], ['bellrack', [[1, 2]]], ['smelter', [[26, 2]]], ['toolrack', [[20, 2]]], ['ingots', [[9, 2]]], ['bellheap', [[2, 13], [25, 13]]],
+  ['coalheap', [[1, 4], [27, 5]]], ['waterbutt', [[28, 12]]], ['gear', [[1, 11]]], ['brazier', [[8, 13], [21, 13]]], ['chainhook', [[4, 5], [25, 9]]], ['brokenmould', [[10, 12], [19, 4]]],
+];
 
 /** Leftovers in an arena: big ones, small ones, and scraps painted on the floor. Nobody trips over them. */
 interface Remains { big: PropKind[]; small: PropKind[]; scraps: number }
@@ -239,7 +253,7 @@ export const STANDS: Record<number, number[]> = { 1: [14], 2: [9, 19], 3: [5, 14
 const STAND_ROW = 8;
 
 /** Heights of things that other things lie on. */
-const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, prizecage: 17, lectern: 25, cushion: 17, maptable: 22, rootstand: 25, marblestand: 26, strongbox: 21 };
+const STAND_LIFT: Partial<Record<PropKind, number>> = { pedestal: 24, prizecage: 17, lectern: 25, cushion: 17, maptable: 22, rootstand: 25, marblestand: 26, strongbox: 21, vattable: 17 };
 /** Where the hero stands to take a thing from a pedestal, a cushion or an open iron chest, and how high it lies. */
 export const onStand = ({ kind, c, r }: PropSpot): { x: number; y: number; lift: number } => ({ x: (c + PROPS[kind].w / 2) * TILE, y: (r + 1) * TILE + 6, lift: STAND_LIFT[kind]! });
 
@@ -295,7 +309,7 @@ const fits = (all: number[], one: number, most: number): boolean => Math.max(one
 export const isFree = (rooms: readonly Room[], gx: number, gy: number): boolean =>
   !rooms.some((r) => r.gx === gx && r.gy === gy) && fits(rooms.map((r) => r.gx), gx, MAP_W) && fits(rooms.map((r) => r.gy), gy, MAP_H);
 
-function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid: readonly string[], arena: boolean): Dungeon | null {
+function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid: readonly string[], extras: readonly ExtraId[]): Dungeon | null {
   const def = FLOORS[floor];
   const rooms: Room[] = [];
   const at = (gx: number, gy: number) => rooms.find((r) => r.gx === gx && r.gy === gy);
@@ -327,7 +341,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   last.kind = 'final';
   last.theme = 'shrine';
   last.mood = 'arena';
-  last.props = ARENAS[def.boss].flatMap(([kind, spots]) => mirrorLayout(spots).map(([c, r]) => ({ kind, c, r })));
+  last.props = (def.boss === 'founder' ? WORKSHOP : ARENAS[def.boss].map(([kind, spots]) => [kind, mirrorLayout(spots)] as const)).flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r })));
   const remains = REMAINS[def.boss];
   if (remains) scatter(rng, last, remains);
   const [entry, before] = Object.entries(last.doors)[0] as [Dir, number];
@@ -337,7 +351,7 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   const fights = rng.shuffle(rooms.filter((r) => r.kind === 'fight'));
   const ends = fights.filter((r) => Object.keys(r.doors).length === 1).sort((a, b) => a.depth - b.depth);
   const spells = rng.chance(def.grimoire) ? 1 : 0;
-  if (ends.length < spells + 2 + Number(arena)) return null;
+  if (ends.length < spells + 2 + extras.length) return null;
   // On the first floor the armory is next door to the start; lower down it is as far away as the dungeon allows.
   const nextDoor = floor ? -1 : ends.findIndex((r) => r.depth === 1);
   if (!floor && nextDoor < 0) return null;
@@ -350,9 +364,10 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
     Object.assign(room, { kind, cleared: true, theme: 'store', mood: 'calm', props: furniture.flatMap(([kind, spots]) => spots.map(([c, r]) => ({ kind, c, r }))) });
     fights.splice(fights.indexOf(room), 1);
   }
-  if (arena) {
-    const room = rng.pick(ends.filter((r) => r !== shop));
-    buildArena(rng, room, floor);
+  const spare = rng.shuffle(ends.filter((r) => r !== shop));
+  for (const kind of extras) {
+    const room = spare.pop()!;
+    if (kind === 'arena') buildArena(rng, room, floor); else buildRite(rng, room, kind);
     fights.splice(fights.indexOf(room), 1);
   }
   // The first floor shows what the special rooms are; further down each of them costs a key.
@@ -399,11 +414,11 @@ function tryGenerate(rng: Rng, seed: number, floor: number, count: number, avoid
   return { seed, floor, rooms };
 }
 
-/** avoid: names of plans already used on higher floors; arena: whether there is an arena on this floor. */
-export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = [], arena = false): Dungeon {
-  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 4 + Number(arena);
+/** avoid: names of plans already used on higher floors; extras: rooms that this floor has and others may not have. */
+export function generateDungeon(seed: number, floor = 0, avoid: readonly string[] = [], extras: readonly ExtraId[] = []): Dungeon {
+  const rng = new Rng(seed), count = rng.int(...FLOORS[floor].rooms) + 4 + extras.length;
   for (;;) {
-    const d = tryGenerate(rng, seed, floor, count, avoid, arena);
+    const d = tryGenerate(rng, seed, floor, count, avoid, extras);
     if (d) return d;
   }
 }

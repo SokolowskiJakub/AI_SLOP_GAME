@@ -4,10 +4,15 @@ import { ARTIFACT_PRICE, SHOP_ARTIFACTS, SHOP_WARES, SMALL_PRICE, WARES, type Wa
 import type { Rng } from '../core/rng';
 import { onStand, type Room } from './dungeon';
 
-/** Furniture of the shop. The counter always faces the viewer and stands away from the wall, so the way in may be on any side. */
+/**
+ * Furniture of the shop. The counter always faces the viewer and stands away from the wall, so the way in may be on any side.
+ * What stands on the counter shares its tiles.
+ */
 export const SHOP: [PropKind, readonly [number, number][]][] = [
-  ['keeper', [[14, 5]]], ['counter', [[13, 6]]], ['cheese', [[11, 6], [27, 3]]], ['lanterns', [[18, 6]]],
-  ['junk', [[6, 2], [9, 2], [21, 2], [24, 2]]], ['barrel', [[2, 2], [27, 12]]], ['crate', [[3, 2], [2, 12], [26, 12]]], ['jar', [[3, 12], [27, 2]]],
+  ['keeper', [[14, 5]]], ['counter', [[13, 6]]], ['coinscales', [[13, 6]]], ['coinjar', [[16, 6]]], ['cheese', [[12, 6]]], ['lanterns', [[17, 6]]],
+  ['coatrack', [[11, 4]]], ['drawerbed', [[18, 4]]], ['cheesetable', [[8, 5]]], ['swordbarrel', [[21, 5]]],
+  ['junk', [[6, 2], [22, 2]]], ['shoplantern', [[11, 2], [18, 2]]], ['shopcrates', [[2, 2]]], ['barrel', [[4, 2]]], ['noticeboard', [[26, 2]]],
+  ['grainsacks', [[25, 12]]], ['crate', [[2, 12], [27, 12]]], ['jar', [[3, 12], [28, 2]]],
 ];
 /** Left tiles of the cushions: small things and artifacts take turns. For a regular customer there is one artifact more. */
 const CUSHIONS = [4, 9, 14, 19, 24], MORE_CUSHIONS = [2, 7, 12, 16, 21, 26], CUSHION_ROW = 10;

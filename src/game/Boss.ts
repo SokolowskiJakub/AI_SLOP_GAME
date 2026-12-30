@@ -13,22 +13,23 @@ const FLESH: Record<BossId, Pick<FoeBody, 'gore' | 'decal'>> = {
   ringer: { gore: 'bone', decal: 'scorch' },
   matron: { gore: 'ichor', decal: 'ichor' },
   sleeper: { gore: 'violet', decal: 'scorch' },
+  founder: { gore: 'bronze', decal: 'scorch' },
 };
 /** How far the warning before a wave reaches; the wave itself crosses the whole arena. */
 const WAVE_SIGN = 72;
 /** Height of the drawings above the feet. */
-const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44 };
+const TOP: Record<BossId, number> = { ringer: 36, matron: 30, sleeper: 44, founder: 50 };
 
 /** The boss of a floor. Each has its own set of attacks and goes into a rage below half health. */
 export class Boss extends Foe {
-  private attack: BossAttack | 'call' = 'swing';
-  private calls = [...BOSS_CALLS];
-  private anim = 0;
-  private struck = false;
+  protected attack: BossAttack | 'call' = 'swing';
+  protected calls = [...BOSS_CALLS];
+  protected anim = 0;
+  protected struck = false;
   /** Charges or strokes of the bell left in the series. */
-  private chain = 0;
+  protected chain = 0;
   /** Clock of consecutive orbs and rifts during an attack. */
-  private beat = 0; private shots = 0; private spin = 0;
+  protected beat = 0; protected shots = 0; protected spin = 0;
   private strafe = 1;
   /** Seconds of a spell that began before the boss did. */
   private dizzy = 0;
@@ -90,7 +91,7 @@ export class Boss extends Foe {
   }
 
   /** Movement between attacks. */
-  private roam(dt: number, dist: number): void {
+  protected roam(dt: number, dist: number): void {
     const p = this.prey, { speed } = BOSSES[this.kind], fast = speed * (this.raging ? 1.2 : 1);
     if (this.kind !== 'sleeper') { if (dist > 26) this.chase(dt, fast); return; }
     // The Sleeper circles at a safe distance.
@@ -98,36 +99,45 @@ export class Boss extends Foe {
     if (this.walk(dt, to + turn, fast)) this.strafe *= -1;
   }
 
-  private choose(dist: number): void {
+  /** Attacks that make sense at this distance; repeating a name raises its chance. */
+  protected options(dist: number): BossAttack[] {
+    return this.kind === 'ringer' ? (dist < 56 ? ['swing', 'swing', 'toll'] : ['toll', 'fan', 'fan'])
+      : this.kind === 'matron' ? (dist < 44 ? ['swing', 'charge'] : ['charge', 'charge', 'spit'])
+      : ['spiral', 'rift', 'rift', 'gaze'];
+  }
+
+  protected choose(dist: number): void {
     const left = this.hp / this.maxHp;
     if (this.calls.length && left < this.calls[0]) {
       this.calls.shift();
       return this.begin('call', 0.8);
     }
-    const options: BossAttack[] = this.kind === 'ringer' ? (dist < 56 ? ['swing', 'swing', 'toll'] : ['toll', 'fan', 'fan'])
-      : this.kind === 'matron' ? (dist < 44 ? ['swing', 'charge'] : ['charge', 'charge', 'spit'])
-      : ['spiral', 'rift', 'rift', 'gaze'];
-    const fresh = options.filter((a) => a !== this.attack);
+    const options = this.options(dist), fresh = options.filter((a) => a !== this.attack);
     const attack = Phaser.Utils.Array.GetRandom(fresh.length ? fresh : options);
-    this.chain = (attack === 'charge' || attack === 'toll') && this.raging ? 1 : 0;
+    this.chain = (attack === 'charge' || attack === 'toll' || attack === 'leap') && this.raging ? 1 : 0;
     this.begin(attack, ATTACKS[attack].windup * (this.raging ? 0.85 : 1));
   }
 
-  private begin(attack: BossAttack | 'call', windup: number): void {
+  protected begin(attack: BossAttack | 'call', windup: number): void {
     this.attack = attack;
     this.dir = this.angleToPlayer();
     this.enter('windup', windup);
     if (attack === 'gaze') return this.g.hazards.openEye(windup, this.raging ? 2 : 1);
+    this.cry(attack);
+  }
+
+  /** What is heard at the beginning of an attack. */
+  protected cry(attack: BossAttack | 'call'): void {
     if (attack === 'charge' || attack === 'call') sfx.roar(); else if (attack === 'toll') sfx.chime(); else sfx.warn();
   }
 
   /** The start of the wind-up still tracks the hero, the end does not, so it can be escaped. */
-  private track(): void {
+  protected track(): void {
     const windup = this.attack === 'call' ? 0.8 : ATTACKS[this.attack].windup;
     if (this.attack === 'fan' || this.t > windup * 0.45) this.dir = this.angleToPlayer();
   }
 
-  private release(): void {
+  protected release(): void {
     const p = this.prey, rage = this.raging;
     this.struck = false;
     this.beat = this.shots = 0;
@@ -180,7 +190,7 @@ export class Boss extends Foe {
     }
   }
 
-  private strike(dt: number): void {
+  protected strike(dt: number): void {
     const p = this.prey, rage = this.raging;
     this.beat -= dt;
     if (this.attack === 'charge') {
@@ -273,7 +283,7 @@ export class Boss extends Foe {
     this.g.fx.nova(x, cy, 150, 0xffe9a3);
     this.g.freeze(0.28);
     this.g.shake('collapse');
-    sfx.bossdown();
+    if (this.kind === 'founder') sfx.founderdie(); else sfx.bossdown();
     this.g.onBossDead();
   }
 

@@ -64,6 +64,7 @@ class Rat extends Critter {
   private to = 0;
   private rest = 0;
   private scared = false;
+  protected readonly pace = { walk: 52, flight: 135 };
 
   protected arrive(): boolean {
     const lines = LINES.filter((y) => !this.g.room.pits.some(([, r]) => r === Math.floor(y / TILE)));
@@ -88,13 +89,23 @@ class Rat extends Critter {
       if (Math.random() < dt * 0.5) image.toggleFlipX();
       return;
     }
-    const way = this.to - image.x, step = (this.scared ? 135 : 52) * dt;
+    const way = this.to - image.x, step = (this.scared ? this.pace.flight : this.pace.walk) * dt;
     image.setFlipX(way < 0).setFrame(`f${1 + (Math.floor(this.clock * (this.scared ? 16 : 9)) % 3)}`);
     if (Math.abs(way) > step) { image.x += Math.sign(way) * step; return; }
     image.x = this.to;
     if (this.scared) return this.leave();
     this.rest = between(1, 4.5);
     this.to = between(...CORNERS);
+  }
+}
+
+/** Lives in the fire, so it is even faster than a rat and leaves sparks behind. */
+class Salamander extends Rat {
+  protected readonly pace = { walk: 34, flight: 165 };
+
+  protected live(dt: number, calm: boolean): void {
+    super.live(dt, calm);
+    if (this.here && Math.random() < dt * 2.5) this.g.fx.burst('ember', this.image.x, this.image.y - 3, 1);
   }
 }
 
@@ -333,7 +344,7 @@ class Spider extends Critter {
   override destroy(): void { super.destroy(); this.thread.destroy(); }
 }
 
-const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab, frog: Frog, spider: Spider };
+const KINDS: Record<CritterKind, new (g: GameScene, kind: CritterKind, depth: number) => Critter> = { rat: Rat, moth: Moth, bat: Bat, beetle: Beetle, fish: Fish, crab: Crab, frog: Frog, spider: Spider, salamander: Salamander };
 type Animals = Partial<Record<CritterKind, readonly [number, number]>>;
 /** Rooms with animals of their own. */
 const GUESTS: Partial<Record<RoomKind, Animals>> = { witch: { frog: [2, 4], rat: [1, 2], moth: [1, 2] }, cleric: { moth: [2, 3] } };

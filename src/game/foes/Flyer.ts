@@ -4,6 +4,7 @@ import { Enemy } from '../Enemy';
 
 /** Those who fly over rocks, shelves and pits; only the walls of the room stop them. */
 export abstract class Flyer extends Enemy {
+  get afloat(): boolean { return true; }
   private height = super.lift;
 
   step(dx: number, dy: number): boolean {

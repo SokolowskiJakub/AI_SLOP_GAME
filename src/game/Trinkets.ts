@@ -275,7 +275,7 @@ export class Trinkets {
   /** The newest things that the keeper of the shop would buy. */
   get pawnable(): ArtifactId[] {
     const p = this.g.player;
-    return p.has('pawnTicket') ? [...p.artifacts].filter(canSell).slice(-ART.pawnCards).reverse() : [];
+    return p.has('pawnTicket') ? [...p.artifacts].filter(canSell).reverse() : [];
   }
 
   /** Whether the hero stands at the counter; x and y: the keeper behind it. */

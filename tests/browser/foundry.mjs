@@ -1,0 +1,135 @@
+// Checks the fourth floor: channels with molten metal, vents with steam, and the Bellfounder with his ladle, mould and troughs.
+import { installArena, report } from './arena.mjs';
+import { finish, openGame, startRun } from './open.mjs';
+
+const { browser, page, errors } = await openGame();
+await startRun(page);
+await installArena(page);
+const results = await page.evaluate(() => {
+  const { s, input, step, setup, near } = window.arena;
+  const out = [];
+  const check = (name, ok, info = '') => out.push([name, !!ok, info]);
+  const until = (test, limit = 12) => { let t = 0; while (!test() && t < limit) { step(1 / 60); t += 1 / 60; } return t; };
+
+  // Two columns of a channel from the top wall to the bottom one
+  const lane = Array.from({ length: 24 }, (_, i) => [14 + (i % 2), 2 + Math.floor(i / 2)]);
+  const foundry = (things, options) => {
+    const p = setup(options);
+    s.floor = 3;
+    Object.assign(s.room, things);
+    s.foundry.build();
+    return p;
+  };
+  let p = foundry({ channels: lane }, { dummies: [[240, 100]] });
+  p.placeAt(240, 160);
+  const cold = until(() => s.foundry.flowing), before = [p.hp, s.enemies[0].hp];
+  step(1);
+  check('metal waits in the wall, then it burns the hero and enemies alike', cold > 1 && before.join() === '10,1000' && p.hp === 9 && s.enemies[0].hp < 1000, [cold, before, p.hp, s.enemies[0].hp]);
+  check('the metal throws the hero out of the channel', p.x < 226 || p.x > 254 || !s.foundry.scalds(p.x, p.y - 2), p.x);
+  const lasts = until(() => !s.foundry.flowing);
+  p.placeAt(240, 160); p.hp = 10; step(0.4);
+  check('metal that has set does not burn', lasts > 1 && p.hp === 10, [lasts, p.hp]);
+  until(() => s.foundry.flowing);
+  check('it comes back again and again', s.foundry.flowing);
+  p = foundry({ channels: lane }, { dummies: [[400, 60]] });
+  p.takeArtifact('ironBoots'); p.placeAt(240, 160); until(() => s.foundry.flowing); step(1);
+  check('iron boots walk over molten metal', s.foundry.scalds(p.x, p.y - 2) && p.hp === p.maxHp, [p.hp, p.x, p.y, s.foundry.flowing]);
+  p = foundry({ channels: lane }, { dummies: [[240, 100, 1000, 'casting']] });
+  until(() => s.foundry.flowing); step(1);
+  check('castings do not mind the metal they are made of', s.enemies[0].hp === 1000 && s.enemies[0].hot, [s.enemies[0].hp, s.enemies[0].hot]);
+  p = foundry({ channels: lane }, { dummies: [[400, 60]] });
+  s.room.cleared = true; const quiet = until(() => s.foundry.flowing, 9);
+  check('the channels rest after the fight', quiet >= 9, quiet);
+
+  p = foundry({ vents: [[14, 7]] }, { dummies: [[210, 120]] });
+  p.placeAt(250, 124);
+  const from = [p.x, s.enemies[0].x], still = until(() => s.foundry.vents[0].phase === 'weak') > 0 && near(p.x, from[0]);
+  until(() => s.foundry.vents[0].phase === 'shut');
+  check('steam pushes everybody away and burns nobody', still && p.x > from[0] + 12 && s.enemies[0].x < from[1] - 4 && p.hp === p.maxHp, [still, from, p.x, s.enemies[0].x, p.hp]);
+
+  /** Enters the hall of the Bellfounder; he is awake and waits for orders. */
+  const hall = (options) => {
+    p = setup(options);
+    s.floor = 3;
+    s.startFloor();
+    s.enterRoom(s.dungeon.rooms.find((r) => r.kind === 'final'), 'w');
+    p.placeAt(60, 134);
+    const b = s.boss;
+    b.choose = () => {}; b.roam = () => {};
+    b.hurt(500, 0, 0, true);
+    step(1.7);
+    return b;
+  };
+  let b = hall();
+  check('the Bellfounder waits in his own hall, with two full troughs', b.kind === 'founder' && b.hp === b.maxHp && s.room.props.filter((q) => q.kind === 'trough').length === 2, [b.kind, b.hp]);
+  b.hurt(100, 0, 0, true);
+  check('his shell takes a part of every blow', near(b.maxHp - b.hp, 70), b.maxHp - b.hp);
+
+  // The ladle
+  b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4);
+  const clear = !s.foundry.flowing; until(() => s.foundry.flowing); step(0.6);
+  check('a ladle pours metal where the hero stood', clear && p.hp === 9, [clear, p.hp]);
+  b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('pour', 0.3); step(0.8); input.mx = 1; step(0.4); input.mx = 0; until(() => s.foundry.flowing); step(1.5);
+  check('whoever walks aside in time is safe', p.hp === 10, [p.hp, p.x]);
+  b = hall(); b.moveTo(120, 134); b.hp = b.maxHp * 0.4; p.placeAt(330, 134); b.begin('pour', 0.3); step(0.4); p.placeAt(60, 200);
+  until(() => s.foundry.flowing); until(() => !s.foundry.flowing); step(2.4);
+  check('in a rage slag gets up from the second strip', s.enemies.map((e) => e.kind).join() === 'founder,apprentice', s.enemies.map((e) => e.kind));
+
+  // The mould
+  const cast = (act, away) => {
+    b = hall(); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('mould', 0.3); step(0.7);
+    if (away) { input.mx = 1; step(0.5); input.mx = 0; }
+    until(() => s.hazards.moulds.some((m) => m.caught) || !s.hazards.moulds.length, 3);
+    const caught = s.hazards.moulds.some((m) => m.caught), at = [p.x, p.y];
+    if (caught && act) act();
+    until(() => !s.hazards.moulds.length, 4);
+    return [caught, p.hp, at];
+  };
+  let [caught, hp] = cast(null, true);
+  check('the mould closes on nobody who has left', !caught && hp === 10, [caught, hp]);
+  [caught, hp] = cast();
+  check('whoever stays inside is cast: a whole heart', caught && hp === 8, [caught, hp]);
+  [caught, hp] = cast(() => { for (let i = 0; i < 5; i++) { input.attackPressed = true; step(1 / 60); input.attackPressed = false; step(0.1); } });
+  check('five strokes from inside break the mould', caught && hp === 10, [caught, hp]);
+  [caught, hp] = cast(() => { for (let i = 0; i < 5; i++) { input.dodgePressed = true; step(0.2); } });
+  check('so does shaking it with dodges', caught && hp === 10, [caught, hp]);
+  for (const weapon of ['axe', 'daggers', 'spear', 'bow', 'crossbow', 'chakram', 'staff', 'tome', 'orbs']) {
+    b = hall({ weapon }); b.moveTo(120, 134); p.placeAt(330, 134); b.begin('mould', 0.3);
+    until(() => s.hazards.moulds.some((m) => m.caught), 4);
+    input.attackHeld = input.attackPressed = true; let t = 0; while (s.hazards.moulds.length && t < 4) { step(1 / 60); input.attackPressed = false; t += 1 / 60; } input.attackHeld = false;
+    check(`${weapon}: holding attack is enough to get out`, p.hp === p.maxHp, [p.hp, p.maxHp, t]);
+  }
+
+  // The leap and the troughs
+  b = hall(); b.moveTo(240, 100); p.placeAt(240, 180); b.begin('leap', 0.5); step(0.5);
+  p.placeAt(240, 180); step(0.72);
+  check('the hammer lands on whoever stays: a whole heart', p.hp === 8 && Math.abs(b.y - 180) < 3, [p.hp, b.y]);
+  b = hall(); b.moveTo(240, 100); p.placeAt(240, 180); b.begin('leap', 0.5); step(0.55); p.placeAt(60, 60); step(0.64);
+  check('a leap can be escaped after it begins', p.hp === 10 && b.state === 'recover', [p.hp, b.state]);
+  const tub = s.room.props.find((q) => q.kind === 'trough');
+  const dip = () => { b = hall(); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(0.5); p.placeAt(240, 60); step(0.75); };
+  dip();
+  check('lured to a trough he lands in the water and kneels', b.state === 'stun' && p.hp === 10 && b.kneels > 0, [b.state, p.hp, b.kneels]);
+  let was = b.hp; b.hurt(100, 0, 0, true);
+  check('the quenched shell lets more through', near(was - b.hp, 150), was - b.hp);
+  step(2.4); was = b.hp; b.hurt(100, 0, 0, true);
+  check('and stays cracked after he gets up', b.state !== 'stun' && b.cracked > 4 && near(was - b.hp, 150) && b.pose === 14, [b.state, b.cracked, was - b.hp, b.pose]);
+  step(5.2); was = b.hp; b.hurt(100, 0, 0, true);
+  check('until the metal closes over it', near(was - b.hp, 70) && b.pose !== 14, [was - b.hp, b.pose]);
+  dip(); step(2.6); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(1.25);
+  check('an empty trough does not cool him', b.kneels <= 0, b.kneels);
+
+  // Helpers and the end
+  b = hall();
+  const seen = new Set();
+  for (let i = 0; i < 25; i++) { s.pending = []; s.callHelpers(true); s.pending.forEach((q) => { seen.add(q.kind); q.rune.destroy(); }); }
+  s.pending = [];
+  check('he calls failed castings and slag', [...seen].sort().join() === 'apprentice,armless,headless', [...seen]);
+  b.hp = 1; b.hurt(5, 0, 0, true); step(3);
+  check('he leaves an empty bell behind, aside from the stairs', s.room.cleared && !s.boss, [s.room.cleared]);
+  for (let i = 0; i < 8 && s.choice; i++) { s.pick(0); step(0.6); }
+  p.placeAt(240, 134); step(0.1); s.interact(); step(0.2);
+  check('the stairs after the Bellfounder win the run', s.finished === 'won', s.finished);
+  return out;
+});
+await finish(browser, report('The Foundry', results, errors));

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DENSITY } from '../art/images';
 import { FONT } from '../view';
 
-export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone' | 'water' | 'crystal' | 'paper';
+export type Burst = 'blood' | 'bone' | 'ichor' | 'violet' | 'spark' | 'dust' | 'ember' | 'soul' | 'wood' | 'clay' | 'stone' | 'water' | 'crystal' | 'paper' | 'metal' | 'bronze';
 
 const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravity: number }> = {
   blood: { tint: [0xc23a3a, 0x7a1f2b], speed: 95, life: 380, gravity: 190 },
@@ -17,6 +17,8 @@ const BURSTS: Record<Burst, { tint: number[]; speed: number; life: number; gravi
   water: { tint: [0x9fcfe4, 0x3f6f92], speed: 105, life: 420, gravity: 240 },
   crystal: { tint: [0xb9b4ff, 0x5f58c8], speed: 115, life: 420, gravity: 120 },
   paper: { tint: [0xf4ead0, 0xd6c6a4, 0x7d2c34], speed: 80, life: 700, gravity: 60 },
+  metal: { tint: [0xffe08a, 0xff9a3a, 0xd9521e], speed: 100, life: 460, gravity: 210 },
+  bronze: { tint: [0xd8a35a, 0x8a5a34, 0x5fa08a], speed: 115, life: 440, gravity: 240 },
   soul: { tint: [0x8ff0dc, 0x1f6f6b], speed: 30, life: 380, gravity: -20 },
   ember: { tint: [0xe8a93c, 0xd0702f], speed: 60, life: 600, gravity: -60 },
 };

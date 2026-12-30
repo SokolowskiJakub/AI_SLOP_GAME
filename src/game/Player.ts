@@ -117,13 +117,15 @@ export class Player implements Prey {
   /** Soul Ward: how many more seconds it waits for a hit. */
   wardT = 0;
   /** Caught in a web: slower until it ends or until a dodge. */
-  private snareT = 0;
+  private snareT = 0; private heldT = 0; private shelterT = 0; private knockT = 0;
   /** Inside the silence of a Librarian: no spell can be heard. */
   private hushT = 0;
   /** Something sits on the lantern, how much light it leaves, and how much there is now. */
   private smotherT = 0; private left = 1; private dusk = 1;
   /** Dodges and jumps made so far: any of them shakes off whatever holds the hero. */
   shakes = 0;
+  /** Strokes from inside so far, for whatever can only be broken that way. */
+  knocks = 0;
   private threads: Phaser.GameObjects.Image;
   aim = 0;
   charge = 0;
@@ -508,6 +510,9 @@ export class Player implements Prey {
 
   snare(time: number): void { if (!this.dodging && !this.has('ironBoots')) this.snareT = Math.max(this.snareT, time); }
 
+  /** Held by somebody: nearly no steps, but a dodge still works. */
+  hold(time: number): void { if (!this.dodging) this.heldT = time; }
+
   /** Caught by a web thrown straight at the hero. */
   tangle(time: number): void {
     this.kx = this.ky = 0;
@@ -517,6 +522,8 @@ export class Player implements Prey {
   silence(time: number): void { this.hushT = time; }
   /** Something covers the lantern in this frame; share: how much of the light is left. */
   smother(share: number): void { this.smotherT = 0.12; this.left = share; }
+  /** Something stands between the hero and every blow. */
+  shelter(time: number): void { this.shelterT = time; }
   /** Pulled over the floor by somebody stronger. */
   tow(dx: number, dy: number): void {
     if (this.planted) return;
@@ -550,6 +557,8 @@ export class Player implements Prey {
     this.featherT -= dt;
     this.wardT -= dt;
     this.snareT -= dt;
+    this.heldT -= dt;
+    this.shelterT -= dt;
     this.hushT -= dt;
     this.smotherT -= dt;
     this.dim(dt);
@@ -565,6 +574,7 @@ export class Player implements Prey {
     this.attackBuffer = input.attackPressed ? 0.16 : this.attackBuffer - dt;
     this.dodgeBuffer = input.dodgePressed ? 0.15 : this.dodgeBuffer - dt;
     this.hearSpell(input);
+    this.knock(dt, input);
     this.comboTimer -= dt;
     if (this.comboTimer <= 0) this.combo = 0;
     if (this.swingT <= 0) this.aim = Math.atan2(input.aimY - this.cy, input.aimX - this.x);
@@ -588,7 +598,7 @@ export class Player implements Prey {
       if (this.charging) speed *= WEAPONS.bow.slowWhileCharging;
       if (this.raiseT > 0 || (this.arm instanceof Beam && this.arm.burning)) speed *= FORM.raySlow;
       if (this.swingT > 0 || this.delayT > 0) speed *= 0.6;
-      if (this.snareT > 0) speed *= ENEMIES.weaver.web.slow;
+      if (this.snareT > 0 || this.heldT > 0) speed *= ENEMIES.weaver.web.slow;
       const k = Math.min(1, dt * 18);
       this.vx += ((input.mx / len) * speed - this.vx) * k;
       this.vy += ((input.my / len) * speed - this.vy) * k;
@@ -641,6 +651,14 @@ export class Player implements Prey {
     }
   }
 
+  /** Struggling counts by the keys and not by the weapon, or whoever draws a bow would be lost inside a mould. */
+  private knock(dt: number, input: PlayerInput): void {
+    this.knockT -= dt;
+    if (!input.attackPressed && !input.dodgePressed && !(input.attackHeld && this.knockT <= 0)) return;
+    this.knocks++;
+    this.knockT = PLAYER.knock;
+  }
+
   /** Whether the hero wants to attack and can; starts the cooldown. */
   private begins(input: PlayerInput, cooldown: number): boolean {
     if (this.attackCooldown > 0 || !(input.attackHeld || this.attackBuffer > 0)) return false;
@@ -673,7 +691,7 @@ export class Player implements Prey {
     const len = Math.hypot(dx, dy);
     this.dodgeX = dx / len;
     this.dodgeY = dy / len;
-    this.snareT = 0;
+    this.snareT = this.heldT = 0;
     this.shakes++;
     // The first of two dodges leaves the second one; that one leaves nothing
     this.wing = this.has('wings') && this.dodgeCooldown <= 0;
@@ -1114,7 +1132,7 @@ export class Player implements Prey {
 
   /** Returns false when the hit did not land (dodge or brief invulnerability). */
   hurt(damage: number, fromX: number, fromY: number, by: Culprit): boolean {
-    if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.g.finished) return false;
+    if (this.dead || this.dodgeT > 0 || this.invulnerable > 0 || this.shelterT > 0 || this.g.finished) return false;
     if (this.g.trinkets.covers(fromX, fromY)) {
       this.invulnerable = 0.5;
       return true;
@@ -1139,6 +1157,7 @@ export class Player implements Prey {
       this.g.freeze(0.06);
       return true;
     }
+    damage += this.g.spendForge(by, fromX, fromY);
     if (this.turned('bloodSteel') && !this.forgiven) damage *= FORM.bloodHurt;
     this.invulnerable = PLAYER.hurtInvulnerable + (this.has('cloak') ? CLERIC.cloakTime : 0);
     const a = Math.atan2(this.y - fromY, this.x - fromX);
@@ -1181,7 +1200,8 @@ export class Player implements Prey {
     this.g.events.emit('player-hurt');
     this.g.pacts.wounded(lost, fromX, fromY, by);
     this.g.trinkets.wounded(by);
-    if (this.hp === 0 && !this.wakeAgain()) this.die(by, fromX);
+    // After a penance armor alone may keep the hero on their feet
+    if (this.hp === 0 && this.armor <= 0 && !this.wakeAgain()) this.die(by, fromX);
   }
 
   /** A piece of the Glass Blade breaks off. With the last one it is gone. */

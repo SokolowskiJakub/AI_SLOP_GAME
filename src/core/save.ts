@@ -23,7 +23,7 @@ const KEY = 'slop-and-sorcery.run';
 export const FORMAT = 1;
 
 /** The cards on the table. */
-export interface Table { kind: 'level' | 'boss' | 'forge' | 'pawn'; cards: Card[]; redraw: boolean; picks: number }
+export interface Table { kind: 'level' | 'boss' | 'forge' | 'pawn' | 'melt'; cards: Card[]; redraw: boolean; picks: number }
 
 export interface SavedRun {
   format: number;
@@ -40,6 +40,8 @@ export interface SavedRun {
   dealt: (ItemId | Card)[];
   plans: string[];
   withoutArena: number;
+  /** Runs from before v0.9.0 do not have it. */
+  withoutPenance?: number;
   stats: { time: number; kills: number; rooms: number; damage: number };
   toll: [Culprit, number][];
   leaning: number;
@@ -73,7 +75,7 @@ export function readRun(text: string | null): SavedRun | 'spoiled' | null {
   if (!text) return null;
   try {
     const run = JSON.parse(text) as SavedRun, { hero, dungeon, table } = run;
-    if (run.format !== FORMAT || !WEAPON_IDS.includes(hero.weapon) || !FLOORS[run.floor] || !dungeon.rooms[run.room] || !(hero.numbers.hp > 0)) return 'spoiled';
+    if (run.format !== FORMAT || !WEAPON_IDS.includes(hero.weapon) || !FLOORS[run.floor] || !dungeon.rooms[run.room] || !(hero.numbers.hp > 0 || hero.numbers.armor > 0)) return 'spoiled';
     const spells = Object.keys(SPELLS) as (keyof typeof SPELLS)[], upgrades = Object.keys(UPGRADES) as (keyof typeof UPGRADES)[];
     hero.artifacts = known(ARTIFACT_IDS, hero.artifacts);
     hero.forms = known(FORM_IDS, hero.forms);

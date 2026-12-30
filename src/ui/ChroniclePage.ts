@@ -20,7 +20,7 @@ const BOOK = 92, PLATE = { y: 424, ground: 528 };
 const PEN = { start: 0.45, speed: 130, seal: 0.25 };
 
 /** What is not an enemy is shown by a thing. */
-const THINGS: Partial<Record<Culprit, string>> = { spikes: 'spikes-up', keg: 'keg', bomb: 'bomb', tips: 'blastTips', trail: 'fireTrail', shade: 'hero-sword' };
+const THINGS: Partial<Record<Culprit, string>> = { spikes: 'spikes-up', keg: 'keg', bomb: 'bomb', tips: 'blastTips', trail: 'fireTrail', shade: 'hero-sword', metal: 'dead-crucible' };
 
 export const clock = (time: number): string => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
 

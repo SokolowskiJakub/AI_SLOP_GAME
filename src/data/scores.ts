@@ -89,6 +89,22 @@ export const SCORES = {
       { voice: 'tick', every: 4, notes: '1', volume: 0.12, pan: 0.5 },
     ],
   },
+  // IV. The Foundry: hammers that never miss a beat, bellows breathing under them
+  floor4: {
+    tempo: 84, bar: 16, root: 52, scale: PHRYGIAN, chords: '0 0 1 0 5 5 1 0 | 0 0 3 1 6 5 1 1',
+    parts: [
+      { voice: 'stab', every: 4, octave: -1, notes: '0 . . 0 | . . 0 . | 0 . . 0 | . 4 . 1', follow: true, volume: 0.34, pan: -0.15 },
+      { voice: 'bass', every: 8, octave: -1, notes: '0 _ | 0 4', follow: true, volume: 0.55 },
+      { voice: 'pad', every: 16, notes: '0+4', follow: true, volume: 0.32 },
+      { voice: 'bell', every: 2, octave: 2, notes: '. . 4 . . . 4 . | . . 4 . 4 . . . | . . 4 . . . 4 . | . 4 . 4 . . 1 .', volume: 0.15, pan: 0.45 },
+      { voice: 'viol', every: 4, octave: 1, volume: 0.26, pan: 0.25, notes: `${'. . . . | '.repeat(8)}
+        0 _ _ 1 | 3 _ _ 4 | 5 _ _ 4 | 3 _ 1 _ | 7 _ _ 8 | 7 _ 5 _ | 6 _ 5 3 | 1 _ _ 0` },
+      { voice: 'choir', every: 16, octave: 0, notes: `${'. '.repeat(8)} ${'0+4 '.repeat(8)}`, follow: true, volume: 0.24 },
+      { voice: 'drum', every: 2, notes: '3 . . 1 2 . . . | 3 . 1 . 2 . . 1', volume: 0.55 },
+      { voice: 'bones', every: 2, notes: '. . 2 . . . 2 . | . . 2 . 2 . 1 1', volume: 0.34, pan: 0.4 },
+      { voice: 'tick', every: 2, notes: '1 . 1 1', volume: 0.13, pan: -0.45 },
+    ],
+  },
   // The Bell-Ringer: the motif of the crypts at a gallop
   ringer: {
     tempo: 138, bar: 16, root: 57, scale: MINOR, chords: '0 0 5 4M 0 0 3 4M | 0 6 5 4M 3 3 4M 4M | 5 6 0 0 5 6 4M 4M',
@@ -129,6 +145,23 @@ export const SCORES = {
       { voice: 'toll', every: 20, notes: '0 . . . 5 . 4 . 0 . 3 . 5 . 4 . 3 . 4 .', volume: 0.4 },
       { voice: 'drum', every: 2, notes: '3 . 1 1 2 . 3 . 2 . | 3 . 1 1 2 . 3 . 2 2', volume: 0.62 },
       { voice: 'bones', every: 4, notes: '. 1 . 1 2', volume: 0.36, pan: 0.35 },
+    ],
+  },
+  // The Bellfounder: a trip-hammer in three, three and two, and a bell cast while the band plays
+  founder: {
+    tempo: 132, bar: 16, root: 52, scale: PHRYGIAN, chords: '0 0 1 1 0 0 6 1 | 0 0 5 5 3 3 1 1 | 5 6 0 0 5 3 1 1',
+    parts: [
+      { voice: 'stab', every: 2, octave: -1, notes: '0 . 0 0 . 0 4 . | 0 . 0 0 . 0 1 3', follow: true, volume: 0.44, pan: -0.2 },
+      { voice: 'bass', every: 2, octave: -1, notes: '0 . . 0 . . 0 .', follow: true, volume: 0.55 },
+      { voice: 'organ', every: 16, notes: `${'. '.repeat(8)} ${`${TRIAD} `.repeat(16)}`, follow: true, volume: 0.24 },
+      { voice: 'bell', every: 4, octave: 1, volume: 0.4, notes: `0 . . 1 | 0 . 3 . | 1 . . 3 | 1 . 0 . | 4 . . 3 | 4 . 5 . | 6 . 5 . | 1 . . . |
+        7 . 4 . | 3 . 1 . | 5 . 7 . | 8 . 7 5 | 3 . 5 . | 7 . 5 3 | 1 . 3 . | 1 . . . | 9 . 7 . | 6 . 8 . | 7 . 4 3 | 4 . . . | 9 . 8 7 | 5 . 3 . | 1 . 3 4 | 1 . . .` },
+      { voice: 'choir', every: 16, octave: 1, notes: `${'. '.repeat(16)} ${`${TRIAD} `.repeat(8)}`, follow: true, volume: 0.32 },
+      { voice: 'viol', every: 8, octave: 0, volume: 0.28, pan: 0.3, notes: `${'. . '.repeat(8)} 7 _ 8 7 5 _ 7 5 3 _ 5 3 1 _ 3 1 | 9 7 8 6 7 _ 4 _ 9 8 7 5 4 3 1 _` },
+      { voice: 'toll', every: 16, notes: '0 . . . | 0 . 1 .', volume: 0.35 },
+      { voice: 'drum', every: 2, notes: '3 . 1 3 . 1 3 . | 3 . 1 3 . 1 3 2', volume: 0.66 },
+      { voice: 'bones', every: 2, notes: '. . 2 . . 2 . 2', volume: 0.42, pan: 0.35 },
+      { voice: 'tick', every: 2, notes: '1', volume: 0.12, pan: -0.4 },
     ],
   },
 } satisfies Record<string, Score>;
