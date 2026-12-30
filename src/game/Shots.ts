@@ -160,7 +160,7 @@ export class Shots {
     p.hits.add(e);
   }
 
-  /** Blast Tips: a small explosion that does not tell friends from enemies. */
+  /** Blast Tips: a small explosion that does not tell friends from enemies. It opens cracked walls. */
   burst(p: Pick<Shot, 'x' | 'y' | 'damage'>, struck?: Foe): void {
     const { tipRadius: radius, tipDamage, tipHurt } = FORM, me = this.g.player;
     sfx.blast('hero');
@@ -168,6 +168,7 @@ export class Shots {
     this.g.props.blast(p.x, p.y, radius);
     for (const e of this.g.enemiesNear(p.x, p.y, radius)) if (e !== struck && e.vulnerable) me.strike(e, p.damage * tipDamage, Math.atan2(e.cy - p.y, e.x - p.x), 90, false, true);
     if (!me.forgiven && Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
+    this.g.breach(p.x, p.y);
   }
 
   /** Small Cannon: a bomb that does not wait. It opens cracked walls, but is too small for iron chests. */

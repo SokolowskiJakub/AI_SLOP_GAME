@@ -171,7 +171,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 
 ### Hidden rooms
 
-Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it, and so do the spells that explode (Fireball, Shadow Step, Double) and the Small Cannon. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
+Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it, and so does everything else that explodes: Fireball, Shadow Step and Double, the Small Cannon, Blast Tips and an enemy blown up by the Corpse Urn. Spells need a fight for that too, so they never give the hidden room away. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
 
 They are the only rooms that nobody has kept in order: slabs are missing or sunken, the walls have holes, sand trickles from the vault through a thin mist, and old furniture, bones and cobwebs lie by the walls. None of it blocks the way or hurts, and small animals of the floor live there as well.
 
@@ -341,7 +341,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. With the Third Hand a third one fits, under C or the right mouse button. Heroes who start with a spell get to that choice a floor earlier.
 
-Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to each of them. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. The only exception is an exploding spell that is about to open a cracked wall. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
+Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to each of them. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
 
 | Spell | Rooms | Effect |
 |---|---|---|
@@ -391,7 +391,7 @@ Seventy of them lie in the dungeon. They come from four places, and each place h
 | Guardian Skull | A, B | the first hit in a room does no harm |
 | Cultist Eye | C | enemy eyes are visible from afar, and enemies hidden in the fog take more damage |
 | Bile Vial | C | every hit poisons |
-| Corpse Urn | A, C | an enemy that dies poisoned, burning or bleeding explodes |
+| Corpse Urn | A, C | an enemy that dies poisoned, burning or bleeding explodes, which also opens cracked walls |
 | Vengeance Stone | A | more damage for a while after taking a hit |
 | Raven Feather | A | the first attack after a dodge deals double damage |
 | Last Breath | C | faster attacks with one heart or less |
@@ -541,7 +541,7 @@ One of the three cards after a boss is a transformation; the others are an artif
 | Blood Steel | melee | 80% more damage | every hit taken hurts twice as much |
 | Soul Hunters | bow, crossbow | shots turn towards enemies on their own | shooting 10% slower |
 | Ricochet | bow, crossbow, staff | shots bounce twice off walls and enemies | 30% less damage |
-| Blast Tips | bow, crossbow, staff | every shot explodes and hurts everyone around as hard as the target | a close blast hurts the hero too, and shots do not pierce |
+| Blast Tips | bow, crossbow, staff | every shot explodes, hurts everyone around as hard as the target and opens cracked walls | a close blast hurts the hero too, and shots do not pierce |
 | Fan | bow, crossbow, staff | 5 shots at once, 40% of the damage each | short range only |
 | Vampirism | any | every 20 hits heal half a heart | no hearts are left after fights |
 | Echo | any but the orbs | a ghost repeats every attack for half the damage | attacks 10% slower |

@@ -2,6 +2,11 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Blast Tips open cracked walls, and so does an enemy that the Corpse Urn blows up next to one
+- Spells that explode open cracked walls only during a fight. Until now they could be cast in an empty room, but only next to a crack, which gave the hidden room away
+
 ## v0.9.2: Inpainting (30 December 2026)
 
 - The hammer of the Bellfounder no longer rings like a bell. When he lands, cracks run towards the hero, and then a wave tears the slabs out of the floor in a cone that gets wider up to the wall. A step to the side is enough, and so is a dodge through its front. In a rage there are three narrow waves with room between them. The breaking floor has a sound of its own
