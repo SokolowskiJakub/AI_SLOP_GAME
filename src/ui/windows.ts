@@ -128,7 +128,8 @@ export function pauseWindow(scene: Phaser.Scene, g: GameScene): Root {
   list(scene, root, 690, top + 74, 540, gear, Math.min(122, 372 / gear.length));
 
   section(scene, root, 660, top + 470, 600, 290, T.mapTitle);
-  const map = new MapView(scene, 960, top + 650, MEDIUM);
+  // In the middle between the line under the title and the lower edge of the frame
+  const map = new MapView(scene, 960, top + 642, MEDIUM);
   map.update(g.dungeon.rooms, g.room, p.has('map'), p.cursed('context'), p.weapon === 'tome');
   root.add(map.root);
 

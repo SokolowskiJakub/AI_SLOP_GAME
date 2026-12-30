@@ -16,7 +16,8 @@ export interface MapSize {
   large: boolean;
 }
 export const MINI: MapSize = { w: 30, h: 20, gapX: 6, gapY: 4, hall: 8, glyph: 2, large: false };
-export const MEDIUM: MapSize = { w: 58, h: 34, gapX: 10, gapY: 8, hall: 12, glyph: 3, large: false };
+/** The one in the pause window; five rows of rooms keep their distance from its frame. */
+export const MEDIUM: MapSize = { w: 52, h: 30, gapX: 10, gapY: 6, hall: 12, glyph: 3, large: false };
 /** The large one is made of the pictures ui-room-*, ui-sign-* and ui-hall-*, which already have the right size. */
 export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, hall: 30, glyph: 1, large: true };
 /** Rooms seen only through the door are dark. */
