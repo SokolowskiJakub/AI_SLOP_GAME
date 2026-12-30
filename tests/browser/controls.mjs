@@ -1,7 +1,7 @@
 // A test with a real keyboard and mouse. Optional argument: folder for screenshots.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { finish, openGame } from './open.mjs';
+import { finish, openGame, startRun } from './open.mjs';
 
 const shots = process.argv[2];
 const { browser, page, errors } = await openGame();
@@ -229,6 +229,21 @@ try {
   if (shots) await phone.screenshot({ path: `${shots}/phone.png` });
   await phone.tap('#loading button');
   await phone.waitForFunction(() => window.__game?.scene?.isActive('title') && !document.getElementById('loading'), null, { timeout: 30000 });
+  // The legend of the map stays inside its window in both languages
+  for (const lang of ['pl', 'en']) {
+    // Leaving a run saves it, so it can only be forgotten on the title screen
+    for (const forget of [false, true]) {
+      if (forget) await page.evaluate((l) => { localStorage.clear(); localStorage.setItem('slop-and-sorcery.language', l); }, lang);
+      await page.reload();
+      await page.waitForFunction(() => window.__game?.scene?.isActive('title'), null, { timeout: 15000 });
+    }
+    await startRun(page);
+    const [panel, ...rows] = await page.evaluate(() => {
+      const { root } = window.__game.scene.getScene('hud').bigMap, box = (o) => { const b = o.getBounds(); return [Math.round(b.left), Math.round(b.right)]; };
+      return [box(root.list[0]), ...root.list.filter((o) => o.name === 'legend').map(box)];
+    });
+    assert(rows.length === 2 && rows.every(([left, right]) => left >= panel[0] + 20 && right <= panel[1] - 20), `the legend of the map fits (${lang}): ${JSON.stringify([panel, rows])}`);
+  }
   assert.deepEqual(errors, []);
   console.log('Controls: OK');
 } catch (e) {

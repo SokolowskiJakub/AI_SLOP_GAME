@@ -153,7 +153,7 @@ export class MapWindow {
   private map: MapView;
 
   constructor(scene: Phaser.Scene) {
-    const w = 1260, h = 800, x = (VIEW_W - w) / 2, y = 180;
+    const w = 1400, h = 800, x = (VIEW_W - w) / 2, y = 180;
     this.root = scene.add.container(0, 0).setVisible(false);
     this.root.add(panel(scene, x, y, w, h).setAlpha(0.96));
     this.root.add(scene.add.text(VIEW_W / 2, y + 60, T.mapTitle, { fontFamily: FONT_TITLE, fontSize: '72px', color: WHITE }).setOrigin(0.5));
@@ -163,13 +163,15 @@ export class MapWindow {
     const half = Math.ceil(legend.length / 2);
     [legend.slice(0, half), legend.slice(half)].forEach((marks, i) => {
       let lx = 0;
-      const row = scene.add.container(0, y + h - 84 + i * 40);
+      const row = scene.add.container(0, y + h - 84 + i * 40).setName('legend');
       for (const [mark, text] of marks) {
         row.add(scene.add.image(lx + 14, 0, `map-${mark}`).setScale(3));
         const label = write(scene, row, lx + 36, 0, text, 24, SOFT).setOrigin(0, 0.5);
         lx += 36 + label.width + 34;
       }
-      row.setX((VIEW_W - lx + 34) / 2);
+      // Every new kind of room makes it longer, and it must not stick out of the window
+      const size = Math.min(1, (w - 60) / (lx - 34));
+      row.setScale(size).setX((VIEW_W - (lx - 34) * size) / 2);
       this.root.add(row);
     });
   }
