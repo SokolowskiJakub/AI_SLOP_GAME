@@ -241,7 +241,7 @@ const results = await page.evaluate(() => {
 
   // The full path: a kill, souls, a level-up after clearing the room, an artifact from the treasure
   p = setup([], [[130, 134, 1]]);
-  s.room.reward = 'spell'; p.xp = 11;
+  s.room.reward = 'spell'; p.xp = 19;
   p.strike(s.enemies[0], 5, 0, 0, false);
   step(3);
   check('a level-up waits for a choice and stops the world', p.level === 2 && s.choice?.length === 3, [p.level, s.choice]);

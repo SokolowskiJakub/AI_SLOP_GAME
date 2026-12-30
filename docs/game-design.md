@@ -53,7 +53,7 @@ Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 ![The nine of the Foundry: the bellows-man, the casting, the smith, the grinder, the crucible, the falling bell, the armless and the headless casting, and a slag apprentice](images/foundry-folk.jpg)
 
-Every attack is announced with an exclamation mark.
+Every attack is announced with an exclamation mark. Health grows by 5% with every room between the enemy and the start of its floor, and by another 30% with every floor (`HP_PER_DEPTH` in `src/data/balance.ts`, `HP_PER_FLOOR` in `src/data/floors.ts`), so that it keeps up with a hero who gains about three levels on each.
 
 Some kinds never come in crowds: there is one lamplighter, grinder or smith in a fight at most, two mourners, librarians, bone rollers, anchormen or moths, and one pair of jellyfish. The books and the librarians live only in the Grimoire.
 
@@ -100,7 +100,7 @@ Every kind of attack has a warning of its own, the same for bosses and regular e
 | I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound (two rings, one after the other, in a rage) | skeletons | dodge through the ring |
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | ghouls, which charge like she does | a rock stops the charge and stuns her, but it breaks |
 | III. Under the Bell | The Sleeper | spiral of orbs, crystals bursting out of the floor under the hero, and the Gaze: the eye in the middle of the arena opens and its beam sweeps the room, two beams in a rage | random ones, but only humans, living or dead | hide from the beam behind a statue, outrun it close to the eye or dodge through it |
-| IV. The Foundry | The Bellfounder | wide swing; a leap with the hammer that ends in a ring of dust and drops of metal; ladles that pour two strips of metal across the hall; a mould that closes around the hero. In a rage two leaps or two moulds follow each other, and a third ladle comes down | slag apprentices and failed castings | his shell lets only 70% of the damage through. Stand by a trough of water when he leaps: he lands in it, kneels, and for a few seconds the cracked shell takes half as much damage again. The trough fills up after a while |
+| IV. The Foundry | The Bellfounder | wide swing; a leap with the hammer that ends in a ring of dust and drops of metal; ladles that pour two strips of metal across the hall; a mould that closes around the hero. In a rage two leaps or two moulds follow each other, unless the hero still sits in the first one, and a third ladle comes down | slag apprentices and failed castings | his shell lets only 70% of the damage through. Stand by a trough of water when he leaps: he lands in it, kneels, and for a few seconds the cracked shell takes half as much damage again. The trough fills up after a while |
 
 The mould closes after a second, so there is time to walk out. Whoever is inside breaks it with five strokes of any weapon, and has two and a half seconds for them.
 
@@ -358,7 +358,7 @@ Spells do not recharge with time. A cast uses all charges, and every cleared roo
 
 ## Level-ups
 
-Killed enemies release souls, which give experience. After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, more luck, more critical hits, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
+Killed enemies release souls, which give experience. The second level takes 20 souls and every next one 12 more than the one before (`xpToNext` in `src/data/upgrades.ts`). After a level-up, once the room is clear, the player picks one of three upgrades: more hearts, a stronger, faster or further reaching weapon, faster running, a shorter dodge cooldown, longer sight, more luck, more critical hits, stronger spells, a chance to cast for free or more experience from everything (10%, then another 15% and 20%). The game only offers what the hero can use.
 
 For the heroes of magic, spells and the weapon are one craft: whatever strengthens spells also goes into the weapon (`powerWeapon` and `archmageWeapon` in `src/data/upgrades.ts`). Might gives them 25% stronger spells and a 5% stronger weapon, Archmage 70% and 28%. Might used to give 10%, and three steps of it on top of Strong Will made magic the strongest school by far. The spell bonus of the staff itself does not count. Measured on the second floor with a bot, in seconds of fighting saved: Archmage 85, 80 and 61 with the staff, the Rune Book and the Star Orbs, Wrath of the Fallen 80, 68 and 59.
 

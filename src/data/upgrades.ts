@@ -27,7 +27,7 @@ export const isUpgrade = (id: Card): id is UpgradeId => id in UPGRADES;
 export const isForm = (id: Card): id is FormId => id in FORMS;
 
 /** Experience needed to get from the given level to the next one. */
-export const xpToNext = (level: number): number => 12 + (level - 1) * 3;
+export const xpToNext = (level: number): number => 20 + (level - 1) * 12;
 
 export const UP = {
   vigorHp: 2,

@@ -10,6 +10,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - The melting vat, a room found only in the Foundry: throw in one artifact and choose one of two new ones
 - The room of penance, possible from the second floor on: the Iron Maiden gives something for blood, and leaves the best thing she has when she falls apart. Whoever wears armor may give away their last heart
 - The shop has been furnished: shelves, crates, scales, a painted rug and a bed in a drawer, because one perfectly normal man has to sleep somewhere
+- Levels take longer: about three on a floor instead of six. Heroes used to have almost every upgrade by the fourth floor, and there are more floors to come
+- Enemies have less health to match, the more so the deeper they live, and so do the bosses
 - The run is won after the fourth boss, and the Witch or the Cleric may now come after the third one as well
 - Either the Witch or the Cleric: whoever takes something from one of them will not see the other one again in that run. Looking around is free, a warning stands under the first thing, and both have something to say to a friend
 - Passages to hidden rooms, and the rubble that closes them during a fight, are made of the bricks of their floor, with moss in the Nests and algae under the Bell

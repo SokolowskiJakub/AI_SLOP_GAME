@@ -5,9 +5,10 @@
  * weapon: weapon in hand; spells: spells known from the start;
  * cards: transformations, boons or artifacts taken at the start; floor: number of floors to skip;
  * late: how long after the full draw every arrow leaves, in seconds; without it, it varies;
- * measure: the hero cannot die, gets no rewards and the run ends with the floor it started on, so the results are comparable.
+ * measure: the hero cannot die, gets no rewards and the run ends with the floor it started on, so the results are comparable;
+ * blind: nobody watches, so light, fog and the panel are not drawn, which makes whole runs about twice as fast.
  */
-export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], cards = [], floor = 0, measure = false, late }) => {
+export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, first = 1, budget = 35, count = 1e9, weapon = 'sword', spells = [], cards = [], floor = 0, measure = false, late, blind = measure }) => {
   const game = window.__game;
   game.loop.stop();
   const s = game.scene.getScene('game');
@@ -39,7 +40,8 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     // Always a little hurt, so that healing has something to heal.
     let healed = 0;
     if (measure) { const heal = hero.heal; hero.heal = function (n) { healed += n; return heal.call(this, n); }; }
-    if (measure) { hero.gainXp = () => {}; s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
+    if (measure) hero.gainXp = () => {};
+    if (blind) { s.drawWorld = () => {}; if (game.scene.isActive('hud')) game.scene.sleep('hud'); }
 
     /**
      * Casts at a larger group or at the last wave, and outside the final only if the spell can recharge before the final.
@@ -367,7 +369,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
     }
     results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, duels, arrivals, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
-      stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
+      stuck: stuck > 8 || steps >= LIMIT ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice, foes: s.enemies.map((e) => [e.kind, Math.round(e.x), Math.round(e.y), Math.round(e.hp)]) } : undefined });
     for (let i = 0; i < 80; i++) step();
   }
   return results;

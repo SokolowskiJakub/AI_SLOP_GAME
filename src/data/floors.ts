@@ -72,4 +72,4 @@ export const FLOORS: FloorDef[] = [
 export const READERS: EnemyKind[] = ['flyingbook', 'flyingbook', 'flyingbook', 'librarian'];
 
 /** How much more health regular enemies have on every next floor. */
-export const HP_PER_FLOOR = 0.65;
+export const HP_PER_FLOOR = 0.3;

@@ -6,10 +6,10 @@ export type BossId = 'ringer' | 'matron' | 'sleeper' | 'founder';
 export type BossAttack = 'swing' | 'toll' | 'fan' | 'charge' | 'spit' | 'spiral' | 'rift' | 'gaze' | 'pour' | 'mould' | 'leap';
 
 export const BOSSES = {
-  ringer: { hp: 620, speed: 40, radius: 14, xp: 14, tall: 15 },
-  matron: { hp: 1250, speed: 50, radius: 16, xp: 18, tall: 11 },
-  sleeper: { hp: 1900, speed: 34, radius: 13, xp: 24, tall: 17 },
-  founder: { hp: 3000, speed: 46, radius: 16, xp: 0, tall: 20 },
+  ringer: { hp: 580, speed: 40, radius: 14, xp: 14, tall: 15 },
+  matron: { hp: 1060, speed: 50, radius: 16, xp: 18, tall: 11 },
+  sleeper: { hp: 1450, speed: 34, radius: 13, xp: 24, tall: 17 },
+  founder: { hp: 2300, speed: 46, radius: 16, xp: 0, tall: 20 },
 } as const;
 
 /** Length of the boss entrance; the boss stands still and cannot be hurt. */
