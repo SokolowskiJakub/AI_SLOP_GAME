@@ -4,6 +4,8 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+## v0.9.0: Thermal Throttling (30 December 2026)
+
 - A fourth floor, the Foundry, with 30 rooms of its own. Molten metal runs through channels in the floor and burns whoever stands in them, enemies too, and vents blow steam that pushes everybody away
 - Nine new enemies live there: a man who blows hot air, castings that glow and cool down, bells that fall from the ceiling, a grinder with a cone of sparks, a smith who makes the others stronger, a crucible on legs, runaway slag, and two castings that went wrong
 - A new boss, the Bellfounder, who has melted into his own bell. He leaps with a hammer, pours metal across the hall and closes a mould around the hero. His shell takes a part of every blow until he lands in cold water

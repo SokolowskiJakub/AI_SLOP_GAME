@@ -104,7 +104,7 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Hero selection screen:** places in the camp are in `CAMP` in `HeroScene.ts`, and the attacks shown there in `src/ui/AttackShow.ts`. The bars are counted from the weapons in `src/data/traits.ts`, so they follow the balance; only the difficulty (`skill` in `heroes.ts`) is set by hand. The background, the fire, the board and the banners come from `camp.png` and `camp-parts.png`, cut by `tools/cut_menu.py`.
 
-**Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`.
+**Map mark:** draw it in `MAP_GLYPHS` in `src/art/sprites.ts` and add the condition in `src/world/map.ts`. A new kind of special room also needs a `MapLook` there, with a colour in `COLOURS` and a frame in `ORNAMENTS` in `src/ui/mapArt.ts`.
 
 **Sound:** replace the file in `assets/sfx/`, keep the name and build the game. Volumes and groups for the volume settings are in `src/core/sfx.ts`. Sounds with a `fallback` field wait for their own file and use a substitute until then.
 
