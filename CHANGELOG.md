@@ -4,6 +4,10 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.9.1: Hires Fix (30 December 2026)
+
 - The whole interface has been drawn anew:
   - the large map: a burnt and stained sheet between two rollers, a small picture for every kind of room and every sign, a compass, a rat with a crown and, once the boss is dead, a seal
   - the bar at the top: armor worn on the hearts, a flask that pours experience into a long groove, the level on a shield, a winged boot that is ready when the dodge is, and frames of their own for the weapon, the spells and the transformations. The third spell has its place there too
