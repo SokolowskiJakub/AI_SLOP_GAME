@@ -120,6 +120,7 @@ export const pl: Texts = {
     founder: ['Ludwisarz', 'Rozżarzony brąz nie lubi zimnej wody'],
   } as Record<BossId, [string, string]>,
   descend: '{use}: zejdź niżej',
+  descent: { key: 'Dowolny klawisz: pomiń', button: 'Dowolny przycisk: pomiń' },
   leave: '{use}: wyjdź na powierzchnię',
   paused: 'Pauza',
   pausedHint: '{Esc}: wróć do gry',

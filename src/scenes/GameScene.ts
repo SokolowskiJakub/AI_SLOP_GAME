@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DENSITY, GATE_FRAMES, scaleOf } from '../art/images';
+import { visible } from '../art/wardrobe';
 import { torchSpots } from '../world/lining';
 import { CONTROLS_LIGHT, paintControls } from '../art/floorHints';
 import { doorKey, doorSpot, paintDecal, paintPits, paintRoom } from '../art/roomPainter';
@@ -58,6 +59,7 @@ import { Secret } from '../game/Secret';
 import { Shop } from '../game/Shop';
 import { Shots } from '../game/Shots';
 import { keyed } from '../ui/keyText';
+import type { Way } from './DescentScene';
 import { FONT, HUD_H, ZOOM } from '../view';
 import { Deck } from '../world/deck';
 import { doorLook, generateDungeon, isGuest, isItem, onStand, placeStands, stockArmory, type Cost, type Decal, type Dungeon, type ExtraId, type ItemId, type PickupSpot, type PropSpot, type Reward, type Room } from '../world/dungeon';
@@ -68,6 +70,8 @@ import { DIRS, ENTRY, FlowField, FLOOR, Grid, ROOM_H, ROOM_W, TILE, type Dir } f
 
 /** In a room without a fight the run is written down every so many seconds. */
 const SAVE_EVERY = 1;
+/** Music between the bosses. */
+const FLOOR_TRACKS = ['floor1', 'floor2', 'floor3', 'floor4'] as const satisfies readonly TrackId[];
 /** Centres of the door bars. */
 const GATE_AT: Record<Dir, [number, number]> = { n: [240, 19], s: [240, 231], w: [8, 128], e: [472, 128] };
 /** Bottom edges of the rubble that closes a hole during a fight. */
@@ -406,8 +410,8 @@ export class GameScene extends Phaser.Scene {
     this.scene.start('title', { lost: true });
   }
 
-  private announceFloor(): void {
-    this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
+  private announceFloor(named = false): void {
+    if (!named) this.time.delayedCall(350, () => this.events.emit('banner', T.floorName(this.floor)));
     // The boss track must be ready the moment its gate closes.
     this.time.delayedCall(4000, () => prepareMusic(FLOORS[this.floor].boss));
   }
@@ -424,7 +428,8 @@ export class GameScene extends Phaser.Scene {
 
   // --- Floors --------------------------------------------------------------
 
-  private startFloor(): void {
+  /** named: the player already knows where they are. */
+  private startFloor(named = false): void {
     this.growth = null;
     this.lighting.setFog(FLOORS[this.floor].look.fog);
     this.flawless = false;
@@ -450,7 +455,7 @@ export class GameScene extends Phaser.Scene {
     if (interest) { p.coins += interest; sfx.coin(); this.fx.gain(p.x, p.y - 28, interest, 'piggy', '#ffcf5a'); }
     this.trinkets.bury(this.dungeon);
     this.write(this.room, null);
-    this.announceFloor();
+    this.announceFloor(named);
   }
 
   /** Stairs in the arena: a lower floor or the end of the run. */
@@ -458,13 +463,23 @@ export class GameScene extends Phaser.Scene {
     if (this.floor === FLOORS.length - 1) return this.win();
     this.transitioning = true;
     sfx.gate();
-    this.cameras.main.fadeOut(450, 7, 5, 11);
-    this.time.delayedCall(480, () => {
-      this.floor++;
-      this.startFloor();
-      this.cameras.main.fadeIn(500, 7, 5, 11);
-      this.transitioning = false;
-    });
+    this.cameras.main.fadeOut(260, 7, 5, 11);
+    const { weapon, forms, artifacts, size } = this.player, floor = this.floor + 1;
+    this.time.delayedCall(280, () => this.scene.launch('descent', {
+      weapon, forms, size, floor, worn: visible(artifacts), seed: this.seed, track: FLOOR_TRACKS[floor], done: (seen) => this.arrive(floor, seen),
+    } satisfies Way));
+  }
+
+  /** The hero has come down. named: the name of the floor has just been on the screen. */
+  private arrive(floor: number, named: boolean): void {
+    // The key that ended the way down has no meaning here
+    forgetTaps();
+    this.attackPressed = false;
+    this.floor = floor;
+    this.player.forgetLook();
+    this.startFloor(named);
+    this.cameras.main.fadeIn(500, 7, 5, 11);
+    this.transitioning = false;
   }
 
   private showStairs(animated: boolean): void {
@@ -1838,7 +1853,7 @@ export class GameScene extends Phaser.Scene {
   /** Music that fits the moment; nothing after the end of a run. */
   get track(): TrackId | null {
     if (this.finished) return null;
-    return this.boss ? FLOORS[this.floor].boss : (['floor1', 'floor2', 'floor3', 'floor4'] as const)[this.floor];
+    return this.boss ? FLOORS[this.floor].boss : FLOOR_TRACKS[this.floor];
   }
 
   update(_time: number, deltaMs: number): void {

@@ -7,6 +7,7 @@ import { loadImages } from './art/images';
 import { readPad } from './core/pad';
 import { render } from './core/synth';
 import { SCORES } from './data/scores';
+import { DescentScene } from './scenes/DescentScene';
 import { GameScene } from './scenes/GameScene';
 import { HeroScene } from './scenes/HeroScene';
 import { HudScene } from './scenes/HudScene';
@@ -48,7 +49,7 @@ async function boot(): Promise<void> {
     pixelArt: true,
     audio: { noAudio: true },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [TitleScene, HeroScene, GameScene, HudScene],
+    scene: [TitleScene, HeroScene, GameScene, DescentScene, HudScene],
   });
   window.__game.events.on(Phaser.Core.Events.PRE_STEP, readPad);
 }

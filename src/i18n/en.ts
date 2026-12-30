@@ -122,6 +122,7 @@ export const en = {
     founder: ['The Bellfounder', 'Red-hot bronze does not like cold water'],
   } as Record<BossId, [string, string]>,
   descend: '{use}: go deeper',
+  descent: { key: 'Any key: skip', button: 'Any button: skip' },
   leave: '{use}: return to the surface',
   paused: 'Paused',
   pausedHint: '{Esc}: back to the game',

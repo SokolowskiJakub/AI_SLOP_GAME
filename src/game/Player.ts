@@ -284,7 +284,7 @@ export class Player implements Prey {
     return VISION.radius * this.mods.vision * this.dusk * (this.has('whitecandle') ? Math.max(1, light) * CLERIC.candleVision : light);
   }
   /** Drink Me: a smaller hero is harder to hit. */
-  private get size(): number { return this.has('drinkme') ? WITCH.drinkSize : 1; }
+  get size(): number { return this.has('drinkme') ? WITCH.drinkSize : 1; }
   get slack(): number { return this.has('drinkme') ? 4 : 0; }
   get dodging(): boolean { return this.dodgeT > 0; }
   /** As above, but a jump of the Void Step counts for as long as a dodge would take. */
@@ -1313,6 +1313,9 @@ export class Player implements Prey {
     this.dressed = now;
     dressHero(this.g, this.weapon, new Set([...visible(this.artifacts)].filter((id) => (id !== 'guard' || this.shield) && !(id === 'broom' && riding) && !(id === 'throwingHat' && this.g.trinkets.hatAway))), this.forms, held);
   }
+
+  /** Somebody else has painted the hero in the meantime, so the next frame does it anew. */
+  forgetLook(): void { this.dressed = ''; }
 
   draw(dt: number): void {
     this.dress();

@@ -185,12 +185,16 @@ export class HudScene extends Phaser.Scene {
       if (this.panel && !this.ended) this.togglePause();
       else if (this.playing) this.act(`Mouse${p.button}`);
     });
-    const blur = () => { if (!this.panel) this.togglePause(); };
+    // On the way down to the next floor there is nothing to stop
+    const blur = () => { if (!this.panel && !this.scene.isSleeping()) this.togglePause(); };
     this.game.events.on(Phaser.Core.Events.BLUR, blur);
     setPlace(() => (this.ended || this.g.finished ? 'end' : this.panel ? 'pause' : this.choicePanel ? 'cards' : 'game'), () => this.g.player?.spells.length > SPELL_SLOTS);
     // The pause lists the keys, so it is written anew when the player takes up something else
     const forget = onSteering(() => { if (this.panel && !this.ended && !this.g.finished) this.openPause(); });
-    this.events.once('shutdown', () => { this.game.events.off(Phaser.Core.Events.BLUR, blur); forget(); });
+    // What was being said in the arena would go on after the way down
+    const hush = () => this.hideMessages();
+    this.events.on('sleep', hush);
+    this.events.once('shutdown', () => { this.game.events.off(Phaser.Core.Events.BLUR, blur); this.events.off('sleep', hush); forget(); });
   }
 
   /** Nothing covers the game, so the keys mean what the player chose for them. */

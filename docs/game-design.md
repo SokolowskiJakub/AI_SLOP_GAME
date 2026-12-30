@@ -41,6 +41,21 @@ A single wave is a smaller but denser fight: everybody comes at once, with three
 
 Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
+**The descent:** between two floors the hero is seen from the side for about three seconds, in a shaft whose upper half belongs to the old floor and the lower one to the new. The light from below has the colour of the new floor, and its name appears at the end. The clock of the run stands still, and any key or a click ends the scene. Every hero goes down in their own way:
+
+| Hero | Way down |
+|---|---|
+| The Wanderer | runs down the stairs, the sword draws sparks from the wall, and jumps over the last steps |
+| The Executioner | goes heavily, the steps crack under every foot, and in the end the stairs give way |
+| The Shade | vanishes in smoke and stands on the next ledge |
+| The Warden | drives the spear into the wall and slides down on it |
+| The Hunter | shoots an arrow with a rope and slides along it |
+| The Sapper | blows up the floor, and falls through the next one too |
+| The Dancer | goes from ledge to ledge in somersaults |
+| The Medium | is carried by the dead |
+| The Scribe | walks down on pages that leave the book and lie down in the air |
+| The Stargazer | stands on the orbs and rides down |
+
 **Dodge:** nothing hurts the hero during it. The next one is ready after more than a second, so do not waste it.
 
 **Fog:** the hero sees only the nearest surroundings and the places lit by torches. Further away there are glowing eyes at most. Pillars, statues, shelves and rocks throw shadows, so something may hide behind them. The deeper the floor, the more dark and foggy rooms.
@@ -578,8 +593,7 @@ Every combination with a picture is in [weapon-combinations.md](weapon-combinati
 
 ## What comes next
 
-1. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-2. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
-3. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
-4. **More heroes.** A few new ways to fight next to the ten at the campfire.
-5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
+1. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
+2. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+3. **More heroes.** A few new ways to fight next to the ten at the campfire.
+4. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.

@@ -796,6 +796,17 @@ describe('bars on the hero selection screen', () => {
   });
 });
 
+it('every floor below the first has a shaft that leads to it, with drawings that exist', () => {
+  const names = Object.keys(pictures).map((path) => path.split('/').pop()!.replace(/\.\w+$/, ''));
+  FLOORS.forEach(({ shaft, boss }, i) => {
+    expect(!!shaft).toBe(i > 0);
+    if (!shaft) return;
+    expect(shaft.light).toMatch(/^#[0-9a-f]{6}$/);
+    expect(new Set(shaft.standing).size).toBeGreaterThanOrEqual(3);
+    for (const key of [...shaft.standing, ...shaft.fringe, `banner-${boss}`, `wall-${i + 1}`, `floor-${i + 1}`]) expect(names).toContain(key);
+  });
+});
+
 it('no two pictures have the same name, because the name is the key of a texture', () => {
   const names = Object.keys(pictures).map((path) => path.split('/').pop());
   expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);

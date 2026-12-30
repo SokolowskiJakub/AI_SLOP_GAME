@@ -194,11 +194,10 @@ Luck works only after fights. Chests, barrels, crystals, bosses, the arena and t
 
 ## Roadmap
 
-1. **The descent.** A short scene between the floors, different for every hero, that can be skipped at any moment.
-2. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
-3. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
-4. **More heroes.** A few new ways to fight next to the ten at the campfire.
-5. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
+1. **The fifth floor.** The next place on the way down, again with enemies, rooms and a boss of its own.
+2. **A deeper dungeon.** About ten floors with alternative paths between them, and a hard mode for those who have seen them all.
+3. **More heroes.** A few new ways to fight next to the ten at the campfire.
+4. **The camp.** Saved progress, permanent upgrades, more of the story, and a book that collects every weapon you have transformed.
 
 The rules and all the numbers are in [game design](docs/game-design.md), and what changed in each version is in the [changelog](CHANGELOG.md).
 

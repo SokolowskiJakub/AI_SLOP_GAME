@@ -31,6 +31,7 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:foes` | what is special about every enemy, from the shield of the knight to the anchor of the Anchorman, plus poses and glowing eyes |
 | `npm run test:life` | statues, rocks and small animals of every floor: they flee, come back and never get in the way |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
+| `npm run test:descent` | the way down of every hero to every floor, skipping it, and what the game does before and after |
 | `npm run test:bosses` | bosses, boons, stairs, end of the run |
 | `npm run test:transformations` | weapon transformations, alone and in pairs |
 | `npm run test:ownforms` | the ten transformations that belong to one weapon each, alone, with the others, and in a saved run |
@@ -44,10 +45,10 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `src/data/` | all the numbers: balance, floors, bosses, weapons, spells, upgrades, artifacts, loot, room furnishings. The game can be changed here without programming |
 | `src/i18n/` | texts: `en.ts` (the source), `pl.ts`, and the language choice in `index.ts` |
 | `src/world/` | dungeon generator, ready-made rooms (`rooms.ts`), collisions and path finding (`grid.ts`), map state. No graphics, so it is easy to test |
-| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`) and those that leave it after a transformation (`ownArms.ts`), shots and their explosions (`Shots.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles |
-| `src/scenes/` | screens: title, choice of the hero, game and the interface bar |
+| `src/game/` | hero (`Player.ts`), weapons outside the hand (`arms.ts`) and those that leave it after a transformation (`ownArms.ts`), shots and their explosions (`Shots.ts`), spells, enemies (`Enemy.ts`, those with ways of their own in `foes/`) and bosses (`Boss.ts`) on a shared base (`Foe.ts`), hazards on the floor, furnishings, animals in the background (`Critters.ts`), light, particles, and the ways of the heroes down to the next floor (`descents.ts`) |
+| `src/scenes/` | screens: title, choice of the hero, game, the descent between two floors and the interface bar |
 | `src/ui/` | frames, icons, what stands on the bar (`Hearts.ts`, `BossBar.ts`), the map (`MapView.ts`, the small one drawn in `mapArt.ts`, the sheet it rolls out on in `MapWindow.ts`) and windows: pause, cards, the page of the chronicle at the end of a run |
-| `src/art/` | loading of pictures, room painting, banks of molten metal (`banks.ts`), iron on the floor of the Foundry (`ironwork.ts`), the quiet look of things that block nothing (`lying.ts`), effects and map marks |
+| `src/art/` | loading of pictures, room painting, banks of molten metal (`banks.ts`), iron on the floor of the Foundry (`ironwork.ts`), the quiet look of things that block nothing (`lying.ts`), the shaft between two floors (`shaft.ts`), effects and map marks |
 | `src/core/` | seeded random numbers (`rng.ts`) and the seeds of runs (`seed.ts`), sounds (`sfx.ts`), volume settings (`volume.ts`), keys (`keys.ts`) and what they do (`bindings.ts`), the choice of controls (`controls.ts`) and gamepads (`pad.ts`), music (`music.ts`) and the synthesizer that plays the scores (`synth.ts`) |
 | `assets/sfx/` | WAV sounds; the file name is the sound name in the code |
 | `assets/music/` | optional recordings that replace the built-in tracks |
@@ -177,6 +178,8 @@ The broken floor, there and in the arena, is painted by `src/art/ruin.ts` (`WEAR
 
 **Death and the chronicle:** everything that hurts the hero says who did it: `Player.hurt` takes a `Culprit` from `src/data/culprits.ts`, and `GameScene.toll` counts the lost half hearts. A new enemy or trap needs its identifier there and a line in `chronicle.culprits` in both languages: its name, the end of the chronicler's sentence and the remark on the margin. A thing without a figure also needs a picture in `THINGS` in `src/ui/ChroniclePage.ts`. The times of the last moments are in `DYING` in `src/game/LastMoments.ts`, and `CUES` there says what is heard and seen with a frame of a death. `GameScene.report` sums a run up, `src/core/chronicle.ts` keeps the last 20 and the records in the browser, and `ChroniclePage.ts` draws a page. The deaths are strips of eight frames, `characters/death-<weapon>.png`, painted over the guides of `tools/draw_death_guide.py` and cut by `tools/cut_deaths.py`; the middle of a cell is where the hero stands, and `AWAKE` says how long the eyes glow. The book, the illustrations and the seals come from `tools/cut_chronicle.py`. A new hero needs a strip and an entry in `CUES`, a new floor an illustration `menu/plate-<floor>.webp`.
 
+**The way down:** `GameScene.takeStairs` starts `DescentScene`, which pauses the room, puts the bar to sleep and calls `done` at the end; only then `GameScene.arrive` makes the new floor. `src/art/shaft.ts` paints the shaft out of the walls, slabs and arch of both floors, and `shaft` in `FLOORS` says what light comes from below, what hangs from the torn edge of the bricks and what stands at the bottom, so a new floor needs only that, its walls and the banner of its boss. The ways of the heroes are in `src/game/descents.ts`: `pose` tells where the hero is at a given second, `update` moves the rest and `cues` lists what happens once, such as sounds, dust and shakes. Everything is counted from the time of the scene, never from tweens, so the tests can step through it. The frames are those of the dressed hero, so artifacts and transformations show without any extra work. A new hero needs an entry in `DESCENTS`, down on the ground after about 2.3 seconds.
+
 **Seeds and luck:** whatever chance decides about a run has to come from its seed, so use `GameScene.luck(name)` instead of `Math.random`: loot, offers, cards, places where enemies appear. Every name is a stream of its own in every room, which keeps finds independent of the order in which things are done; give a chest or a barrel a name with its place. Shuffle the whole list first and only then leave out what does not fit the hero, otherwise one more artifact changes everything after it. `Math.random` stays for what only looks different and for the decisions of enemies in a fight. To look at a reported bug, choose its seed next to the campfire, in the version from the report.
 
 **Locked doors:** `Room.locked` belongs to the room behind the door. `GameScene.lockedDoor` tells whether a side of the current room is closed that way; the bot in `tests/browser/botPlayer.mjs` spends its keys on them too.
@@ -189,8 +192,9 @@ The broken floor, there and in the arena, is painted by `src/art/ruin.ts` (`WEAR
 1. an identifier in `WeaponId`, numbers in `weapons.ts` and a place in `SCHOOLS`; a melee weapon is only data, because swings and thrusts already work. Weapons that act outside the hand (chakram, runes, orbs) are in `src/game/arms.ts`
 2. health, difficulty and extras of the hero in `heroes.ts`, a place in `CAMP` in `HeroScene.ts` and the attack in `AttackShow.ts`
 3. texts in `weapons`, `heroNames` in every language
-4. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and a sheet with the run, drawn over `guides/run-poses.png`, with an entry in `HALVES` in `tools/runs.py`
-5. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
+4. a way down in `src/game/descents.ts`
+5. drawings `items/<weapon>.png` and `characters/hero-<weapon>.png`, a row of six poses with the weapon in the hands, and a sheet with the run, drawn over `guides/run-poses.png`, with an entry in `HALVES` in `tools/runs.py`
+6. checks in `tests/browser/gear.mjs`, how the bot plays it in `botPlayer.mjs`, and a balance measurement
 
 **New spell:**
 1. numbers in `spells.ts`, including `rooms`, the number of rooms it recharges for; a name, a description and a drawing
@@ -235,6 +239,7 @@ npm run test:rites
 npm run test:arena
 npm run test:bargains
 npm run test:death
+npm run test:descent
 npm run test:gear
 npm run test:spells
 npm run test:bosses
