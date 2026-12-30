@@ -98,6 +98,8 @@ SHEET = (1350, 860)
 MINI = (300, 176)
 # Heights of the slips for short messages: one line, two and three.
 NOTES = (70, 102, 134)
+# The folds of the map: columns of its sheet, and how far to each side the paper is touched by them.
+FOLDS, CREASE = (347, 675, 1003), 5
 ROLLER = 0.31
 ROOMS = ['start', 'final', 'armory', 'shop', 'grimoire', 'arena', 'vat', 'penance', 'witch', 'cleric', 'secret', 'plain']
 SIGNS = ['start', 'final', 'stairs', 'armory', 'shop', 'spell', 'arena', 'vat', 'penance', 'witch', 'cleric', 'secret', 'lock', 'treasure', 'unknown', 'artifact', 'chest', 'strongbox', 'heart', 'armor', 'key', 'bomb', 'coin', 'here']
@@ -214,9 +216,23 @@ def cut_map():
     save(nine(tight(cell(parts, 8, 4, 3)), MINI, 84, 34), 'map-frame')
 
 
+def unfolded(paper):
+    """The sheet of the map without its folds: each of them is covered with the paper from both of its sides, grain and all, one going over into the other."""
+    a = np.asarray(paper).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    for fold in FOLDS:
+        first, last = fold - CREASE, fold + CREASE
+        across = np.arange(first, last + 1)
+        part = (across - first + 1) / (len(across) + 1)
+        part = (part * part * (3 - 2 * part))[None, :, None]
+        a[:, across] = a[:, 2 * first - 1 - across] * (1 - part) + a[:, 2 * last + 1 - across] * part
+    a[..., :3] /= np.maximum(a[..., 3:], 1) / 255
+    return Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8))
+
+
 def cut_note():
     """The slips of parchment for short messages, for one, two and three lines, made of the clean parts of the map: its paper, its torn edges and its rollers."""
-    paper = Image.open(OUT / 'map-sheet.webp').convert('RGBA')
+    paper = unfolded(Image.open(OUT / 'map-sheet.webp').convert('RGBA'))
     parts = cleared(source('map-4'))
     left, wide, torn = 150, 1040, 20
     for lines, tall in enumerate(NOTES, 1):
@@ -224,7 +240,8 @@ def cut_note():
         whole = slip.copy()
         for edge, rows in ((np.asarray(paper.crop((left, 0, left + wide, torn))).astype(float), range(torn)), (np.asarray(paper.crop((left, paper.height - torn, left + wide, paper.height))).astype(float)[::-1], range(tall - 1, tall - torn - 1, -1))):
             for i, y in enumerate(rows):
-                part = max(0, 1 - i / torn) ** 0.6
+                # Down to nothing without a step, or a line would run along the slip
+                part = 1 - (i / torn) ** 2 * (3 - 2 * i / torn)
                 whole[y, :, :3] = slip[y, :, :3] * (1 - part) + edge[i, :, :3] * part
                 whole[y, :, 3] = edge[i, :, 3]
         Image.fromarray(whole.round().astype(np.uint8)).save(OUT / f'note-{lines}.webp', quality=86, method=6)
