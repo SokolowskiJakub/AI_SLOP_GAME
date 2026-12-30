@@ -176,7 +176,7 @@ export const ENEMIES = {
   },
   /** Turns a cone of sparks after the hero, until his grindstone jams. every: seconds before the same sparks burn again. */
   grinder: {
-    hp: 74, speed: 27, radius: 8, damage: 1, most: 2,
+    hp: 74, speed: 27, radius: 8, damage: 1, most: 1,
     nearDistance: 34, farDistance: 74, windup: 0.8, lock: 0.32, recover: 1.5, cooldown: 1.7, cost: 4, xp: 4,
     sparks: { time: 1.8, reach: 78, halfArc: 0.34, turn: 0.6, every: 1.3 }, jammed: 1.3, stone: 22,
   },

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { scaleOf } from '../art/images';
 import { sfx } from '../core/sfx';
 import { CLERIC } from '../data/bargains';
-import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
+import { ATTACKS, BOSS_CALLS, BOSS_INTRO, BOSS_PAUSE, BOSS_RAGE, BOSSES, type BossAttack, type BossId } from '../data/bosses';
 import { SPELLS } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
 import { flash } from './Fx';
@@ -85,7 +85,7 @@ export class Boss extends Foe {
         if (this.t > 0) break;
         // Every wave is announced: the boss does nothing else between two strokes of the bell
         if (this.attack === 'toll' && this.chain > 0) { this.chain--; return this.begin('toll', ATTACKS.toll.windup); }
-        this.cooldown = (this.raging ? 0.45 : 0.8) + Math.random() * 0.4;
+        this.cooldown = this.pause;
         this.enter('move', 0);
     }
   }
@@ -105,6 +105,8 @@ export class Boss extends Foe {
       : this.kind === 'matron' ? (dist < 44 ? ['swing', 'charge'] : ['charge', 'charge', 'spit'])
       : ['spiral', 'rift', 'rift', 'gaze'];
   }
+
+  protected get pause(): number { return (this.raging ? BOSS_PAUSE.rage : BOSS_PAUSE.calm) + Math.random() * BOSS_PAUSE.more; }
 
   protected choose(dist: number): void {
     const left = this.hp / this.maxHp;

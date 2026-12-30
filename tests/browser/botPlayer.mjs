@@ -342,7 +342,10 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
 
     // Hidden rooms found on the floors that are already behind
     let steps = 0, found = 0, open = false, floorWas = s.floor, bells = 0, prizes = 0;
-    const courts = new Set(), duels = {};
+    const courts = new Set(), duels = {}, arrivals = [];
+    /** What the hero has when they come to a floor. */
+    const arrive = () => { const p = s.player; arrivals[s.floor] = { hp: p.hp, most: p.maxHp, armor: p.armor, level: p.level, relics: p.artifacts.size, forms: p.forms.size, might: +(p.mods.damage * p.mods.attackSpeed).toFixed(2), time: Math.round(s.stats.time), lost: s.stats.damage }; };
+    arrive();
     const guests = new Set();
     while (!s.finished && !(measure && s.floor > floor) && steps < LIMIT && performance.now() < until + 15000) {
       const px = s.player.x, py = s.player.y, room = s.room.id, kills = s.stats.kills;
@@ -352,7 +355,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (s.boss) { const duel = duels[s.boss.kind] ??= { time: 0, before: s.stats.damage, lost: 0, level: s.player.level }; duel.time++; duel.lost = s.stats.damage - duel.before; }
       if (s.host) guests.add(s.host.kind);
       if (s.room.kind === 'arena') { courts.add(s.room); bells = [...courts].filter((r) => r.uses).length; prizes = [...courts].filter((r) => r.uses && r.cleared).length; }
-      if (floorWas !== s.floor) { found += +open; floorWas = s.floor; }
+      if (floorWas !== s.floor) { found += +open; floorWas = s.floor; arrive(); }
       open = s.dungeon.rooms.some((r) => r.kind === 'secret' && r.visited);
       const still = Math.hypot(s.player.x - px, s.player.y - py) < 1 && room === s.room.id && kills === s.stats.kills && !s.enemies.length && !s.pending.length;
       stuck = still ? stuck + 1 : 0;
@@ -362,7 +365,7 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
       if (stuck > 8) break;
       if (steps % 1200 === 0) await new Promise((r) => setTimeout(r));
     }
-    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, duels, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
+    results.push({ seed, floor: s.floor + 1, boss: !!s.boss, end: s.finished ?? (measure && s.floor > floor ? 'won' : stuck > 8 || steps >= LIMIT ? 'hung' : 'cut'), time: Math.round(s.stats.time), rooms: s.stats.rooms, kills: s.stats.kills, lost: s.stats.damage, toll: Object.fromEntries(s.toll), healed, fight: Math.round(fight), slow, casts, duels, arrivals, level: s.player.level, secrets: s.seenPlans.length ? s.dungeon.rooms.filter((r) => r.kind === 'secret' && r.visited).length + found : 0, spells: [...s.player.spells], relics: [...s.player.artifacts], guests: [...guests], curses: [...s.player.curses], bells, prizes, opened: s.dungeon.rooms.flatMap((r) => r.props).filter((q) => q.open).length, at: [s.room.id, Math.round(s.player.x), Math.round(s.player.y)],
       // What the game looked like when the bot stopped moving, to find out why.
       stuck: stuck > 8 ? { plan: s.room.plan, cleared: s.room.cleared, next: nextDoor(), keys: s.player.keys, pickups: s.pickups.map((k) => k.spot.kind), moving: s.transitioning, choice: !!s.choice } : undefined });
     for (let i = 0; i < 80; i++) step();

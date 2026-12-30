@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DENSITY } from '../art/images';
 import { sfx } from '../core/sfx';
-import { ATTACKS, BOSS_INTRO, SHELL, type BossAttack } from '../data/bosses';
+import { ATTACKS, BOSS_INTRO, BOSS_PAUSE, SHELL, type BossAttack } from '../data/bosses';
 import type { GameScene } from '../scenes/GameScene';
 import { FLOOR, TILE } from '../world/grid';
 import { Boss } from './Boss';
@@ -49,6 +49,8 @@ export class Founder extends Boss {
   private get up(): number { return this.leaping ? Math.sin(Math.PI * Phaser.Math.Clamp(1 - this.t / LEAP.time, 0, 1)) : 0; }
   private get leaping(): boolean { return this.state === 'strike' && this.attack === 'leap'; }
   get afloat(): boolean { return this.leaping; }
+
+  protected get pause(): number { return Math.max(0.1, super.pause - BOSS_PAUSE.founder); }
 
   /** Without his shell he does not leap, and metal that still flows is not poured again. */
   protected options(dist: number): BossAttack[] {
@@ -155,6 +157,11 @@ export class Founder extends Boss {
     fx.burst('stone', this.x, this.y, 24);
     props.blast(this.x, this.y - 3, 20);
     hazards.ring(this.kind, this.x, this.y - 3, LEAP.ring, 0.001);
+    const from = { x: this.x, y: this.cy }, count = this.raging ? LEAP.rageCount : LEAP.count, turn = Math.random() * 6.28;
+    for (let i = 0; i < count; i++) {
+      const a = turn + (i / (count - 1)) * 6.28, far = LEAP.near + Math.random() * (LEAP.far - LEAP.near), [x, y] = i ? [this.x + Math.cos(a) * far, this.y + Math.sin(a) * far * 0.8] : [p.x, p.y - 3];
+      if (!this.g.grid.solidAt(x, y)) hazards.zone(this.kind, x, y, LEAP.drops, METAL, { from });
+    }
     this.enter('recover', LEAP.recover);
   }
 

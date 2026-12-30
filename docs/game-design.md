@@ -49,11 +49,13 @@ Killing a boss opens the stairs; F takes you down. Going down does not heal.
 
 ### Enemies
 
-![The newest eight: the flying book, the librarian, the stone mourner, the lamplighter, the bone roller, the tomb moth, the jellyfish and the anchorman](images/experts.jpg)
+![Eight of the upper floors: the flying book, the librarian, the stone mourner, the lamplighter, the bone roller, the tomb moth, the jellyfish and the anchorman](images/experts.jpg)
+
+![The nine of the Foundry: the bellows-man, the casting, the smith, the grinder, the crucible, the falling bell, the armless and the headless casting, and a slag apprentice](images/foundry-folk.jpg)
 
 Every attack is announced with an exclamation mark.
 
-Some kinds never come in crowds: there is one lamplighter in a fight at most, two mourners, librarians, bone rollers, anchormen or moths, and one pair of jellyfish. The books and the librarians live only in the Grimoire.
+Some kinds never come in crowds: there is one lamplighter, grinder or smith in a fight at most, two mourners, librarians, bone rollers, anchormen or moths, and one pair of jellyfish. The books and the librarians live only in the Grimoire.
 
 A heavy hit throws an enemy off balance for half a second and breaks its attack. After that it stands firm for a moment: hits still hurt and push it, but nothing stuns it again until it has had time to strike back. A ring of amber light shows a hit that it withstood. The same goes for a guard that was just broken. However fast the hero is, nobody can be kept stunned for ever.
 
@@ -98,7 +100,7 @@ Every kind of attack has a warning of its own, the same for bosses and regular e
 | I. The Crypts | The Bell Ringer | wide swing, fan of orbs, ring of sound (two rings, one after the other, in a rage) | skeletons | dodge through the ring |
 | II. The Nests | The Ghoul Mother | wide swing, charge, falling bile | ghouls, which charge like she does | a rock stops the charge and stuns her, but it breaks |
 | III. Under the Bell | The Sleeper | spiral of orbs, crystals bursting out of the floor under the hero, and the Gaze: the eye in the middle of the arena opens and its beam sweeps the room, two beams in a rage | random ones, but only humans, living or dead | hide from the beam behind a statue, outrun it close to the eye or dodge through it |
-| IV. The Foundry | The Bellfounder | wide swing, a leap with the hammer that ends in a ring of dust (two leaps in a rage), a ladle that pours a strip of metal across the hall (two strips in a rage), and a mould that closes around the hero | slag apprentices and failed castings | his shell lets only 70% of the damage through. Stand by a trough of water when he leaps: he lands in it, kneels, and for a few seconds the cracked shell takes half as much damage again. The trough fills up after a while |
+| IV. The Foundry | The Bellfounder | wide swing; a leap with the hammer that ends in a ring of dust and drops of metal; ladles that pour two strips of metal across the hall; a mould that closes around the hero. In a rage two leaps or two moulds follow each other, and a third ladle comes down | slag apprentices and failed castings | his shell lets only 70% of the damage through. Stand by a trough of water when he leaps: he lands in it, kneels, and for a few seconds the cracked shell takes half as much damage again. The trough fills up after a while |
 
 The mould closes after a second, so there is time to walk out. Whoever is inside breaks it with five strokes of any weapon, and has two and a half seconds for them.
 

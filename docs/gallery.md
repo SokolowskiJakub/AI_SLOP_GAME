@@ -3,7 +3,7 @@
 Pictures from the game, in the order in which you are likely to meet these places. The [README](../README.md) shows them in motion.
 
 - [The camp](#the-camp)
-- [The three floors](#the-three-floors)
+- [The four floors](#the-four-floors)
 - [Fights](#fights)
 - [Special rooms](#special-rooms)
 - [Hidden rooms](#hidden-rooms)
@@ -16,7 +16,7 @@ Pictures from the game, in the order in which you are likely to meet these place
 
 **Who goes down?** Ten heroes, one weapon each, for the whole run.
 
-## The three floors
+## The four floors
 
 | | |
 |:---:|:---:|
@@ -24,6 +24,8 @@ Pictures from the game, in the order in which you are likely to meet these place
 | **I. The Crypts.** Something out there can see you better | **II. The Nests.** Glowing mushrooms, spiders and worse |
 | ![Flooded altars, and stone hands on the walls](images/chapel.jpg) | ![Crystals along the walls, and one in the middle that takes aim at the Hunter](images/cavern.jpg) |
 | **III. Under the Bell.** Somebody down there is still asking for help | **The crystal cavern.** Pretty, sharp, and one of them is looking at you |
+| ![Molten metal in two channels, a glowing casting and a grinder with his sparks](images/foundry.jpg) | ![Steam from the grates, and a bell about to fall](images/boilers.jpg) |
+| **IV. The Foundry.** The floor is lava, and it comes back every few seconds | **The boiler room.** Look down for the steam and up for the bells |
 
 ## Fights
 
@@ -46,6 +48,8 @@ Every transformation, alone and with others, is in [weapon combinations](weapon-
 | **The Blood Arena.** Five waves, one bell, no refunds | **The shop.** One perfectly normal man in a long coat |
 | ![The Witch at her cauldron, and a poisoned apple](images/witch.jpg) | ![The Cleric in front of his altar, with three gifts](images/cleric.jpg) |
 | **The Witch.** Everything has a price, and none of it is gold | **The Cleric.** One gift, no questions, a few remarks |
+| ![A cracked vat, and two new artifacts on its tables](images/vat.jpg) | ![An iron maiden among candles, banners and bowls of blood](images/penance.jpg) |
+| **The melting vat.** One thing in, one thing out, no returns | **The Iron Maiden.** She listens, she forgives, she keeps the blood |
 
 ## Hidden rooms
 
@@ -67,6 +71,10 @@ Every transformation, alone and with others, is in [weapon combinations](weapon-
 ![The Sleeper and the Medium cross their rays](images/sleeper.jpg)
 
 **The Sleeper.** The bell was ringing for him.
+
+![The Bellfounder while two ladles pour metal across his hall](images/founder.jpg)
+
+**The Bellfounder.** He is looking for a better alloy, and you will do.
 
 ## The end
 

@@ -21,11 +21,13 @@ Node.js 22 or newer is required. Tests in the browser use the installed Google C
 | `npm run test:spells` | the spells that leave something in the room or play tricks: fire, bell, eye, chain, rat, swap, double |
 | `npm run test:rooms` | barrels, bombs, rocks, spikes, chests, loot, armor |
 | `npm run test:hidden` | hidden rooms: the cracked wall, the hole, and everything that can be done in each of them |
+| `npm run test:foundry` | the fourth floor: channels, vents, sparks, falling bells, and the Bellfounder with his ladles, moulds and troughs |
+| `npm run test:rites` | the melting vat and the room of penance: what goes in, what comes out, and what a saved run remembers of it |
 | `npm run test:arena` | the arena: how often it comes, the bell, the five waves, the time to breathe and the prize behind bars |
 | `npm run test:bargains` | the Witch and the Cleric: their gates, prices, gifts and curses |
 | `npm run test:death` | the last moments, who gets the blame, the page of the chronicle, records and turning the pages |
 | `npm run test:seed` | the same seed gives the same run in any order of things; typing, pasting and replaying a seed |
-| `npm run test:save` | the saved run: leaving and coming back in every room of three floors, in fights, with cards on the table, through the menu, and with a broken save |
+| `npm run test:save` | the saved run: leaving and coming back in every room of four floors, in fights, with cards on the table, through the menu, and with a broken save |
 | `npm run test:foes` | what is special about every enemy, from the shield of the knight to the anchor of the Anchorman, plus poses and glowing eyes |
 | `npm run test:life` | statues, rocks and small animals of every floor: they flee, come back and never get in the way |
 | `npm run test:music` | length, loudness and loops of all tracks; with a folder as an argument it also saves them as WAV files |
@@ -96,6 +98,8 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 **Animated effect:** a strip in `assets/gfx/effects/` made by `tools/cut_effects.py`; the number of its frames goes to `FRAMES` in `src/art/images.ts`, and `Fx.play` shows it once.
 
+**Chronicle:** the illustration of every floor is `plate-<floor>.webp` in `assets/gfx/menu/`. The first three come from a sheet (`tools/cut_chronicle.py`); the fourth is put together out of drawings from the game by `tools/draw_plate.py`.
+
 **Main menu:** `tools/cut_menu.py` makes the background, both logos, the buttons, the cursor and the icon in `assets/gfx/menu/`, and the store cover in `docs/images/`. The texture keys start with `menu-`; the lights and eyes that move over the picture are listed at the top of `TitleScene.ts`.
 
 **Hero selection screen:** places in the camp are in `CAMP` in `HeroScene.ts`, and the attacks shown there in `src/ui/AttackShow.ts`. The bars are counted from the weapons in `src/data/traits.ts`, so they follow the balance; only the difficulty (`skill` in `heroes.ts`) is set by hand. The background, the fire, the board and the banners come from `camp.png` and `camp-parts.png`, cut by `tools/cut_menu.py`.
@@ -106,15 +110,19 @@ The picture is 1920x1080: the top 120 pixels are the interface, and below them i
 
 All files have the same peak but not the same loudness: a low thump at full volume can be quieter than a small bell at a third of it. `volume` is set by loudness as the ear hears it (A-weighted): weapons at about -26 to -28 dB, enemies -24 to -32, big moments -22 to -24. A sound that repeats has to be shorter than its pause.
 
-**Music:** the tracks are written as text in `src/data/scores.ts`, and the game turns them into sound on its own. To use a recording instead, put `<track>.mp3` (or `.ogg`, `.wav`) into `assets/music/` and build the game; the tracks are `menu`, `floor1`, `floor2`, `floor3`, `ringer`, `matron` and `sleeper`. The end of a recording fades into its beginning, and its loudness is evened out.
+**Music:** the tracks are written as text in `src/data/scores.ts`, and the game turns them into sound on its own. To use a recording instead, put `<track>.mp3` (or `.ogg`, `.wav`) into `assets/music/` and build the game; the tracks are `menu`, `floor1` to `floor4`, `ringer`, `matron`, `sleeper` and `founder`. The end of a recording fades into its beginning, and its loudness is evened out.
 
-**New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others. Plans in `FLOOR_2` and `FLOOR_3` are found only on that floor and make up three quarters of its rooms (`OWN_ROOMS` in `dungeon.ts`). A stash (`X`) belongs only in plans written out in full: a mirrored one would give four.
+**New room:** add a plan to `src/world/rooms.ts`. Every character is one tile (`~` is a pit, `=` a channel for metal, `%` a vent), and the legend is at the top of the file. `npm test` checks that all doors are connected, that nothing is cut off and that the plan differs from the others. Plans in `FLOOR_2`, `FLOOR_3` and `FLOOR_4` are found only on that floor and make up three quarters of its rooms (`OWN_ROOMS` in `dungeon.ts`). A stash (`X`) belongs only in plans written out in full: a mirrored one would give four.
 
 **Floors:** `src/data/floors.ts` holds the range of fight rooms, the theme found only there (`own`), the chance that ruins stand in place of a pillar (`decay`, `ruins`), small things scattered around (`litter`, `scattered`), bigger ones that stand by the walls (`along`), the animals (`animals`), and the colours of walls and fog. Moss, water and damaged walls are painted by `src/art/decay.ts`, which also makes the weathered versions of common furnishings; dust, spores, flies, fireflies, rings on the water and bubbles are in `src/game/Ambience.ts`.
 
 **New furnishing:** an entry in `PropKind` and `PROPS` (`props.ts`), a drawing and a character in `SYMBOLS` (`dungeon.ts`). A theme can also give its own meaning to `MM` (a landmark two tiles wide), `Y` (a growth) and `I` (an idol) in room plans. What happens when it is hit or stepped on is in `src/game/Props.ts`.
 
-**Looks of a furnishing:** `LOOKS` in `props.ts` lists the drawings of a statue, a broken pillar or a rock on every floor. The seed of the room and the tile choose one, so a room looks the same when the hero returns. A rock with crystals promises loot, so no other rock may have them, and a statue has to stay whole, because it is cover from the Gaze. The things and animals of the three floors come from four sheets cut by `tools/cut_floor_things.py`, drawn over `guides/crypts.png`, `nests.png`, `bell.png` and `life.png` (made by `tools/draw_floor_guide.py`).
+**Looks of a furnishing:** `LOOKS` in `props.ts` lists the drawings of a statue, a broken pillar or a rock on every floor. The seed of the room and the tile choose one, so a room looks the same when the hero returns. A rock with crystals promises loot, so no other rock may have them, and a statue has to stay whole, because it is cover from the Gaze. The things and animals of the first three floors come from four sheets cut by `tools/cut_floor_things.py`, drawn over `guides/crypts.png`, `nests.png`, `bell.png` and `life.png` (made by `tools/draw_floor_guide.py`).
+
+**The Foundry:** channels and vents belong to a room as lists of tiles (`channels`, `vents`), found in the plan by `src/world/channels.ts`, which also knows how far from the wall every tile is, and so when the metal reaches it. `src/game/Foundry.ts` runs them, and pours the ladles of the Bellfounder in the same way. The numbers are in `CHANNEL` and `VENT` (`balance.ts`). Everything drawn for this floor is cut by `tools/cut_foundry.py` (enemies and the boss), `cut_foundry_rooms.py` (floor, walls, metal, steam) and `cut_foundry_things.py` (furnishings, both new rooms, the shop).
+
+**A room where something is given up:** its furniture is in `src/world/rites.ts`, the numbers in `src/data/rites.ts`, and what happens there in `src/game/Rites.ts`, one class on the base `Rite` for each. Such rooms are asked for in `GameScene.startFloor` as `extras` of the dungeon.
 
 **Things by the walls:** `lineWalls` in `dungeon.ts` places them so that no floor is ever cut off: everything around them has to be free, and doors stay clear. Those listed in `HIGH` stand only by the north wall, where they cannot hide anybody.
 
@@ -218,6 +226,8 @@ npm run test:foes
 npm run test:life
 npm run test:rooms
 npm run test:hidden
+npm run test:foundry
+npm run test:rites
 npm run test:arena
 npm run test:bargains
 npm run test:death
@@ -250,7 +260,7 @@ After a change to the balance also run the bot, a few different seeds at a time.
 
 ## Good to know
 
-- GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 22 MB (14 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
+- GitHub Pages need one setting in the repository: Settings, Pages, Source: GitHub Actions. The game file is about 27 MB (17 MB on the way), so `index.html` has a loading screen, and the plugin `gameLast` in `vite.config.ts` moves the game to the end of the page to let that screen show at once. `TitleScene` removes it.
 - `balance.mjs` opens 4 browsers at a time (`AT_ONCE`) and the tests run with a lower priority, so that the computer stays usable. It reports every fight longer than 3 minutes, and the bot reports where it stands when it is stuck.
 - Closing Chrome from the tests can hang, even with an empty page, so `finish` in `tests/browser/open.mjs` waits 3 seconds and quits.
 - The keys of the game itself and the buttons of the mouse are read in `src/core/keys.ts`, not by Phaser: it forgets held keys whenever a scene pauses, and quick taps during the stop of time after a hit. Menus still use Phaser.

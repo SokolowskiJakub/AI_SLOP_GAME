@@ -9,11 +9,13 @@ export const BOSSES = {
   ringer: { hp: 620, speed: 40, radius: 14, xp: 14, tall: 15 },
   matron: { hp: 1250, speed: 50, radius: 16, xp: 18, tall: 11 },
   sleeper: { hp: 1900, speed: 34, radius: 13, xp: 24, tall: 17 },
-  founder: { hp: 2500, speed: 44, radius: 16, xp: 0, tall: 20 },
+  founder: { hp: 3000, speed: 46, radius: 16, xp: 0, tall: 20 },
 } as const;
 
 /** Length of the boss entrance; the boss stands still and cannot be hurt. */
 export const BOSS_INTRO = 1.5;
+/** Seconds between two attacks: at first and in a rage, and up to this much more. The Bellfounder leaves less time. */
+export const BOSS_PAUSE = { calm: 0.8, rage: 0.45, more: 0.4, founder: 0.3 };
 /** Below this share of health the boss goes into a rage: attacks get faster and bigger. */
 export const BOSS_RAGE = 0.5;
 /** At these shares of health the boss calls helpers. */
@@ -47,8 +49,8 @@ export const ATTACKS = {
   pour: { windup: 0.6, fall: 1.15, hot: 2.4, crust: 1.1, apart: 7, damage: 1, recover: 0.45 },
   /** Two halves of a mould close around the hero. Five strokes from inside break it, by the key and not by the weapon; whoever is slower is cast into a bell. In a rage another one follows: again. */
   mould: { windup: 0.5, delay: 1.05, radius: 15, hold: 2.6, strokes: 5, damage: 2, again: 0.7, recover: 0.8 },
-  /** A leap with the hammer and a ring of dust. It ends in the water when the hero stands this close to the edge of a full trough: dip. */
-  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, ring: { speed: 125, max: 170, damage: 1 }, recover: 0.8 },
+  /** A leap with the hammer, a ring of dust, and drops of metal: one flies at the hero, the others fall this far from him. It ends in the water when the hero stands this close to the edge of a full trough: dip. */
+  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, ring: { speed: 125, max: 170, damage: 1 }, drops: { radius: 14, delay: 0.85, damage: 1, linger: 1.3 }, count: 4, rageCount: 6, near: 40, far: 105, recover: 0.8 },
 } as const;
 
 /** The Bellfounder has melted into his bell: armor: the share of a blow that gets through. Quenched in water he kneels, and then his cracked shell lets through even more. refill: how long a trough stays empty. */

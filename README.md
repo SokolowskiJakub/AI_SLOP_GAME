@@ -90,6 +90,8 @@ You need a computer with a keyboard and a mouse, or a gamepad, and a current Chr
 | **The Grimoire.** Quiet, please. The readers would rather fight | **The crystal cavern.** Pretty, sharp, and suddenly very bright |
 | ![The shop](docs/images/shop.jpg) | ![The Witch](docs/images/witch.jpg) |
 | **The shop.** One perfectly normal man in a long coat | **The Witch.** Everything has a price, and none of it is gold |
+| ![The Bellfounder pours metal across his hall](docs/images/founder.jpg) | ![Channels with molten metal in the Foundry](docs/images/foundry.jpg) |
+| **The Bellfounder.** Half man, half bell, still red-hot | **The Foundry.** The floor is lava, and it comes back |
 
 There is more in the [gallery](docs/gallery.md): all the floors, the hidden rooms, the Cleric and the last moments of a hero.
 
