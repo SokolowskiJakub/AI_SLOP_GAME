@@ -293,7 +293,8 @@ export class GameScene extends Phaser.Scene {
       ? (this.textures.get('room') as Phaser.Textures.CanvasTexture)
       : this.textures.createCanvas('room', ROOM_W * DENSITY, ROOM_H * DENSITY)!;
     this.roomTex.context.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
-    this.add.image(0, 0, 'room').setOrigin(0).setDepth(0).setScale(1 / DENSITY);
+    // The whole picture, by its name: Quake.ts cuts slabs out of it, and without a name the first of them would be shown
+    this.add.image(0, 0, 'room', '__BASE').setOrigin(0).setDepth(0).setScale(1 / DENSITY);
     // Two fog layers drift in different directions; they lie under the darkness, so they show only in the light.
     this.fog = [0.2, 0.15].map((alpha) =>
       this.add.tileSprite(TILE, 2 * TILE, ROOM_W - 2 * TILE, ROOM_H - 3 * TILE, 'fog').setOrigin(0).setDepth(8990).setTint(0x9fb0c8).setAlpha(alpha));

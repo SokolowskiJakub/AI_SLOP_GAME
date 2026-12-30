@@ -12,6 +12,7 @@ import type { Burst } from './Fx';
 import { Gaze } from './Gaze';
 import type { Lighting } from './Lighting';
 import { Mould } from './Mould';
+import { Quake, type Tremor } from './Quake';
 
 /** An expanding ring; hurts when its edge passes the hero. A well-timed dodge gets through it. */
 interface Ring { by: Culprit; x: number; y: number; r: number; wait: number; speed: number; max: number; damage: number; hit: boolean }
@@ -63,6 +64,7 @@ export class Hazards {
   hushes: Hush[] = [];
   balls: BoneBall[] = [];
   moulds: Mould[] = [];
+  quakes: Quake[] = [];
   /** Sounds are muffled, because the hero stands in silence. */
   private deaf = false;
   /** The eye of the last arena while it is open. */
@@ -85,11 +87,13 @@ export class Hazards {
     for (const h of this.hushes) h.image.destroy();
     for (const b of this.balls) b.destroy();
     for (const m of this.moulds) m.destroy();
+    for (const q of this.quakes) q.destroy();
     this.webs = [];
     this.flames = [];
     this.hushes = [];
     this.balls = [];
     this.moulds = [];
+    this.quakes = [];
     this.listen(false);
     this.rings = [];
     this.zones = [];
@@ -112,6 +116,9 @@ export class Hazards {
 
   /** The Bellfounder closes a mould around whoever stands here. */
   mould(by: Culprit, x: number, y: number): void { this.moulds.push(new Mould(this.g, by, x, y)); }
+
+  /** The hammer of the Bellfounder sends a wave through the floor, in a cone that points this way. */
+  quake(by: Culprit, x: number, y: number, dir: number, look: Tremor): void { this.quakes.push(new Quake(this.g, by, x, y, dir, look)); }
 
   /** crack: the floor breaks open there and crystals shoot out; corpse: something that swells and bursts there; from: the mouth that spits the bile, which then flies there in an arc. */
   zone(by: Culprit, x: number, y: number, { radius, delay, damage, linger = 0 }: { radius: number; delay: number; damage: number; linger?: number }, color: number, { corpse, from, crack }: { corpse?: Phaser.GameObjects.Image; from?: { x: number; y: number }; crack?: boolean } = {}): void {
@@ -240,6 +247,7 @@ export class Hazards {
     this.updateHushes(dt);
     this.balls = this.balls.filter((b) => b.update(dt));
     this.moulds = this.moulds.filter((m) => m.update(dt));
+    this.quakes = this.quakes.filter((q) => { const lasts = q.update(dt); if (!lasts) q.destroy(); return lasts; });
     if (this.gaze && !this.gaze.update(dt)) { this.gaze.destroy(); this.gaze = null; }
     for (const r of this.rings) {
       if (r.wait > 0) {
@@ -282,6 +290,7 @@ export class Hazards {
     this.ground.clear();
     this.gaze?.draw(over, time);
     for (const m of this.moulds) m.draw(over);
+    for (const q of this.quakes) q.draw(over);
     for (const z of this.zones) {
       const left = z.delay + z.linger - z.age;
       if (z.age >= z.delay) {
@@ -324,5 +333,6 @@ export class Hazards {
     for (const h of this.hushes) L.add(h.x, h.y, 'small', 0.7);
     for (const b of this.balls) b.light(L);
     for (const m of this.moulds) m.light(L);
+    for (const q of this.quakes) q.light(L);
   }
 }

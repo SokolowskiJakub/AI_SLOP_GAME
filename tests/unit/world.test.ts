@@ -428,7 +428,7 @@ describe('dungeon generator', () => {
       rooms++;
       for (const { kind } of room.props) if (!PROPS[kind].solid) lying.set(kind, (lying.get(kind) ?? 0) + 1);
     }
-    for (const kind of ['floorhook', 'floorhammer', 'mouldhalf', 'coals', 'tongs', 'oldladle', 'looseingots', 'coldslag', 'swarf']) expect(lying.get(kind), kind).toBeGreaterThan(50);
+    for (const kind of ['floorhook', 'floorhammer', 'mouldhalf', 'coals', 'tongs', 'oldladle', 'looseingots', 'coldslag', 'swarf', 'gloves', 'apron', 'coldbronze', 'bellshards', 'smallbell', 'floorgear', 'plank', 'bellsketch', 'spiltbucket', 'bonehand']) expect(lying.get(kind), kind).toBeGreaterThan(50);
     expect([...lying.values()].reduce((a, b) => a + b, 0) / rooms).toBeGreaterThan(9);
   });
 

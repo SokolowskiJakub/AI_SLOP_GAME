@@ -139,6 +139,7 @@ const SOUNDS = {
   mouldbreak: { group: 'foes', volume: 1, vary: 0.05 },
   founderleap: { group: 'foes', volume: 0.9, vary: 0.05 },
   founderslam: { group: 'foes', volume: 0.75, vary: 0.05 },
+  founderquake: { group: 'foes', volume: 0.8, vary: 0.06, fallback: 'crumble' },
   quench: { group: 'foes', volume: 0.8 },
   armorcrack: { group: 'foes', volume: 1, vary: 0.05 },
   foundercall: { group: 'foes', volume: 0.85, vary: 0.04 },

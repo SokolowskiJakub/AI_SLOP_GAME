@@ -49,8 +49,11 @@ export const ATTACKS = {
   pour: { windup: 0.6, fall: 1.15, hot: 2.4, crust: 1.1, apart: 7, damage: 1, recover: 0.45 },
   /** Two halves of a mould close around the hero. Five strokes from inside break it, by the key and not by the weapon; whoever is slower is cast into a bell. In a rage another one follows: again. */
   mould: { windup: 0.5, delay: 1.05, radius: 15, hold: 2.6, strokes: 5, damage: 2, again: 0.7, recover: 0.8 },
-  /** A leap with the hammer, a ring of dust, and drops of metal: one flies at the hero, the others fall this far from him. It ends in the water when the hero stands this close to the edge of a full trough: dip. */
-  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, ring: { speed: 125, max: 170, damage: 1 }, drops: { radius: 14, delay: 0.85, damage: 1, linger: 1.3 }, count: 4, rageCount: 6, near: 40, far: 105, recover: 0.8 },
+  /**
+   * A leap with the hammer, a wave through the floor, and drops of metal: one flies at the hero, the others fall this far from him. It ends in the water when the hero stands this close to the edge of a full trough: dip.
+   * quake: the wave runs in a cone towards the place where the hero stood when he landed, up to the wall; in a rage there are three narrower ones, this far apart in radians, with room between them.
+   */
+  leap: { windup: 0.75, time: 0.66, radius: 34, damage: 2, dip: 18, quake: { delay: 0.35, speed: 165, halfArc: 0.48, damage: 1, rageArc: 0.23, apart: 0.8 }, drops: { radius: 14, delay: 0.85, damage: 1, linger: 1.3 }, count: 4, rageCount: 6, near: 40, far: 105, recover: 0.8 },
 } as const;
 
 /** The Bellfounder has melted into his bell: armor: the share of a blow that gets through. Quenched in water he kneels, and then his cracked shell lets through even more. refill: how long a trough stays empty. */

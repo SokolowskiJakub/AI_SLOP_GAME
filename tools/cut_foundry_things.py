@@ -2,13 +2,10 @@
 out of Gemini sheets (pink background).
 
 Usage: python tools/cut_foundry_things.py
-Input: assets/gfx/sources/{foundry-2,foundry-3,rooms-2,shop-2}.png
+Input: assets/gfx/sources/{foundry-2,foundry-3,foundry-floor,rooms-2,shop-2}.png
 Output: assets/gfx/props/*.png, assets/gfx/dungeon/*.png, assets/gfx/effects/*.png, assets/gfx/life/salamander.png
 Needs Pillow (pip install pillow).
 """
-import math
-import random
-
 from PIL import Image
 
 from sheet import DENSITY, GFX, OUTLINE, cut, outlined, shrink
@@ -28,6 +25,13 @@ THINGS = {
         ('effects', 'ladle', 38), ('effects', 'ladle-pour', 35), ('dungeon', 'spout', 20), ('dungeon', 'spout-pour', 20),
         None, None, None, ('effects', 'founder-armor', 42),
         ('effects', 'founder-hammer', 20), ('props', 'bellrack', 58), ('dungeon', 'furnacedoor', 21), ('props', 'bellheap', 38),
+    ]),
+    # What only lies on the floor. The grate is drawn at an angle and the floor is not, so it stays out.
+    'foundry-floor': (5, 4, [
+        ('props', 'floorhook', 29), ('props', 'tongs', 24), ('props', 'floorhammer', 25), ('props', 'gloves', 18), ('props', 'apron', 21),
+        ('props', 'coals', 20), ('props', 'looseingots', 22), ('props', 'coldslag', 26), ('props', 'coldbronze', 24), ('props', 'swarf', 19),
+        ('props', 'mouldhalf', 20), ('props', 'bellshards', 24), ('props', 'smallbell', 14), ('props', 'oldladle', 24), ('props', 'floorgear', 22),
+        None, ('props', 'plank', 25), ('props', 'bellsketch', 19), ('props', 'spiltbucket', 20), ('props', 'bonehand', 19),
     ]),
     'rooms-2': (5, 4, [
         None, None, None, None, ('dungeon', 'penance-circle', 66),
@@ -74,62 +78,6 @@ def strip(sheet, cols, rows, cells, name, wide, top):
     return out
 
 
-# The same things once more, lying on the floor: sheet, cell, name, angle and width in world pixels.
-LYING = [('foundry-2', 15, 'floorhook', 74, 29), ('foundry-3', 12, 'floorhammer', 63, 25), ('foundry-3', 0, 'mouldhalf', 80, 25), ('foundry-2', 7, 'coals', 0, 14)]
-# Tools taken off their rack: name and place in the picture of the rack.
-TOOLS = [('tongs', (12, 1, 22, 39)), ('oldladle', (23, 5, 32, 42))]
-
-
-def off_the_rack(img, box):
-    """One iron tool without the wood behind it, turned on its side."""
-    out = img.crop(box)
-    for x in range(out.width):
-        for y in range(out.height):
-            r, g, b, _ = out.getpixel((x, y))
-            if r > b + 14:
-                out.putpixel((x, y), (0, 0, 0, 0))
-            else:
-                # In the dark of the rack they are nearly black
-                out.putpixel((x, y), (*(min(255, round(v * 1.5 + 14)) for v in (r, g, b)), out.getpixel((x, y))[3]))
-    return outlined(alone(out, 12).rotate(90, expand=True), OUTLINE)
-
-
-def spilled(img):
-    """Three bars that have slid off the pile."""
-    bar, out = img.crop((1, img.height - 9, 14, img.height)), Image.new('RGBA', (36, 20))
-    for x, y in ((17, 1), (2, 5), (20, 10)):
-        out.alpha_composite(bar, (x, y))
-    return outlined(out, OUTLINE)
-
-
-def slag(seed, wide, tall):
-    """A puddle of metal that set long ago, with a thick rough edge."""
-    rng, fill, out = random.Random(seed), Image.open(GFX / 'dungeon/metal-set.png').convert('RGBA'), Image.new('RGBA', (wide, tall))
-    waves = [(n, rng.uniform(0.03, 0.09), rng.uniform(0, 6.28)) for n in (2, 3, 5, 9)]
-    for x in range(wide):
-        for y in range(tall):
-            dx, dy = (x + 0.5 - wide / 2) / (wide / 2 - 1), (y + 0.5 - tall / 2) / (tall / 2 - 1)
-            d = math.hypot(dx, dy) - 0.82 - sum(a * math.sin(n * math.atan2(dy, dx) + p) for n, a, p in waves)
-            if d > 0:
-                continue
-            grain = rng.random()
-            color = (19, 12, 14) if d > -0.07 else ((96, 74, 62) if dy < 0 or grain > 0.8 else (58, 42, 38)) if d > -0.17 else (40, 27, 26) if d > -0.27 else fill.getpixel(((x + seed * 31) % fill.width, y % fill.height))[:3]
-            out.putpixel((x, y), (*color, 255))
-    return out
-
-
-def filings(seed, wide, tall):
-    """Bronze dust and curls swept into a corner of the slab."""
-    rng, out = random.Random(seed), Image.new('RGBA', (wide, tall))
-    for _ in range(95):
-        x, y = round(rng.gauss(wide / 2, wide / 6)), round(rng.gauss(tall / 2, tall / 6))
-        if 1 <= x < wide - 2 and 1 <= y < tall - 1:
-            out.putpixel((x, y), (*rng.choice([(138, 92, 42), (172, 122, 58), (98, 62, 32), (196, 150, 84)]), 255))
-            if rng.random() < 0.3:
-                out.putpixel((x + 1, y), (78, 48, 26, 255))
-    return out
-
-
 def pinkness(p):
     return min(p[0], p[2]) - p[1]
 
@@ -158,6 +106,18 @@ def muddy(img):
     """Prints that let the pink of the sheet through get the colour of dirt."""
     out = Image.new('RGBA', img.size)
     out.paste((38, 27, 25, 255), (0, 0), img.getchannel('A'))
+    return out
+
+
+def watery(img):
+    """Spilled water had taken some of the pink of the sheet."""
+    out = img.copy()
+    # Only where it lies, because the hoops of the bucket are bluish as well
+    for x in range(round(out.width * 0.36), out.width):
+        for y in range(round(out.height * 0.55), out.height):
+            r, g, b, a = out.getpixel((x, y))
+            if a and b > g + 8 and b > r:
+                out.putpixel((x, y), (round(min(r, g) * 0.75), round(g * 1.05), b, a))
     return out
 
 
@@ -220,6 +180,8 @@ def main():
             img = muddy(img) if key == 'pawprints' else outlined(alone(img, 30) if key == 'swordbarrel' else img, OUTLINE)
             if key.startswith('spout'):
                 img = carved(img)
+            if key == 'spiltbucket':
+                img = watery(img)
             img.save(GFX / folder / f'{key}.png', optimize=True)
             print(key, img.size)
     for name, cells, folder, key, wide, top in STRIPS:
@@ -230,19 +192,6 @@ def main():
             img = bound(img, len(cells))
         img.save(GFX / folder / f'{key}.png', optimize=True)
         print(key, img.size, len(cells))
-    props = GFX / 'props'
-    for name, i, key, angle, wide in LYING:
-        cols, rows, _ = THINGS[name]
-        img = cut(Image.open(GFX / f'sources/{name}.png').convert('RGB'), i, cols, rows, limit=45).convert('RGBA').rotate(angle, Image.BICUBIC, expand=True)
-        img = img.crop(img.getbbox())
-        outlined(shrink(img, wide * DENSITY / img.width, COLORS), OUTLINE).save(props / f'{key}.png', optimize=True)
-    rack = Image.open(props / 'toolrack.png').convert('RGBA')
-    for key, box in TOOLS:
-        off_the_rack(rack, box).save(props / f'{key}.png', optimize=True)
-    spilled(Image.open(props / 'ingots.png').convert('RGBA')).save(props / 'looseingots.png', optimize=True)
-    for key, img in (('coldslag', slag(3, 44, 26)), ('coldslag-2', slag(8, 34, 20)), ('swarf', filings(5, 34, 18)), ('swarf-2', filings(11, 26, 16))):
-        img.save(props / f'{key}.png', optimize=True)
-
 
 if __name__ == '__main__':
     main()

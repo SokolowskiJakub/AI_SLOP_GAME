@@ -154,7 +154,32 @@ const results = await page.evaluate(() => {
   b = hall(); b.moveTo(240, 100); p.takeArtifact('banana'); s.trinkets.peels = []; p.placeAt(240, 200); p.dodge?.(); step(0.02);
   const peel = { x: 240, y: 150, image: s.add.image(240, 150, 'banana') }; s.trinkets.peels = [peel]; b.begin('leap', 0.5); step(0.5); step(0.4);
   check('nobody slips on a peel in the air', b.state !== 'stun' && s.trinkets.peels.length === 1, [b.state, s.trinkets.peels.length]);
+
+  // The wave after the leap: he lands at (240, 134), the hero stands somewhere and then moves
+  const shaken = ({ at, then, rage, leap }) => {
+    b = hall(); b.moveTo(240, 80); if (rage) b.hp = b.maxHp * 0.4; b.chain = 0; p.placeAt(240, 134); b.begin('leap', 0.5); step(0.5);
+    p.placeAt(...at); until(() => s.hazards.quakes.length, 2); s.hazards.zones.forEach((z) => { z.x = z.y = -99; });
+    const count = s.hazards.quakes.length, told = p.hp;
+    if (then) p.placeAt(...then);
+    if (leap) { until(() => { const [q] = s.hazards.quakes; return Math.hypot(p.x - q.x, p.y - 3 - q.y) - q.front < 14; }, 3); input.mx = -1; input.dodgePressed = true; step(1 / 60); input.mx = 0; }
+    step(3.4);
+    return { lost: 10 - p.hp, count, told: 10 - told, left: s.hazards.quakes.length };
+  };
+  const front = shaken({ at: [330, 134] });
+  check('a wave runs through the floor to where the hero stood: half a heart, once', front.count === 1 && front.told === 0 && front.lost === 1 && !front.left, front);
+  const far = shaken({ at: [330, 134], then: [440, 150] });
+  check('it gets wider and reaches the wall', far.lost === 1, far);
+  const beside = shaken({ at: [330, 134], then: [300, 200] }), behind = shaken({ at: [330, 134], then: [180, 134] });
+  check('nobody is hurt beside it or behind him', beside.lost === 0 && behind.lost === 0, [beside, behind]);
+  const through = shaken({ at: [330, 134], leap: true });
+  check('a dodge goes through its front', through.lost === 0, through);
+  const three = shaken({ at: [330, 134], rage: true }), gap = shaken({ at: [330, 134], then: [330, 172], rage: true }), wing = shaken({ at: [330, 134], then: [310, 200], rage: true });
+  check('in a rage there are three narrow ones with room between them', three.count === 3 && three.lost === 1 && gap.lost === 0 && wing.lost === 1, [three, gap, wing]);
   const tub = s.room.props.find((q) => q.kind === 'trough');
+  const cover = shaken({ at: [(tub.c + 2) * 16, 200], then: [(tub.c + 2) * 16, tub.r * 16 + 24] }), open = s.hazards.quakes.length;
+  hall(); s.hazards.quake('founder', (tub.c + 2) * 16, tub.r * 16 - 40, Math.PI / 2, { delay: 0.1, speed: 150, halfArc: 0.45, damage: 1 }); p.placeAt((tub.c + 2) * 16, tub.r * 16 + 26); step(2.5);
+  check('a trough stops the wave', p.hp === 10 && !open && cover.count === 1, [p.hp, cover]);
+  check('the picture of the floor stays whole after slabs have been cut out of it', (setup(), s.children.list.find((o) => o.texture?.key === 'room').frame.name === '__BASE'), '');
   const dip = () => { b = hall(); b.moveTo(240, 134); p.placeAt((tub.c + 3.4) * 16 + 4, tub.r * 16 + 10); b.begin('leap', 0.5); step(0.5); p.placeAt(240, 60); step(0.75); };
   /** Where the clouds stand, seen from the middle of the water in the nearest trough. */
   const feet = () => { const all = s.children.list.filter((o) => o.texture?.key === 'steam' && o.originY === 1); return all.map((o) => b.troughs.map((t) => [Math.abs(o.x - t.x), Math.abs(o.y - (t.image.y - 16.5))]).sort((m, n) => m[0] - n[0])[0]); };
@@ -162,7 +187,7 @@ const results = await page.evaluate(() => {
   hall(); step(3); const mist = feet();
   dip(); step(0.4); const jets = feet(); dip();
   check('mist and steam rise from the water, not from the wood', wet(mist) && wet(jets) && jets.length > mist.length, [mist, jets]);
-  check('lured to a trough he lands in the water and kneels', b.state === 'stun' && p.hp === 10 && b.kneels > 0, [b.state, p.hp, b.kneels]);
+  check('lured to a trough he lands in the water and kneels, and no wave runs', b.state === 'stun' && p.hp === 10 && b.kneels > 0 && !s.hazards.quakes.length, [b.state, p.hp, b.kneels]);
   let was = b.hp; b.hurt(100, 0, 0, true);
   check('the quenched shell lets more through', near(was - b.hp, 150), was - b.hp);
   step(2.4); was = b.hp; b.hurt(100, 0, 0, true);

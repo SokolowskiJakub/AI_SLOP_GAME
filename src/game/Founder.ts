@@ -168,7 +168,8 @@ export class Founder extends Boss {
     if (trough) return this.dip(trough);
     fx.burst('stone', this.x, this.y, 24);
     props.blast(this.x, this.y - 3, 20);
-    hazards.ring(this.kind, this.x, this.y - 3, LEAP.ring, 0.001);
+    const { quake } = LEAP, dir = Math.atan2(p.y - this.y, p.x - this.x);
+    for (const turn of this.raging ? [-quake.apart, 0, quake.apart] : [0]) hazards.quake(this.kind, this.x, this.y - 3, dir + turn, { ...quake, halfArc: this.raging ? quake.rageArc : quake.halfArc });
     const from = { x: this.x, y: this.cy }, count = this.raging ? LEAP.rageCount : LEAP.count, turn = Math.random() * 6.28;
     for (let i = 0; i < count; i++) {
       const a = turn + (i / (count - 1)) * 6.28, far = LEAP.near + Math.random() * (LEAP.far - LEAP.near), [x, y] = i ? [this.x + Math.cos(a) * far, this.y + Math.sin(a) * far * 0.8] : [p.x, p.y - 3];

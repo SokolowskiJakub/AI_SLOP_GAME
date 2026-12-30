@@ -39,6 +39,7 @@ export type PropKind =
   // The Foundry
   | 'smelter' | 'claymould' | 'crackedbell' | 'coalheap' | 'coalbarrow' | 'ingots' | 'toolrack' | 'workbench' | 'gear' | 'chainhook' | 'waterbutt' | 'brokenmould'
   | 'floorhook' | 'floorhammer' | 'mouldhalf' | 'coals' | 'tongs' | 'oldladle' | 'looseingots' | 'coldslag' | 'swarf'
+  | 'gloves' | 'apron' | 'coldbronze' | 'bellshards' | 'smallbell' | 'floorgear' | 'plank' | 'bellsketch' | 'spiltbucket' | 'bonehand'
   // The hall of the Bellfounder
   | 'trough' | 'bellrack' | 'bellheap'
   // The melting vat and the room of penance
@@ -247,6 +248,16 @@ export const PROPS: Record<PropKind, PropDef> = {
   looseingots: { w: 1, solid: false },
   coldslag: { w: 1, solid: false },
   swarf: { w: 1, solid: false },
+  gloves: { w: 1, solid: false },
+  apron: { w: 1, solid: false },
+  coldbronze: { w: 1, solid: false },
+  bellshards: { w: 1, solid: false },
+  smallbell: { w: 1, solid: false },
+  floorgear: { w: 1, solid: false },
+  plank: { w: 1, solid: false },
+  bellsketch: { w: 1, solid: false },
+  spiltbucket: { w: 1, solid: false },
+  bonehand: { w: 1, solid: false },
   trough: { w: 4, solid: true },
   bellrack: { w: 4, solid: true, tall: true },
   bellheap: { w: 2, solid: true },
@@ -296,8 +307,6 @@ export const LOOKS: Partial<Record<PropKind, readonly (readonly string[])[]>> = 
   // Crystals in a rock that can be blown up would promise loot, so these stones only lie around.
   rubble: [['rubble'], ['rubble'], ['rubble', 'rock-shards']],
   tombstone: [['tombstone', 'tombstone', 'gravecross']],
-  coldslag: [['coldslag'], ['coldslag'], ['coldslag'], ['coldslag', 'coldslag-2']],
-  swarf: [['swarf'], ['swarf'], ['swarf'], ['swarf', 'swarf-2']],
   mushrooms: [['mushrooms'], ['mushrooms', 'paleshrooms']],
 };
 
@@ -336,11 +345,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   cavern: { breakable: ['barrel', 'jar'], floor: ['shards', 'shards', 'corals', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
   chapel: { breakable: ['jar', 'jar', 'crate'], floor: ['weeds', 'handbell', 'kelp'], landmark: 'sunkangel', growth: 'crystal', idol: 'stonehand' },
   hold: { breakable: ['barrel', 'crate', 'crate'], floor: ['chains', 'debris', 'shells'], landmark: 'wreck', growth: 'crystal', idol: 'stonehand' },
-  foundry: { breakable: ['barrel', 'crate', 'waterbutt'], floor: ['coldslag', 'coals', 'brokenmould', 'floorhook'], landmark: 'smelter', growth: 'looseingots', idol: 'gear' },
-  smithy: { breakable: ['waterbutt', 'waterbutt', 'crate'], floor: ['tongs', 'floorhammer', 'swarf', 'brokenblade', 'brokenaxe'], landmark: 'workbench', growth: 'gear', idol: 'chainhook' },
-  mouldyard: { breakable: ['jar', 'jar', 'waterbutt'], floor: ['brokenmould', 'mouldhalf', 'coldslag', 'oldladle'], landmark: 'claymould', growth: 'mouldhalf', idol: 'gear' },
-  belfry: { breakable: ['crate', 'crate', 'barrel'], floor: ['chains', 'floorhook', 'swarf', 'candles'], landmark: 'crackedbell', growth: 'floorhook', idol: 'statue' },
-  boilers: { breakable: ['barrel', 'waterbutt'], floor: ['coals', 'coals', 'chains', 'coldslag'], landmark: 'coalheap', growth: 'gear', idol: 'coals' },
+  foundry: { breakable: ['barrel', 'crate', 'waterbutt'], floor: ['coldslag', 'coldbronze', 'coals', 'brokenmould', 'floorhook', 'floorgear', 'spiltbucket'], landmark: 'smelter', growth: 'looseingots', idol: 'gear' },
+  smithy: { breakable: ['waterbutt', 'waterbutt', 'crate'], floor: ['tongs', 'floorhammer', 'swarf', 'gloves', 'apron', 'brokenblade', 'brokenaxe'], landmark: 'workbench', growth: 'gear', idol: 'chainhook' },
+  mouldyard: { breakable: ['jar', 'jar', 'waterbutt'], floor: ['brokenmould', 'mouldhalf', 'coldbronze', 'oldladle', 'bellsketch', 'bellshards'], landmark: 'claymould', growth: 'mouldhalf', idol: 'gear' },
+  belfry: { breakable: ['crate', 'crate', 'barrel'], floor: ['chains', 'floorhook', 'candles', 'smallbell', 'bellshards', 'bellsketch'], landmark: 'crackedbell', growth: 'floorhook', idol: 'statue' },
+  boilers: { breakable: ['barrel', 'waterbutt'], floor: ['coals', 'coals', 'chains', 'coldslag', 'plank', 'spiltbucket'], landmark: 'coalheap', growth: 'gear', idol: 'coals' },
 };
 /** Things that open like a chest. */
 export const isChest = (kind: PropKind): boolean => kind === 'chest' || kind === 'strongbox' || kind === 'oddchest';

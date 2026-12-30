@@ -256,6 +256,14 @@ export const playRuns = (page, options) => page.evaluate(async ({ skill = 0.5, f
           flee = [Math.cos(a + turn) + 0.01, Math.sin(a + turn)];
         } else if (h.wait <= 0 && !h.hit && d > h.r && d - h.r < 14 && notice(h, 'a')) away = [-dx / d, -dy / d];
       }
+      // The wave of the Bellfounder: out of the cone by the nearer side, and through the front if it is too late for that
+      for (const q of s.hazards.quakes ?? []) {
+        const dx = p.x - q.x, dy = p.y - 3 - q.y, d = Math.hypot(dx, dy) || 1;
+        if (q.hit || d < q.front - 6 || !q.covers(p.x, p.y - 3, 6) || !notice(q, 'a')) continue;
+        const side = dy * Math.cos(q.dir) - dx * Math.sin(q.dir) < 0 ? -1 : 1;
+        flee = [-Math.sin(q.dir) * side + 0.01, Math.cos(q.dir) * side];
+        if (q.front && d - q.front < 14 && notice(q, 'b')) away = [-dx / d, -dy / d];
+      }
       // The Gaze: runs ahead of the beam, and dodges through it when it catches up
       const gaze = s.hazards.gaze;
       if (gaze) {

@@ -217,6 +217,7 @@ const WORKSHOP: [PropKind, readonly [number, number][]][] = [
   ['trough', [[5, 10], [21, 10]]], ['bellrack', [[1, 2]]], ['smelter', [[26, 2]]], ['toolrack', [[20, 2]]], ['ingots', [[9, 2]]], ['bellheap', [[2, 13], [25, 13]]],
   ['coalheap', [[1, 4], [27, 5]]], ['waterbutt', [[28, 12]]], ['gear', [[1, 11]]], ['brazier', [[8, 13], [21, 13]]], ['chainhook', [[13, 2], [16, 2]]], ['brokenmould', [[10, 12], [19, 4]]],
   ['floorhook', [[4, 7]]], ['coals', [[3, 5], [25, 6], [3, 12]]], ['coldslag', [[8, 4], [23, 12], [16, 12]]], ['looseingots', [[11, 3], [26, 9]]], ['tongs', [[22, 4]]], ['floorhammer', [[23, 7]]], ['mouldhalf', [[6, 12]]], ['swarf', [[24, 3], [13, 13], [2, 9]]],
+  ['smallbell', [[5, 3]]], ['bellshards', [[5, 13]]], ['gloves', [[19, 2]]], ['apron', [[25, 8]]], ['bellsketch', [[7, 2]]], ['coldbronze', [[11, 11]]], ['floorgear', [[27, 11]]], ['bonehand', [[18, 13]]], ['plank', [[2, 7]]],
 ];
 
 /** Leftovers in an arena: big ones, small ones, and scraps painted on the floor. Nobody trips over them. */
