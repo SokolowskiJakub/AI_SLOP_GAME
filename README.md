@@ -84,7 +84,7 @@ You need a computer with a keyboard and a mouse, or a gamepad, and a current Chr
 |:---:|:---:|
 | ![The Sleeper and the Medium cross their rays](docs/images/sleeper.jpg) | ![A ring of sound around the Bell Ringer, and a chakram on its way back](docs/images/ringer.jpg) |
 | **The Sleeper.** The bell was ringing for him | **The Bell Ringer.** Dead for a hundred years and still ringing |
-| ![The Ghoul Mother spits slime](docs/images/matron.jpg) | ![A fight in the Blood Arena](docs/images/fight-arena.jpg) |
+| ![The Ghoul Mother is about to charge](docs/images/matron.jpg) | ![A fight in the Blood Arena](docs/images/fight-arena.jpg) |
 | **The Ghoul Mother.** A rock will stop her charge, but only once | **The Blood Arena.** Five waves, one bell, no refunds |
 | ![A fight in the Grimoire](docs/images/fight-grimoire.jpg) | ![Five rays in the crystal cavern](docs/images/fight-cavern.jpg) |
 | **The Grimoire.** Quiet, please. The readers would rather fight | **The crystal cavern.** Pretty, sharp, and suddenly very bright |

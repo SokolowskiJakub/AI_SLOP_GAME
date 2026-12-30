@@ -71,7 +71,7 @@ Every transformation, alone and with others, is in [weapon combinations](weapon-
 
 **The Bell Ringer.** Dead for a hundred years and still ringing.
 
-![The Ghoul Mother spits slime among the bones of her arena](images/matron.jpg)
+![The Ghoul Mother is about to charge across the bones of her arena](images/matron.jpg)
 
 **The Ghoul Mother.** A rock will stop her charge, but only once.
 
