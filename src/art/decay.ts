@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { Rng } from '../core/rng';
+import { FLOORS } from '../data/floors';
 import { isGuest, type Room } from '../world/dungeon';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
 import { DENSITY, imageOf } from './images';
@@ -147,6 +148,50 @@ export function paintWallDamage(ctx: Ctx, room: Room, floorNo: number): void {
   ctx.restore();
 }
 
+const masonry = new Map<string, HTMLCanvasElement>();
+/** Mean colour of the bricks in the walls of a floor, without the joints between them. */
+function brickColor(floorNo: number): Color {
+  const { data } = pixelsOf(imageOf(`wall-${floorNo}`)), sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 90) { n++; for (let k = 0; k < 3; k++) sum[k] += data[i + k]; }
+  return sum.map((v) => v / n) as Color;
+}
+
+function pixelsOf(img: HTMLImageElement): ImageData {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, img.width, img.height);
+}
+
+/** A drawing of torn masonry in the bricks of the given floor: its light and shade, their colour, and whatever grows there. */
+export function inBricks(key: string, floorNo: number): HTMLCanvasElement {
+  const name = `${key}@${floorNo}`, known = masonry.get(name);
+  if (known) return known;
+  const data = pixelsOf(imageOf(key)), px = data.data, { width: w, height: h } = data, stone = brickColor(floorNo);
+  let light = 0, n = 0;
+  const lightOf = (i: number) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3] && lightOf(i) > 32) { light += lightOf(i); n++; }
+  const mean = light / n, rng = new Rng(900 + floorNo), patch = noise(rng, 7), grain = noise(rng, 2);
+  const green: Color[] | undefined = floorNo === 2 ? [[54, 74, 34], [84, 108, 46], [126, 150, 66]] : floorNo === 3 ? [[26, 52, 50], [44, 82, 70], [78, 116, 92]] : undefined;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (!px[i + 3]) continue;
+    const l = lightOf(i) / mean, p = patch(x, y), g = grain(x, y);
+    // The opening itself and the joints stay dark
+    const moss = green && lightOf(i) > 32 && p > 0.62 ? green[g > 0.62 ? 2 : g > 0.35 ? 1 : 0] : undefined;
+    for (let k = 0; k < 3; k++) px[i + k] = Math.min(255, (moss ? moss[k] * 0.7 + stone[k] * 0.3 : stone[k]) * l);
+  }
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  c.getContext('2d')!.putImageData(data, 0, 0);
+  masonry.set(name, c);
+  return c;
+}
+
 /** Furnishings known from the first floor that look worse further down. Chests and kegs stay as they are, so they are easy to spot. */
 const WEATHERED = ['pillar', 'broken', 'statue', 'sarcophagus', 'shelf', 'altar', 'barrel', 'crate', 'jar', 'rock', 'rock-2', 'rock-3', 'rubble'];
 
@@ -155,6 +200,7 @@ export const weathered = (key: string, floorNo: number): string => (floorNo > 1 
 
 /** Moss grows over everything in the Nests, water has stood under the Bell for ages. */
 export function addWeathered(scene: Phaser.Scene): void {
+  FLOORS.forEach((_, i) => scene.textures.addCanvas(`heap@${i + 1}`, inBricks('heap', i + 1)));
   for (const floorNo of [2, 3])
     WEATHERED.forEach((key, n) => {
       const img = imageOf(key), { width: w, height: h } = img, tex = scene.textures.createCanvas(weathered(key, floorNo), w, h)!, ctx = tex.context;

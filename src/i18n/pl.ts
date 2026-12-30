@@ -255,7 +255,8 @@ export const pl: Texts = {
   gates: {
     witch: 'Ciernie rozdarły ścianę. Ktoś za nimi cicho nuci',
     cleric: 'W ścianie stoi biała brama, której tu nie było. Ktoś za nią się modli',
-  } as Record<GuestId, string>,
+    either: { witch: 'Kleryk już nigdy nie otworzy ci swojej bramy', cleric: 'Wiedźma już nigdy nie otworzy ci swojej bramy' } as Record<GuestId, string>,
+  },
   witch: {
     hint: 'Wiedźma. Wszystko ma tu swoją cenę i nie jest nią złoto',
     pay: (hearts: number) => `{use}: zapłać ${hearts === 1 ? 'sercem' : `${hearts} sercami`}, na zawsze`,

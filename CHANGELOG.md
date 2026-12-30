@@ -2,6 +2,11 @@
 
 The newest version is at the top. Finished builds are on the [releases page](../../releases).
 
+## Unreleased
+
+- Either the Witch or the Cleric: whoever takes something from one of them will not see the other one again in that run. Looking around is free, a warning stands under the first thing, and both have something to say to a friend
+- Passages to hidden rooms, and the rubble that closes them during a fight, are made of the bricks of their floor, with moss in the Nests and algae under the Bell
+
 ## v0.8.0: Fine-Tuning (29 December 2026)
 
 - Ten new weapon transformations, one for every hero. They turn up less often than the others, after a boss or in the forgotten forge, and change the weapon for good:

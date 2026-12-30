@@ -2,7 +2,7 @@ import { Rng } from '../core/rng';
 import type { BossId } from '../data/bosses';
 import { FLOORS, type FloorLook } from '../data/floors';
 import { doorLook, type Decal, type DoorLook, type Room } from '../world/dungeon';
-import { paintGround, paintWallDamage } from './decay';
+import { inBricks, paintGround, paintWallDamage } from './decay';
 import { DENSITY, imageOf } from './images';
 import { fissure, paintBlood, paintRuin, pebbles, rect } from './ruin';
 import { DOOR_TILES, FLOOR, ROOM_H, ROOM_W, TILE, type Dir } from '../world/grid';
@@ -131,7 +131,7 @@ function doorway(ctx: Ctx, dir: Dir, whose: DoorLook, hole: boolean): void {
     ctx.fillRect(cx - 40, cy - 40, 80, 80);
     ctx.restore();
   }
-  const key = hole ? `hole-${dir}` : doorKey('arch', dir, whose), img = imageOf(key), at = doorSpot(dir, key);
+  const key = hole ? `hole-${dir}` : doorKey('arch', dir, whose), img = hole ? inBricks(key, floorNo) : imageOf(key), at = doorSpot(dir, key);
   ctx.drawImage(img, at.x, at.y, img.width / DENSITY, img.height / DENSITY);
 }
 

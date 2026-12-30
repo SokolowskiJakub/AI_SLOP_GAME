@@ -258,7 +258,9 @@ export const en = {
   gates: {
     witch: 'Thorns have torn the wall open. Somebody behind them is humming',
     cleric: 'A white gate stands where there was a wall. Somebody behind it is praying',
-  } as Record<GuestId, string>,
+    /** Under the first thing the hero may take from one of them. */
+    either: { witch: 'After this the Cleric will never open his gate for you', cleric: 'After this the Witch will never open her gate for you' } as Record<GuestId, string>,
+  },
   witch: {
     hint: 'The Witch. Everything here has a price, and none of it is gold',
     pay: (hearts: number) => `{use}: pay with ${hearts === 1 ? 'a heart' : `${hearts} hearts`}, for ever`,

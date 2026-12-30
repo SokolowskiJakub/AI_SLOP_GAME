@@ -23,7 +23,8 @@ export class Bargainer {
   constructor(private g: GameScene, private room: Room, readonly kind: GuestId, private image: Phaser.GameObjects.Image) {
     this.chatter = new Chatter(g, image.x + (kind === 'witch' ? 22 : 16), image.y - 30);
     this.feeling = { frame: FRAME.listen, t: FEELING };
-    if (!this.spent) { this.chatter.greet(room, T.sayings[kind]); return; }
+    const voice = T.sayings[kind];
+    if (!this.spent) { this.chatter.greet(room, g.friend === kind ? { ...voice, hello: voice.friend } : voice); return; }
     this.dim();
     this.chatter.say(nextLine(T.sayings.cleric.tired));
   }
@@ -45,6 +46,7 @@ export class Bargainer {
   sold(id: GiftId, cursed: boolean): void {
     const { witch, cleric } = T.sayings, own = Math.random() < OWN_LINE;
     this.room.uses++;
+    this.g.friend = this.kind;
     if (this.kind === 'witch') {
       if (cursed) sfx.curse(); else sfx.bargain();
       sfx.witchlaugh();

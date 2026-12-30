@@ -12,12 +12,16 @@ interface Voice {
 /** What the Witch, the Cleric and the keeper of the shop say. Jokes, advice and now and then something serious. */
 export interface Sayings {
   witch: Voice & {
+    /** On another floor, when the hero has already taken something from her. */
+    friend: string[];
     /** For a heart, for a curse, and when the last heart would have to go. */
     sold: string[]; cursed: string[]; poor: string[];
     /** About the thing that has just been taken. */
     things: Record<(typeof POOLS.witch)[number], string>;
   };
   cleric: Voice & {
+    /** On another floor, when the hero has already taken something from him. */
+    friend: string[];
     given: string[];
     /** He has nothing more to give. */
     tired: string[];
@@ -42,6 +46,7 @@ export const en: Sayings = {
       'I knew you would come. I also said so yesterday, and the day before.',
       'Mind the frogs. Two of them still write home.',
     ],
+    friend: ['Back to me, and not to him. You have taste, dear.', 'The old man is sulking behind his gate. Good.', 'My favourite customer. Also the only one.'],
     again: ['Back already? They always come back.', 'Changed your mind? The price has not.', 'Forgot something, dear? I have it in a jar.'],
     weak: ['You are dripping on my circle, dear.', 'Half dead already? Then you will hardly notice the price.'],
     talk: [
@@ -109,6 +114,7 @@ export const en: Sayings = {
       'A visitor! The last one was a draught.',
       'Peace be with you. It has not been with anybody else for a while.',
     ],
+    friend: ['Her cauldron did not tempt you. I noticed.', 'A friend. I had almost forgotten the word.', 'She hums louder when you are with me. That is envy.'],
     again: ['Still thinking? Take your time. I have eternity, roughly.', 'You came back. That is an answer to a prayer, if only a small one.'],
     weak: ['You are hurt. Sit down, the floor is clean. I had a lot of time.', 'That is a lot of blood to carry on the outside.'],
     talk: [

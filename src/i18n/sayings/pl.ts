@@ -12,6 +12,7 @@ export const pl: Sayings = {
       'Wiedziałam, że przyjdziesz. Wczoraj i przedwczoraj też tak mówiłam.',
       'Uważaj na żaby. Dwie z nich wciąż piszą listy do domu.',
     ],
+    friend: ['Znowu do mnie, a nie do niego. Masz gust, skarbie.', 'Staruszek obraził się za swoją bramą. I dobrze.', 'Moja ulubiona klientela. Zresztą jedyna.'],
     again: ['Już z powrotem? Zawsze wracają.', 'Zmiana zdania? Cena zdania nie zmieniła.', 'Coś tu zostało, skarbie? Pewnie jest już w słoiku.'],
     weak: ['Kapiesz mi na krąg, skarbie.', 'Życia w tobie na dwa łyki. Ceny prawie nie poczujesz.'],
     talk: [
@@ -79,6 +80,7 @@ export const pl: Sayings = {
       'Gość! Ostatnim był przeciąg.',
       'Pokój z tobą. Z nikim innym dawno go nie było.',
     ],
+    friend: ['Jej kocioł cię nie skusił. Doceniam to.', 'Przyjaźń. Prawie nie pamiętam już tego słowa.', 'Nuci głośniej, kiedy jesteś u mnie. To z zazdrości.'],
     again: ['Jeszcze się wahasz? Nie spiesz się. Mam mniej więcej wieczność.', 'Znowu ty. To odpowiedź na modlitwę, choć na taką małą.'],
     weak: ['Krwawisz. Usiądź, podłoga jest czysta. Miałem dużo czasu.', 'Sporo tej krwi nosisz na wierzchu.'],
     talk: [

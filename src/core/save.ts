@@ -43,6 +43,8 @@ export interface SavedRun {
   stats: { time: number; kills: number; rooms: number; damage: number };
   toll: [Culprit, number][];
   leaning: number;
+  /** Runs from before v0.9.0 do not have it. */
+  friend?: GuestId | null;
   flawless: boolean;
   /** The hero still has to choose the power of a boss. */
   boon: boolean;

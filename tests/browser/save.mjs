@@ -31,7 +31,7 @@ const results = await page.evaluate((KEY) => {
   let slowest = 0;
   for (const [seed, hero, floor] of [[11, 'sword', 0], [12, 'orbs', 1], [13, 'staff', 2]]) {
     run(seed, hero, floor);
-    s.player.coins = 40; s.player.keys = 5;
+    s.player.coins = 40; s.player.keys = 5; s.friend = floor ? 'cleric' : null;
     for (let id = 0; id < s.dungeon.rooms.length; id++) {
       const { kind, doors, hole } = s.dungeon.rooms[id], from = hole ?? Object.keys(doors)[0];
       kinds.add(kind);

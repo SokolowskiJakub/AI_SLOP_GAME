@@ -170,6 +170,8 @@ export class GameScene extends Phaser.Scene {
   private withoutArena = 0;
   /** What the hero has done so far: below zero blood was given, above zero mercy was shown. It decides who comes after a boss. */
   leaning = 0;
+  /** Whose gift or bargain the hero has taken in this run. The other one never comes again. */
+  friend: GuestId | null = null;
   private growth: Growth | null = null;
   /** The boss of this floor has not taken a single heart. */
   private flawless = false;
@@ -235,6 +237,7 @@ export class GameScene extends Phaser.Scene {
     this.secret = null;
     this.host = null;
     this.leaning = 0;
+    this.friend = null;
     this.growth = null;
     this.companion = null;
     this.boonReady = false;
@@ -331,10 +334,10 @@ export class GameScene extends Phaser.Scene {
 
   /** The hero as they are now, at the door of the given room. */
   private write(room: Room, from: Dir | null): void {
-    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
+    const { seed, chosen, floor, dungeon, streams, deck, seenPlans, withoutArena, stats, toll, leaning, friend, flawless, boonReady, growth, companion, souls, bombSeen, armorSeen, choice, player, pacts, trinkets } = this;
     this.saveT = SAVE_EVERY;
     writeRun({
-      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, stats, leaning, flawless,
+      seed, chosen, floor, dungeon, room: room.id, from, withoutArena, stats, leaning, friend, flawless,
       streams: [...streams].map(([name, luck]) => [name, luck.state]), dealt: deck.dealt, plans: seenPlans, toll: [...toll],
       boon: boonReady, guest: growth && !growth.dir ? growth.kind : null, companion: !!companion, souls: souls.reduce((sum, s) => sum + s.xp, 0),
       told: { bomb: bombSeen, armor: armorSeen },
@@ -351,6 +354,7 @@ export class GameScene extends Phaser.Scene {
     this.deck.shuffle(run.dealt);
     this.seenPlans = run.plans;
     this.toll = new Map(run.toll);
+    this.friend = run.friend ?? null;
     this.boonReady = run.boon;
     this.bombSeen = told.bomb;
     this.armorSeen = told.armor;
@@ -693,7 +697,7 @@ export class GameScene extends Phaser.Scene {
   private hangGate(dir: Dir): Gate {
     if (this.room.hole === dir) {
       const [x, y] = HEAP_AT[dir];
-      return { dir, hole: true, bars: this.own(this.add.image(x, y, 'heap').setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
+      return { dir, hole: true, bars: this.own(this.add.image(x, y, `heap@${this.floor + 1}`).setOrigin(0.5, 1).setScale(scaleOf('heap')).setDepth(dir === 's' ? 9 : y).setVisible(false)) };
     }
     const key = doorKey('gate', dir, doorLook(this.room, dir)), { x, y } = doorSpot(dir, key, GATE_FRAMES);
     const bars = this.own(this.add.image(x, y, key, 'f0').setOrigin(0).setScale(1 / DENSITY).setDepth(9));
@@ -1099,10 +1103,10 @@ export class GameScene extends Phaser.Scene {
     return GUEST.chance + (flawless ? GUEST.unhurt : 0);
   }
 
-  /** After a boss that is neither the first nor the last one, luck decides whether somebody comes, and the way of playing helps to decide who. */
+  /** After a boss that is neither the first nor the last one, luck decides whether somebody comes. Who it is depends on luck and on the way of playing, until the hero takes something from one of them. */
   private expectGuest(): void {
     const luck = this.luck('guest'), comes = luck.chance(this.guestChance), witch = luck.chance(GUEST.witch - Math.sign(this.leaning) * GUEST.lean);
-    if (comes) this.growth = { kind: witch ? 'witch' : 'cleric', t: -GUEST.delay };
+    if (comes) this.growth = { kind: this.friend ?? (witch ? 'witch' : 'cleric'), t: -GUEST.delay };
   }
 
   /** The gate waits until the hero has chosen the power of the boss, and then grows out of the wall. */
@@ -1142,6 +1146,9 @@ export class GameScene extends Phaser.Scene {
 
   /** The hero stands in front of something that the Witch or the Cleric has laid out. */
   get browsing(): boolean { return !!this.host && !!this.nearestItem(); }
+
+  /** What the first thing taken from either of them means for the rest of the run. */
+  private get warning(): string { return this.host && !this.friend ? `\n${T.gates.either[this.host.kind]}` : ''; }
 
   /** Pays the Witch with hearts or with a curse. She never takes the last heart. */
   private strike(p: Pickup, { hearts, curse }: Cost): void {
@@ -1939,7 +1946,7 @@ export class GameScene extends Phaser.Scene {
     const say = (x: number, y: number, text: string) => this.prompt.setPosition(x, y).setText(keyed(text));
     if (near) {
       const { kind, x, y, price, cost } = near.spot;
-      say(x, y + 6, (this.canChange(near) ? `${T.regenerate}\n` : '') + (price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) : kind === 'spell' && !me.spells.includes(null) ? (me.spells.length > SPELL_SLOTS ? T.swapThree : T.swapSpell) : T.take));
+      say(x, y + 6, (this.canChange(near) ? `${T.regenerate}\n` : '') + (price ? T.shop.buy(isItem(near.spot) ? '' : T.shop.wares[near.spot.kind as Ware], this.priceOf(price)) : cost ? (cost.curse ? T.witch.sign : T.witch.pay(cost.hearts)) + this.warning : this.host ? T.take + this.warning : kind === 'spell' && !me.spells.includes(null) ? (me.spells.length > SPELL_SLOTS ? T.swapThree : T.swapSpell) : T.take));
     } else if (chest) say((chest.c + 0.5) * TILE, (chest.r + 1) * TILE + 4, chest.kind !== 'strongbox' ? T.chest.open : wayIn === T.chest.locked && me.bombs ? T.chest.orBomb : wayIn);
     else if (lock) say(Phaser.Math.Clamp(GATE_AT[lock][0], 70, ROOM_W - 70), lock === 's' ? 204 : GATE_AT[lock][1] + 26, wayIn);
     else if (thing) say(thing.x, thing.y, thing.text);

@@ -179,6 +179,7 @@ After a boss that is neither the first nor the last one, a gate may grow out of 
 
 - **Whether anybody comes:** a chance of 50%, or 75% when the boss took no health. It is shown among the statistics on the screen
 - **Who comes:** the Witch or the Cleric, 50% each. Blood given at an altar adds 25 points to the Witch, a shrine or a freed prisoner adds 25 to the Cleric
+- **Either one or the other:** the first thing the hero takes decides for the rest of the run. From then on every gate belongs to the same guest, and only the chance of a gate is left to luck. Walking in and looking around binds nobody, and a warning stands under the first thing
 - **The Witch** has three of her twenty things on stands and sells as many as the hero can bear. Some cost one or two hearts for ever, some a curse that luck has picked. The price hangs on the stand. She never takes the last heart
 - **The Cleric** gives away one of three things out of his twenty and asks for nothing. Then his candle goes out
 

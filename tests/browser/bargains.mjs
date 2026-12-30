@@ -35,6 +35,9 @@ const results = await page.evaluate(() => {
   check('half of the bosses let somebody in, three quarters when they took no heart', Math.abs(all(usual) - 0.5) < 0.07 && Math.abs(all(clean) - 0.75) < 0.07, [usual, clean]);
   check('blood draws the Witch, mercy the Cleric, and both can always come', Math.abs(usual.witch - usual.cleric) < 60 && bloody.witch > bloody.cleric * 2 && kind.cleric > kind.witch * 2 && bloody.cleric > 20 && kind.witch > 20, [usual, bloody, kind]);
 
+  const sided = ['witch', 'cleric'].map((who) => { s.friend = who; const found = [-1, 0, 1].map((leaning) => come(1, false, leaning)); s.friend = null; return found.every((f) => f[who === 'witch' ? 'cleric' : 'witch'] === 0 && Math.abs(f[who] / 600 - 0.5) < 0.07); });
+  check('whoever has a friend among them never sees the other one, and no gate is lost', sided.every(Boolean), sided);
+
   p = setup(); const shows = (floor) => { s.floor = floor; return Math.round(s.guestChance * 100); }, floors = [0, 1, 2].map(shows);
   s.floor = 1; const den0 = s.dungeon.rooms.find((r) => r.kind === 'final'); s.enterRoom(den0, null); const hopeful = s.guestChance; step(3); p.invulnerable = 0; p.hurt(1, 0, 0, 'ringer'); const spoiled = s.guestChance;
   check('the screen shows the chance of a gate, and it falls with the first heart lost to the boss', floors.join() === '0,50,0' && hopeful === 0.75 && spoiled === 0.5, [floors, hopeful, spoiled]);
@@ -65,6 +68,8 @@ const results = await page.evaluate(() => {
   const shown = [a, b, c].map((k) => Number(k.label.visible)), sign = s.prompt.text; p.hp = p.maxHp; s.interact(); step(0.1);
   check('a heart pays for a thing, for ever, and the rest can still be bought', p.has('giantbone') && p.maxHp === 8 && p.hp === 8 && goods().length === 2 && sign.includes('heart'), [sign, p.maxHp, goods().length]);
   check('only the nearest thing is described', shown.join() === '1,0,0', shown);
+  stand(b); const later3 = s.prompt.text;
+  check('before the first bargain she says what it costs with the Cleric, and then no more', sign.includes('the Cleric will never') && !later3.includes('Cleric') && s.friend === 'witch', [sign, later3, s.friend]);
   Object.assign(b.spot, { id: 'broom', cost: { curse: 'rust' } }); stand(b); s.interact(); step(0.1);
   check('a curse pays too', p.has('broom') && p.cursed('rust') && p.maxHp === 8, [...p.curses]);
   Object.assign(c.spot, { id: 'signature', cost: { hearts: 2 } }); p.maxHp = 4; p.hp = 4; stand(c); s.interact(); step(0.1);
@@ -83,8 +88,9 @@ const results = await page.evaluate(() => {
   // --- The Cleric
   q = guest('cleric'); p = s.player;
   const gifts = goods(), free = gifts.length === 3 && gifts.every((k) => k.spot.offer && !k.spot.cost);
-  stand(gifts[1]); const wish = gifts[1].spot.id; s.interact(); step(0.1); const alone = goods().length; step(3);
+  stand(gifts[1]); const wish = gifts[1].spot.id, vow = s.prompt.text, stranger = s.friend; s.interact(); step(0.1); const alone = goods().length; step(3);
   check('he gives away one thing and asks for nothing', free && p.has(wish) && p.maxHp >= 10 && alone === 0, [wish, alone]);
+  check('looking around binds nobody, taking does', vow.includes('the Witch will never') && stranger === null && s.friend === 'cleric', [vow, stranger, s.friend]);
   const him = () => s.props.imageOf('cleric'); const out1 = him().spot.dark; s.enterRoom(q.den, 'n'); s.enterRoom(q.room, 's'); step(0.2);
   check('then his candle goes out, and stays out', out1 && him().spot.dark && s.pickups.length === 0, [out1]);
 
