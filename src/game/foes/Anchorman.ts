@@ -13,8 +13,8 @@ const C = ENEMIES.anchorman, { anchor: ANCHOR, smash: SMASH } = C;
 const THROWN = 1, PULLING = 2;
 /** Height of his hands, speed of the anchor on its way back and the distance from which he strikes. */
 const HAND = 11, BACK = 420, CLOSE = 24;
-/** Length of a link of the chain, and from the middle of the anchor to the end of its own piece of chain. */
-const LINK = 7.5, RING = 9;
+/** Length of a link of the chain, and from the middle of the anchor to the edge of its picture, which begins with the same links. */
+const LINK = 7.5, RING = 12;
 
 /** Throws his anchor at the hero, pulls the chain and strikes whoever comes with it. */
 export class Anchorman extends Enemy {
