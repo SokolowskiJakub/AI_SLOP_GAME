@@ -7,6 +7,12 @@ export type Side = readonly [nx: number, ny: number, c: number];
 
 const ROWS = (VIEW_H - HUD_H) / ZOOM;
 
+/**
+ * How far something that runs on and on has got: speed per second, and `more` on top of it by the end of a wind-up, faster and faster.
+ * q: how much of the wind-up is behind. The clock of a run must not be multiplied by q, or after a few minutes everything jumps instead of running.
+ */
+export const flow = (time: number, q: number, speed: number, more: number): number => time * speed + q * q * more;
+
 /** A row of pixels between two places. */
 function run(gfx: Gfx, x0: number, x1: number, y: number): void {
   const a = Math.round(x0), b = Math.round(x1);

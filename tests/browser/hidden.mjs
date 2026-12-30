@@ -27,17 +27,45 @@ const results = await page.evaluate(() => {
     const at = { n: [240, 19], w: [8, 128], e: [472, 128] }[dir];
     p.placeAt(240, 134);
     s.mineBlast(240, 134, { radius: 46, damage: 0, playerDamage: 0 });
-    s.shots.explode(at[0], at[1] + 10, { damage: 0, radius: 40, knockback: 0 });
+    s.shots.burst({ x: at[0], y: at[1] + 10, damage: 0 });
     const closed = !!host.crack && host.doors[dir] === undefined && s.grid.solidAt(...at);
     p.placeAt(...{ n: [240, 50], w: [36, 134], e: [444, 134] }[dir]);
     p.bombs = 1; s.placeBomb(); p.placeAt(240, 160); step(1.6);
-    check(`only gunpowder next to the crack opens it (${dir})`, closed && !host.crack && host.doors[dir] === room.id && host.hole === dir && !s.grid.solidAt(...at), [closed, host.crack, host.doors]);
+    check(`a bomb next to the crack opens it, one further away or a shot does not (${dir})`, closed && !host.crack && host.doors[dir] === room.id && host.hole === dir && !s.grid.solidAt(...at), [closed, host.crack, host.doors]);
     p.placeAt(...{ n: [240, 40], w: [22, 134], e: [458, 134] }[dir]);
     Object.assign(input, { n: { mx: 0, my: -1 }, w: { mx: -1, my: 0 }, e: { mx: 1, my: 0 } }[dir]); step(0.8); Object.assign(input, { mx: 0, my: 0 }); step(0.3);
     const inside = s.room === room;
     check(`the hero walks through the hole and back (${dir})`, inside && room.visited && (() => { const back = room.hole; p.placeAt(...{ s: [240, 226], w: [20, 134], e: [460, 134] }[back]); Object.assign(input, { s: { mx: 0, my: 1 }, w: { mx: -1, my: 0 }, e: { mx: 1, my: 0 } }[back]); step(0.8); Object.assign(input, { mx: 0, my: 0 }); step(0.3); return s.room === host; })(), [inside, s.room.kind]);
   }
   check('walls crack on three sides', sides.size === 3, [...sides]);
+
+  // Whatever else explodes: the hero stands `off` pixels from the wall and aims at it, or away from it
+  const seen = new Set(), WALL = { n: [240, 19], w: [8, 128], e: [472, 128] }, IN = { n: [0, 1], w: [1, 0], e: [-1, 0] };
+  const facing = (id, off, away, setUp) => {
+    const q = hidden(id, { inside: false, weapon: 'crossbow' }), [x, y] = WALL[q.dir], [dx, dy] = IN[q.dir];
+    q.p.placeAt(x + dx * off, y + dy * off + 8);
+    Object.assign(input, { aimX: away ? 240 + dx * 200 : x, aimY: away ? 134 + dy * 200 : y });
+    setUp(q.p);
+    return q;
+  };
+  for (const id of IDS) {
+    const first = hidden(id, { inside: false });
+    if (seen.has(first.dir)) continue;
+    seen.add(first.dir);
+    const cast = (spell, off, away) => {
+      const q = facing(id, off, away, (hero) => { hero.spells = [spell, null]; hero.spellCharge = [9, 0]; });
+      step(0.1); input.spellPressed = 0; step(0.05); input.spellPressed = null; step(spell === 'double' ? 5.6 : 1.4);
+      return [!q.host.crack && q.host.hole === q.dir, q.p.spellCharge[0] < 9];
+    };
+    const opened = [['fireball', 120], ['blink', 36], ['double', 36]].map(([spell, off]) => cast(spell, off, false).every(Boolean));
+    check(`every spell that explodes opens the wall, with nobody around (${first.dir})`, opened.every(Boolean), opened);
+    const kept = [cast('fireball', 120, true), cast('blink', 120, false), cast('double', 120, false), cast('frost', 36, false)];
+    check(`a spell that would not reach the crack keeps its charge (${first.dir})`, kept.every(([open, paid]) => !open && !paid), kept);
+    const shot = (away) => { const q = facing(id, 120, away, (hero) => hero.transform('cannon')); step(0.1); input.attackHeld = true; step(0.05); input.attackHeld = false; step(1.2); return !q.host.crack; };
+    const balls = [shot(false), shot(true)];
+    check(`a ball of the Small Cannon opens it too (${first.dir})`, balls[0] && !balls[1], balls);
+  }
+  Object.assign(input, { mx: 0, my: 0 });
 
   let { p, room, host, dir } = hidden('empty', { inside: false });
   s.startFight([]); s.pending.push({ kind: 'skeleton', x: 240, y: 134, t: 0, rune: s.add.image(0, 0, 'rune') }); step(0.1);

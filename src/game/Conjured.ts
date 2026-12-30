@@ -269,6 +269,7 @@ export class Conjured {
     g.shake('thud');
     sfx.explosion('spells');
     for (const e of g.enemiesNear(x, cy, radius)) g.player.strike(e, damage, Math.atan2(e.cy - cy, e.x - x), knockback, true);
+    g.breach(x, cy);
   }
 
   light(L: Lighting, time: number): void {

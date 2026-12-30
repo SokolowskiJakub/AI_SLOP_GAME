@@ -86,7 +86,13 @@ const typed = () => page.evaluate(() => { const w = window.__game.scene.getScene
 const label = () => page.evaluate(() => window.__game.scene.getScene('heroes').seedLabel.text);
 const current = () => page.evaluate(() => { const s = window.__game.scene.getScene('game'); return [s.seed, s.chosen, s.player.weapon]; });
 const heroes = async () => { await page.evaluate(() => { const g = window.__game; for (const key of ['game', 'hud']) g.scene.stop(key); g.scene.start('heroes'); }); await page.waitForFunction(() => window.__game.scene.isActive('heroes')); await wait(400); };
-const running = () => page.waitForFunction(() => window.__game.scene.isActive('game') && window.__game.scene.getScene('game').stats?.time > 0.2, null, { timeout: 30000 });
+/** Waits for a new run. The one that has just ended still counts as active for a moment, so its hero is remembered. */
+const running = () => page.waitForFunction(() => {
+  const s = window.__game.scene.getScene('game');
+  if (!window.__game.scene.isActive('game') || s.player === window.lastHero || !(s.stats?.time > 0.2)) return false;
+  window.lastHero = s.player;
+  return true;
+}, null, { timeout: 30000 });
 
 await heroes();
 await page.keyboard.press('s'); await wait(100);

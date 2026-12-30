@@ -820,7 +820,8 @@ export class Player implements Prey {
       return;
     }
     this.spellBuffer = { slot, t: 0.2 };
-    if (this.g.room.cleared && this.spells[slot]) this.g.events.emit('hint', T.hints.spellInFight);
+    const id = this.spells[slot];
+    if (id && this.g.room.cleared && !hasTarget(this.g, id)) this.g.events.emit('hint', T.hints.spellInFight);
   }
 
   private updateSpells(dt: number): void {

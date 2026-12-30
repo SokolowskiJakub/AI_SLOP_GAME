@@ -29,6 +29,17 @@ const results = await page.evaluate(() => {
   const crust = banks(); step(2.5);
   // Twelve tiles on either side of the lane; it runs on under both walls
   check('metal in a channel has a bank on both sides, bright and then dark', dry.join() === '24,0,0' && bright.join() === '24,24,24' && crust.join() === '24,24,0' && banks().join() === '24,0,0', [dry, bright, crust, banks()]);
+  // Before the metal comes the bed gets hot: how much of its upper and of its lower half glows
+  p = foundry({ channels: lane }, { dummies: [[400, 60]] });
+  const pictures = () => s.textures.getTextureKeys().filter((k) => k.startsWith('heat-')), bed = () => {
+    const { image, tex } = s.foundry.streams[0].heat, { width, height } = tex.canvas, { data } = tex.context.getImageData(0, 0, width, height), lit = [0, 0];
+    for (let i = 0; i < width * height; i++) lit[i < (width * height) / 2 ? 0 : 1] += data[i * 4] * (data[i * 4 + 3] > 0) / (width * height * 128);
+    return [image.visible, ...lit.map((n) => Math.round(n * 100))];
+  };
+  const calm = bed()[0], begins = until(() => bed()[0]); step(0.15); const early = bed(); step(0.4); const half = bed(); step(0.35); const last = bed(), waits = !s.foundry.flowing; until(() => s.foundry.flowing); step(0.05);
+  check('a channel gets hot before the metal comes, first below the lion', !calm && begins && waits && early[0] && early[2] > 1 && half[1] > half[2] * 1.15 && last[2] > early[2] * 2 && !bed()[0], [early, half, last, bed()[0]]);
+  s.foundry.clear();
+  check('nothing of it stays in the memory', pictures().length === 0, pictures());
   p = foundry({ channels: lane }, { dummies: [[400, 60]] }); p.placeAt(60, 200);
   // The pile under the mouth of a lion and the stream that falls on it
   const pile = () => ['metal-pool-2', 'metal-stream'].map((key) => { const o = s.children.list.find((i) => i.texture?.key === key); return o?.visible ? o.frame.name[1] : '-'; });

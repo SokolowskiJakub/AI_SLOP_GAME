@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { sfx } from '../core/sfx';
 import { SPELLS, type SpellId } from '../data/spells';
 import type { GameScene } from '../scenes/GameScene';
+import { ROOM_W } from '../world/grid';
 import type { Stand } from './Afterimages';
 import type { Foe } from './Foe';
 
@@ -12,8 +13,18 @@ function swapped(g: GameScene): Foe | undefined {
   return g.enemiesNear(p.x, p.cy, SPELLS.swap.range).filter((o) => o.vulnerable).sort((a, b) => far(a) - far(b))[0];
 }
 
-/** Without anybody to work on, a spell is not cast and keeps its charges. */
-export const hasTarget = (g: GameScene, id: SpellId): boolean => g.enemies.length > 0 && (id !== 'swap' || !!swapped(g));
+/** Whether the spell explodes next to a cracked wall: a fireball where it lands, the others where the hero stands. */
+function opensWall(g: GameScene, id: SpellId): boolean {
+  const { x, cy, aim } = g.player;
+  if (id === 'blink' || id === 'double') return g.nearCrack(x, cy);
+  if (id !== 'fireball' || !g.room.crack) return false;
+  let far = 8;
+  while (far < ROOM_W && !g.grid.stopsShot(x + Math.cos(aim) * far, cy + Math.sin(aim) * far + 5)) far += 4;
+  return g.nearCrack(x + Math.cos(aim) * far, cy + Math.sin(aim) * far);
+}
+
+/** Without anybody to work on and any wall to open, a spell is not cast and keeps its charges. */
+export const hasTarget = (g: GameScene, id: SpellId): boolean => g.enemies.length > 0 ? id !== 'swap' || !!swapped(g) : opensWall(g, id);
 
 /** Casts a spell where the hero aims; leap: where the Shadow Step goes. Damage goes through Player.strike, so it combines with artifacts. */
 export function castSpell(g: GameScene, id: SpellId, leap: { x: number; y: number }): void {
@@ -34,7 +45,7 @@ export function echoSpell(g: GameScene, id: SpellId, from: Stand, share: number)
     case 'frost': g.freezeRoom(SPELLS.frost.freeze * share, true); g.fx.nova(x, cy, 420, 0x9fd8ff); sfx.frost(); return;
     case 'storm': g.startStorm(0, SPELLS.storm.time * share); return;
     case 'ward': p.raiseWard(Math.max(0, p.wardT) + SPELLS.ward.time * share); sfx.ward(); g.fx.ring(p.x, p.cy); return;
-    case 'blink': sfx.blink(); g.fx.nova(x, cy, SPELLS.blink.radius, 0x7a49ad); hit(SPELLS.blink.radius, SPELLS.blink.damage, 160); return;
+    case 'blink': sfx.blink(); g.fx.nova(x, cy, SPELLS.blink.radius, 0x7a49ad); hit(SPELLS.blink.radius, SPELLS.blink.damage, 160); g.breach(x, cy); return;
     case 'bell': case 'swap': {
       const s = SPELLS[id], all = id === 'bell';
       if (all) { sfx.bigbell(); g.tollBell(x, cy); g.shots.silence(); } else g.fx.flare('swap-ring', x, cy, 0.45, { scale: 1.2 });
@@ -93,6 +104,7 @@ function cast(g: GameScene, id: SpellId, from: Stand, power: number, leap = { x:
       g.fx.burst('violet', fromX, fromY, 22);
       g.fx.nova(fromX, fromY, s.radius, 0x7a49ad);
       for (const e of g.enemiesNear(fromX, fromY, s.radius)) p.strike(e, s.damage * power, Math.atan2(e.cy - fromY, e.x - fromX), 160, true);
+      g.breach(fromX, fromY);
       break;
     }
     case 'spirits': {

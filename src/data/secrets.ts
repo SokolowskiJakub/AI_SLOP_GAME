@@ -7,7 +7,7 @@ export const SECRET_IDS = [
 ] as const;
 export type SecretId = (typeof SECRET_IDS)[number];
 
-/** How far from the cracked wall a bomb still opens it. */
+/** How far from the cracked wall an explosion still opens it. */
 export const BREACH_REACH = 46;
 
 /** Half hearts for an artifact on the altar. */

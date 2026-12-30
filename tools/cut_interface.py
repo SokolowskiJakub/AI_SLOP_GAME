@@ -94,6 +94,8 @@ def shrunk_ink(img, w):
 # ---------------------------------------------------------------- the map
 
 SHEET = (1350, 860)
+# The frame of the small map (MAP in HudScene.ts). Five rows of seven rooms have to fit in it with some space around them.
+MINI = (300, 176)
 # Heights of the slips for short messages: one line, two and three.
 NOTES = (70, 102, 134)
 ROLLER = 0.31
@@ -209,7 +211,7 @@ def cut_map():
             claw = sized(claws.crop((x, y, x + arm, y + arm)), 36)
             here.alpha_composite(claw, (right * (here.width - 36), bottom * (here.height - 36)))
     save(here, 'room-here')
-    save(nine(tight(cell(parts, 8, 4, 3)), (300, 160), 84, 34), 'map-frame')
+    save(nine(tight(cell(parts, 8, 4, 3)), MINI, 84, 34), 'map-frame')
 
 
 def cut_note():

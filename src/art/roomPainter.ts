@@ -241,7 +241,7 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
   frame(7, dark); frame(8, mid); frame(11, dark);
   for (let x = x0 + 14; x < x1 - 14; x += 12) for (const y of [y0 + 9, y1 - 11]) rect(ctx, rng.chance(0.8) ? mid : dark, x, y, 5, 1);
 
-  // Carpet from the gate to the ring, worn and frayed
+  // Carpet from the gate to the ring, worn and frayed. It comes out of the passage, in the middle of it
   const cloth = (x: number, y: number, w: number, h: number, wide: boolean) => {
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
       const across = wide ? j : i, size = wide ? h : w, edge = across === 0 || across === size - 1, trim = across === 2 || across === size - 3;
@@ -249,12 +249,20 @@ function paintArena(ctx: Ctx, rng: Rng, room: Room, boss: BossId): void {
       rect(ctx, trim ? mid : rng.chance(0.12) ? '#4a1520' : edge ? '#3c111b' : '#5e1a27', x + i, y + j, 1, 1);
     }
   };
-  for (const dir of Object.keys(room.doors) as Dir[]) {
-    if (dir === 'n') cloth(cx - 13, y0, 26, cy - 60 - y0, false);
-    else if (dir === 's') cloth(cx - 13, cy + 60, 26, y1 - cy - 60, false);
-    else if (dir === 'w') cloth(x0, cy - 21, cx - 60 - x0, 26, true);
-    else cloth(cx + 60, cy - 21, x1 - cx - 60, 26, true);
+  const ways = Object.keys(room.doors) as Dir[];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y0, x1 - x0, y1 - y0);
+  for (const dir of ways) outline(ctx, dir);
+  ctx.clip();
+  for (const dir of ways) {
+    const [x, y, w, h] = PASSAGE[dir], mx = x + w / 2 - 13, my = y + h / 2 - 13;
+    if (dir === 'n') cloth(mx, y, 26, cy - 60 - y, false);
+    else if (dir === 's') cloth(mx, cy + 60, 26, y + h - cy - 60, false);
+    else if (dir === 'w') cloth(x, my, cx - 60 - x, 26, true);
+    else cloth(cx + 60, my, x + w - cx - 60, 26, true);
   }
+  ctx.restore();
 
   for (let y = -60; y <= 60; y++)
     for (let x = -60; x <= 60; x++) {

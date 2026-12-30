@@ -156,7 +156,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 - **Bomb (R):** goes off under your feet after a moment and hurts everyone, the hero included. A run starts with one.
 - **Pits:** nobody falls in, they only block the way for the hero and for enemies. Shots, the chakram and orbs fly over them, and Shadow Step jumps across.
 - **Spikes:** spring up a moment after being stepped on. Run across them or lure enemies onto them.
-- **Channels (floor 4):** glow for a second, and then molten metal runs through them for almost three. It takes half a heart from the hero and throws them out, and burns enemies as well, except for those made of metal. The dark crust on top is safe, and so are Iron Boots.
+- **Channels (floor 4):** the cracks in their bed glow for a second, first below the lion head, with waves of light that show the way, and then molten metal runs through them for almost three. It takes half a heart from the hero and throws them out, and burns enemies as well, except for those made of metal. The dark crust on top is safe, and so are Iron Boots.
 - **Vents (floor 4):** the light under the grate grows, then steam pushes everybody away. It does not burn, but it does not look where it pushes.
 - **Wooden chest:** opens after the fight without a key. It holds two things from the common pool. One fight room in seven has one.
 - **Iron chest:** one per floor, needs a key. A quarter of them hide an artifact, the others four things from the common pool, one of them always from its better part: an armor or something rarer. The artifact jumps out onto the chest and waits there. After a fight a bomb opens it too, but only two things survive, and an artifact burns before the hero's eyes. Powder kegs only scratch it.
@@ -171,7 +171,7 @@ The animals are only a look. They cannot be hit, never hurt and never block the 
 
 ### Hidden rooms
 
-Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it; spells are too weak. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
+Every floor has one, next to an ordinary fight room. The only sign of it is a cracked wall from which dust falls now and then, at the top or on a side, never at the bottom. A bomb or a powder keg close to the crack blows a hole in it, and so do the spells that explode (Fireball, Shadow Step, Double) and the Small Cannon. If that happens during a fight, rubble fills the hole until the fight is over. Nothing on the way to the boss ever depends on finding it.
 
 They are the only rooms that nobody has kept in order: slabs are missing or sunken, the walls have holes, sand trickles from the vault through a thin mist, and old furniture, bones and cobwebs lie by the walls. None of it blocks the way or hurts, and small animals of the floor live there as well.
 
@@ -341,7 +341,7 @@ Slashes, thrusts, the chakram and circling orbs destroy enemy projectiles.
 
 Every floor has one room that offers one of two spells. Two fit at once, under Q and E: the first floor fills one slot, the second floor the other, and from the third floor on the hero may replace one of them or keep both. With the Third Hand a third one fits, under C or the right mouse button. Heroes who start with a spell get to that choice a floor earlier.
 
-Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to each of them. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
+Spells do not recharge with time. A cast uses all charges, and every cleared room gives one back to each of them. A stronger spell needs more rooms. A new spell comes fully charged, and it cannot be cast outside a fight, so charges are never wasted. The only exception is an exploding spell that is about to open a cracked wall. A free cast (Focus, Wellspring) never happens twice in a row with the same spell, and the chances do not simply add up: all upgrades together give 52%.
 
 | Spell | Rooms | Effect |
 |---|---|---|
@@ -562,7 +562,7 @@ The ten that belong to one weapon each:
 | Pistol | daggers | after every third cut a ball for 8 damage that poisons | none |
 | Pole Vault | spear | the dodge is a leap, also over pits, that ends with a blow at everyone around for 19 damage | dodge cooldown 40% longer |
 | Quiver | bow | a dodge calls all arrows back, and on the way they deal half of their damage | only 5 arrows |
-| Small Cannon | crossbow | fires bombs, 45 damage to everyone around, and reloads 25% faster | the blast hurts the hero too; it opens neither chests nor walls |
+| Small Cannon | crossbow | fires bombs, 45 damage to everyone around, and reloads 25% faster | the blast hurts the hero too; it opens cracked walls, but not iron chests |
 | Yin and Yang | chakram | a second disc; one caught during a dodge hits 50% harder in its next flight | each deals 70% of the damage |
 | Ray | staff | a ray instead of bolts: 20 damage per second to everyone on its way | turns slowly, slows the hero down, does not stun |
 | Three Inks | tome | runes take turns: fire burns, ice freezes for 0.7 s, pull drags everyone to the middle | a boss is only slowed by the ice and cannot be dragged |

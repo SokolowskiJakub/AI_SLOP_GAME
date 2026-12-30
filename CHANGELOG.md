@@ -9,8 +9,12 @@ The newest version is at the top. Finished builds are on the [releases page](../
 - The iron in the floor of the Foundry is drawn anew too: plates with studs, cracked ones and one with a worn bell, drains with a glow deep below, cart tracks with bent rails, stops and turntables, and riveted rails along the channels, stained by heat and splashed with metal
 - The troughs of the Foundry have been built anew of stone and iron, with a lion on the front. The water shines when it is full, bubbles when the Bellfounder lands in it and leaves a wet, empty trough behind
 - All signs of attacks that are about to come have been drawn anew in the pixels of the floor. Pages work loose from a flying book and point where they are going to fly, arrows run along the way of a charge, a blade crosses the slice of a swing, a mark closes on the spot where something will land. The way of a charge now ends at the wall or the rock that will stop it
+- Before molten metal comes, the cracks in the floor of a channel begin to glow, first below the lion and then further and further, waves of light run where the metal is going to flow, the rails warm up and drops fall out of the mouth. The floor under the ladles of the Bellfounder gets hot in the same way. It used to be a flat orange strip
 - Before the blow an enemy glows red instead of turning into a red silhouette
 - A dying boss bursts into shafts of light in its own colour. It used to send out a ring that looked just like the wave of the Bell Ringer, and the wave itself is now red and orange, so that it cannot be mistaken for anything harmless
+- The small map always keeps the same distance from its frame, even on the largest floors
+- Spells that explode (Fireball, Shadow Step and Double) open cracked walls, also when there is nobody left to fight, and so does the Small Cannon. Until now only bombs and powder kegs did
+- The carpet of an arena comes out of the middle of every gate, those of the Witch and the Cleric too
 - The Anchorman throws his anchor on a real chain with links
 - Descriptions and messages at the bottom of the screen roll out on a slip of translucent parchment. It is as wide as its text, stays as long as it takes to read it and fades when the hero stands behind it. Messages that only explain something appear once in a run
 - All descriptions of artifacts, upgrades, spells, transformations and curses say what a thing does in plain words and with numbers, and a bonus has the same name on a card as among the statistics. The joke, if there is one, comes last

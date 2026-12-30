@@ -1220,11 +1220,16 @@ export class GameScene extends Phaser.Scene {
 
   // --- Hidden rooms --------------------------------------------------------
 
-  /** Gunpowder close to the cracked wall opens the way to the hidden room. */
-  private breach(x: number, y: number): void {
-    const { room } = this, { crack } = room;
-    if (!crack || Math.hypot(GATE_AT[crack.dir][0] - x, GATE_AT[crack.dir][1] - y) > BREACH_REACH) return;
-    const { dir, to } = crack, at = GATE_AT[dir];
+  /** Whether an explosion here would open the cracked wall of this room. */
+  nearCrack(x: number, y: number): boolean {
+    const { crack } = this.room;
+    return !!crack && Math.hypot(GATE_AT[crack.dir][0] - x, GATE_AT[crack.dir][1] - y) <= BREACH_REACH;
+  }
+
+  /** An explosion close to the cracked wall opens the way to the hidden room: gunpowder, a spell that explodes or a ball of the Small Cannon. */
+  breach(x: number, y: number): void {
+    if (!this.nearCrack(x, y)) return;
+    const { room } = this, { dir, to } = room.crack!, at = GATE_AT[dir];
     delete room.crack;
     room.hole = dir;
     room.doors[dir] = to;

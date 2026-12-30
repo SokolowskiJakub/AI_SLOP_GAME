@@ -43,6 +43,17 @@ const results = await page.evaluate(() => {
   check('the screen shows the chance of a gate, and it falls with the first heart lost to the boss', floors.join() === '0,50,50,0' && hopeful === 0.75 && spoiled === 0.5, [floors, hopeful, spoiled]);
 
   // --- The gate
+  /** How far the red cloth of an arena reaches to both sides from the middle of a gate, and whether it lies in the passage too. */
+  const carpet = (dir) => {
+    const { canvas, context } = s.roomTex, k = canvas.width / 480, long = dir === 'n' || dir === 's', reach = 24;
+    const red = (away, across, shade = 2) => {
+      const x = long ? 240 + across : dir === 'w' ? away : 480 - away, y = long ? (dir === 'n' ? away : 240 - away) : 128 + across;
+      const [r, g, b] = context.getImageData(Math.floor((x + 0.25) * k), Math.floor((y + 0.25) * k), 1, 1).data;
+      return r > g * shade && r > b * shade * 0.75 && r > 30;
+    };
+    const cloth = Array.from({ length: reach * 2 }, (_, i) => i - reach).filter((across) => Array.from({ length: 12 }, (_, i) => red(long ? 46 + i : 100 + i, across)).filter(Boolean).length > 3);
+    return [-cloth[0], cloth[cloth.length - 1] + 1, [0, 1, 2].some((i) => red((dir === 'n' ? 29 : 13) - i, i, 1.3))];
+  };
   for (const dir of ['n', 'e', 'w', 's']) {
     const who = dir === 'e' || dir === 's' ? 'cleric' : 'witch', { den, room, dir: grown } = guest(who, { inside: false, dir });
     check(`the gate grows on the free side and lets the hero in and out (${dir})`, grown === dir && room.kind === who && !s.grid.solidAt(...DOOR[dir]) && (() => {
@@ -51,6 +62,8 @@ const results = await page.evaluate(() => {
       leave(Object.keys(room.doors)[0]);
       return inside && s.room === den && !s.grid.solidAt(...DOOR[dir]);
     })(), [grown, s.room.kind]);
+    const laid = Object.keys(den.doors).map((d) => [d, carpet(d)]);
+    check(`every carpet lies in the middle of its gate and goes into it (${dir})`, laid.length === 2 && laid.every(([d, [from, to, inside]]) => Math.abs(from - to) <= 1 && inside), laid);
   }
   let { den } = guest('witch', { inside: false });
   delete den.doors.n; delete den.guest; s.dungeon.rooms.pop(); s.enterRoom(den, null);
@@ -112,6 +125,16 @@ const results = await page.evaluate(() => {
   // --- The map
   q = guest('witch', { inside: false }); const map = game.scene.getScene('hud').map; step(0.1);
   const signs = () => map.root.list.filter((i) => i.texture?.key === 'map-witch').length;
+  // The largest floors are seven rooms wide or five high, and the frame keeps its distance from all of them
+  const frameOf = game.scene.getScene('hud').mapFrame, gaps = [], sizes = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    Object.assign(s, { seed, floor: 2, seenPlans: [] }); s.deck.shuffle(); s.startFloor(); s.dungeon.rooms.forEach((r) => { r.visited = true; }); step(0.05);
+    const inner = map.root.getBounds(), frame = frameOf.getBounds(), wide = (axis) => Math.max(...s.dungeon.rooms.map((r) => r[axis])) - Math.min(...s.dungeon.rooms.map((r) => r[axis])) + 1;
+    sizes.add(`w${wide('gx')}`).add(`h${wide('gy')}`);
+    gaps.push(Math.min(inner.left - frame.left, inner.top - frame.top, frame.right - inner.right, frame.bottom - inner.bottom));
+  }
+  check('the small map never touches its frame, even on the largest floors', sizes.has('w7') && sizes.has('h5') && Math.min(...gaps) >= 14, [Math.min(...gaps), [...sizes].sort()]);
+  q = guest('witch', { inside: false }); step(0.1);
   check('the map shows who lives behind the gate', signs() === 1, map.root.list.map((i) => i.texture?.key).filter(Boolean));
 
   // --- Goods of the Witch

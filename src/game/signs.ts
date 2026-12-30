@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { area, slice, strip, type Side } from '../art/pixels';
+import { area, flow, slice, strip, type Side } from '../art/pixels';
 
 /**
  * Signs of attacks that are about to come, all in one style: whole pixels like the drawings on the floor, faint where the blow is going to reach
@@ -63,7 +63,7 @@ export function blow(gfx: Gfx, x: number, y: number, range: number, dir: number,
   gfx.fillStyle(DANGER, 0.05 + 0.05 * q);
   area(gfx, x, y, reach, sides, { round, inner: 10 });
   const gap = 22;
-  for (let r = 12 + ((time * (30 + 40 * q)) % gap); r < range; r += gap) {
+  for (let r = 12 + (flow(time, q, 30, 16) % gap); r < range; r += gap) {
     const fade = Math.min(1, (r - 8) / 14, (range - r) / 24);
     gfx.fillStyle(r < reach ? hot(DANGER) : DANGER, (r < reach ? 0.4 : 0.22) * fade);
     area(gfx, x, y, r, slice(dir, half * 0.82), { round, inner: r - 1.5 });
@@ -84,7 +84,7 @@ export function lane(gfx: Gfx, x: number, y: number, dir: number, length: number
     area(gfx, x, y, length + half, strip(dir, from, front, side, side + 1));
   }
   const gap = Math.max(12, half * 1.9), arm = half - 2;
-  for (let d = from + arm + ((time * (24 + 50 * q)) % gap); d < length - 1; d += gap) {
+  for (let d = from + arm + (flow(time, q, 24, 20) % gap); d < length - 1; d += gap) {
     const done = d < front, fade = Math.min(1, (d - from) / 16, (length - d) / 10);
     gfx.fillStyle(done ? hot(DANGER) : DANGER, (done ? 0.3 + 0.35 * q : 0.22) * fade);
     chevron(gfx, x, y, dir, d, arm, 2);
@@ -122,12 +122,12 @@ export function spot(gfx: Gfx, x: number, y: number, radius: number, q: number, 
 
 /** Shots that are about to leave: a trail of dashes along the way of each, fainter the further it goes. bead: they gather in front of the shooter as drops of light. */
 export function shots(gfx: Gfx, x: number, y: number, angles: readonly number[], from: number, to: number, q: number, time: number, { bead = true } = {}): void {
-  const color = DANGER, front = from + (to - from) * Math.min(1, 0.25 + q), gap = 8, flow = (time * (18 + 40 * q)) % gap;
+  const color = DANGER, front = from + (to - from) * Math.min(1, 0.25 + q), gap = 8, run = flow(time, q, 18, 14) % gap;
   // Many of them stand close to one another, and still each has to be seen
   const room = angles.length > 1 ? from * Math.abs(angles[1] - angles[0]) * 0.36 : 3, r = Math.min(1 + 2 * q, room);
   for (const a of angles) {
     const cos = Math.cos(a), sin = Math.sin(a);
-    for (let d = from + 5 + flow; d < front; d += gap) {
+    for (let d = from + 5 + run; d < front; d += gap) {
       gfx.fillStyle(color, (0.35 + 0.5 * q) * (1 - (d - from) / (to - from + 6)));
       for (let i = 0; i < 4; i++) gfx.fillRect(Math.floor(x + cos * (d + i)), Math.floor(y + sin * (d + i)), 1, 1);
     }

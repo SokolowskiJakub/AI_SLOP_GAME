@@ -10,7 +10,7 @@ import type { GameScene } from '../scenes/GameScene';
 import { course, spouts, type Reach } from '../world/channels';
 import { COLS, FLOOR, ROWS, TILE } from '../world/grid';
 import type { Foe } from './Foe';
-import { METAL } from './Hazards';
+import { Heat, heatAt } from './Heat';
 import type { Lighting } from './Lighting';
 
 /** Seconds from an empty channel to the first glow, and then as long as each state lasts. */
@@ -19,7 +19,7 @@ interface Timing { dry: number; warn: number; hot: number; crust: number; front:
 interface Edge { image: Phaser.GameObjects.Image; shape: number; crop?: [from: number, length: number] }
 interface Cell extends Reach { image: Phaser.GameObjects.TileSprite; hot: boolean; banks: Edge[]; glowing?: boolean }
 /** A lion head in the wall, the metal that runs out of it and what piles up below. The first tile of the channel tells how hot it is. */
-interface Mouth { x: number; image: Phaser.GameObjects.Image; stream: Phaser.GameObjects.Image; pool: Phaser.GameObjects.Image; under: Cell }
+interface Mouth { x: number; image: Phaser.GameObjects.Image; stream: Phaser.GameObjects.Image; pool: Phaser.GameObjects.Image; under: Cell; glow: Phaser.GameObjects.Image }
 /** Molten metal on its way: through the channels of a room again and again, or once across the hall of the Bellfounder. */
 interface Stream {
   by: Culprit;
@@ -29,6 +29,8 @@ interface Stream {
   time: Timing;
   age: number;
   once: boolean;
+  /** What glows before the metal comes. */
+  heat: Heat;
   /** The shadow of the rails in an empty channel. */
   rim: Phaser.GameObjects.Graphics;
   mouths: Mouth[];
@@ -51,6 +53,8 @@ const FRAME: Record<Phase, string> = { shut: 'f0', weak: 'f1', strong: 'f2', blo
 const PUFF = 0.11, GRATE = 9;
 /** Upper edge of the lion heads, and how far below it the metal comes out. */
 const MOUTH = 11.5, LIP = 13.5;
+/** Drops of metal and sparks per second just before it comes. */
+const DRIPS = 16, SPARKS = 26;
 /** The lowest point of a ladle, how far above it waits, and how far beside its middle the metal runs out. */
 const LADLE = { low: 46, up: 58, lip: 14.5 };
 
@@ -98,7 +102,7 @@ export class Foundry {
     const first = cells.filter(({ d, c }) => !d && Math.abs((c + 0.5) * TILE - x) < TILE * 2), wide = Math.min(POOL.widths.length, first.length);
     // The metal covers the chin of the lion, and the stream falls on the metal
     return {
-      x, under: first[0], image: put('spout', MOUTH, DEPTH + 0.62),
+      x, under: first[0], image: put('spout', MOUTH, DEPTH + 0.62), glow: put('spout-pour', MOUTH, DEPTH + 0.63).setCrop(0, 0, 99, LIP * DENSITY).setVisible(false),
       pool: put(`metal-pool-${wide}`, FLOOR.r0 * TILE - POOL.up / DENSITY, DEPTH + 0.64, 'f0').setVisible(false), stream: put('metal-stream', MOUTH + LIP, DEPTH + 0.66, 'f0').setVisible(false),
     };
   }
@@ -117,7 +121,7 @@ export class Foundry {
       if (edge(-1, 0)) rim.fillStyle(0x0a0608, 0.75).fillRect(x, y, 1.5, TILE);
       if (edge(1, 0)) rim.fillStyle(0x0a0608, 0.75).fillRect(x + TILE - 1.5, y, 1.5, TILE);
     }
-    const stream: Stream = { by, cells, far: Math.max(0, ...way.map(({ d }) => d)), time, age: 0, once, rim, mouths: [], done };
+    const far = Math.max(0, ...way.map(({ d }) => d)), stream: Stream = { by, cells, far, time, age: 0, once, rim, mouths: [], done, heat: new Heat(this.g, way, far, once, DEPTH + 0.3) };
     this.streams.push(stream);
     return stream;
   }
@@ -143,7 +147,8 @@ export class Foundry {
 
   private drop(s: Stream): void {
     for (const cell of s.cells) this.wipe(cell);
-    for (const { image, stream, pool } of s.mouths) for (const o of [image, stream, pool]) o.destroy();
+    for (const { image, stream, pool, glow } of s.mouths) for (const o of [image, stream, pool, glow]) o.destroy();
+    s.heat.destroy();
     s.ladle?.image.destroy();
     s.rim.destroy();
   }
@@ -210,6 +215,7 @@ export class Foundry {
       s.ladle.image.setTexture(tips ? 'ladle-pour' : 'ladle').setY(LADLE.low - LADLE.up * (1 - down) ** 2 + (tips ? 4 : 0));
       if (tips && Math.random() < dt * 24) this.g.fx.burst('metal', s.ladle.x, LADLE.low, 1);
     }
+    this.warm(s, dt);
     for (const cell of s.cells) {
       if (s.age >= dry && s.age < end) this.bed[cell.r * COLS + cell.c] = 1;
       this.show(s, cell, s.age - start - cell.d * front);
@@ -222,7 +228,25 @@ export class Foundry {
     return true;
   }
 
+  /** How much of the warning is behind, from 0 to 1. */
+  private warned({ age, time: { dry, warn } }: Stream): number { return Math.max(0, Math.min(1, (age - dry) / warn)); }
+
+  /** Before the metal comes, its way gets hot, sparks rise from it, and the first drops fall out of the mouths. */
+  private warm(s: Stream, dt: number): void {
+    const q = this.warned(s), soon = q > 0 && q < 1;
+    s.heat.show(q, this.clock);
+    for (const { x, glow } of s.mouths) {
+      glow.setVisible(soon).setAlpha(Math.min(1, q * 1.4));
+      if (soon && Math.random() < dt * DRIPS * q) this.g.fx.burst('metal', x, MOUTH + LIP + 1, 1);
+    }
+    if (!soon || Math.random() >= dt * SPARKS * q) return;
+    const { c, r, d } = s.cells[Math.floor(Math.random() * s.cells.length)];
+    if (heatAt(q, d / (s.far + 1)) > 0.5) this.g.fx.burst('ember', (c + Math.random()) * TILE, (r + Math.random()) * TILE, 1);
+  }
+
   private rest(s: Stream): void {
+    s.heat.show(0, 0);
+    for (const m of s.mouths) m.glow.setVisible(false);
     for (const cell of s.cells) { cell.hot = false; cell.image.setVisible(false); for (const bank of cell.banks) bank.image.setVisible(false); }
     for (const m of s.mouths) this.pile(m, false);
   }
@@ -237,12 +261,13 @@ export class Foundry {
   /** t: seconds since the metal reached this tile. */
   private show(s: Stream, cell: Cell, t: number): void {
     this.pave(s, cell, t);
-    const { image, banks } = cell;
-    for (const bank of banks) bank.image.setVisible(image.visible).setAlpha(image.alpha);
-    if (cell.glowing === cell.hot) return;
-    cell.glowing = cell.hot;
+    // The rails of a channel warm up together with its bed
+    const { image, banks } = cell, q = this.warned(s), warm = !s.once && t < 0 && q > 0 ? heatAt(q, cell.d / (s.far + 1)) * 0.75 : 0, glowing = cell.hot || warm > 0;
+    for (const bank of banks) bank.image.setVisible(image.visible || warm > 0).setAlpha(warm || image.alpha);
+    if (cell.glowing === glowing) return;
+    cell.glowing = glowing;
     for (const { image, shape, crop } of banks) {
-      image.setFrame(bankFrame(s.once ? 'crust' : 'gutter', cell.hot, shape));
+      image.setFrame(bankFrame(s.once ? 'crust' : 'gutter', glowing, shape));
       if (crop) image.setCrop(crop[0], 0, crop[1], BANK.out + BANK.into);
     }
   }
@@ -319,18 +344,8 @@ export class Foundry {
     for (const e of this.g.enemies) { const [dx, dy] = push(e.x, e.y - 2); if (dx || dy) e.shove(dx, dy); }
   }
 
-  /** Warnings, seen in the dark as well. */
+  /** Warnings of the vents, seen in the dark as well. Metal that is about to come gives light of its own. */
   draw(over: Phaser.GameObjects.Graphics): void {
-    for (const s of this.streams) {
-      const { dry, warn } = s.time, q = (s.age - dry) / warn;
-      if (q <= 0 || q >= 1) continue;
-      const pulse = 0.5 + 0.5 * Math.sin(this.clock * 14);
-      over.fillStyle(METAL, 0.1 + 0.1 * q + 0.08 * pulse);
-      for (const { c, r } of s.cells) over.fillRect(c * TILE, r * TILE, TILE, TILE);
-      const filled = q * (s.far + 1);
-      over.fillStyle(METAL, 0.18);
-      for (const { c, r, d } of s.cells) if (d < filled) over.fillRect(c * TILE, r * TILE, TILE, TILE);
-    }
     for (const v of this.vents) {
       if (v.phase !== 'weak' && v.phase !== 'strong') continue;
       const q = v.phase === 'weak' ? 0.4 * (1 - v.t / VENT.weak) : 0.4 + 0.6 * (1 - v.t / VENT.strong);
@@ -342,8 +357,9 @@ export class Foundry {
   light(L: Lighting): void {
     const flicker = 0.85 + Math.sin(this.clock * 8) * 0.07;
     for (const s of this.streams) {
-      const q = (s.age - s.time.dry) / s.time.warn;
-      if (q > 0) for (const { x } of s.mouths) L.add(x, 26, 'small', Math.min(1, q) * flicker);
+      const q = this.warned(s);
+      if (q > 0) for (const { x } of s.mouths) L.add(x, 26, 'small', q * flicker);
+      if (q > 0 && q < 1) for (const { c, r, d } of s.cells) if ((c + r) % 2 === 0) L.add((c + 0.5) * TILE, (r + 0.5) * TILE, 'small', 0.5 + 0.4 * heatAt(q, d / (s.far + 1)));
       if (s.ladle) L.add(s.ladle.x + LADLE.lip, s.ladle.image.y - 14, 'torch', 0.8);
       for (const { c, r, hot } of s.cells) if (hot && (c + r) % 2 === 0) L.add((c + 0.5) * TILE, (r + 0.5) * TILE, 'small', 0.9);
     }

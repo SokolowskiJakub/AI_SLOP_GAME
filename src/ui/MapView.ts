@@ -15,7 +15,7 @@ export interface MapSize {
   /** The large one lies on paper, shows the things left behind with their real drawings and has an arrow over the hero. */
   large: boolean;
 }
-export const MINI: MapSize = { w: 34, h: 24, gapX: 6, gapY: 4, hall: 8, glyph: 2, large: false };
+export const MINI: MapSize = { w: 30, h: 20, gapX: 6, gapY: 4, hall: 8, glyph: 2, large: false };
 export const MEDIUM: MapSize = { w: 58, h: 34, gapX: 10, gapY: 8, hall: 12, glyph: 3, large: false };
 /** The large one is made of the pictures ui-room-*, ui-sign-* and ui-hall-*, which already have the right size. */
 export const LARGE: MapSize = { w: 142, h: 94, gapX: 24, gapY: 20, hall: 30, glyph: 1, large: true };

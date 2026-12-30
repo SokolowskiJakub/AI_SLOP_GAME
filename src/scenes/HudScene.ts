@@ -48,14 +48,14 @@ const FORMS_AT = [[512, 27], [512, 79], [458, 79]];
 const ROW_Y = 77, LEVEL_X = 92, BOOT_X = 146, DODGE = { x: 218, y: ROW_Y - 7, w: 192, h: 13, left: 54, top: 38 };
 /** Artifacts: up to this many as large drawings, then small ones in two rows. */
 const RELICS_BIG = 7;
-/** The map hangs in the corner and reaches below the bar onto the room wall. */
-const MAP = { x: 1610, y: 4, w: 300, h: 160 };
+/** The map hangs in the corner and reaches below the bar onto the room wall. The largest floor, seven rooms by five, still keeps its distance from the frame (MINI in MapView.ts). */
+const MAP = { x: 1610, y: 4, w: 300, h: 176 };
 
 /** Seconds of holding the key of bombs that begin a new run, and after how many the bar shows that this is no longer a bomb. */
 const HOLD = { restart: 4, sign: 0.5 };
 
 /** Seals of the curses hang on the wall under the map. */
-const SEALS = { x: VIEW_W - 38, y: HUD_H + 92, size: 48, gap: 54 };
+const SEALS = { x: VIEW_W - 38, y: HUD_H + 106, size: 48, gap: 54 };
 /** Colours of the experience and of the dodge from the top down, for a bar that is still filling up and for a full one. */
 const FILLING = [0x2f8f86, 0x1f6f6b, 0x174f4d], FULL = [0x8ff0dc, 0x5fe0c4, 0x2f8f86];
 

@@ -170,7 +170,7 @@ export class Shots {
     if (!me.forgiven && Math.hypot(me.x - p.x, me.cy - p.y) < radius - 2) me.hurt(tipHurt, p.x, p.y, 'tips');
   }
 
-  /** Small Cannon: a bomb that does not wait. It is too small for walls and iron chests. */
+  /** Small Cannon: a bomb that does not wait. It opens cracked walls, but is too small for iron chests. */
   private shellBlast({ x, y, damage, shell }: Projectile): void {
     const me = this.g.player, belt = me.has('belt'), radius = BOMB.radius * shell!;
     sfx.explosion('hero');
@@ -182,6 +182,7 @@ export class Shots {
     if (!belt && !me.forgiven && Math.hypot(me.x - x, me.cy - y) < radius - me.slack) me.hurt(BOMB.playerDamage, x, y, 'bomb');
     this.g.props.blast(x, y, radius);
     this.g.shop?.scare();
+    this.g.breach(x, y);
   }
 
   /** Mirror Shield: the shot turns around and works for the hero. */
@@ -283,7 +284,7 @@ export class Shots {
     p.vy = Math.sin(a) * speed;
   }
 
-  /** Spell explosion: hurts and ignites. */
+  /** Spell explosion: hurts, ignites and opens cracked walls. */
   private explode(x: number, y: number, blast: NonNullable<Shot['explode']>): void {
     sfx.explosion('spells');
     this.g.fx.blast(x, y, blast.radius);
@@ -293,5 +294,6 @@ export class Shots {
       e.ignite();
       this.g.player.strike(e, blast.damage, Math.atan2(e.cy - y, e.x - x), blast.knockback, true);
     }
+    this.g.breach(x, y);
   }
 }
