@@ -30,14 +30,12 @@ const CAMP: Record<WeaponId, [x: number, y: number]> = {
 const BANNERS: Record<School, [x: number, y: number]> = { melee: [112, 806], ranged: [506, 606], magic: [986, 690] };
 /** The further away, the smaller. */
 const sizeAt = (y: number): number => 3.2 + ((y - 625) / 360) * 0.8;
-const BOARD = { x: 1286, y: 42, w: 600, pad: 56 };
+/** The board hangs on the right. Everything on it is placed from its corner; left and right are the edges of the texts, and every part has its own height, so nothing jumps between two heroes. */
+const BOARD = { x: 1262, y: 4, w: 640, left: 56, right: 584, ribbon: 146, tray: 258, niche: 352, traits: 554, signs: 736, button: 979 };
+/** Side of the niche, of a gem and of the ring around a sign, and the space between two rows of gems. */
+const NICHE = 168, GEM = 34, RING = 58, ROW = 38;
 const COLOR: Record<School, string> = { melee: '#e8655a', ranged: '#a6c062', magic: '#c79bf0' };
-const TRAIT_LOOK: Record<Trait, { icon: string; color: number }> = {
-  damage: { icon: 'might', color: 0xd9534a },
-  pace: { icon: 'haste', color: 0xe8a93c },
-  reach: { icon: 'reach', color: 0x4fc4ac },
-  skill: { icon: 'skull', color: 0xa77bd8 },
-};
+const TRAIT_ICON: Record<Trait, string> = { damage: 'might', pace: 'haste', reach: 'reach', skill: 'skull' };
 /** Seconds to walk to the stage and between two attacks there. */
 const WALK = 0.42, REST = 0.85;
 
@@ -57,6 +55,10 @@ export class HeroScene extends Phaser.Scene {
   private card: Phaser.GameObjects.Container | null = null;
   private fire!: Phaser.GameObjects.Image;
   private glows: Phaser.GameObjects.Image[] = [];
+  /** The lantern and the two candles on the board, and the bell under it, which swings when another hero is chosen. */
+  private flames: Phaser.GameObjects.Image[] = [];
+  private bell!: Phaser.GameObjects.Image;
+  private swing = 0;
   private embers!: Embers;
   private fog!: Phaser.GameObjects.TileSprite;
   private tag!: Phaser.GameObjects.Text;
@@ -107,13 +109,17 @@ export class HeroScene extends Phaser.Scene {
     this.marker = this.add.image(0, 0, 'menu-marker').setOrigin(0.5, 1).setDepth(3000);
 
     this.add.text(FIRE.x, 74, T.heroes.title, { fontFamily: FONT_TITLE, fontSize: '104px', color: '#efe6d2' }).setOrigin(0.5).setShadow(0, 6, '#7a1f2b', 0, true, true).setDepth(3000);
-    this.add.image(BOARD.x, BOARD.y, 'menu-board').setOrigin(0).setDepth(3000);
+    const middle = BOARD.x + BOARD.w / 2;
+    this.bell = this.add.image(middle, BOARD.y + 1006, 'ui-hero-bell').setOrigin(0.5, 0).setDepth(2999);
+    this.add.image(BOARD.x, BOARD.y, 'ui-hero-board').setOrigin(0).setDepth(3000);
+    this.flames = [glow(middle, BOARD.y + 144, 2.6, 0xc0742a, 3000), ...[36, 132].map((x) => glow(BOARD.x + BOARD.left + x, BOARD.y + BOARD.niche + 116, 0.9, 0xc0742a, 3002))];
 
     this.seedLabel = this.add.text(26, 1040, '', { fontFamily: FONT, fontSize: '30px', padding: { x: 14, y: 8 } }).setOrigin(0, 0.5).setShadow(0, 2, '#07050b', 4).setDepth(3000).setName('seed-label').setInteractive();
     this.seedLabel.on('pointerover', () => this.seedLabel.setColor('#ffe9a3'));
     this.seedLabel.on('pointerout', () => this.showSeed());
     this.seedLabel.on('pointerdown', () => this.askSeed());
     this.showSeed();
+    follow(this.add.text(1240, 1040, '', { fontFamily: FONT, fontSize: '26px', color: '#a596a0', padding: { y: 8 } }).setOrigin(1, 0.5).setShadow(0, 2, '#07050b', 4).setDepth(3000), () => keyed(T.heroes.hint, 'menu'));
 
     const kb = this.input.keyboard!;
     const move = (by: number) => this.choose(WEAPON_IDS[(WEAPON_IDS.indexOf(this.chosen) + by + WEAPON_IDS.length) % WEAPON_IDS.length]);
@@ -158,7 +164,10 @@ export class HeroScene extends Phaser.Scene {
     this.struck = false;
     this.show.clear(null);
     if (first) this.figures.find((f) => f.id === id)!.q = 1;
-    else sfx.pickup();
+    else {
+      sfx.pickup();
+      this.swing = 1;
+    }
     this.describe(id);
   }
 
@@ -167,6 +176,9 @@ export class HeroScene extends Phaser.Scene {
     const flicker = Math.sin(t * 9) * 0.5 + Math.sin(t * 23) * 0.3;
     this.fire.setFrame(`f${Math.floor(t * 8) % 4}`);
     this.glows.forEach((g, i) => g.setAlpha(i === 2 ? 0.3 + 0.12 * Math.sin(t * 0.9) : 0.34 + 0.05 * flicker));
+    this.flames.forEach((g, i) => g.setAlpha(0.3 + 0.05 * Math.sin(t * 7 + i * 2) + 0.03 * Math.sin(t * 19 + i)));
+    this.swing = Math.max(0, this.swing - dt * 0.6);
+    this.bell.setRotation(Math.sin(t * 9) * 0.32 * this.swing ** 2);
     this.fog.tilePositionX += dt * 5;
     this.embers.update(t, dt);
     this.figures.forEach((f, i) => this.draw(f, i, t, dt));
@@ -222,46 +234,67 @@ export class HeroScene extends Phaser.Scene {
   /** Fills the board with everything about the hero. */
   private describe(id: WeaponId): void {
     this.card?.destroy();
-    const card = this.card = this.add.container(BOARD.x + BOARD.pad, BOARD.y + 40).setDepth(3001), width = BOARD.w - BOARD.pad * 2;
+    const card = this.card = this.add.container(BOARD.x, BOARD.y).setDepth(3001), { left, right } = BOARD, middle = BOARD.w / 2;
     const hero = HEROES[id], school = schoolOf(id), [name, perk] = T.heroNames[id], [weapon, about, strong, weak] = T.weapons[id];
+    const picture = (x: number, y: number, key: string) => {
+      const image = this.add.image(x, y, key);
+      card.add(image);
+      return image;
+    };
     const write = (x: number, y: number, text: string, size: number, color: string, wrap = 0) => {
-      const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, lineSpacing: -4, wordWrap: wrap ? { width: wrap } : undefined }).setShadow(0, 2, '#07050b', 0);
+      const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, wordWrap: wrap ? { width: wrap } : undefined }).setShadow(0, 2, '#07050b', 0);
       card.add(t);
       return t;
     };
-    const title = this.add.text(width / 2, 0, name, { fontFamily: FONT_TITLE, fontSize: '80px', color: '#efe6d2' }).setOrigin(0.5, 0).setShadow(0, 5, '#7a1f2b', 0);
-    title.setScale(Math.min(1, width / title.width));
+
+    picture(middle, BOARD.ribbon, `ui-hero-ribbon-${school}`).setOrigin(0.5, 0);
+    const title = this.add.text(middle, BOARD.ribbon + 57, name, { fontFamily: FONT_TITLE, fontSize: '68px', color: '#f4ead6' }).setOrigin(0.5).setShadow(0, 4, '#160a10', 0);
+    title.setScale(Math.min(1, 350 / title.width));
     card.add(title);
+
+    picture(middle, BOARD.tray, 'ui-hero-tray').setOrigin(0.5, 0);
     const hearts = hero.hp / 2;
-    for (let i = 0; i < hearts; i++) card.add(this.add.image(width / 2 + (i - (hearts - 1) / 2) * 46, 118, `ui-heart-2-${Math.max(0, Math.min(2, (hero.armor ?? 0) - i * 2))}`));
-    card.add(fitIcon(this.add.image(32, 192, 'px'), id, 60));
-    const line = write(80, 170, `${weapon}  ·  ${T.schools[school]}`, 40, COLOR[school]);
-    line.setScale(Math.min(1, (width - 80) / line.width));
-    let y = 226 + write(0, 226, about, 30, '#efe6d2', width).height + 16;
+    for (let i = 0; i < hearts; i++) picture(middle + (i - (hearts - 1) / 2) * 46, BOARD.tray + 24, `ui-heart-2-${Math.max(0, Math.min(2, (hero.armor ?? 0) - i * 2))}`);
 
-    const traits = traitsOf(id), bars = this.add.graphics();
-    card.add(bars);
-    for (const trait of TRAITS) {
-      const { icon, color } = TRAIT_LOOK[trait];
-      write(46, y, T.heroes.traits[trait], 32, '#c2b6ab');
-      card.add(fitIcon(this.add.image(18, y + 18, 'px'), icon, 34));
-      for (let i = 0; i < TRAIT_MAX; i++) {
-        const x = width - (TRAIT_MAX - i) * 32;
-        bars.fillStyle(0x07050b, 0.85).fillRect(x, y + 6, 28, 22);
-        bars.fillStyle(i < traits[trait] ? color : 0x2a2233).fillRect(x + 3, y + 9, 22, 16);
-        if (i < traits[trait]) bars.fillStyle(0xffffff, 0.28).fillRect(x + 3, y + 9, 22, 4);
-      }
-      y += 42;
-    }
-    y += 14;
-    for (const [label, value, color] of [[T.heroes.strong, strong, '#5fe0c4'], [T.heroes.weak, weak, '#e8655a'], [T.heroes.perk, perk, '#e8a93c']] as const) {
-      write(0, y, label, 29, color);
-      y += 30 + write(0, y + 30, value, 30, '#d8ccbe', width).height + 8;
+    picture(left, BOARD.niche, 'ui-hero-niche').setOrigin(0);
+    fitIcon(picture(left + NICHE / 2, BOARD.niche + NICHE / 2 - 4, 'px'), id, 92);
+    // The name of the weapon and its description stand together in the middle of the height of the niche
+    const beside = left + NICHE + 18, room = right - beside;
+    const head = write(beside, 0, weapon, 42, COLOR[school]), kind = write(beside + head.width + 14, 0, T.schools[school], 27, '#a596a0'), tale = write(beside, 0, about, 28, '#efe6d2', room);
+    const top = BOARD.niche + (NICHE - head.height - tale.height) / 2;
+    head.setY(top);
+    kind.setY(top + head.height - kind.height - 4);
+    tale.setY(top + head.height);
+
+    for (const y of [BOARD.traits - 16, BOARD.signs - 16]) picture(middle, y, 'ui-hero-thorns');
+    const traits = traitsOf(id);
+    TRAITS.forEach((trait, row) => {
+      const y = BOARD.traits + ROW * (row + 0.5);
+      fitIcon(picture(left + 18, y, 'px'), TRAIT_ICON[trait], 34);
+      write(left + 48, y, T.heroes.traits[trait], 31, '#d8ccbe').setOrigin(0, 0.5);
+      for (let i = 0; i < TRAIT_MAX; i++) picture(right - (TRAIT_MAX - i - 0.5) * GEM, y, `ui-hero-gem-${i < traits[trait] ? trait : 'off'}`);
+    });
+
+    const signs = ([['strong', strong, '#5fe0c4'], ['weak', weak, '#e8655a'], ['perk', perk, '#e8a93c']] as const).map(([sign, value, color]) => {
+      // The label is the beginning of the sentence, in its own colour
+      const label = T.heroes[sign], x = left + RING + 14, text = write(x, 0, `${label} ${value}`, 28, '#d8ccbe', right - left - RING - 14), lines = text.getWrappedText();
+      const start = write(x, 0, label, 28, color), first = write(x + start.width, 0, lines[0].slice(label.length), 28, '#d8ccbe');
+      return { sign, text, start, first, lines, high: Math.max(RING, text.height) };
+    });
+    const gap = (BOARD.button - 50 - BOARD.signs - signs.reduce((sum, s) => sum + s.high, 0)) / 3;
+    let y = BOARD.signs + gap / 2;
+    for (const { sign, text, start, first, lines, high } of signs) {
+      picture(left + RING / 2, y + high / 2, 'ui-hero-ring');
+      picture(left + RING / 2, y + high / 2, `ui-hero-${sign}`);
+      const from = y + (high - text.height) / 2;
+      start.setY(from);
+      first.setY(from);
+      text.setY(from).setText(['', ...lines.slice(1)].join('\n'));
+      y += high + gap;
     }
 
-    const plate = this.add.image(width / 2, 822, 'menu-button-on').setScale(0.82).setName('hero-go').setInteractive();
+    const plate = picture(middle, BOARD.button, 'menu-button-on').setScale(0.78).setName('hero-go').setInteractive();
     plate.on('pointerdown', () => this.begin());
-    card.add([plate, this.add.text(width / 2, 820, T.heroes.go, { fontFamily: FONT, fontSize: '46px', color: '#ffe9a3' }).setOrigin(0.5).setShadow(0, 3, '#07050b', 0)]);
-    follow(write(0, 884, '', 24, '#a596a0').setX(width / 2).setOrigin(0.5, 0), () => keyed(T.heroes.hint, 'menu'));
+    write(middle, BOARD.button - 2, T.heroes.go, 46, '#ffe9a3').setOrigin(0.5);
   }
 }

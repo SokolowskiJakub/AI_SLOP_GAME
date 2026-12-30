@@ -22,8 +22,7 @@ PARTS = {
 }
 ICON = (0.045, 0.76, 0.165, 0.97)
 LOGO = (860, 460)
-# The sheet of the camp: a board on the left, then a grid of 4 columns and 3 rows.
-BOARD, BOARD_SIZE = (0.02, 0.03, 0.315, 0.97), (600, 996)
+# The sheet of the camp: an old board on the left, which is not used any more (see cut_hero_board.py), then a grid of 4 columns and 3 rows.
 GRID = (0.335, 0.03, 0.98, 0.97)
 FLAMES = 4
 # Height of the curve at the bottom of the fire.
@@ -62,17 +61,6 @@ def logo(sheet, upper, lower):
     return fit(out, round(out.width * min(LOGO[0] / out.width, LOGO[1] / out.height)))
 
 
-def widen(img, size, edge):
-    """Scales a frame to the given height and stretches only its middle to the width; edge is the width of a corner."""
-    w, h = size
-    img = fit(img, round(img.width * h / img.height)).resize((round(img.width * h / img.height), h))
-    out = Image.new('RGBA', size)
-    out.paste(img.crop((edge, 0, img.width - edge, h)).resize((w - 2 * edge, h), Image.LANCZOS), (edge, 0))
-    out.paste(img.crop((0, 0, edge, h)), (0, 0))
-    out.paste(img.crop((img.width - edge, 0, img.width, h)), (w - edge, 0))
-    return out
-
-
 def flames(cells):
     """Frames of the fire next to each other, with the middle of the base in the middle of the frame."""
     frames = []
@@ -98,7 +86,6 @@ def flames(cells):
 def camp():
     Image.open(SOURCES / 'camp.png').convert('RGB').resize(SIZE, Image.LANCZOS).save(OUT / 'camp.webp', quality=88, method=6)
     sheet = Image.open(SOURCES / 'camp-parts.png').convert('RGB')
-    widen(piece(sheet, BOARD), BOARD_SIZE, 90).save(OUT / 'board.webp', quality=90, method=6)
     x0, y0, x1, y1 = GRID
     cell = lambda i: (x0 + (x1 - x0) * (i % 4) / 4, y0 + (y1 - y0) * (i // 4) / 3, x0 + (x1 - x0) * (i % 4 + 1) / 4, y0 + (y1 - y0) * (i // 4 + 1) / 3)
     flames([piece(sheet, cell(i)) for i in range(FLAMES)]).save(OUT / 'fire.webp', quality=92, method=6)

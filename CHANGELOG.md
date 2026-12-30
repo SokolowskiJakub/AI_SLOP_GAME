@@ -4,6 +4,7 @@ The newest version is at the top. Finished builds are on the [releases page](../
 
 ## Unreleased
 
+- The board at the campfire that describes a hero is new: a hooded skull holds a lantern over it, the name is written on a ribbon in the colour of the school, hearts lie in an iron tray, the weapon hangs in a niche between two candles with its description next to it, and cut gems compare the heroes. A small bell under the board swings when another hero is chosen
 - Blast Tips open cracked walls, and so does an enemy that the Corpse Urn blows up next to one
 - Spells that explode open cracked walls only during a fight. Until now they could be cast in an empty room, but only next to a crack, which gave the hidden room away
 
